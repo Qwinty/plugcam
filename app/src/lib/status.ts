@@ -11,16 +11,24 @@ export interface StatusInfo {
   hint: string;
 }
 
+/** adb says "no permissions (...)" when udev rules are missing (Linux). */
+export function isNoPermissions(state: string): boolean {
+  return /^no[ _]permissions/.test(state);
+}
+
 export function statusInfo(s: Snapshot): StatusInfo {
   if (s.problem) {
     // Starts with ADB_MISSING in controller.rs; an antivirus usually took adb.exe away.
-    const hint = s.problem.startsWith("adb.exe not found") ? t("status.adbMissing.hint") : t("status.problem.hint");
+    const hint = /^adb(\.exe)? not found/.test(s.problem) ? t("status.adbMissing.hint") : t("status.problem.hint");
     return { tone: "error", title: `${t("status.error")}: ${s.problem}`, hint };
   }
   const d = s.device;
   if (!d) return { tone: "idle", title: t("status.noPhone"), hint: t("status.noPhone.hint") };
   if (d.state === "unauthorized") {
     return { tone: "warn", title: t("status.unauthorized"), hint: t("status.unauthorized.hint") };
+  }
+  if (isNoPermissions(d.state)) {
+    return { tone: "warn", title: t("status.noPermissions"), hint: t("status.noPermissions.hint") };
   }
   if (d.state !== "device") return { tone: "warn", title: t("status.offline"), hint: t("status.offline.hint") };
   if (d.oldAndroid) {

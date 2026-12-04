@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import * as api from "./lib/api";
   import type { Snapshot, UpdateView } from "./lib/api";
-  import { setLanguage, t } from "./lib/i18n";
+  import { setLanguage, setOs, t } from "./lib/i18n";
   import { statusInfo } from "./lib/status";
   import Controls from "./lib/Controls.svelte";
   import Preview from "./lib/Preview.svelte";
@@ -14,11 +14,12 @@
 
   let snap = $state<Snapshot | null>(null);
   let screen = $state<"main" | "settings" | "phones" | "wizard">("main");
-  let update = $state<UpdateView>({ phase: "idle", version: null, notes: null, progress: null, error: null, portable: false });
+  let update = $state<UpdateView>({ phase: "idle", version: null, notes: null, progress: null, error: null, portable: false, manual: false });
   let dialog = $state<{ mode: "update" } | { mode: "whatsNew"; releases: Release[] } | null>(null);
 
   function apply(s: Snapshot) {
     setLanguage(s.language);
+    setOs(s.os);
     document.documentElement.classList.toggle("mica", s.mica);
     if (!snap) firstSnapshot(s);
     snap = s;
