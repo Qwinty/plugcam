@@ -64,6 +64,7 @@ export interface DeviceView {
   model: string;
   name: string | null;
   wifi: boolean;
+  /** adb's own word: `device` when ready; also `unauthorized`, `offline`, `no permissions` (Linux, missing udev rules). */
   state: string;
   /** The phone's Android version when it is too old for camera capture (before 12). */
   oldAndroid: string | null;
@@ -103,6 +104,9 @@ export interface FpsOption {
 
 export type Notice = { kind: "lensHidden"; id: string } | { kind: "startFailed"; message: string };
 
+/** The system Plugcam runs on; a few texts and setup steps differ. */
+export type Os = "windows" | "linux";
+
 export interface Snapshot {
   settings: Settings;
   cameraOn: boolean;
@@ -137,9 +141,10 @@ export interface Snapshot {
   /** Portable only: "Plugcam Camera" still has to be added to Windows. */
   cameraMissing: boolean;
   mica: boolean;
+  os: Os;
   /** The language in use. */
   language: string;
-  /** What "same as Windows" resolves to. */
+  /** What "same as the system" resolves to. */
   systemLanguage: string;
 }
 
@@ -182,6 +187,8 @@ export interface UpdateView {
   progress: number | null;
   error: string | null;
   portable: boolean;
+  /** Notify-only (Linux): "Download" opens the releases page instead of installing. */
+  manual: boolean;
 }
 
 export const updateState = () => invoke<UpdateView>("update_state");

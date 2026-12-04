@@ -6,6 +6,7 @@
   import * as api from "./api";
   import type { DeviceView, Snapshot } from "./api";
   import { t, hasKey } from "./i18n";
+  import { isNoPermissions } from "./status";
   import Segmented from "./Segmented.svelte";
 
   let { snap, onback }: { snap: Snapshot; onback: () => void } = $props();
@@ -58,6 +59,7 @@
 
   function connectionHint(d: DeviceView) {
     if (d.state === "unauthorized") return t("status.unauthorized");
+    if (isNoPermissions(d.state)) return t("status.noPermissions");
     if (d.state !== "device") return t("status.offline");
     if (!d.wifi) return t("phones.usb");
     return remembered.get(d.serial)?.plain ? t("phones.wifi.plain") : t("phones.wifi");
@@ -267,7 +269,7 @@
       <li>{t("wifi.tip.guest")}</li>
       <li>{t("wifi.tip.hotspot")}</li>
       <li>{t("wifi.tip.vpn")}</li>
-      <li>{t("wifi.tip.firewall")}</li>
+      {#if snap.os === "windows"}<li>{t("wifi.tip.firewall")}</li>{/if}
     </ul>
   </section>
 </div>
