@@ -19,6 +19,10 @@ use crate::resources;
 /// protocol review (docs/SPEC.md 1.4).
 pub const SERVER_VERSION: &str = "4.1";
 pub const SERVER_SHA256: &str = "deacb991ed2509715160ffdc7907e47b4160eb30d1566217e9047fd5b8850cae";
+/// Camera capture needs Android 12 (API 31); older phones only get `OLD_ANDROID_ERROR`.
+pub const MIN_SDK: u32 = 31;
+/// What scrcpy-server says on a phone older than `MIN_SDK`.
+pub const OLD_ANDROID_ERROR: &str = "not supported before Android 12";
 
 const DEVICE_SERVER_PATH: &str = "/data/local/tmp/plugcam-server.jar";
 const DEVICE_LIST_PATH: &str = "/data/local/tmp/plugcam-list.jar";

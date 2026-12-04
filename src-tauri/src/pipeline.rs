@@ -6,7 +6,7 @@
 //! lower bit rate, frames that arrive late are skipped up to the next key frame, and a phone
 //! that dropped off the network is connected again while the camera keeps the last picture.
 
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::fs::File;
 use std::io::{self, BufReader, Read, Write};
 use std::net::{Shutdown, TcpStream};
@@ -240,10 +240,13 @@ fn run(config: PipelineConfig, vcam: VirtualCamera, shared: &Shared, on_status: 
     let mut wifi_failures = 0u32;
     // The phone the two above are about; another phone starts both over.
     let mut last_serial: Option<String> = None;
+    // Phones the server refused as older than Android 12: starting it again will not help.
+    let mut too_old: HashSet<String> = HashSet::new();
 
     while !stopped() {
         let preferred = shared.preferred.lock().unwrap().clone();
-        let device = match pick_device(&config.adb, preferred.as_deref(), &wanted) {
+        let usable = |serial: &str| wanted(serial) && !too_old.contains(serial);
+        let device = match pick_device(&config.adb, preferred.as_deref(), &usable) {
             Ok(Some(device)) => device,
             Ok(None) => {
                 status(Status::WaitingForDevice);
@@ -300,6 +303,14 @@ fn run(config: PipelineConfig, vcam: VirtualCamera, shared: &Shared, on_status: 
 
         if stopped() {
             break;
+        }
+        if let Err(StreamEnd::Broken(e)) = &result
+            && e.contains(server::OLD_ANDROID_ERROR)
+        {
+            log::warn!("{serial} is older than Android 12, not trying it again: {e}");
+            too_old.insert(serial);
+            vcam.send_frame(converter.dim());
+            continue;
         }
         if !wifi {
             vcam.send_frame(converter.dim()); // make the frozen picture look disconnected

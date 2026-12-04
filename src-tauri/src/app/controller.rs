@@ -42,6 +42,8 @@ const PAIRED_CONNECT_WAIT: Duration = Duration::from_secs(15);
 const PAIR_TIMEOUT: Duration = Duration::from_secs(10);
 /// Our QR codes announce themselves as `plugcam-…` while pairing; phones as `adb-…`.
 const QR_NAME_PREFIX: &str = "plugcam-";
+/// Start of the problem text when adb is missing; the window matches it (`status.ts`).
+const ADB_MISSING: &str = "adb.exe not found";
 
 /// What the window needs to draw itself. Sent whole on every change (it is small).
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -104,6 +106,8 @@ pub struct DeviceView {
     pub wifi: bool,
     /// `device`, `unauthorized`, `offline`…
     pub state: String,
+    /// The phone's Android version when it is too old for camera capture (before 12).
+    pub old_android: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -149,7 +153,15 @@ struct PhoneInfo {
     name: Option<String>,
     /// e.g. `15`.
     android: Option<String>,
+    /// API level, e.g. `35`.
+    sdk: Option<u32>,
     cameras: Vec<CameraInfo>,
+}
+
+impl PhoneInfo {
+    fn too_old(&self) -> bool {
+        self.sdk.is_some_and(|sdk| sdk < server::MIN_SDK)
+    }
 }
 
 struct State {
@@ -215,7 +227,11 @@ impl Controller {
         let server_file = server::server_file().map_err(|e| e.to_string());
         let registered = platform::vcam_registered_path().is_some();
         let problem = if adb.is_none() {
-            Some("adb.exe not found".to_string())
+            // Usually an antivirus took it to quarantine; the window says so for this text.
+            Some(match resources::bundled_dir() {
+                Some(dir) => format!("{ADB_MISSING} in {}", dir.display()),
+                None => ADB_MISSING.to_string(),
+            })
         } else if let Err(e) = &server_file {
             Some(e.clone())
         } else if !registered && !portable::is_portable() {
@@ -356,6 +372,11 @@ impl Controller {
             name: st.phones.get(&d.serial).and_then(|p| p.name.clone()),
             wifi: d.is_wifi(),
             state: d.state.clone(),
+            old_android: st
+                .phones
+                .get(&d.serial)
+                .filter(|p| p.too_old())
+                .map(|p| p.android.clone().unwrap_or_else(|| "?".to_string())),
         };
         let device = st.active(&self.forgotten.lock().unwrap()).map(view);
         let usable = usable_cameras(st, &self.forgotten.lock().unwrap());
@@ -856,7 +877,7 @@ impl Controller {
     }
 
     fn adb(&self) -> Result<Adb, String> {
-        self.adb.clone().ok_or_else(|| "adb.exe not found".to_string())
+        self.adb.clone().ok_or_else(|| ADB_MISSING.to_string())
     }
 
     /// Picks the phone to use (`None`: the first ready one, USB first). A Wi-Fi phone is stored
@@ -1169,16 +1190,24 @@ impl Controller {
             .ok()
             .map(|s| pretty_name(&s));
         let android = adb.shell(serial, "getprop ro.build.version.release").ok().map(|s| s.trim().to_string());
-        let cameras = match &self.server_file {
-            Ok(file) => server::list_cameras(adb, serial, file).map(|out| cameras::parse_camera_list(&out)).unwrap_or_default(),
-            Err(_) => Vec::new(),
-        };
-        log::info!("{serial}: {name:?}, Android {}, {} cameras", android.as_deref().unwrap_or("?"), cameras.len());
+        let sdk = adb.shell(serial, "getprop ro.build.version.sdk").ok().and_then(|s| s.trim().parse().ok());
+        let mut info = PhoneInfo { name, android, sdk, cameras: Vec::new() };
+        if let (Ok(file), false) = (&self.server_file, info.too_old()) {
+            info.cameras = server::list_cameras(adb, serial, file).map(|out| cameras::parse_camera_list(&out)).unwrap_or_default();
+        }
+        log::info!(
+            "{serial}: {:?}, Android {} (API {}), {} cameras",
+            info.name,
+            info.android.as_deref().unwrap_or("?"),
+            info.sdk.map_or("?".to_string(), |v| v.to_string()),
+            info.cameras.len()
+        );
         let mut st = self.state.lock().unwrap();
         st.fetching.retain(|s| s != serial);
-        // An empty list means the camera service is busy (docs/stage2.md); try again later.
-        if !cameras.is_empty() {
-            st.phones.insert(serial.to_string(), PhoneInfo { name, android, cameras });
+        // An empty list means the camera service is busy (docs/stage2.md); try again later. A
+        // phone too old for camera capture has none for good.
+        if !info.cameras.is_empty() || info.too_old() {
+            st.phones.insert(serial.to_string(), info);
         }
         self.publish(&mut st);
     }

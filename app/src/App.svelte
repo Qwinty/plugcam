@@ -53,7 +53,9 @@
 
   // With the camera off the stage repeats what to do next, so the empty space is useful.
   function emptyStage(s: Snapshot) {
-    if (s.device?.state === "device" && !s.problem) return { title: t("preview.off"), hint: t("preview.off.hint") };
+    if (s.device?.state === "device" && !s.device.oldAndroid && !s.problem) {
+      return { title: t("preview.off"), hint: t("preview.off.hint") };
+    }
     const info = statusInfo(s);
     return { title: info.title, hint: info.hint };
   }
@@ -67,7 +69,8 @@
 
   function waitingStage(s: Snapshot) {
     const kind = s.status?.kind;
-    if (s.device?.state === "device" && kind !== "error" && kind !== "noPicture" && kind !== "reconnecting") {
+    const ok = s.device?.state === "device" && !s.device.oldAndroid;
+    if (ok && kind !== "error" && kind !== "noPicture" && kind !== "reconnecting") {
       return { title: t("preview.waiting"), hint: "" };
     }
     const info = statusInfo(s);

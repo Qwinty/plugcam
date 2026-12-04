@@ -13,7 +13,9 @@ export interface StatusInfo {
 
 export function statusInfo(s: Snapshot): StatusInfo {
   if (s.problem) {
-    return { tone: "error", title: `${t("status.error")}: ${s.problem}`, hint: t("status.problem.hint") };
+    // Starts with ADB_MISSING in controller.rs; an antivirus usually took adb.exe away.
+    const hint = s.problem.startsWith("adb.exe not found") ? t("status.adbMissing.hint") : t("status.problem.hint");
+    return { tone: "error", title: `${t("status.error")}: ${s.problem}`, hint };
   }
   const d = s.device;
   if (!d) return { tone: "idle", title: t("status.noPhone"), hint: t("status.noPhone.hint") };
@@ -21,6 +23,9 @@ export function statusInfo(s: Snapshot): StatusInfo {
     return { tone: "warn", title: t("status.unauthorized"), hint: t("status.unauthorized.hint") };
   }
   if (d.state !== "device") return { tone: "warn", title: t("status.offline"), hint: t("status.offline.hint") };
+  if (d.oldAndroid) {
+    return { tone: "error", title: t("status.oldAndroid", { version: d.oldAndroid }), hint: t("status.oldAndroid.hint") };
+  }
   if (!s.cameraOn || !s.status) return { tone: "ok", title: t("status.ready"), hint: "" };
 
   switch (s.status.kind) {

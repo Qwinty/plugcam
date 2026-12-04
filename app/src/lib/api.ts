@@ -65,6 +65,8 @@ export interface DeviceView {
   name: string | null;
   wifi: boolean;
   state: string;
+  /** The phone's Android version when it is too old for camera capture (before 12). */
+  oldAndroid: string | null;
 }
 
 /** A phone remembered for Wi-Fi. */

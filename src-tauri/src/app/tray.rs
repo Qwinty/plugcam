@@ -1,6 +1,6 @@
 //! Tray icon: turn the camera on/off, open the window, quit.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -10,6 +10,10 @@ use super::controller::{Controller, Snapshot};
 use super::i18n;
 
 const TRAY_ID: &str = "main";
+
+/// What the tray should show: camera on, and the language. Updates run later on the main
+/// thread and read the newest value, so a late one cannot put back an older label.
+static WANTED: Mutex<Option<(bool, String)>> = Mutex::new(None);
 
 /// Kept to change the toggle's text when the camera turns on or off.
 struct ToggleItem(MenuItem<Wry>);
@@ -45,12 +49,20 @@ pub fn create(app: &AppHandle, snap: &Snapshot) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Posted to the main thread without waiting: the caller holds the controller's state lock, and
+/// a tray change made from another thread waits for the main thread, which may be waiting for
+/// that same lock (a hang on quit, PR #20).
 pub fn update(app: &AppHandle, snap: &Snapshot) {
-    let t = i18n::tray(&snap.language);
-    if let Some(item) = app.try_state::<ToggleItem>() {
-        let _ = item.0.set_text(if snap.camera_on { t.off } else { t.on });
-    }
-    if let Some(tray) = app.tray_by_id(TRAY_ID) {
-        let _ = tray.set_tooltip(Some(if snap.camera_on { t.tooltip_on } else { t.tooltip_off }));
-    }
+    *WANTED.lock().unwrap() = Some((snap.camera_on, snap.language.clone()));
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let Some((on, language)) = WANTED.lock().unwrap().clone() else { return };
+        let t = i18n::tray(&language);
+        if let Some(item) = handle.try_state::<ToggleItem>() {
+            let _ = item.0.set_text(if on { t.off } else { t.on });
+        }
+        if let Some(tray) = handle.tray_by_id(TRAY_ID) {
+            let _ = tray.set_tooltip(Some(if on { t.tooltip_on } else { t.tooltip_off }));
+        }
+    });
 }

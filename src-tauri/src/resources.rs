@@ -18,6 +18,11 @@ pub fn find(name: &str, env_override: &str) -> Option<PathBuf> {
     candidates.into_iter().find(|p| p.is_file())
 }
 
+/// `resources/` next to the executable, where the installer puts the bundled files.
+pub fn bundled_dir() -> Option<PathBuf> {
+    std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("resources")))
+}
+
 /// The camera DLL: bundled or `PLUGCAM_VCAM_DLL`, else the development build in `vcam/dist`.
 pub fn vcam_dll() -> Option<PathBuf> {
     find("plugcam_cam.dll", "PLUGCAM_VCAM_DLL").or_else(|| {

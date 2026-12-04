@@ -59,7 +59,7 @@
   const s = $derived(snap.settings);
   const streaming = $derived(snap.cameraOn && snap.status?.kind === "streaming");
   const lenses = $derived(snap.cameras.filter((c) => c.facing === s.facing));
-  const ready = $derived(snap.device?.state === "device" && !snap.problem);
+  const ready = $derived(snap.device?.state === "device" && !snap.device.oldAndroid && !snap.problem);
   const torchAvailable = $derived(streaming && s.facing === "back");
 
   // Every size is offered; ones the lens does not capture as they are stay disabled unless chosen.
@@ -164,7 +164,7 @@
   <button
     class="btn power"
     class:accent={!snap.cameraOn}
-    disabled={busy !== null || (!snap.cameraOn && (!!snap.problem || snap.cameraMissing))}
+    disabled={busy !== null || (!snap.cameraOn && (!!snap.problem || snap.cameraMissing || !!snap.device?.oldAndroid))}
     onclick={toggleCamera}>
     {#if snap.cameraOn}<VideoOff size={18} />{:else}<Video size={18} />{/if}
     {#if busy === "starting"}{t("camera.starting")}{:else if busy === "stopping"}{t("camera.stopping")}{:else if snap.cameraOn}{t(
