@@ -9,7 +9,6 @@ use std::process::ExitCode;
 
 use plugcam::adb::Adb;
 use plugcam::pipeline::{Pipeline, PipelineConfig};
-use plugcam::resources;
 use plugcam::scrcpy::protocol::ControlMessage;
 use plugcam::scrcpy::server::{self, CameraParams, Facing};
 use plugcam::vcam::VirtualCamera;
@@ -136,7 +135,7 @@ fn run(args: Args) -> Result<(), String> {
         return Ok(());
     }
 
-    let dll = resources::vcam_dll().ok_or("plugcam_cam.dll not found (build vcam or set PLUGCAM_VCAM_DLL)")?;
+    let dll = plugcam::vcam::locate().map_err(|e| e.to_string())?;
     let vcam = VirtualCamera::create(&dll, args.vcam_size.0, args.vcam_size.1).map_err(|e| e.to_string())?;
     log::info!("Plugcam Camera is up at {}x{}", vcam.width(), vcam.height());
 

@@ -81,6 +81,17 @@ fn main() {
 }
 
 /// Private bytes of this process in MB: current and peak.
+#[cfg(not(windows))]
+fn private_mb() -> (usize, usize) {
+    let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+    let kb = |key: &str| {
+        status.lines().find_map(|l| l.strip_prefix(key)?.split_whitespace().next()?.parse::<usize>().ok()).unwrap_or(0)
+    };
+    (kb("VmRSS:") >> 10, kb("VmHWM:") >> 10)
+}
+
+/// Private bytes of this process in MB: current and peak.
+#[cfg(windows)]
 fn private_mb() -> (usize, usize) {
     use windows::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX};
     use windows::Win32::System::Threading::GetCurrentProcess;
@@ -91,6 +102,16 @@ fn private_mb() -> (usize, usize) {
 }
 
 /// User + kernel time of this process so far.
+#[cfg(not(windows))]
+fn process_cpu() -> Duration {
+    let mut usage: libc::rusage = unsafe { std::mem::zeroed() };
+    unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut usage) };
+    let time = |t: libc::timeval| Duration::new(t.tv_sec as u64, t.tv_usec as u32 * 1000);
+    time(usage.ru_utime) + time(usage.ru_stime)
+}
+
+/// User + kernel time of this process so far.
+#[cfg(windows)]
 fn process_cpu() -> Duration {
     use windows::Win32::Foundation::FILETIME;
     use windows::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};

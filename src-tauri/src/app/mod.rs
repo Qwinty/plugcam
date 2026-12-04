@@ -44,7 +44,7 @@ pub fn run() {
                 "Plugcam {} ({}), {}",
                 env!("CARGO_PKG_VERSION"),
                 if portable { "portable" } else { "installed" },
-                crate::platform::windows_name()
+                crate::platform::os_name()
             );
             app.manage(controller.clone());
             tray::create(app.handle(), &controller.snapshot())?;

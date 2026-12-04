@@ -23,7 +23,7 @@ use crate::scrcpy::cameras::{self, CameraInfo, CaptureMode, FpsOption};
 use crate::scrcpy::protocol::ControlMessage;
 use crate::scrcpy::{server, zoom};
 use crate::settings::{Settings, VCAM_SIZES};
-use crate::vcam::VirtualCamera;
+use crate::vcam::{self, VirtualCamera};
 use crate::wifi::{self, QrPairing};
 use super::i18n;
 use crate::{platform, portable, resources};
@@ -225,7 +225,7 @@ impl Controller {
         let forgotten = Forgotten { ids: settings.forgotten_wifi.iter().cloned().collect(), serials: HashSet::new() };
         let adb = Adb::locate().map_err(|e| log::error!("{e}")).ok();
         let server_file = server::server_file().map_err(|e| e.to_string());
-        let registered = platform::vcam_registered_path().is_some();
+        let registered = vcam::installed().is_some();
         let problem = if adb.is_none() {
             // Usually an antivirus took it to quarantine; the window says so for this text.
             Some(match resources::bundled_dir() {
@@ -278,7 +278,7 @@ impl Controller {
             qr_counter: AtomicU64::new(0),
             forgotten: Arc::new(Mutex::new(forgotten)),
             paired: Mutex::new(None),
-            mica: platform::windows_build() >= 22000,
+            mica: platform::mica_supported(),
             system_locale: sys_locale::get_locale().unwrap_or_default(),
         });
 
@@ -505,9 +505,9 @@ impl Controller {
             st.vcam = None; // size changed: apps will reopen the device
         }
         if st.vcam.is_none() {
-            let created = resources::vcam_dll()
-                .ok_or_else(|| "plugcam_cam.dll not found".to_string())
-                .and_then(|dll| VirtualCamera::create(&dll, size.0, size.1).map_err(|e| e.to_string()));
+            let created = vcam::locate()
+                .and_then(|dll| VirtualCamera::create(&dll, size.0, size.1))
+                .map_err(|e| e.to_string());
             match created {
                 Ok(v) => st.vcam = Some(v),
                 Err(message) => {
@@ -761,7 +761,7 @@ impl Controller {
         }
         let result = portable::set_camera_registered(on);
         let mut st = self.state.lock().unwrap();
-        st.camera_missing = platform::vcam_registered_path().is_none();
+        st.camera_missing = vcam::installed().is_none();
         self.publish(&mut st);
         result
     }
