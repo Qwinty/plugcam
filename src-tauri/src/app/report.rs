@@ -1,6 +1,6 @@
 //! "Report a problem": a text file with what an issue needs, saved to Downloads and shown in
-//! Explorer, then GitHub's new-issue form with the version, Windows and phone filled in. Nothing
-//! is sent anywhere by the app: the user reads the file and attaches it.
+//! the file manager, then GitHub's new-issue form with the version, OS and phone filled in.
+//! Nothing is sent anywhere by the app: the user reads the file and attaches it.
 
 use std::path::PathBuf;
 
@@ -9,7 +9,7 @@ use crate::{diag, platform, portable};
 
 const NEW_ISSUE: &str = "https://github.com/Qwinty/plugcam/issues/new?template=bug.yml";
 
-/// Saves the report and opens Explorer and the issue form. Returns the file's path.
+/// Saves the report and opens the file manager and the issue form. Returns the file's path.
 pub fn create(c: &Controller) -> Result<PathBuf, String> {
     let text = diag::redact(&build(c));
     let dir = platform::downloads_dir().or_else(diag::log_dir).ok_or("no folder for the report")?;
@@ -48,10 +48,7 @@ fn build(c: &Controller) -> String {
     out += &format!("{}\n", platform::os_name());
     let gpus = platform::gpu_names();
     out += &format!("GPU: {}\n", if gpus.is_empty() { "none found".into() } else { gpus.join("; ") });
-    out += &format!(
-        "Camera DLL: {}\n",
-        crate::vcam::installed().unwrap_or_else(|| "not registered".into())
-    );
+    out += &camera_line(platform::OS, crate::vcam::installed());
     out += &format!("Detailed log: {}\n", if diag::is_detailed() { "on" } else { "off" });
     out += &c.report_facts();
 
@@ -64,6 +61,15 @@ fn build(c: &Controller) -> String {
         out += &log;
     }
     out
+}
+
+/// The report line about the virtual camera: the registered DLL on Windows, the v4l2loopback
+/// device on Linux.
+fn camera_line(os: platform::Os, installed: Option<String>) -> String {
+    match os {
+        platform::Os::Windows => format!("Camera DLL: {}\n", installed.unwrap_or_else(|| "not registered".into())),
+        platform::Os::Linux => format!("Virtual camera: {}\n", installed.unwrap_or_else(|| "none".into())),
+    }
 }
 
 /// Percent-encodes a query value.
@@ -80,7 +86,16 @@ fn encode(value: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::encode;
+    use super::{camera_line, encode};
+    use crate::platform::Os;
+
+    #[test]
+    fn camera_line_follows_the_os() {
+        assert_eq!(camera_line(Os::Windows, Some(r"C:\Plugcam\plugcam_cam.dll".into())), "Camera DLL: C:\\Plugcam\\plugcam_cam.dll\n");
+        assert_eq!(camera_line(Os::Windows, None), "Camera DLL: not registered\n");
+        assert_eq!(camera_line(Os::Linux, Some("/dev/video2".into())), "Virtual camera: /dev/video2\n");
+        assert_eq!(camera_line(Os::Linux, None), "Virtual camera: none\n");
+    }
 
     #[test]
     fn encodes_query_values() {

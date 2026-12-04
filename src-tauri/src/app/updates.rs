@@ -4,6 +4,10 @@
 //!
 //! The installed app downloads the new installer, which replaces it and starts it again. The
 //! portable one downloads the portable zip and swaps its own files (see `crate::portable`).
+//!
+//! Linux only looks: it reads the version and release notes from the same manifest and tells
+//! the window to send the user to the GitHub Releases page (`UpdateView::manual`). Nothing is
+//! downloaded or installed there; the packages come from the release by hand.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -20,7 +24,10 @@ const FIRST_CHECK_DELAY: Duration = Duration::from_secs(10);
 const CHECK_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Manifest entries: the installer for installed copies, the zip for portable ones.
 const TARGET_INSTALLER: &str = "windows-x86_64";
+#[cfg(windows)]
 const TARGET_PORTABLE: &str = "windows-x86_64-portable";
+/// Linux builds only notify: the user downloads the package from GitHub Releases.
+const MANUAL: bool = cfg!(target_os = "linux");
 
 #[derive(Debug, Clone, Serialize, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
@@ -48,6 +55,9 @@ pub struct UpdateView {
     pub progress: Option<f32>,
     pub error: Option<String>,
     pub portable: bool,
+    /// The user installs the new version by hand from the releases page (Linux); the window
+    /// opens it instead of asking the app to install.
+    pub manual: bool,
 }
 
 #[derive(Default)]
@@ -78,19 +88,26 @@ impl Updates {
         let mut view = self.view.lock().unwrap();
         f(&mut view);
         view.portable = portable::is_portable();
+        view.manual = MANUAL;
         let _ = app.emit("update", view.clone());
     }
 }
 
 fn updater(app: &AppHandle) -> Result<tauri_plugin_updater::Updater, String> {
-    let mut builder = app
-        .updater_builder()
-        .target(if portable::is_portable() { TARGET_PORTABLE } else { TARGET_INSTALLER })
-        .timeout(Duration::from_secs(30));
+    // Linux only reads the version and release notes from `latest.json` and never downloads
+    // anything, so it asks for the Windows installer entry, the one every release has; the
+    // manifest and its signing key stay as they are.
+    #[cfg(windows)]
+    let target = if portable::is_portable() { TARGET_PORTABLE } else { TARGET_INSTALLER };
+    #[cfg(target_os = "linux")]
+    let target = TARGET_INSTALLER;
+    let mut builder = app.updater_builder().target(target).timeout(Duration::from_secs(30));
     // For testing against a local server; the files must still carry our signature.
     if let Some(url) = std::env::var("PLUGCAM_UPDATE_URL").ok().and_then(|u| u.parse().ok()) {
         builder = builder.endpoints(vec![url]).map_err(|e| e.to_string())?;
     }
+    // Windows installer only; Linux never installs, so there is nothing to make way for.
+    #[cfg(windows)]
     if !portable::is_portable() {
         let app = app.clone();
         // The installer takes over from here: stop the camera and let adb go first.
@@ -162,6 +179,7 @@ pub fn start(app: AppHandle) {
 pub fn update_state(updates: State<Updates>) -> UpdateView {
     let mut view = updates.view.lock().unwrap().clone();
     view.portable = portable::is_portable();
+    view.manual = MANUAL;
     view
 }
 
@@ -174,6 +192,10 @@ pub async fn check_for_updates(app: AppHandle) {
 /// success this process exits and the new version starts.
 #[tauri::command]
 pub async fn install_update(app: AppHandle) -> Result<(), String> {
+    if MANUAL {
+        // The window opens GitHub Releases itself; this is only a guard.
+        return Err("manual download required on Linux".into());
+    }
     let updates = app.state::<Updates>();
     let _busy = Busy::take(&updates.busy).ok_or("busy")?;
     let Some(update) = updates.pending.lock().unwrap().clone() else { return Err("no update".into()) };
@@ -231,4 +253,24 @@ async fn download_and_install(app: &AppHandle, update: &Update) -> Result<(), St
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn view_tells_the_window_whether_updates_are_manual() {
+        let json = serde_json::to_value(UpdateView { manual: MANUAL, ..Default::default() }).unwrap();
+        assert_eq!(json["manual"], cfg!(target_os = "linux"));
+        assert_eq!(json["phase"], "idle");
+        assert_eq!(json["portable"], false);
+        assert!(json.get("manual").is_some_and(|m| m.is_boolean()));
+    }
+
+    #[test]
+    fn manifest_target_is_the_installer_entry() {
+        // Linux asks for it too, only to read the version and notes (see `updater`).
+        assert_eq!(TARGET_INSTALLER, "windows-x86_64");
+    }
 }
