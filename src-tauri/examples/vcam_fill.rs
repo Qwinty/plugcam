@@ -1,7 +1,10 @@
 //! Stage 1 check: feeds "Plugcam Camera" with a color fill that changes every second
 //! plus a moving white bar, so both color and motion are visible in Zoom/OBS.
 //!
-//! cargo run --release --example vcam_fill -- [seconds] [path\to\plugcam_cam.dll]
+//! cargo run --release --example vcam_fill -- [seconds] [camera]
+//!
+//! `camera` is the camera DLL on Windows or the v4l2loopback node on Linux; by default
+//! it is what `vcam::locate` finds.
 
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -24,15 +27,19 @@ const COLORS: [[u8; 3]; 6] = [
 fn main() {
     let mut args = std::env::args().skip(1);
     let seconds: u64 = args.next().map(|s| s.parse().expect("seconds")).unwrap_or(60);
-    let dll = args.next().map(PathBuf::from).unwrap_or_else(|| {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(r"..\vcam\dist\bin\x64\plugcam_cam.dll")
-    });
+    let target = match args.next().map(PathBuf::from).map_or_else(plugcam::vcam::locate, Ok) {
+        Ok(t) => t,
+        Err(e) => {
+            eprintln!("error: {e}");
+            std::process::exit(1);
+        }
+    };
 
-    let cam = VirtualCamera::create(&dll, WIDTH, HEIGHT).unwrap_or_else(|e| {
+    let cam = VirtualCamera::create(&target, WIDTH, HEIGHT).unwrap_or_else(|e| {
         eprintln!("error: {e}");
         std::process::exit(1);
     });
-    println!("Plugcam Camera is up at {WIDTH}x{HEIGHT} for {seconds}s (dll: {})", dll.display());
+    println!("Plugcam Camera is up at {WIDTH}x{HEIGHT} for {seconds}s ({})", target.display());
 
     let mut frame = vec![0u8; cam.frame_len()];
     let row_len = WIDTH as usize * 3;
