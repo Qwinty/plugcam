@@ -2900,7 +2900,7 @@ dependencies = [
 
 [[package]]
 name = "plugcam"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "env_logger",
  "fast_image_resize",
