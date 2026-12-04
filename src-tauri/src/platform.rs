@@ -1,13 +1,38 @@
-//! Small Windows facts the app needs: is the camera DLL registered, which Windows build, and
-//! what a bug report says about the PC.
+//! Small facts about the PC the app needs: which OS, is the camera DLL registered (Windows), what
+//! a bug report says about the PC, and how to open a folder or a link. The Linux half lives in
+//! `platform_linux.rs`; both export the same helpers.
 
+#[cfg(windows)]
 use windows::Win32::Foundation::ERROR_SUCCESS;
+#[cfg(windows)]
 use windows::Win32::System::Registry::{HKEY, HKEY_CLASSES_ROOT, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW};
+#[cfg(windows)]
 use windows::core::{HSTRING, PCWSTR};
 
+#[cfg(target_os = "linux")]
+#[path = "platform_linux.rs"]
+mod linux;
+#[cfg(target_os = "linux")]
+pub use linux::{downloads_dir, gpu_names, mica_supported, no_window, open, os_name, reveal};
+
+/// The OS the app is running on, as the window sees it (`"windows"` / `"linux"`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Os {
+    Windows,
+    Linux,
+}
+
+#[cfg(windows)]
+pub const OS: Os = Os::Windows;
+#[cfg(target_os = "linux")]
+pub const OS: Os = Os::Linux;
+
 /// Must match `CLSID_DShowSoftcam` in vcam/src/softcam/softcam.cpp.
+#[cfg(windows)]
 pub const VCAM_CLSID: &str = "{518D4949-2206-4A92-B74A-6CF1C7348605}";
 
+#[cfg(windows)]
 fn reg_string(root: HKEY, key: &str, value: Option<&str>) -> Option<String> {
     let key = HSTRING::from(key);
     let value = value.map(HSTRING::from);
@@ -23,12 +48,14 @@ fn reg_string(root: HKEY, key: &str, value: Option<&str>) -> Option<String> {
 }
 
 /// Path of the registered 64-bit "Plugcam Camera" DLL, if it is registered and present.
+#[cfg(windows)]
 pub fn vcam_registered_path() -> Option<String> {
     let path = reg_string(HKEY_CLASSES_ROOT, &format!(r"CLSID\{VCAM_CLSID}\InprocServer32"), None)?;
     std::path::Path::new(&path).is_file().then_some(path)
 }
 
 /// Windows build number (22000+ is Windows 11), 0 if unknown.
+#[cfg(windows)]
 pub fn windows_build() -> u32 {
     reg_string(HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion", Some("CurrentBuildNumber"))
         .and_then(|b| b.parse().ok())
@@ -36,6 +63,7 @@ pub fn windows_build() -> u32 {
 }
 
 /// e.g. `Windows 11 24H2 (build 26100)`.
+#[cfg(windows)]
 pub fn windows_name() -> String {
     let build = windows_build();
     let release = reg_string(HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion", Some("DisplayVersion"));
@@ -47,6 +75,7 @@ pub fn windows_name() -> String {
 }
 
 /// Names of the graphics adapters, e.g. `NVIDIA GeForce RTX 3060`; software ones left out.
+#[cfg(windows)]
 pub fn gpu_names() -> Vec<String> {
     use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE, IDXGIFactory1};
     let Ok(factory) = (unsafe { CreateDXGIFactory1::<IDXGIFactory1>() }) else { return Vec::new() };
@@ -68,6 +97,7 @@ pub fn gpu_names() -> Vec<String> {
 }
 
 /// The user's Downloads folder.
+#[cfg(windows)]
 pub fn downloads_dir() -> Option<std::path::PathBuf> {
     use windows::Win32::System::Com::CoTaskMemFree;
     use windows::Win32::UI::Shell::{FOLDERID_Downloads, KF_FLAG_DEFAULT, SHGetKnownFolderPath};
@@ -79,16 +109,64 @@ pub fn downloads_dir() -> Option<std::path::PathBuf> {
     }
 }
 
+/// e.g. `Windows 11 24H2 (build 26100)`.
+#[cfg(windows)]
+pub fn os_name() -> String {
+    windows_name()
+}
+
+/// Whether the window can use a translucent Mica backdrop (Windows 11 only).
+#[cfg(windows)]
+pub fn mica_supported() -> bool {
+    windows_build() >= 22000
+}
+
+/// Opens a folder, file or link with the system's default handler.
+#[cfg(windows)]
+pub fn open(target: &std::ffi::OsStr) -> std::io::Result<()> {
+    std::process::Command::new("explorer").arg(target).spawn().map(drop)
+}
+
+/// Shows `path` selected in its folder.
+#[cfg(windows)]
+pub fn reveal(path: &std::path::Path) {
+    use std::os::windows::process::CommandExt;
+    // `/select,"path"` has to reach Explorer unquoted as a whole, which `arg` would do.
+    let _ = std::process::Command::new("explorer").raw_arg(format!("/select,\"{}\"", path.display())).spawn();
+}
+
+/// Keeps a helper program from flashing a console window when the GUI app starts it.
+#[cfg(windows)]
+pub fn no_window(cmd: &mut std::process::Command) -> &mut std::process::Command {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    cmd.creation_flags(CREATE_NO_WINDOW)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    #[test]
+    fn os_serializes_in_camel_case() {
+        assert_eq!(serde_json::to_string(&Os::Windows).unwrap(), "\"windows\"");
+        assert_eq!(serde_json::to_string(&Os::Linux).unwrap(), "\"linux\"");
+    }
+
+    #[test]
+    fn os_constant_matches_the_target() {
+        assert_eq!(OS == Os::Windows, cfg!(windows));
+        assert_eq!(OS == Os::Linux, cfg!(target_os = "linux"));
+    }
+
+    #[cfg(windows)]
     #[test]
     fn reads_windows_build() {
         assert!(windows_build() >= 10240, "Windows 10 or later");
         assert!(windows_name().starts_with("Windows 1"));
     }
 
+    #[cfg(windows)]
     #[test]
     fn finds_downloads() {
         assert!(downloads_dir().is_some_and(|d| d.is_dir()));

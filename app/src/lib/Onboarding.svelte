@@ -2,6 +2,7 @@
   import * as api from "./api";
   import type { Snapshot } from "./api";
   import { t } from "./i18n";
+  import { isNoPermissions } from "./status";
   import { Check, Info, ExternalLink, LoaderCircle } from "@lucide/svelte";
 
   let { snap, ondone }: { snap: Snapshot; ondone: () => void } = $props();
@@ -9,6 +10,7 @@
   let step = $state(1);
   const connected = $derived(snap.device?.state === "device");
   const unauthorized = $derived(snap.device?.state === "unauthorized");
+  const noPermissions = $derived(!!snap.device && isNoPermissions(snap.device.state));
   const titles = ["wiz.1.title", "wiz.2.title", "wiz.3.title"] as const;
   const texts = ["wiz.1.text", "wiz.2.text", "wiz.3.text"] as const;
 
@@ -68,12 +70,15 @@
         {:else if unauthorized}
           <Info size={16} />
           <span>{t("status.unauthorized.hint")}</span>
+        {:else if noPermissions}
+          <Info size={16} />
+          <span>{t("status.noPermissions.hint")}</span>
         {:else}
           <LoaderCircle size={16} class="spin" />
           <span>{t("status.noPhone")}</span>
         {/if}
       </div>
-      {#if !connected}
+      {#if !connected && snap.os === "windows"}
         <button class="text-btn ext" onclick={() => api.openUrl("https://developer.android.com/studio/run/win-usb")}>
           {t("wiz.3.driver")} <ExternalLink size={14} />
         </button>

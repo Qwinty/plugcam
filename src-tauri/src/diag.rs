@@ -8,10 +8,13 @@
 //! Phone serials and the user's profile folder are hidden before a line is stored anywhere.
 
 use std::collections::VecDeque;
+#[cfg(windows)]
 use std::fmt::Write as _;
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};
+#[cfg(windows)]
 use std::os::windows::ffi::OsStrExt;
+#[cfg(windows)]
 use std::os::windows::io::FromRawHandle;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -19,22 +22,27 @@ use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError, TryLockError};
 use std::time::Duration;
 
 use log::{Level, LevelFilter, Log, Metadata, Record};
+#[cfg(windows)]
 use windows::Win32::Foundation::{GENERIC_WRITE, HMODULE};
+#[cfg(windows)]
 use windows::Win32::Storage::FileSystem::{CREATE_ALWAYS, CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ};
+#[cfg(windows)]
 use windows::Win32::System::Diagnostics::Debug::{
     EXCEPTION_POINTERS, LPTOP_LEVEL_EXCEPTION_FILTER, SetUnhandledExceptionFilter,
 };
+#[cfg(windows)]
 use windows::Win32::System::LibraryLoader::{
     GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, GetModuleFileNameW,
     GetModuleHandleExW,
 };
+#[cfg(windows)]
 use windows::core::PCWSTR;
 
 pub const LOG_FILE: &str = "plugcam.log";
 pub const OLD_LOG_FILE: &str = "plugcam.1.log";
 pub const CRASH_FILE: &str = "last-crash.log";
 /// The bundle identifier in `tauri.conf.json`: Tauri keeps the installed app's logs in
-/// `%LOCALAPPDATA%\<identifier>\logs`.
+/// `%LOCALAPPDATA%\<identifier>\logs` on Windows, `$XDG_DATA_HOME/<identifier>/logs` on Linux.
 const IDENTIFIER: &str = "io.github.plugcam";
 const BUFFER_LINES: usize = 2000;
 const FILE_LIMIT: u64 = 5 * 1024 * 1024;
@@ -57,7 +65,11 @@ struct State {
     in_file: u64,
     dir: Option<PathBuf>,
     /// `last-crash.log` as null-terminated UTF-16, ready for a crash that must not allocate.
+    #[cfg(windows)]
     crash_wide: Vec<u16>,
+    /// `last-crash.log`, written by the panic hook (no native crash handler on Linux).
+    #[cfg(not(windows))]
+    crash_path: Option<PathBuf>,
     file: Option<File>,
     file_size: u64,
     /// `(text, replacement)` pairs applied to every line.
@@ -65,6 +77,7 @@ struct State {
 }
 
 static LOGGER: OnceLock<Logger> = OnceLock::new();
+#[cfg(windows)]
 static PREVIOUS_FILTER: OnceLock<LPTOP_LEVEL_EXCEPTION_FILTER> = OnceLock::new();
 
 /// Installs the logger and the crash handlers. The log folder is known from the start, so a
@@ -84,8 +97,13 @@ pub fn init() {
     logger.update_max_level();
     {
         let mut st = logger.lock();
+        #[cfg(windows)]
         if let Some(home) = std::env::var_os("USERPROFILE") {
             st.hide(&home.to_string_lossy(), "%USERPROFILE%");
+        }
+        #[cfg(not(windows))]
+        if let Some(home) = std::env::var_os("HOME") {
+            st.hide(&home.to_string_lossy(), "~");
         }
         if let Some(dir) = default_dir() {
             st.set_dir(dir);
@@ -97,9 +115,12 @@ pub fn init() {
         on_panic(&format!("panic in thread '{thread}': {info}"));
         previous(info);
     }));
-    // SAFETY: `on_exception` has the signature Windows expects and lives for the whole process.
-    let previous = unsafe { SetUnhandledExceptionFilter(Some(on_exception)) };
-    let _ = PREVIOUS_FILTER.set(previous);
+    #[cfg(windows)]
+    {
+        // SAFETY: `on_exception` has the signature Windows expects and lives for the whole process.
+        let previous = unsafe { SetUnhandledExceptionFilter(Some(on_exception)) };
+        let _ = PREVIOUS_FILTER.set(previous);
+    }
 }
 
 /// Where `app::run` will put the logs: `logs\` next to portable data, or Tauri's log folder.
@@ -107,7 +128,20 @@ fn default_dir() -> Option<PathBuf> {
     if crate::portable::is_portable() {
         return Some(crate::portable::data_dir().join("logs"));
     }
-    std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join(IDENTIFIER).join("logs"))
+    #[cfg(windows)]
+    return std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join(IDENTIFIER).join("logs"));
+    #[cfg(not(windows))]
+    return linux_log_dir(std::env::var_os("XDG_DATA_HOME"), std::env::var_os("HOME"));
+}
+
+/// Tauri's `app_log_dir` on Linux: `$XDG_DATA_HOME/<identifier>/logs`, or `~/.local/share/...`.
+#[cfg(not(windows))]
+fn linux_log_dir(data_home: Option<std::ffi::OsString>, home: Option<std::ffi::OsString>) -> Option<PathBuf> {
+    let base = data_home
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| home.filter(|h| !h.is_empty()).map(|h| PathBuf::from(h).join(".local/share")))?;
+    Some(base.join(IDENTIFIER).join("logs"))
 }
 
 /// Sets the folder for the log files and turns the file on or off.
@@ -223,6 +257,7 @@ fn on_panic(text: &str) {
 /// The last word on an exception nothing else handled: an access violation in a system DLL, for
 /// one. The heap may be broken here, so this writes `last-crash.log` without allocating, then
 /// lets Windows go on as it would have (the previous filter, then Windows Error Reporting).
+#[cfg(windows)]
 unsafe extern "system" fn on_exception(info: *const EXCEPTION_POINTERS) -> i32 {
     // SAFETY: Windows passes valid pointers or null.
     let record = unsafe { info.as_ref().and_then(|i| i.ExceptionRecord.as_ref()) };
@@ -255,6 +290,7 @@ unsafe extern "system" fn on_exception(info: *const EXCEPTION_POINTERS) -> i32 {
 }
 
 /// The file name of the module that holds `address`, e.g. `mfplat.dll`.
+#[cfg(windows)]
 fn module_name(address: *const std::ffi::c_void, out: &mut StackText<260>) -> bool {
     let mut module = HMODULE::default();
     let flags = GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT;
@@ -277,11 +313,13 @@ fn module_name(address: *const std::ffi::c_void, out: &mut StackText<260>) -> bo
 }
 
 /// Text formatted into a fixed buffer, for code that must not allocate. Too long is cut short.
+#[cfg(windows)]
 struct StackText<const N: usize> {
     buf: [u8; N],
     len: usize,
 }
 
+#[cfg(windows)]
 impl<const N: usize> StackText<N> {
     fn new() -> Self {
         Self { buf: [0; N], len: 0 }
@@ -292,6 +330,7 @@ impl<const N: usize> StackText<N> {
     }
 }
 
+#[cfg(windows)]
 impl<const N: usize> std::fmt::Write for StackText<N> {
     fn write_str(&mut self, s: &str) -> std::fmt::Result {
         let mut take = s.len().min(N - self.len);
@@ -365,12 +404,20 @@ impl State {
     /// Sets the log folder and makes it now: a crash handler can only open a file in it.
     fn set_dir(&mut self, dir: PathBuf) {
         let _ = std::fs::create_dir_all(&dir);
-        self.crash_wide = dir.join(CRASH_FILE).as_os_str().encode_wide().chain([0]).collect();
+        #[cfg(windows)]
+        {
+            self.crash_wide = dir.join(CRASH_FILE).as_os_str().encode_wide().chain([0]).collect();
+        }
+        #[cfg(not(windows))]
+        {
+            self.crash_path = Some(dir.join(CRASH_FILE));
+        }
         self.dir = Some(dir);
     }
 
     /// Writes `last-crash.log`: `header`, then the lines in memory. Allocates nothing, so it also
     /// works from the native exception filter.
+    #[cfg(windows)]
     fn write_crash(&self, header: &str) {
         if self.crash_wide.is_empty() {
             return;
@@ -390,6 +437,18 @@ impl State {
             };
             File::from_raw_handle(handle.0)
         };
+        let _ = file.write_all(header.as_bytes());
+        for line in &self.lines {
+            let _ = file.write_all(line.as_bytes()).and_then(|()| file.write_all(b"\n"));
+        }
+    }
+
+    /// Writes `last-crash.log`: `header`, then the lines in memory. Only panics get here on
+    /// Linux, where allocating is fine.
+    #[cfg(not(windows))]
+    fn write_crash(&self, header: &str) {
+        let Some(path) = &self.crash_path else { return };
+        let Ok(mut file) = File::create(path) else { return };
         let _ = file.write_all(header.as_bytes());
         for line in &self.lines {
             let _ = file.write_all(line.as_bytes()).and_then(|()| file.write_all(b"\n"));
@@ -558,6 +617,7 @@ mod tests {
         assert!(config.contains(&format!("\"identifier\": \"{IDENTIFIER}\"")));
     }
 
+    #[cfg(windows)]
     #[test]
     fn stack_text_cuts_at_a_char() {
         let mut t = StackText::<5>::new();
@@ -578,11 +638,39 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
+    #[cfg(windows)]
     #[test]
     fn names_the_module_of_an_address() {
         let mut name = StackText::<260>::new();
         assert!(module_name(names_the_module_of_an_address as *const std::ffi::c_void, &mut name));
         assert!(name.as_str().ends_with(".exe"), "{}", name.as_str());
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn log_folder_follows_xdg_data_home() {
+        use std::ffi::OsString;
+        let os = |s: &str| Some(OsString::from(s));
+        assert_eq!(linux_log_dir(os("/data"), os("/home/ann")), Some(PathBuf::from("/data/io.github.plugcam/logs")));
+        assert_eq!(
+            linux_log_dir(None, os("/home/ann")),
+            Some(PathBuf::from("/home/ann/.local/share/io.github.plugcam/logs"))
+        );
+        // A relative XDG_DATA_HOME is ignored, as the spec says.
+        assert_eq!(
+            linux_log_dir(os("data"), os("/home/ann")),
+            Some(PathBuf::from("/home/ann/.local/share/io.github.plugcam/logs"))
+        );
+        assert_eq!(linux_log_dir(None, None), None);
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn home_is_shown_as_a_tilde() {
+        let mut st = State::default();
+        st.hide("/home/ann", "~");
+        st.store("settings at /home/ann/.config/plugcam".into());
+        assert_eq!(st.lines[0], "settings at ~/.config/plugcam");
     }
 
     #[test]
