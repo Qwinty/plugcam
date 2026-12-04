@@ -1,5 +1,5 @@
 """Writes THIRD_PARTY_NOTICES.md: bundled programs, then every Rust crate and npm package
-that ends up in the Windows build, with its license. Run after changing dependencies:
+that ends up in the Windows or Linux build, with its license. Run after changing dependencies:
 
     python scripts/third-party-notices.py
 """
@@ -13,7 +13,7 @@ HEADER = """# Third-party notices
 
 Plugcam is licensed under the Apache License 2.0 (see [LICENSE](LICENSE)). It ships with or is
 built from the following third-party software. The installer puts the full license texts of the
-bundled programs in its `licenses` folder.
+bundled programs in its `licenses` folder (Linux packages: `licenses` next to the program).
 
 ## Bundled programs
 
@@ -21,16 +21,22 @@ bundled programs in its `licenses` folder.
 | --- | --- | --- | --- |
 | scrcpy-server (runs on the phone, pushed over adb) | 4.1 | Apache-2.0, © Genymobile, © Romain Vimont | https://github.com/Genymobile/scrcpy |
 | adb, AdbWinApi.dll, AdbWinUsbApi.dll (Android SDK Platform-Tools) | latest at build time | Apache-2.0 and others, see `platform-tools-NOTICE.txt` | https://developer.android.com/tools/releases/platform-tools |
-| Softcam (the virtual camera, forked as plugcam_cam.dll) | fork of 1.x | MIT, © 2020 tshino | https://github.com/tshino/softcam |
+| Softcam (the virtual camera on Windows, forked as plugcam_cam.dll) | fork of 1.x | MIT, © 2020 tshino | https://github.com/tshino/softcam |
+| OpenH264 (H.264 decoder on Linux, built from source into plugcam by the `openh264-sys2` crate) | 2.x | BSD-2-Clause, © Cisco Systems | https://github.com/cisco/openh264 |
+| v4l2loopback (the virtual camera on Linux, a kernel module the user installs; not shipped) | n/a | GPL-2.0-or-later | https://github.com/v4l2loopback/v4l2loopback |
 
 scrcpy-server is used unmodified. The Softcam fork changes the camera name, class ID and shared
-memory names (see [vcam/PLUGCAM.md](vcam/PLUGCAM.md)).
+memory names (see [vcam/PLUGCAM.md](vcam/PLUGCAM.md)). The Windows build bundles adb; the Linux
+packages depend on the system's `adb` package instead.
 """
 
 
-def rust_crates():
+TARGETS = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
+
+
+def rust_crates_for(target):
     meta = json.loads(subprocess.check_output(
-        ["cargo", "metadata", "--format-version", "1", "--filter-platform", "x86_64-pc-windows-msvc",
+        ["cargo", "metadata", "--format-version", "1", "--filter-platform", target,
          "--manifest-path", str(ROOT / "src-tauri" / "Cargo.toml")]))
     packages = {p["id"]: p for p in meta["packages"]}
     nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
@@ -43,11 +49,19 @@ def rust_crates():
             if any(k["kind"] is None for k in dep["dep_kinds"]) and dep["pkg"] not in seen:
                 seen.add(dep["pkg"])
                 stack.append(dep["pkg"])
-    rows = []
+    rows = {}
     for pid in seen:
         p = packages[pid]
-        rows.append((p["name"], p["version"], p.get("license") or "see crate", p.get("repository") or ""))
-    return sorted(rows, key=lambda r: (r[0].lower(), r[1]))
+        rows[(p["name"], p["version"])] = (
+            p["name"], p["version"], p.get("license") or "see crate", p.get("repository") or "")
+    return rows
+
+
+def rust_crates():
+    rows = {}
+    for target in TARGETS:
+        rows.update(rust_crates_for(target))
+    return sorted(rows.values(), key=lambda r: (r[0].lower(), r[1]))
 
 
 def npm_packages():
@@ -72,7 +86,7 @@ text = HEADER + f"""
 
 {table(npm_packages())}
 
-## Rust crates compiled into plugcam.exe ({len(crates)})
+## Rust crates compiled into Plugcam on Windows or Linux ({len(crates)})
 
 {table(crates)}
 """

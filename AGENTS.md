@@ -14,3 +14,10 @@
 
 ## AlternativeTo listing
 - https://alternativeto.net/software/plugcam/about/ , edit via Contribute -> Edit (`/manage-item/?id=75b61949-8cc0-48d7-9be9-00d65b2b84ce`), admin-approved. CSP blocks fetching local files, `window.open` wipes the unsent form, the file picker cannot be driven: Maxim uploads screenshots himself; fill text by script (React setter + input event), languages by typing into the react-select. Prepare framed shots in `.claude/alternativeto-shots`.
+
+## Linux builds and tests (WSL)
+- Never build Cargo on `/mnt/c`: sync the worktree to the WSL ext4 disk (`tar --exclude=./target --exclude=./node_modules --exclude=./.git -cf - . | tar -xf - -C ~/plugcam-linux`) and keep the target there: `export PATH="$HOME/.cargo/bin:$HOME/.nvm/versions/node/v24.13.0/bin:$PATH" CARGO_TARGET_DIR=$HOME/plugcam-linux-target CARGO_BUILD_JOBS=4`. Run `pnpm install --frozen-lockfile` there.
+- In `src-tauri`: `cargo test --release`; in the root: `pnpm check`. Bundles: `APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=true pnpm tauri build --bundles deb,appimage` (the env vars let linuxdeploy run without FUSE and keep it from stripping; `src-tauri/tauri.linux.conf.json` is merged over `tauri.conf.json` and selects deb + appimage). Output is in `$CARGO_TARGET_DIR/release/bundle/{deb,appimage}`.
+- Inspect: `dpkg-deb -I <deb>` (Depends adb + libayatana-appindicator3-1, Recommends v4l2loopback-dkms, Section video), `dpkg-deb -c <deb>` (`/usr/bin/plugcam`, `scrcpy-server`, LICENSE and notices; no `.exe`, `.dll`, `x86`), `./Plugcam_*.AppImage --appimage-extract` in a scratch dir for the AppImage.
+- `scripts/third-party-notices.py` needs `node_modules`, so run it where `pnpm install` was done (a bare worktree has none) and copy `THIRD_PARTY_NOTICES.md` back.
+- WSL2 can verify: the Linux compile, unit tests, real OpenH264 decode of `tests/fixtures/oneplus11r-front-640x480.scrcpy`, and the contents of the `.deb` and `.AppImage`. It cannot verify: the `v4l2loopback` module (the Microsoft WSL2 kernel has none), V4L2 apps or WebRTC, polkit and DKMS, the real Linux tray, or a phone over USB. Those need a real Linux machine.

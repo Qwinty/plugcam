@@ -5,7 +5,7 @@
 <h1 align="center">Plugcam</h1>
 
 <p align="center">
-  <b>Your Android phone as a Windows webcam.</b><br>
+  <b>Your Android phone as a webcam for Windows and Linux.</b><br>
   USB or Wi-Fi, one button. No app on the phone, no OBS, no watermarks.<br>
   A free, open-source alternative to DroidCam, Iriun and iVCam.
 </p>
@@ -13,6 +13,7 @@
 <p align="center">
   <a href="https://github.com/Qwinty/plugcam/releases/latest"><img src="https://img.shields.io/github/v/release/Qwinty/plugcam?include_prereleases&label=download&color=0a64c2" alt="Download"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0a64c2" alt="Windows 10 and 11">
+  <img src="https://img.shields.io/badge/Linux-64--bit-0a64c2" alt="Linux, 64-bit">
   <img src="https://img.shields.io/badge/Android-12%2B-3ddc84" alt="Android 12+">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Qwinty/plugcam?color=555" alt="License"></a>
 </p>
@@ -124,6 +125,8 @@ Android tool you run.
 
 ## Get started
 
+### Windows
+
 1. **Install.** Download `Plugcam_x.y.z_x64-setup.exe` from the
    [latest release](https://github.com/Qwinty/plugcam/releases/latest) and run it. Windows asks for
    administrator rights once, to register the camera. Plugcam then shows up in the Start menu.
@@ -141,7 +144,35 @@ Android tool you run.
 The installer is not code-signed yet, so SmartScreen may say "Windows protected your PC". Click
 *More info → Run anyway*, or check the file against the `.sha256` next to it in the release.
 
-**Updates come by themselves.** Plugcam looks for a new version once a day; when there is one, an
+### Linux
+
+1. **Install.** From the [latest release](https://github.com/Qwinty/plugcam/releases/latest) take
+   either the `.deb` (Ubuntu, Debian and friends):
+   `sudo apt install ./Plugcam_x.y.z_amd64.deb`, which also pulls in `adb` and its udev rules; or
+   the `.AppImage`: `chmod +x Plugcam_*.AppImage`, then run it. The AppImage does not include
+   `adb`: install it yourself (`sudo apt install adb`, `sudo dnf install android-tools`,
+   `sudo pacman -S android-tools`).
+2. **Install the virtual camera driver**, `v4l2loopback`: `sudo apt install v4l2loopback-dkms`
+   (Fedora and Arch: the `v4l2loopback` package from your repositories, RPM Fusion or the AUR).
+   Then press **Set up virtual camera** in Plugcam, which asks for your password once. Or load it
+   by hand:
+   `sudo modprobe v4l2loopback devices=1 card_label="Plugcam Camera" exclusive_caps=1`.
+3. **Turn on USB debugging** and **turn the camera on**, as in steps 2 and 3 for Windows above. In
+   your video app pick **Plugcam Camera**. Wi-Fi pairing works the same way.
+
+Good to know on Linux:
+
+- With Secure Boot on, a DKMS module has to be signed: `apt` offers to enroll a key (MOK) when
+  it installs `v4l2loopback-dkms`; finish it at the next reboot, or the module will not load.
+- If an app can't open `/dev/video*`, add yourself to the `video` group
+  (`sudo usermod -aG video $USER`) and log in again.
+- GNOME shows no tray icons by default: install the AppIndicator extension to get Plugcam's.
+- The AppImage's autostart entry points to where the file is now; if you move the file, switch
+  autostart off and on again.
+- Updates on Linux only tell you: when there is a new version, *Update* opens the release page
+  on GitHub. Install the new `.deb` or replace the AppImage yourself.
+
+**Updates on Windows come by themselves.** Plugcam looks for a new version once a day; when there is one, an
 *Update* button appears. One click downloads it, checks its signature, installs it and restarts
 Plugcam, which then shows what changed. Both the installed and the portable version update this
 way, and you can turn the daily check off in Settings.
@@ -169,10 +200,11 @@ way, and you can turn the daily check off in Settings.
 
 ## Requirements
 
-- Windows 10 or 11, 64-bit.
+- Windows 10 or 11, 64-bit, or Linux, 64-bit (Ubuntu, Debian, Fedora, Arch and similar) with
+  `v4l2loopback` and `adb`.
 - An Android phone with Android 12 or newer (camera capture needs it), and a USB cable that
   carries data or the same Wi-Fi network as the PC.
-- On most PCs the phone's USB driver comes with Windows Update. If the phone is not found, install
+- On Windows, the phone's USB driver comes with Windows Update on most PCs. If the phone is not found, install
   the [Google USB driver](https://developer.android.com/studio/run/win-usb) or your phone maker's
   driver.
 
@@ -215,12 +247,17 @@ letting the delay pile up, and lowers the bit rate if the network can't keep up.
 
 No, Plugcam sends only the picture. Use your PC's microphone or headset.
 
-### Does Plugcam work with an iPhone, or on macOS or Linux?
+### Does Plugcam work with an iPhone, or on macOS?
 
-No, Plugcam needs an Android phone and Windows. On Linux, scrcpy itself can turn the phone into a
-webcam: load the `v4l2loopback` module and run
-`scrcpy --video-source=camera --v4l2-sink=/dev/videoN --no-video-playback`. On a Mac with an
-iPhone, Continuity Camera is built in.
+No, Plugcam needs an Android phone and a PC with Windows or Linux. On a Mac with an iPhone,
+Continuity Camera is built in.
+
+### Does Plugcam work on Linux?
+
+Yes, on 64-bit Linux, as a `.deb` or an AppImage; see [Get started](#linux). The virtual camera
+is a `v4l2loopback` device, so apps that read V4L2 cameras see it. On Linux Plugcam decodes the
+video on the processor (OpenH264) instead of the graphics chip. The Linux version is new and has
+had less testing than the Windows one.
 
 ### Which Android phones work with Plugcam?
 
@@ -249,6 +286,8 @@ virtual camera is a fork of [Softcam](https://github.com/tshino/softcam).
 
 ## Build from source
 
+### Windows
+
 You need Rust (stable), Node.js 24 with pnpm, Visual Studio 2022 or newer with the C++ desktop
 workload, and adb (Android platform-tools) on PATH.
 
@@ -264,6 +303,22 @@ To build the installer: `.\scripts\stage-resources.ps1` (copies adb and the came
 from that build. Tests: `cargo test` in `src-tauri`. Releases are built by
 [.github/workflows/release.yml](.github/workflows/release.yml) when a `v*` tag is pushed.
 
+### Linux
+
+On Ubuntu or Debian, install the build tools and libraries, then Rust (stable) and Node.js 24
+with pnpm:
+
+```bash
+sudo apt install build-essential pkg-config cmake nasm patchelf libssl-dev libxdo-dev \
+  libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev adb
+pnpm install
+pnpm tauri dev                    # runs the app
+pnpm tauri build                  # builds the .deb and the AppImage in src-tauri/target/release/bundle
+```
+
+Tests: `cargo test` in `src-tauri`. At run time the virtual camera needs `v4l2loopback`, see
+[Get started](#linux).
+
 The design notes (in Russian) are in [docs/SPEC.md](docs/SPEC.md).
 
 ## Privacy
@@ -271,9 +326,9 @@ The design notes (in Russian) are in [docs/SPEC.md](docs/SPEC.md).
 Plugcam has no servers and sends nothing anywhere. The video goes from the phone to your PC over
 the cable or your local network and stays there. The only thing it fetches from the internet is the list of releases on
 GitHub, once a day, to see whether there is an update (turn it off in Settings). Settings are a
-JSON file in `%APPDATA%\io.github.plugcam`, or in the `data` folder of the portable version.
+JSON file in `%APPDATA%\io.github.plugcam` on Windows (or in the `data` folder of the portable version), or in your user data folder on Linux.
 
 ## License
 
 [Apache-2.0](LICENSE). Plugcam ships scrcpy-server (Apache-2.0), adb from Android platform-tools,
-and a fork of Softcam (MIT); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+a fork of Softcam (MIT) on Windows, and OpenH264 (BSD-2-Clause) on Linux; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

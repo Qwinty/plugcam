@@ -135,8 +135,8 @@ fn run(args: Args) -> Result<(), String> {
         return Ok(());
     }
 
-    let dll = plugcam::vcam::locate().map_err(|e| e.to_string())?;
-    let vcam = VirtualCamera::create(&dll, args.vcam_size.0, args.vcam_size.1).map_err(|e| e.to_string())?;
+    let target = plugcam::vcam::locate().map_err(|e| e.to_string())?;
+    let vcam = VirtualCamera::create(&target, args.vcam_size.0, args.vcam_size.1).map_err(|e| e.to_string())?;
     log::info!("Plugcam Camera is up at {}x{}", vcam.width(), vcam.height());
 
     let mut mirror = args.mirror;
