@@ -51,8 +51,8 @@ pub struct Settings {
     /// The version whose "What's new" was last shown; `None` on a fresh install.
     pub last_seen_version: Option<String>,
     /// The phone picked in the app: a USB phone's serial, or a Wi-Fi phone's id (see
-    /// `WifiPhone::id`), which stays the same when its address changes. `None` = the first
-    /// ready one, USB first.
+    /// `WifiPhone::id`), which stays the same when its address changes. Only this phone is used;
+    /// another one is never taken while it is away. `None` = the first ready one, USB first.
     pub phone: Option<String>,
     /// Phones used over Wi-Fi, connected again whenever they are on the network.
     #[serde(deserialize_with = "skip_bad_entries")]

@@ -211,6 +211,17 @@ the cable to Wi-Fi. Paired phones connect by themselves when they show up on the
 Wi-Fi the picture never falls more than about half a second behind: Plugcam skips ahead instead of
 letting the delay pile up, and lowers the bit rate if the network can't keep up.
 
+### Will Plugcam fight with other ADB tools, like PhoneBox or Android Studio?
+
+No. Most adb tools share the server on port 5037, where a different adb version makes each
+client restart the other's server, and every connected phone shows up in every tool. Plugcam
+runs its own adb server on port 5038, so those tools keep their server and their phones, and
+Plugcam keeps its own. A picked phone is never swapped for another one when it goes away.
+
+If you need Plugcam on the shared server (for example to use the same adb server as another
+tool), set `PLUGCAM_ADB_PORT=5037` before starting it. Connect a phone to Plugcam itself at
+least once when using Wi-Fi: connections belong to the server that made them.
+
 ### Does Plugcam send sound?
 
 No, Plugcam sends only the picture. Use your PC's microphone or headset.

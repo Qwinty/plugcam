@@ -14,6 +14,13 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 /// Longer than any normal command takes, even pushing the server over slow Wi-Fi.
 const RUN_TIMEOUT: Duration = Duration::from_secs(30);
 
+/// The adb server port Plugcam runs for itself. Port 5037 is shared with every other adb tool
+/// on the PC (Android Studio, PhoneBox…): when their adb version differs, each client kills
+/// the other's server, and their phones show up in our list. A port of our own keeps the two
+/// apart. `PLUGCAM_ADB_PORT` overrides it; `5037` restores the old shared behaviour.
+pub const DEFAULT_SERVER_PORT: u16 = 5038;
+const SERVER_PORT_ENV: &str = "PLUGCAM_ADB_PORT";
+
 #[derive(Debug, thiserror::Error)]
 pub enum AdbError {
     #[error("adb.exe not found (bundled, PLUGCAM_ADB or PATH)")]
@@ -35,6 +42,8 @@ pub struct Output {
 #[derive(Debug, Clone)]
 pub struct Adb {
     exe: PathBuf,
+    /// The adb server this app talks to (see `DEFAULT_SERVER_PORT`).
+    port: u16,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,8 +68,9 @@ impl Device {
 impl Adb {
     /// Bundled adb next to the app first, then `PLUGCAM_ADB`, then whatever is on PATH.
     pub fn locate() -> Result<Self, AdbError> {
+        let port = server_port();
         if let Some(exe) = resources::find("adb.exe", "PLUGCAM_ADB") {
-            return Ok(Self { exe });
+            return Ok(Self { exe, port });
         }
         let on_path = Command::new("adb")
             .arg("version")
@@ -68,17 +78,30 @@ impl Adb {
             .stdin(Stdio::null())
             .output()
             .is_ok_and(|o| o.status.success());
-        if on_path { Ok(Self { exe: "adb".into() }) } else { Err(AdbError::NotFound) }
+        if on_path { Ok(Self { exe: "adb".into(), port }) } else { Err(AdbError::NotFound) }
     }
 
     pub fn exe(&self) -> &Path {
         &self.exe
     }
 
-    /// `adb [-s serial]` with no console window and stdin closed.
+    /// The adb server port this app uses, for the log and the bug report.
+    pub fn port(&self) -> u16 {
+        self.port
+    }
+
+    /// `adb -P <port> [-s serial]` with no console window and stdin closed. Every command is
+    /// pinned to our own server, so no other adb tool can restart it or lend us its phones.
     pub fn command(&self, serial: Option<&str>) -> Command {
+        let port = self.port.to_string();
         let mut cmd = Command::new(&self.exe);
         cmd.creation_flags(CREATE_NO_WINDOW).stdin(Stdio::null());
+        // A socket or address from the environment would send the command to someone else's
+        // server instead.
+        cmd.env("ANDROID_ADB_SERVER_PORT", &port)
+            .env_remove("ADB_SERVER_SOCKET")
+            .env_remove("ANDROID_ADB_SERVER_ADDRESS")
+            .args(["-P", port.as_str()]);
         if let Some(serial) = serial {
             cmd.args(["-s", serial]);
         }
@@ -230,6 +253,20 @@ impl Adb {
     }
 }
 
+/// The port from `PLUGCAM_ADB_PORT`, or `DEFAULT_SERVER_PORT` when it is missing or not a
+/// usable port.
+fn server_port() -> u16 {
+    server_port_from(std::env::var(SERVER_PORT_ENV).ok().as_deref())
+}
+
+fn server_port_from(value: Option<&str>) -> u16 {
+    value
+        .map(str::trim)
+        .and_then(|v| v.parse::<u16>().ok())
+        .filter(|p| *p != 0)
+        .unwrap_or(DEFAULT_SERVER_PORT)
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MdnsKind {
     /// `_adb-tls-pairing._tcp`: the phone shows a pairing code or scanned a QR code.
@@ -283,15 +320,15 @@ fn parse_route_src(output: &str) -> Option<String> {
     line.split_whitespace().skip_while(|w| *w != "src").nth(1).map(str::to_string)
 }
 
-/// The phone to use: the preferred one if it is ready, else the first ready one on USB, else
-/// the first ready one on Wi-Fi.
+/// The phone to use. A picked phone is used only when it is ready: another phone never takes
+/// its place, since that one may belong to another adb tool. With no pick, the first ready
+/// phone on USB, else the first ready one on Wi-Fi.
 pub fn choose<'a>(devices: impl IntoIterator<Item = &'a Device>, preferred: Option<&str>) -> Option<&'a Device> {
     let ready: Vec<&Device> = devices.into_iter().filter(|d| d.is_ready()).collect();
-    preferred
-        .and_then(|p| ready.iter().find(|d| d.serial == p))
-        .or_else(|| ready.iter().find(|d| !d.is_wifi()))
-        .or(ready.first())
-        .copied()
+    match preferred {
+        Some(p) => ready.into_iter().find(|d| d.serial == p),
+        None => ready.iter().copied().find(|d| !d.is_wifi()).or_else(|| ready.first().copied()),
+    }
 }
 
 /// States `adb devices` prints after the serial. mDNS serials can contain spaces
@@ -436,9 +473,36 @@ mod tests {
         let list = [d("1.2.3.4:5555", "device"), d("abc", "unauthorized"), d("usb1", "device")];
         assert_eq!(choose(&list, None).unwrap().serial, "usb1");
         assert_eq!(choose(&list, Some("1.2.3.4:5555")).unwrap().serial, "1.2.3.4:5555");
-        assert_eq!(choose(&list, Some("abc")).unwrap().serial, "usb1");
-        assert_eq!(choose(&list, Some("gone")).unwrap().serial, "usb1");
+        assert_eq!(choose(&list, Some("usb1")).unwrap().serial, "usb1");
+        // Not ready or gone: wait for the picked phone instead of taking another one.
+        assert!(choose(&list, Some("abc")).is_none());
+        assert!(choose(&list, Some("gone")).is_none());
         assert!(choose(&list[1..2], None).is_none());
+    }
+
+    #[test]
+    fn server_port_is_ours() {
+        assert_eq!(server_port_from(None), DEFAULT_SERVER_PORT);
+        assert_eq!(server_port_from(Some("5039")), 5039);
+        assert_eq!(server_port_from(Some(" 5100 ")), 5100);
+        assert_eq!(server_port_from(Some("0")), DEFAULT_SERVER_PORT);
+        assert_eq!(server_port_from(Some("70000")), DEFAULT_SERVER_PORT);
+        assert_eq!(server_port_from(Some("adb")), DEFAULT_SERVER_PORT);
+    }
+
+    #[test]
+    fn commands_use_the_private_server() {
+        let adb = Adb { exe: "adb".into(), port: 5038 };
+        let cmd = adb.command(Some("serial"));
+        let args: Vec<String> = cmd.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
+        assert_eq!(args, ["-P", "5038", "-s", "serial"]);
+        let env: Vec<(String, Option<String>)> = cmd
+            .get_envs()
+            .map(|(k, v)| (k.to_string_lossy().into_owned(), v.map(|v| v.to_string_lossy().into_owned())))
+            .collect();
+        assert!(env.contains(&("ANDROID_ADB_SERVER_PORT".into(), Some("5038".into()))));
+        assert!(env.contains(&("ADB_SERVER_SOCKET".into(), None)));
+        assert!(env.contains(&("ANDROID_ADB_SERVER_ADDRESS".into(), None)));
     }
 
     #[test]

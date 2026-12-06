@@ -65,7 +65,8 @@ pub const RECONNECT_TRIES: u32 = 5;
 pub struct PipelineConfig {
     pub adb: Adb,
     pub server_file: PathBuf,
-    /// Prefer this phone; otherwise (or when it is not ready) the first ready one, USB first.
+    /// This phone only; while it is away the stream waits instead of taking another phone. With
+    /// `None`, the first ready one, USB first.
     pub serial: Option<String>,
     pub camera: CameraParams,
     pub mirror: bool,
@@ -484,6 +485,8 @@ impl From<String> for StreamEnd {
     }
 }
 
+/// The phone to stream from: `preferred` when it is ready, otherwise (or with none) the first
+/// ready one, USB first. A phone the user picked is never traded for another one.
 fn pick_device(adb: &Adb, preferred: Option<&str>, wanted: &impl Fn(&str) -> bool) -> Result<Option<Device>, String> {
     let mut devices = adb.devices().map_err(|e| e.to_string())?;
     devices.retain(|d| wanted(&d.serial));

@@ -224,6 +224,9 @@ impl Controller {
         let settings = Settings::load(&settings_path);
         let forgotten = Forgotten { ids: settings.forgotten_wifi.iter().cloned().collect(), serials: HashSet::new() };
         let adb = Adb::locate().map_err(|e| log::error!("{e}")).ok();
+        if let Some(adb) = &adb {
+            log::info!("adb {} uses server port {}", adb.exe().display(), adb.port());
+        }
         let server_file = server::server_file().map_err(|e| e.to_string());
         let registered = platform::vcam_registered_path().is_some();
         let problem = if adb.is_none() {
@@ -1255,12 +1258,17 @@ impl Forgotten {
     }
 }
 
-/// The phone the app works with: the picked one if it is ready, else the first ready one (USB
-/// first), else any listed one so the window can say "allow USB debugging". Phones that are not
-/// `wanted` are left out.
+/// The phone the app works with: the picked one, in whatever state adb lists it (so the window
+/// can say "allow USB debugging" or "offline"), else the first ready one (USB first), else any
+/// listed one so the window can say "allow USB debugging". Phones that are not `wanted` are
+/// left out. A picked phone that is away is not replaced by another: that one may belong to
+/// another adb tool.
 fn active_device<'a>(devices: &'a [Device], preferred: Option<&str>, wanted: impl Fn(&str) -> bool) -> Option<&'a Device> {
     let usable = || devices.iter().filter(|d| wanted(&d.serial));
-    adb::choose(usable(), preferred).or_else(|| usable().next())
+    match preferred {
+        Some(p) => usable().find(|d| d.serial == p),
+        None => adb::choose(usable(), None).or_else(|| usable().next()),
+    }
 }
 
 /// The remembered Wi-Fi phone a device is, by its mDNS name or the address we connected to.
@@ -1436,9 +1444,11 @@ mod tests {
         let list = [device("1.2.3.4:5555", "device"), device("abc", "unauthorized"), device("usb1", "device")];
         assert_eq!(active_device(&list, None, all).unwrap().serial, "usb1");
         assert_eq!(active_device(&list, Some("1.2.3.4:5555"), all).unwrap().serial, "1.2.3.4:5555");
-        assert_eq!(active_device(&list, Some("gone"), all).unwrap().serial, "usb1");
+        // A picked phone that is gone does not hand the app to another phone.
+        assert!(active_device(&list, Some("gone"), all).is_none());
         let list = [device("abc", "unauthorized")];
         assert_eq!(active_device(&list, None, all).unwrap().serial, "abc");
+        assert_eq!(active_device(&list, Some("abc"), all).unwrap().state, "unauthorized");
         assert!(active_device(&[], None, all).is_none());
     }
 
@@ -1449,7 +1459,8 @@ mod tests {
         let list = [device("adb-1-x._adb-tls-connect._tcp", "device"), device("10.0.0.2:4000", "device")];
         assert!(active_device(&list, None, wanted).is_none());
         let list = [device("adb-1-x._adb-tls-connect._tcp", "device"), device("10.0.0.3:5555", "device")];
-        assert_eq!(active_device(&list, Some("adb-1-x._adb-tls-connect._tcp"), wanted).unwrap().serial, "10.0.0.3:5555");
+        // The picked one is forgotten: the other phone is not taken instead.
+        assert!(active_device(&list, Some("adb-1-x._adb-tls-connect._tcp"), wanted).is_none());
         let mut forgotten = forgotten;
         forgotten.remove("adb-1-x._adb-tls-connect._tcp");
         assert!(!forgotten.contains("adb-1-x._adb-tls-connect._tcp") && forgotten.contains("10.0.0.2:4000"));
