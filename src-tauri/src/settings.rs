@@ -6,8 +6,59 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::frame::{ColorAdjust, Crop};
+use crate::frame::{ColorAdjust, Crop, shown_picture};
 use crate::scrcpy::server::{CameraParams, Facing};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum OutputAspect {
+    #[serde(rename = "16:9")]
+    Wide,
+    #[serde(rename = "4:3")]
+    Standard,
+    #[serde(rename = "1:1")]
+    Square,
+    #[serde(rename = "9:16")]
+    Portrait,
+}
+
+pub const OUTPUT_ASPECTS: [OutputAspect; 4] = [
+    OutputAspect::Wide,
+    OutputAspect::Standard,
+    OutputAspect::Square,
+    OutputAspect::Portrait,
+];
+pub const TIERS: [u32; 4] = [720, 1080, 1440, 2160];
+
+impl OutputAspect {
+    pub fn vcam_size(self, tier: u32) -> (u32, u32) {
+        match self {
+            Self::Portrait => (tier, tier * 16 / 9),
+            Self::Square => (tier, tier),
+            _ => self.capture_size(tier),
+        }
+    }
+
+    pub fn capture_size(self, tier: u32) -> (u32, u32) {
+        match self {
+            Self::Wide | Self::Portrait => (tier * 16 / 9, tier),
+            Self::Standard | Self::Square => (tier * 4 / 3, tier),
+        }
+    }
+}
+
+pub fn output_of(size: (u32, u32)) -> Option<(u32, OutputAspect)> {
+    TIERS
+        .into_iter()
+        .flat_map(|tier| OUTPUT_ASPECTS.map(|aspect| (tier, aspect)))
+        .find(|&(tier, aspect)| aspect.vcam_size(tier) == size)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum CropAspect {
+    Frame,
+    Free,
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -33,10 +84,11 @@ pub struct Settings {
     pub color: ColorAdjust,
     /// Percent cut off each side of the picture as shown (like OBS's crop filter).
     pub crop: Crop,
+    #[serde(default, deserialize_with = "lenient_crop_aspect")]
+    pub crop_aspect: Option<CropAspect>,
     /// `None` = automatic, by resolution and fps.
     pub bitrate_mbps: Option<u32>,
-    /// The resolution picked in the window: the virtual camera's size, and the size the phone
-    /// captures in when its lens offers it.
+    /// The virtual camera's size, which also determines the capture target.
     pub vcam_width: u32,
     pub vcam_height: u32,
     pub launch_at_login: bool,
@@ -63,6 +115,11 @@ pub struct Settings {
     pub forgotten_wifi: Vec<String>,
     /// Write a detailed log to a file for bug reports (see `crate::diag`).
     pub detailed_log: bool,
+}
+
+fn lenient_crop_aspect<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Option<CropAspect>, D::Error> {
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(serde_json::from_value(value).ok())
 }
 
 /// A list where entries that do not parse are dropped, rather than the whole settings file.
@@ -103,6 +160,7 @@ impl Default for Settings {
             rotation: 0,
             color: ColorAdjust::default(),
             crop: Crop::default(),
+            crop_aspect: Some(CropAspect::Frame),
             bitrate_mbps: None,
             vcam_width: 1920,
             vcam_height: 1080,
@@ -120,8 +178,6 @@ impl Default for Settings {
         }
     }
 }
-
-pub const VCAM_SIZES: [(u32, u32); 4] = [(1280, 720), (1920, 1080), (2560, 1440), (3840, 2160)];
 
 impl Settings {
     pub fn load(path: &Path) -> Self {
@@ -166,12 +222,15 @@ impl Settings {
         if !matches!(self.rotation, 0 | 90 | 180 | 270) {
             self.rotation = 0;
         }
-        if !VCAM_SIZES.contains(&(self.vcam_width, self.vcam_height)) {
+        if output_of((self.vcam_width, self.vcam_height)).is_none() {
             (self.vcam_width, self.vcam_height) = (d.vcam_width, d.vcam_height);
         }
         self.bitrate_mbps = self.bitrate_mbps.map(|b| b.clamp(4, 40));
         self.color = self.color.clamped();
         self.crop = self.crop.clamped();
+        if self.crop_aspect.is_none() {
+            self.crop_aspect = Some(if self.crop.is_none() { CropAspect::Frame } else { CropAspect::Free });
+        }
         if self.language.as_deref().is_some_and(|l| !crate::app::i18n::SUPPORTED_LANGUAGES.contains(&l)) {
             self.language = None;
         }
@@ -199,14 +258,30 @@ impl Settings {
         }
     }
 
+    pub fn tier(&self) -> u32 {
+        output_of((self.vcam_width, self.vcam_height)).map_or(1080, |(tier, _)| tier)
+    }
+
+    pub fn output_aspect(&self) -> OutputAspect {
+        output_of((self.vcam_width, self.vcam_height)).map_or(OutputAspect::Wide, |(_, aspect)| aspect)
+    }
+
+    pub fn capture_target(&self) -> (u32, u32) {
+        self.output_aspect().capture_size(self.tier())
+    }
+
+    pub fn crop_aspect(&self) -> CropAspect {
+        self.crop_aspect.unwrap_or(CropAspect::Frame)
+    }
+
     /// Bit rate for the phone's encoder: the user's choice, or one that suits the resolution
     /// and frame rate (a third more for 60 fps).
     pub fn bitrate(&self) -> u32 {
         let auto = || {
-            let mbps = match self.vcam_height {
-                ..=720 => 6,
-                721..=1080 => 12,
-                1081..=1440 => 20,
+            let mbps = match self.tier() {
+                720 => 6,
+                1080 => 12,
+                1440 => 20,
                 _ => 32,
             };
             if self.fps >= 60 { mbps * 4 / 3 } else { mbps }
@@ -247,6 +322,24 @@ impl Settings {
     }
 }
 
+/// Keeps an existing crop on the same part of the picture as the view changes.
+pub fn follow_crop(old: &Settings, new: &mut Settings, explicit_crop: bool, picture: (u32, u32)) {
+    if explicit_crop {
+        return;
+    }
+    let rotated = old.rotation != new.rotation;
+    if (rotated || old.mirror != new.mirror) && !old.crop.is_none() {
+        new.crop = Crop::from_source(old.crop.in_source(old.rotation, old.mirror), new.rotation, new.mirror);
+    }
+    let quarter_turn = rotated && !(old.rotation + new.rotation).is_multiple_of(180);
+    if new.crop_aspect() == CropAspect::Frame
+        && !new.crop.is_none()
+        && (old.output_aspect() != new.output_aspect() || quarter_turn)
+    {
+        new.crop = new.crop.fit_to_aspect(shown_picture(picture, new.rotation), (new.vcam_width, new.vcam_height));
+    }
+}
+
 /// `%APPDATA%\Plugcam\settings.json` on Windows, `$XDG_CONFIG_HOME/plugcam/settings.json`
 /// (`~/.config/plugcam/...`) on Linux, unless the app passes its own folder.
 pub fn default_path() -> PathBuf {
@@ -274,6 +367,34 @@ fn linux_path(config_home: Option<std::ffi::OsString>, home: Option<std::ffi::Os
 mod tests {
     use super::*;
 
+    #[test]
+    fn output_sizes_round_trip_through_tier_and_aspect() {
+        let sizes = [
+            [(1280, 720), (960, 720), (720, 720), (720, 1280)],
+            [(1920, 1080), (1440, 1080), (1080, 1080), (1080, 1920)],
+            [(2560, 1440), (1920, 1440), (1440, 1440), (1440, 2560)],
+            [(3840, 2160), (2880, 2160), (2160, 2160), (2160, 3840)],
+        ];
+        for (tier, row) in TIERS.into_iter().zip(sizes) {
+            for (aspect, size) in OUTPUT_ASPECTS.into_iter().zip(row) {
+                assert_eq!(aspect.vcam_size(tier), size);
+                assert_eq!(output_of(size), Some((tier, aspect)));
+                let settings = Settings { vcam_width: size.0, vcam_height: size.1, ..Settings::default() }.sanitized();
+                assert_eq!((settings.tier(), settings.output_aspect()), (tier, aspect));
+                let target = match aspect {
+                    OutputAspect::Wide | OutputAspect::Portrait => row[0],
+                    OutputAspect::Standard | OutputAspect::Square => row[1],
+                };
+                assert_eq!(settings.capture_target(), target);
+            }
+        }
+        for size in [1000, 1920] {
+            assert_eq!(output_of((size, size)), None);
+            let settings = Settings { vcam_width: size, vcam_height: size, ..Settings::default() }.sanitized();
+            assert_eq!((settings.vcam_width, settings.vcam_height), (1920, 1080));
+        }
+    }
+
     #[cfg(not(windows))]
     #[test]
     fn linux_settings_follow_xdg_config_home() {
@@ -291,9 +412,18 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("plugcam-settings-{}", std::process::id()));
         let path = dir.join("settings.json");
         let crop = crate::frame::Crop::percent(12.25, 0.0, 5.0, 30.0);
-        let mut s = Settings { mirror: true, fps: 60, allow_high_speed: true, crop, ..Settings::default() };
+        let mut s = Settings {
+            mirror: true,
+            fps: 60,
+            allow_high_speed: true,
+            crop,
+            crop_aspect: Some(CropAspect::Frame),
+            ..Settings::default()
+        };
         s.mark_broken("PHK110", "4");
         s.save(&path).unwrap();
+        let saved: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(saved["cropAspect"], "frame");
         assert_eq!(Settings::load(&path), s);
         assert!(Settings::load(&path).is_broken("PHK110", "4"));
         assert!(s.clear_broken("PHK110") && !s.is_broken("PHK110", "4"));
@@ -309,6 +439,19 @@ mod tests {
         // Crop comes back clamped: opposite sides keep a tenth of the picture.
         std::fs::write(&path, r#"{"crop": {"left": 70, "right": 50, "top": 3}}"#).unwrap();
         assert_eq!(Settings::load(&path).crop, crate::frame::Crop::percent(70.0, 20.0, 3.0, 0.0));
+
+        for (json, aspect, crop, mirror) in [
+            (r#"{"crop":{"left":10}}"#, CropAspect::Free, Crop::percent(10.0, 0.0, 0.0, 0.0), false),
+            ("{}", CropAspect::Frame, Crop::default(), false),
+            (r#"{"cropAspect":"free"}"#, CropAspect::Free, Crop::default(), false),
+            (r#"{"cropAspect":"bogus","mirror":true}"#, CropAspect::Frame, Crop::default(), true),
+            (r#"{"cropAspect":null,"crop":{"left":10}}"#, CropAspect::Free, Crop::percent(10.0, 0.0, 0.0, 0.0), false),
+            (r#"{"cropAspect":[],"mirror":true,"crop":{"left":10}}"#, CropAspect::Free, Crop::percent(10.0, 0.0, 0.0, 0.0), true),
+        ] {
+            std::fs::write(&path, json).unwrap();
+            let s = Settings::load(&path);
+            assert_eq!((s.crop_aspect, s.crop, s.mirror), (Some(aspect), crop, mirror), "{json}");
+        }
 
         std::fs::write(&path, r#"{"wifiPhones": [{"id": "a"}, {"id": "a", "name": "x"}, {"id": ""}]}"#).unwrap();
         assert_eq!(Settings::load(&path).wifi_phones, [WifiPhone { id: "a".into(), name: None }]);
@@ -364,14 +507,65 @@ mod tests {
     fn bitrate_follows_resolution_and_fps_unless_set() {
         let mut s = Settings::default();
         assert_eq!(s.bitrate(), 12_000_000);
-        s.fps = 60;
-        assert_eq!(s.bitrate(), 16_000_000);
-        (s.vcam_width, s.vcam_height, s.fps) = (1280, 720, 30);
-        assert_eq!(s.bitrate(), 6_000_000);
-        (s.vcam_width, s.vcam_height) = (3840, 2160);
-        assert_eq!(s.bitrate(), 32_000_000);
+        for (w, h, fps, mbps) in [(1080, 1920, 30, 12), (720, 1280, 30, 6), (2160, 3840, 30, 32), (1080, 1080, 60, 16)] {
+            (s.vcam_width, s.vcam_height, s.fps) = (w, h, fps);
+            assert_eq!(s.bitrate(), mbps * 1_000_000);
+        }
         s.bitrate_mbps = Some(25);
         assert_eq!(s.bitrate(), 25_000_000);
+    }
+
+    #[test]
+    fn crop_follows_rotation_and_mirror_in_source_coordinates() {
+        let picture = (1920, 1080);
+        let crop = Crop::percent(30.0, 40.0, 34.0, 46.0);
+        let old = Settings { crop, ..Settings::default() };
+        for (rotation, mirror, crop_aspect) in [
+            (0, true, CropAspect::Frame),
+            (180, false, CropAspect::Frame),
+            (180, true, CropAspect::Frame),
+            (90, false, CropAspect::Free),
+            (270, true, CropAspect::Free),
+        ] {
+            let mut new = Settings { rotation, mirror, crop_aspect: Some(crop_aspect), ..old.clone() };
+            follow_crop(&old, &mut new, false, picture);
+            assert_eq!(new.crop.in_source(rotation, mirror), crop, "{rotation}° mirror={mirror}");
+        }
+
+        let mut new = Settings { rotation: 90, ..old.clone() };
+        follow_crop(&old, &mut new, false, picture);
+        assert!(new.crop.fills_frame((1080, 1920), (1920, 1080)));
+    }
+
+    #[test]
+    fn frame_crop_changes_shape_around_its_existing_center() {
+        let crop = Crop::percent(30.0, 40.0, 34.0, 46.0);
+        let old = Settings { crop, ..Settings::default() };
+        let mut new = Settings { vcam_width: 1080, vcam_height: 1920, ..old.clone() };
+        follow_crop(&old, &mut new, false, (1920, 1080));
+        assert!(new.crop.fills_frame((1920, 1080), (1080, 1920)));
+        let area = |c: Crop| f64::from(10_000 - c.left - c.right) * f64::from(10_000 - c.top - c.bottom);
+        assert!((area(new.crop) / area(crop) - 1.0).abs() <= 0.02);
+        assert!((i32::from(new.crop.left) - i32::from(new.crop.right) + 1000).abs() <= 1);
+        assert!((i32::from(new.crop.top) - i32::from(new.crop.bottom) + 1200).abs() <= 1);
+
+        let mut free = Settings { crop, crop_aspect: Some(CropAspect::Free), ..new.clone() };
+        follow_crop(&old, &mut free, false, (1920, 1080));
+        assert_eq!(free.crop, crop);
+    }
+
+    #[test]
+    fn crop_following_respects_no_crop_and_explicit_edits() {
+        let old = Settings::default();
+        let mut new = Settings { rotation: 90, vcam_width: 1080, vcam_height: 1920, ..old.clone() };
+        follow_crop(&old, &mut new, false, (1920, 1080));
+        assert!(new.crop.is_none());
+
+        let old = Settings { crop: Crop::percent(5.0, 0.0, 0.0, 0.0), ..old };
+        let explicit = Crop::percent(25.0, 25.0, 0.0, 0.0);
+        new.crop = explicit;
+        follow_crop(&old, &mut new, true, (1920, 1080));
+        assert_eq!(new.crop, explicit);
     }
 
     #[test]

@@ -18,8 +18,8 @@ use std::time::{Duration, Instant};
 
 use crate::adb::{self, Adb, Device};
 use crate::decode::H264Decoder;
-use crate::frame::{ColorAdjust, Crop, FrameConverter};
-use crate::preview::PreviewSlot;
+use crate::frame::{ColorAdjust, Crop, FrameConverter, FrameError, Nv12Frame};
+use crate::preview::{PreviewSlot, preview_size};
 use crate::scrcpy::protocol::{self, ControlMessage, Packet};
 use crate::scrcpy::server::{self, CameraParams, Session};
 use crate::vcam::VirtualCamera;
@@ -497,6 +497,44 @@ struct Link {
     can_slow_down: bool,
 }
 
+struct PreviewDelivery<'a> {
+    slot: Option<&'a PreviewSlot>,
+    output_size: (u32, u32),
+    preview_conv: Option<FrameConverter>,
+    error_logged: bool,
+}
+
+fn deliver(
+    picture: &Nv12Frame<'_>,
+    converter: &mut FrameConverter,
+    preview: &mut PreviewDelivery<'_>,
+    uncropped: bool,
+    mut send_frame: impl FnMut(&[u8]),
+) -> Result<(), FrameError> {
+    let separate_preview = uncropped && converter.has_crop() && !picture.prescaled;
+    let bgr = converter.convert(picture)?;
+    send_frame(bgr);
+    if let Some(slot) = preview.slot {
+        let (vw, vh) = preview.output_size;
+        if separate_preview {
+            let (pw, ph) = preview_size(vw, vh);
+            let preview_conv = preview.preview_conv.get_or_insert_with(|| FrameConverter::new(pw, ph));
+            converter.copy_adjustments_to(preview_conv);
+            match preview_conv.convert(picture) {
+                Ok(pbgr) => slot.offer(pbgr, pw, ph),
+                Err(e) if !preview.error_logged => {
+                    log::warn!("uncropped preview: {e}");
+                    preview.error_logged = true;
+                }
+                Err(_) => {}
+            }
+        } else {
+            slot.offer(bgr, vw, vh);
+        }
+    }
+    Ok(())
+}
+
 /// Reads the whole stream of one session. Returns `Ok` when stopped on request.
 #[allow(clippy::too_many_arguments)]
 fn stream(
@@ -527,6 +565,12 @@ fn stream(
     let mut frame_error = None;
     let mut stall_timeout_set = false;
     let mut catch_up = link.wifi.then(CatchUp::default);
+    let mut preview = PreviewDelivery {
+        slot: config.preview.as_deref(),
+        output_size: (vcam.width(), vcam.height()),
+        preview_conv: None,
+        error_logged: false,
+    };
 
     loop {
         // A stop that came while the server was starting had no socket to shut down, and a
@@ -573,19 +617,17 @@ fn stream(
                 converter.set_rotation(shared.rotation.load(Ordering::Relaxed));
                 converter.set_color(ColorAdjust::from_bits(shared.color.load(Ordering::Relaxed)));
                 converter.set_crop(Crop::from_bits(shared.crop.load(Ordering::Relaxed)));
-                if let Some((w, h)) = d.picture_size() {
-                    d.set_prescale(converter.prescale(w, h));
-                }
-                d.decode(&data, pts_us, &mut |picture| match converter.convert(picture) {
-                    Ok(bgr) => {
-                        vcam.send_frame(bgr);
-                        if let Some(p) = &config.preview {
-                            p.offer(bgr, vcam.width(), vcam.height());
+                let uncropped = preview.slot.is_some_and(PreviewSlot::wants_uncropped);
+                let prescale = if uncropped { None } else { d.picture_size().and_then(|(w, h)| converter.prescale(w, h)) };
+                d.set_prescale(prescale);
+                d.decode(&data, pts_us, &mut |picture| {
+                    match deliver(picture, converter, &mut preview, uncropped, |bgr| vcam.send_frame(bgr)) {
+                        Ok(()) => {
+                            *frames += 1;
+                            period_frames += 1;
                         }
-                        *frames += 1;
-                        period_frames += 1;
+                        Err(e) => frame_error = Some(e.to_string()),
                     }
-                    Err(e) => frame_error = Some(e.to_string()),
                 })
                 .map_err(|e| e.to_string())?;
                 if let Some(e) = frame_error.take() {
@@ -708,6 +750,70 @@ impl Read for Tee<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn delivery_keeps_the_committed_crop_on_the_virtual_camera() {
+        let (w, h) = (32, 16);
+        let y: Vec<_> = (0..w * h).map(|i| (16 + i % w * 6) as u8).collect();
+        let uv = vec![128; (w * h / 2) as usize];
+        let picture = Nv12Frame {
+            width: w,
+            height: h,
+            y: &y,
+            y_stride: w,
+            uv: &uv,
+            uv_stride: w,
+            color: Default::default(),
+            prescaled: false,
+        };
+        let setup = |w, h| {
+            let mut converter = FrameConverter::new(w, h);
+            converter.set_mirror(true);
+            converter.set_rotation(90);
+            converter.set_color(ColorAdjust { brightness: 20, ..ColorAdjust::default() });
+            converter
+        };
+        let (vw, vh) = (1280, 720);
+        let (pw, ph) = (960, 540);
+        let crop = Crop::percent(25.0, 25.0, 0.0, 0.0);
+        let mut cropped_converter = setup(vw, vh);
+        cropped_converter.set_crop(crop);
+        let expected_vcam = cropped_converter.convert(&picture).unwrap();
+        let mut uncropped_converter = setup(pw, ph);
+        let expected_uncropped = uncropped_converter.convert(&picture).unwrap();
+        let mut cropped_at_preview_size = setup(pw, ph);
+        cropped_at_preview_size.set_crop(crop);
+        assert_ne!(expected_uncropped, cropped_at_preview_size.convert(&picture).unwrap());
+
+        for editing in [true, false] {
+            let mut converter = setup(vw, vh);
+            converter.set_crop(crop);
+            let slot = PreviewSlot::default();
+            slot.set_enabled(true);
+            slot.set_uncropped(editing);
+            let mut preview = PreviewDelivery {
+                slot: Some(&slot),
+                output_size: (vw, vh),
+                preview_conv: None,
+                error_logged: false,
+            };
+            let mut received = Vec::new();
+            deliver(&picture, &mut converter, &mut preview, slot.wants_uncropped(), |bgr| {
+                received.extend_from_slice(bgr);
+            })
+            .unwrap();
+            assert_eq!(received, expected_vcam);
+            let mut preview_bytes = Vec::new();
+            let size = slot.take(&mut preview_bytes, Duration::ZERO);
+            if editing {
+                assert_eq!(size, Some((pw, ph)));
+                assert_eq!(preview_bytes, expected_uncropped);
+            } else {
+                assert_eq!(size, Some((vw, vh)));
+                assert_eq!(preview_bytes, received);
+            }
+        }
+    }
 
     const MS: u64 = 1000;
 

@@ -1,8 +1,7 @@
 //! Small JPEG preview of the camera picture for the app window, at most 40 fps (a 30 fps
-//! stream shows every frame) and only while the window is visible. The pipeline only copies
-//! a frame into the slot; scaling and encoding happen on the preview thread so they never
-//! delay the virtual camera. The JPEG is only as wide as the window shows it: encoding costs
-//! about 11 ns per pixel.
+//! stream shows every frame) and only while the window is visible. The pipeline offers the
+//! virtual camera frame or a smaller uncropped view during crop editing. The preview thread
+//! scales the frame to the window's width and encodes the JPEG.
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Condvar, Mutex};
@@ -16,9 +15,20 @@ const INTERVAL: Duration = Duration::from_millis(25);
 pub const MAX_WIDTH: u32 = 960;
 const MIN_WIDTH: u32 = 160;
 
+/// Fits the output shape into a square of side `MAX_WIDTH` for the crop editor.
+pub fn preview_size(vw: u32, vh: u32) -> (u32, u32) {
+    let longest = vw.max(vh);
+    if longest <= MAX_WIDTH {
+        return (vw, vh);
+    }
+    let scale = |side| (u64::from(side) * u64::from(MAX_WIDTH) / u64::from(longest)) as u32;
+    (scale(vw), scale(vh))
+}
+
 #[derive(Default)]
 pub struct PreviewSlot {
     enabled: AtomicBool,
+    uncropped: AtomicBool,
     /// Width the window shows the picture at, in physical pixels; 0 = `MAX_WIDTH`.
     width: AtomicU32,
     inner: Mutex<Slot>,
@@ -41,6 +51,14 @@ impl PreviewSlot {
 
     pub fn is_enabled(&self) -> bool {
         self.enabled.load(Ordering::Relaxed)
+    }
+
+    pub fn set_uncropped(&self, on: bool) {
+        self.uncropped.store(on, Ordering::Relaxed);
+    }
+
+    pub fn wants_uncropped(&self) -> bool {
+        self.is_enabled() && self.uncropped.load(Ordering::Relaxed)
     }
 
     pub fn set_width(&self, width: u32) {
@@ -126,6 +144,31 @@ impl PreviewEncoder {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::{OUTPUT_ASPECTS, TIERS};
+
+    #[test]
+    fn preview_sizes_keep_the_camera_aspect_with_even_dimensions() {
+        for tier in TIERS {
+            for aspect in OUTPUT_ASPECTS {
+                let (vw, vh) = aspect.vcam_size(tier);
+                let (w, h) = preview_size(vw, vh);
+                assert_eq!(w * vh, h * vw);
+                assert_eq!(w.max(h), vw.max(vh).min(960));
+                assert_eq!((w % 2, h % 2), (0, 0));
+            }
+        }
+    }
+
+    #[test]
+    fn editing_only_requests_uncropped_frames_while_preview_is_enabled() {
+        let slot = PreviewSlot::default();
+        slot.set_uncropped(true);
+        assert!(!slot.wants_uncropped());
+        slot.set_enabled(true);
+        assert!(slot.wants_uncropped());
+        slot.set_uncropped(false);
+        assert!(!slot.wants_uncropped());
+    }
 
     #[test]
     fn slot_passes_frames_only_when_enabled_and_throttles() {

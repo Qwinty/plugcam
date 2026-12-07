@@ -3,21 +3,29 @@
   // CropOverlay); here it can be opened or taken off.
   import { RotateCcw, Crop as CropIcon } from "@lucide/svelte";
   import * as api from "./api";
-  import type { Crop } from "./api";
+  import type { Crop, CropAspect, OutputAspect } from "./api";
   import { t } from "./i18n";
   import { cropEdit, startCropEdit, NO_CROP } from "./cropEdit.svelte";
 
-  let { value, streaming }: { value: Crop; streaming: boolean } = $props();
+  let {
+    value,
+    aspect,
+    outputAspect,
+    streaming,
+  }: { value: Crop; aspect: CropAspect; outputAspect: OutputAspect; streaming: boolean } = $props();
 
-  // While the frame is open the saved crop is off; say what the frame does.
+  // While the frame is open, say what the frame being drawn does.
   const shown = $derived(cropEdit.active ? cropEdit.draft : value);
+  const shownAspect = $derived(cropEdit.active ? cropEdit.aspect : aspect);
   const cropped = $derived(shown.left !== 0 || shown.right !== 0 || shown.top !== 0 || shown.bottom !== 0);
 </script>
 
 <div class="row">
   <span class="row-text">
     <span>{t("ctl.crop")}</span>
-    <span class="row-hint">{cropped ? t("ctl.crop.on") : t("ctl.crop.none")}</span>
+    <span class="row-hint">{cropped
+        ? t("ctl.crop.shape", { shape: shownAspect === "frame" ? outputAspect : t("ctl.crop.free") })
+        : t("ctl.crop.none")}</span>
   </span>
   <div class="tools">
     <button
@@ -25,13 +33,13 @@
       title={t("crop.edit")}
       aria-label={t("crop.edit")}
       disabled={!streaming || cropEdit.active}
-      onclick={() => startCropEdit(value)}>
+      onclick={() => startCropEdit(value, aspect)}>
       <CropIcon size={20} />
     </button>
     <button
       class="icon-btn"
-      title={t("ctl.color.reset")}
-      aria-label={t("ctl.color.reset")}
+      title={t("crop.reset")}
+      aria-label={t("crop.reset")}
       disabled={!cropped || cropEdit.active}
       onclick={() => api.updateSettings({ crop: NO_CROP })}>
       <RotateCcw size={20} />

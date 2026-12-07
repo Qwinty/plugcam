@@ -21,7 +21,8 @@
     ChevronRight,
   } from "@lucide/svelte";
   import * as api from "./api";
-  import type { Snapshot, CameraView, UpdateView } from "./api";
+  import type { Snapshot, CameraView, UpdateView, OutputAspect, TierOption } from "./api";
+  import { cropEdit } from "./cropEdit.svelte";
   import { t } from "./i18n";
   import { holdRepeat } from "./holdRepeat";
   import { statusInfo } from "./status";
@@ -62,19 +63,18 @@
   const ready = $derived(snap.device?.state === "device" && !snap.device.oldAndroid && !snap.problem);
   const torchAvailable = $derived(streaming && s.facing === "back");
 
-  // Every size is offered; ones the lens does not capture as they are stay disabled unless chosen.
-  const SIZES = [
-    [1280, 720, "720p"],
-    [1920, 1080, "1080p"],
-    [2560, 1440, "1440p"],
-    [3840, 2160, "4K"],
-  ] as const;
+  // The backend works out every size; here they are only labelled and sent back.
+  const TIER_LABELS: Record<TierOption["tier"], string> = { 720: "720p", 1080: "1080p", 1440: "1440p", 2160: "4K" };
+  const SHAPE_TITLES = {
+    "16:9": "quality.shape.wide",
+    "4:3": "quality.shape.standard",
+    "1:1": "quality.shape.square",
+    "9:16": "quality.shape.portrait",
+  } as const satisfies Record<OutputAspect, string>;
   const sizeKey = (w: number, h: number) => `${w}x${h}`;
+  const setSize = (size: [number, number]) => api.updateSettings({ vcamWidth: size[0], vcamHeight: size[1] });
   const has60 = $derived(snap.fpsOptions.some((o) => o.value === 60));
   const fps = $derived(s.fps === 60 && has60 ? 60 : 30);
-  const upscaled = $derived(
-    snap.capture !== null && (snap.capture.size[0] !== s.vcamWidth || snap.capture.size[1] !== s.vcamHeight),
-  );
 
   // Quick zoom values the running lens can reach, like the 1x/2x/5x of a camera app.
   const zoomPresets = $derived(
@@ -178,6 +178,8 @@
       <span>
         {#if snap.notice.kind === "lensHidden"}
           {t("notice.lensHidden", { id: snap.notice.id })}
+        {:else if snap.notice.kind === "sizeChanged"}
+          {t("notice.sizeChanged", { size: `${snap.notice.width}\u00A0×\u00A0${snap.notice.height}` })}
         {:else}
           {t("notice.startFailed", { message: snap.notice.message })}
         {/if}
@@ -229,17 +231,31 @@
           <span class="row-hint">{s.rotation}°</span>
         </span>
         <div class="tools">
-          <button class="icon-btn" title={t("ctl.rotateLeft")} aria-label={t("ctl.rotateLeft")} onclick={() => rotate(270)}>
+          <button
+            class="icon-btn"
+            title={t("ctl.rotateLeft")}
+            aria-label={t("ctl.rotateLeft")}
+            disabled={cropEdit.active}
+            onclick={() => rotate(270)}>
             <RotateCcwSquare size={20} />
           </button>
-          <button class="icon-btn" title={t("ctl.rotateRight")} aria-label={t("ctl.rotateRight")} onclick={() => rotate(90)}>
+          <button
+            class="icon-btn"
+            title={t("ctl.rotateRight")}
+            aria-label={t("ctl.rotateRight")}
+            disabled={cropEdit.active}
+            onclick={() => rotate(90)}>
             <RotateCwSquare size={20} />
           </button>
         </div>
       </div>
-      <Toggle label={t("ctl.mirror")} checked={s.mirror} onchange={(v) => api.updateSettings({ mirror: v })} />
+      <Toggle label={t("ctl.mirror")} checked={s.mirror} disabled={cropEdit.active} onchange={(v) => api.updateSettings({ mirror: v })} />
       <ColorControls value={s.color} language={snap.language} />
-      <CropControls value={s.crop} streaming={snap.cameraOn && snap.status?.kind === "streaming"} />
+      <CropControls
+        value={s.crop}
+        aspect={s.cropAspect}
+        outputAspect={snap.outputAspect}
+        streaming={snap.cameraOn && snap.status?.kind === "streaming"} />
     </div>
   </section>
 
@@ -286,16 +302,34 @@
   <section class="section">
     <h2>{t("sec.quality")}</h2>
     <Segmented
+      label={t("quality.shape")}
+      value={snap.outputAspect}
+      onchange={(a: OutputAspect) => {
+        const o = snap.aspects.find((x) => x.aspect === a);
+        if (o) setSize(o.size);
+      }}
+      options={snap.aspects.map((o) => ({
+        value: o.aspect,
+        label: o.aspect,
+        title: t(cropEdit.active ? "quality.shapeBusy" : SHAPE_TITLES[o.aspect]),
+        disabled: cropEdit.active,
+      }))} />
+    <Segmented
       label={t("quality.resolution")}
       value={sizeKey(s.vcamWidth, s.vcamHeight)}
       onchange={(v: string) => {
-        const [w, h] = v.split("x").map(Number);
-        api.updateSettings({ vcamWidth: w, vcamHeight: h });
+        const o = snap.tiers.find((x) => sizeKey(x.size[0], x.size[1]) === v);
+        if (o) setSize(o.size);
       }}
-      options={SIZES.map(([w, h, label]) => {
-        const chosen = w === s.vcamWidth && h === s.vcamHeight;
-        const off = !chosen && !snap.resolutions.some(([rw, rh]) => rw === w && rh === h);
-        return { value: sizeKey(w, h), label, title: off ? t("quality.sizeNa") : undefined, disabled: off };
+      options={snap.tiers.map((o) => {
+        const chosen = o.size[0] === s.vcamWidth && o.size[1] === s.vcamHeight;
+        const off = !o.available && !chosen;
+        return {
+          value: sizeKey(o.size[0], o.size[1]),
+          label: TIER_LABELS[o.tier],
+          title: off ? t("quality.sizeNa") : undefined,
+          disabled: off,
+        };
       })} />
     <Segmented
       label={t("quality.fps")}
@@ -307,9 +341,10 @@
         title: v === 30 || has60 ? undefined : t(snap.highSpeedOffered ? "quality.fpsHighSpeedOff" : "quality.fpsNa"),
         disabled: v === 60 && !has60,
       }))} />
+    <p class="quality-hint">{t("quality.size", { size: `${s.vcamWidth}\u00A0×\u00A0${s.vcamHeight}` })}</p>
     {#if snap.capture?.highSpeed}
       <p class="quality-hint">{t("quality.highSpeed")}</p>
-    {:else if upscaled && snap.capture}
+    {:else if snap.upscaled && snap.capture}
       <p class="quality-hint">{t("quality.upscaled", { size: `${snap.capture.size[0]} × ${snap.capture.size[1]}` })}</p>
     {:else if snap.highSpeedOffered && !has60}
       <p class="quality-hint">{t("quality.fpsHighSpeedOff")}</p>

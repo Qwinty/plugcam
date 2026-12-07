@@ -129,15 +129,9 @@ pub fn capture_mode(cam: &CameraInfo, size: (u32, u32), fps: u32, allow_high_spe
     Some(CaptureMode { size, fps, high_speed: false })
 }
 
-/// The `candidates` this camera captures as they are, or the smallest one if it has none of
-/// them (the picture is then scaled up).
-pub fn resolutions(cam: &CameraInfo, candidates: &[(u32, u32)]) -> Vec<(u32, u32)> {
-    let native: Vec<_> = candidates.iter().copied().filter(|s| cam.sizes.contains(s)).collect();
-    if native.is_empty() {
-        candidates.iter().copied().min_by_key(|s| s.0 * s.1).into_iter().collect()
-    } else {
-        native
-    }
+/// Whether the lens can reach the target height at normal speed.
+pub fn tier_available(cam: &CameraInfo, target: (u32, u32)) -> bool {
+    capture_mode(cam, target, 30, false).is_some_and(|m| m.size.1 >= target.1)
 }
 
 /// Frame rates the picker offers at `size`: 30, and 60 when the camera really gets there.
@@ -157,8 +151,8 @@ pub fn sixty_needs_high_speed(cam: &CameraInfo, size: (u32, u32)) -> bool {
     !sixty(false) && sixty(true)
 }
 
-/// Exact target if offered; otherwise the largest 16:9 size not taller than the target;
-/// otherwise the largest size not taller than the target; otherwise the smallest size.
+/// Exact target if offered; otherwise the largest fitting size of the same aspect,
+/// then the largest fitting size of any aspect, then the smallest size on the lens.
 fn best_size(sizes: impl Iterator<Item = (u32, u32)>, tw: u32, th: u32) -> Option<(u32, u32)> {
     let sizes: Vec<_> = sizes.collect();
     if sizes.contains(&(tw, th)) {
@@ -169,7 +163,7 @@ fn best_size(sizes: impl Iterator<Item = (u32, u32)>, tw: u32, th: u32) -> Optio
     sizes
         .iter()
         .filter(fits)
-        .filter(|s| s.0 * 9 == s.1 * 16)
+        .filter(|s| s.0 as u64 * th as u64 == s.1 as u64 * tw as u64)
         .max_by_key(|s| area(s))
         .or_else(|| sizes.iter().filter(fits).max_by_key(|s| area(s)))
         .or_else(|| sizes.iter().min_by_key(|s| area(s)))
@@ -226,6 +220,10 @@ mod tests {
         assert_eq!(mode(1, FULL_HD, 60, true), m(FULL_HD, 30, false));
         // Macro camera tops out at 1440x1080: the largest 16:9 size under 1080 lines is 1280x720.
         assert_eq!(mode(3, FULL_HD, 30, false), m(HD, 30, false));
+        assert_eq!(mode(3, (1440, 1080), 30, false), m((1440, 1080), 30, false));
+        assert_eq!(mode(0, (1920, 1440), 30, false), m((1920, 1440), 30, false));
+        // The largest fitting 4:3 size wins even when there is a larger 16:9 size.
+        assert_eq!(mode(0, (2880, 2160), 30, false), m((2752, 2064), 30, false));
         assert!(sixty_needs_high_speed(&cams[0], FULL_HD));
         assert!(!sixty_needs_high_speed(&cams[0], UHD));
         assert!(!sixty_needs_high_speed(&cams[1], FULL_HD));
@@ -248,9 +246,9 @@ mod tests {
     fn picker_options_on_oneplus_11r() {
         let cams = oneplus();
         let all = [HD, FULL_HD, (2560, 1440), UHD];
-        assert_eq!(resolutions(&cams[0], &all), all);
-        assert_eq!(resolutions(&cams[3], &all), [HD]);
-        assert_eq!(resolutions(&cams[3], &[FULL_HD, UHD]), [FULL_HD]);
+        assert_eq!(all.map(|size| tier_available(&cams[0], size)), [true; 4]);
+        assert_eq!(all.map(|size| tier_available(&cams[3], size)), [true, false, false, false]);
+        assert!(tier_available(&cams[3], (1440, 1080)));
 
         let values = |size, hs| fps_options(&cams[0], size, hs).iter().map(|o| o.value).collect::<Vec<_>>();
         assert_eq!(values(FULL_HD, false), [30]);
@@ -271,6 +269,6 @@ mod tests {
         assert_eq!(cams[0].facing, "external");
         assert!(cams[0].fps.is_empty() && cams[0].zoom.is_none());
         assert_eq!(capture_mode(&cams[0], FULL_HD, 30, false).unwrap().size, (640, 480));
-        assert_eq!(resolutions(&cams[0], &[FULL_HD, HD]), [HD]);
+        assert!(!tier_available(&cams[0], HD));
     }
 }

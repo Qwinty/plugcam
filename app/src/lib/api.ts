@@ -16,6 +16,8 @@ export interface Settings {
   color: ColorAdjust;
   /** Percent cut off each side of the picture as shown; 0 everywhere = the whole picture. */
   crop: Crop;
+  /** What the crop frame keeps: the camera frame's shape, or any shape. */
+  cropAspect: CropAspect;
   bitrateMbps: number | null;
   /** The chosen resolution: the virtual camera's size, and the capture size when the lens has it. */
   vcamWidth: number;
@@ -40,6 +42,27 @@ export interface ColorAdjust {
   contrast: number;
   saturation: number;
   warmth: number;
+}
+
+/** The shape of the crop: `frame` fills the camera frame without bars, `free` is any shape. */
+export type CropAspect = "frame" | "free";
+
+/** The shape of the camera frame. */
+export type OutputAspect = "16:9" | "4:3" | "1:1" | "9:16";
+
+/** A resolution step, at the chosen shape. */
+export interface TierOption {
+  tier: 720 | 1080 | 1440 | 2160;
+  /** The camera frame's size for this step. */
+  size: [number, number];
+  /** The lens captures this size as it is. */
+  available: boolean;
+}
+
+/** A shape, at the chosen resolution. */
+export interface AspectOption {
+  aspect: OutputAspect;
+  size: [number, number];
 }
 
 /** Percent of the shown picture cut off each side; opposite sides add up to at most 90. */
@@ -102,7 +125,10 @@ export interface FpsOption {
   highSpeed: boolean;
 }
 
-export type Notice = { kind: "lensHidden"; id: string } | { kind: "startFailed"; message: string };
+export type Notice =
+  | { kind: "lensHidden"; id: string }
+  | { kind: "startFailed"; message: string }
+  | { kind: "sizeChanged"; width: number; height: number };
 
 /** The system Plugcam runs on; a few texts and setup steps differ. */
 export type Os = "windows" | "linux";
@@ -116,8 +142,14 @@ export interface Snapshot {
   /** Ids of the active phone's lenses hidden after they gave no picture. */
   hiddenCameras: string[];
   selectedCamera: string | null;
-  /** Resolutions the lens captures as they are (all while its list is unknown). */
-  resolutions: [number, number][];
+  /** The chosen shape of the camera frame. */
+  outputAspect: OutputAspect;
+  /** The resolution steps at that shape. */
+  tiers: TierOption[];
+  /** The shapes at the chosen resolution. */
+  aspects: AspectOption[];
+  /** The lens captures less than the camera frame's size, so the picture is scaled up. */
+  upscaled: boolean;
   /** Frame rates offered at the chosen resolution. */
   fpsOptions: FpsOption[];
   /** What the phone is asked for, once its lens list is known. */
@@ -151,6 +183,8 @@ export interface Snapshot {
 export const getState = () => invoke<Snapshot>("get_state");
 export const setCamera = (on: boolean) => invoke<void>("set_camera", { on });
 export const updateSettings = (patch: Partial<Settings>) => invoke<void>("update_settings", { patch });
+/** While the crop frame is open the preview shows the whole picture; the camera is not touched. */
+export const setCropPreview = (active: boolean) => invoke<void>("set_crop_preview", { active });
 export const setTorch = (on: boolean) => invoke<void>("set_torch", { on });
 export const zoom = (zoomIn: boolean) => invoke<void>("zoom", { zoomIn });
 export const setZoom = (value: number) => invoke<void>("set_zoom", { value });

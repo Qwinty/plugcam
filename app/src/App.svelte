@@ -85,7 +85,8 @@
       <Onboarding {snap} ondone={() => (screen = "main")} />
     {:else}
       <main class="layout">
-        <div class="video">
+        <div class="video" style:--frame-aspect="{snap.settings.vcamWidth} / {snap.settings.vcamHeight}"
+          style:--frame-ratio={snap.settings.vcamWidth / snap.settings.vcamHeight}>
           <Preview
             cameraOn={snap.cameraOn}
             streaming={snap.cameraOn && snap.status?.kind === "streaming"}
@@ -93,6 +94,9 @@
             empty={emptyStage(snap)}
             waiting={waitingStage(snap)}
             crop={snap.settings.crop}
+            cropAspect={snap.settings.cropAspect}
+            rotation={snap.settings.rotation}
+            mirror={snap.settings.mirror}
             frame={[snap.settings.vcamWidth, snap.settings.vcamHeight]}
             picture={shownPicture(snap)} />
           <p class="apps">{t("preview.inApps")}</p>
@@ -167,10 +171,14 @@
     .video {
       padding: 12px 12px 0;
     }
+    /* The stage has the shape of the camera frame, so a 9:16 one is not squeezed into 16:9. */
     .video > :global(.stage) {
       flex: none;
-      aspect-ratio: 16 / 9;
+      aspect-ratio: var(--frame-aspect, 16 / 9);
       height: auto;
+      /* At most 70vh tall: the width is what that height allows at this shape. */
+      width: min(100%, calc(70vh * var(--frame-ratio, 1.7778)));
+      margin-inline: auto;
     }
     aside {
       overflow: visible;

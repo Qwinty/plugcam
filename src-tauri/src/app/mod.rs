@@ -63,6 +63,7 @@ pub fn run() {
             WindowEvent::CloseRequested { api, .. } => {
                 let app = window.app_handle();
                 let controller = app.state::<Arc<Controller>>();
+                controller.preview.set_uncropped(false);
                 if controller.snapshot().settings.close_to_tray {
                     controller.preview.set_enabled(false);
                 } else {
@@ -88,6 +89,7 @@ pub fn run() {
             dismiss_notice,
             show_hidden_lenses,
             subscribe_preview,
+            set_crop_preview,
             set_preview_active,
             set_preview_width,
             open_url,
@@ -234,8 +236,14 @@ fn show_hidden_lenses(c: Ctl) {
 
 #[tauri::command]
 fn subscribe_preview(channel: Channel<InvokeResponseBody>, holder: State<PreviewChannel>, c: Ctl) {
+    c.preview.set_uncropped(false);
     *holder.0.lock().unwrap() = Some(channel);
     c.preview.set_enabled(true);
+}
+
+#[tauri::command]
+fn set_crop_preview(c: Ctl, active: bool) {
+    c.preview.set_uncropped(active);
 }
 
 /// The window reports when it is hidden or minimized, so no preview is made for nobody.

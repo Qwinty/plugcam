@@ -1,0 +1,242 @@
+[
+  {
+    "name": "r2-repro-unmirrored-0",
+    "crop": {
+      "left": 10.01,
+      "right": 79.99,
+      "top": 10,
+      "bottom": 80
+    },
+    "source": [
+      1920,
+      1080
+    ],
+    "frame": [
+      1920,
+      1080
+    ],
+    "rotation": 0,
+    "mirror": false,
+    "kept": [
+      192,
+      108
+    ],
+    "bars": "none"
+  },
+  {
+    "name": "r2-repro-mirrored-0",
+    "crop": {
+      "left": 10.01,
+      "right": 79.99,
+      "top": 10,
+      "bottom": 80
+    },
+    "source": [
+      1920,
+      1080
+    ],
+    "frame": [
+      1920,
+      1080
+    ],
+    "rotation": 0,
+    "mirror": true,
+    "kept": [
+      194,
+      108
+    ],
+    "bars": "topBottom"
+  },
+  {
+    "name": "rot-90-unmirrored",
+    "crop": {
+      "left": 10.01,
+      "right": 79.99,
+      "top": 10,
+      "bottom": 80
+    },
+    "source": [
+      1920,
+      1080
+    ],
+    "frame": [
+      1080,
+      1920
+    ],
+    "rotation": 90,
+    "mirror": false,
+    "kept": [
+      110,
+      192
+    ],
+    "bars": "topBottom"
+  },
+  {
+    "name": "rot-90-mirrored",
+    "crop": {
+      "left": 10.01,
+      "right": 79.99,
+      "top": 10,
+      "bottom": 80
+    },
+    "source": [
+      1920,
+      1080
+    ],
+    "frame": [
+      1080,
+      1920
+    ],
+    "rotation": 90,
+    "mirror": true,
+    "kept": [
+      108,
+      192
+    ],
+    "bars": "none"
+  },
+  {
+    "name": "rot-180-unmirrored",
+    "crop": {
+      "left": 10.01,
+      "right": 79.99,
+      "top": 10,
+      "bottom": 80
+    },
+    "source": [
+      1920,
+      1080
+    ],
+    "frame": [
+      1920,
+      1080
+    ],
+    "rotation": 180,
+    "mirror": false,
+    "kept": [
+      194,
+      108
+    ],
+    "bars": "topBottom"
+  },
+  {
+    "name": "rot-180-mirrored",
+    "crop": {
+      "left": 10.01,
+      "right": 79.99,
+      "top": 10,
+      "bottom": 80
+    },
+    "source": [
+      1920,
+      1080
+    ],
+    "frame": [
+      1920,
+      1080
+    ],
+    "rotation": 180,
+    "mirror": true,
+    "kept": [
+      192,
+      108
+    ],
+    "bars": "none"
+  },
+  {
+    "name": "rot-270-unmirrored",
+    "crop": {
+      "left": 10,
+      "right": 80,
+      "top": 10.01,
+      "bottom": 79.99
+    },
+    "source": [
+      1920,
+      1080
+    ],
+    "frame": [
+      1080,
+      1920
+    ],
+    "rotation": 270,
+    "mirror": false,
+    "kept": [
+      108,
+      194
+    ],
+    "bars": "sides"
+  },
+  {
+    "name": "rot-270-mirrored",
+    "crop": {
+      "left": 10,
+      "right": 80,
+      "top": 10.01,
+      "bottom": 79.99
+    },
+    "source": [
+      1920,
+      1080
+    ],
+    "frame": [
+      1080,
+      1920
+    ],
+    "rotation": 270,
+    "mirror": true,
+    "kept": [
+      108,
+      194
+    ],
+    "bars": "sides"
+  },
+  {
+    "name": "rot-90-asymmetric-y-unmirrored",
+    "crop": {
+      "left": 10,
+      "right": 80,
+      "top": 10.01,
+      "bottom": 79.99
+    },
+    "source": [
+      1920,
+      1080
+    ],
+    "frame": [
+      1080,
+      1920
+    ],
+    "rotation": 90,
+    "mirror": false,
+    "kept": [
+      108,
+      192
+    ],
+    "bars": "none"
+  },
+  {
+    "name": "rot-90-asymmetric-y-mirrored",
+    "crop": {
+      "left": 10,
+      "right": 80,
+      "top": 10.01,
+      "bottom": 79.99
+    },
+    "source": [
+      1920,
+      1080
+    ],
+    "frame": [
+      1080,
+      1920
+    ],
+    "rotation": 90,
+    "mirror": true,
+    "kept": [
+      108,
+      192
+    ],
+    "bars": "none"
+  }
+]

@@ -23,7 +23,7 @@ use crate::preview::PreviewSlot;
 use crate::scrcpy::cameras::{self, CameraInfo, CaptureMode, FpsOption};
 use crate::scrcpy::protocol::ControlMessage;
 use crate::scrcpy::{server, zoom};
-use crate::settings::{Settings, VCAM_SIZES};
+use crate::settings::{OUTPUT_ASPECTS, OutputAspect, Settings, TIERS, follow_crop};
 use crate::vcam::{self, VirtualCamera};
 use crate::wifi::{self, QrPairing};
 use super::i18n;
@@ -91,8 +91,11 @@ pub struct Snapshot {
     pub hidden_cameras: Vec<String>,
     /// The lens that is (or would be) used, if the phone's list is known.
     pub selected_camera: Option<String>,
-    /// Resolutions the lens captures as they are (all of them while its list is unknown).
-    pub resolutions: Vec<(u32, u32)>,
+    pub output_aspect: OutputAspect,
+    pub tiers: Vec<TierOption>,
+    pub aspects: Vec<AspectOption>,
+    /// The phone captures fewer lines than the chosen tier.
+    pub upscaled: bool,
     /// Frame rates offered at the chosen resolution.
     pub fps_options: Vec<FpsOption>,
     /// What the phone is asked for with the current settings, once its lens list is known.
@@ -167,11 +170,25 @@ pub struct CameraView {
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct TierOption {
+    pub tier: u32,
+    pub size: (u32, u32),
+    pub available: bool,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct AspectOption {
+    pub aspect: OutputAspect,
+    pub size: (u32, u32),
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Notice {
     LensHidden { id: String },
     /// The camera could not be turned on; pressing the button again may work.
     StartFailed { message: String },
+    SizeChanged { width: u32, height: u32 },
 }
 
 /// What a pipeline reports, tagged with its generation.
@@ -413,15 +430,13 @@ impl Controller {
         let usable = usable_cameras(st, &self.forgotten.lock().unwrap());
         let selected = selected_camera(&st.settings, &usable);
         let s = &st.settings;
-        let (resolutions, fps_options) = match selected {
-            Some(cam) => (
-                cameras::resolutions(cam, &VCAM_SIZES),
-                cameras::fps_options(cam, (s.vcam_width, s.vcam_height), s.allow_high_speed),
-            ),
-            None => (
-                VCAM_SIZES.to_vec(),
-                [30, 60].map(|fps| FpsOption { value: fps, fps, high_speed: false }).to_vec(),
-            ),
+        let output_aspect = s.output_aspect();
+        let tier = s.tier();
+        let target = s.capture_target();
+        let capture = selected.and_then(|c| capture_mode(s, c));
+        let fps_options = match selected {
+            Some(cam) => cameras::fps_options(cam, target, s.allow_high_speed),
+            None => [30, 60].map(|fps| FpsOption { value: fps, fps, high_speed: false }).to_vec(),
         };
         Snapshot {
             settings: st.settings.clone(),
@@ -440,10 +455,13 @@ impl Controller {
                 .collect(),
             hidden_cameras: hidden_cameras(st, &self.forgotten.lock().unwrap()),
             selected_camera: selected.map(|c| c.id.clone()),
-            resolutions,
+            output_aspect,
+            tiers: tier_options(output_aspect, selected),
+            aspects: aspect_options(tier),
+            upscaled: capture.is_some_and(|m| m.size.1 < tier),
             fps_options,
-            capture: selected.and_then(|c| capture_mode(s, c)),
-            high_speed_offered: selected.is_some_and(|c| cameras::sixty_needs_high_speed(c, (s.vcam_width, s.vcam_height))),
+            capture,
+            high_speed_offered: selected.is_some_and(|c| cameras::sixty_needs_high_speed(c, target)),
             torch: st.torch,
             fps: st.fps,
             bitrate: st.bitrate,
@@ -488,6 +506,9 @@ impl Controller {
             self.recheck_camera();
         }
         let _lifecycle = self.lifecycle.lock().unwrap();
+        if !on {
+            self.preview.set_uncropped(false);
+        }
         let old = {
             let mut st = self.state.lock().unwrap();
             if st.camera_on == on || (on && (st.problem.is_some() || st.camera_missing)) {
@@ -536,7 +557,11 @@ impl Controller {
         let (Some(adb), Ok(server_file)) = (self.adb.clone(), self.server_file.clone()) else { return };
 
         let size = (st.settings.vcam_width, st.settings.vcam_height);
-        if st.vcam.as_ref().is_some_and(|v| (v.width(), v.height()) != size) {
+        if let Some(old_vcam) = st.vcam.as_ref().filter(|v| (v.width(), v.height()) != size) {
+            if old_vcam.is_connected() {
+                st.notice = Some(Notice::SizeChanged { width: size.0, height: size.1 });
+                self.publish(st);
+            }
             st.vcam = None; // size changed: apps will reopen the device
         }
         if st.vcam.is_none() {
@@ -564,7 +589,7 @@ impl Controller {
         match selected.and_then(|c| capture_mode(&st.settings, c)) {
             Some(m) => (params.size, params.fps, params.high_speed) = (Some(m.size), m.fps, m.high_speed),
             None => {
-                let size = if st.settings.vcam_height <= 720 { (1280, 720) } else { (1920, 1080) };
+                let size = if st.settings.tier() <= 720 { (1280, 720) } else { (1920, 1080) };
                 (params.size, params.fps) = (Some(size), 30);
             }
         }
@@ -675,7 +700,18 @@ impl Controller {
         for (k, v) in patch {
             obj.insert(k.clone(), v.clone());
         }
-        let new: Settings = serde_json::from_value::<Settings>(value).map_err(|e| e.to_string())?.sanitized();
+        let mut new = serde_json::from_value::<Settings>(value).map_err(|e| e.to_string())?.sanitized();
+        let usable = usable_cameras(&st, &self.forgotten.lock().unwrap());
+        let mode = |s: &Settings| selected_camera(s, &usable).and_then(|c| capture_mode(s, c));
+        let old = &st.settings;
+        let new_mode = mode(&new);
+        let picture = new_mode.map(|m| m.size).unwrap_or_else(|| new.capture_target());
+        follow_crop(old, &mut new, patch.contains_key("crop"), picture);
+        let needs_restart = old.facing != new.facing
+            || old.camera_id != new.camera_id
+            || mode(old) != new_mode
+            || old.bitrate() != new.bitrate()
+            || (old.vcam_width, old.vcam_height) != (new.vcam_width, new.vcam_height);
         let old = std::mem::replace(&mut st.settings, new.clone());
         self.save(&new);
 
@@ -691,13 +727,6 @@ impl Controller {
         if old.detailed_log != new.detailed_log {
             crate::diag::set_detailed(new.detailed_log);
         }
-        let usable = usable_cameras(&st, &self.forgotten.lock().unwrap());
-        let mode = |s: &Settings| selected_camera(s, &usable).and_then(|c| capture_mode(s, c));
-        let needs_restart = old.facing != new.facing
-            || old.camera_id != new.camera_id
-            || mode(&old) != mode(&new)
-            || old.bitrate() != new.bitrate()
-            || (old.vcam_width, old.vcam_height) != (new.vcam_width, new.vcam_height);
         st.notice = None;
         self.publish(&mut st);
         let restart = needs_restart && st.camera_on;
@@ -774,6 +803,7 @@ impl Controller {
     /// Before the app exits: stop streaming and remove the camera.
     pub fn shutdown(&self) {
         let _lifecycle = self.lifecycle.lock().unwrap();
+        self.preview.set_uncropped(false);
         // Off first, as in `set_camera_on`: the pipeline's last status ("stopped") then finds
         // the camera off and is dropped instead of updating the window and the tray.
         let old = {
@@ -1401,8 +1431,23 @@ fn active_cameras<'a>(st: &'a State, forgotten: &Forgotten, broken: bool) -> Vec
 }
 
 fn capture_mode(settings: &Settings, cam: &CameraInfo) -> Option<CaptureMode> {
-    let size = (settings.vcam_width, settings.vcam_height);
-    cameras::capture_mode(cam, size, settings.fps, settings.allow_high_speed)
+    cameras::capture_mode(cam, settings.capture_target(), settings.fps, settings.allow_high_speed)
+}
+
+fn tier_options(aspect: OutputAspect, cam: Option<&CameraInfo>) -> Vec<TierOption> {
+    let mut tiers = TIERS.map(|tier| TierOption {
+        tier,
+        size: aspect.vcam_size(tier),
+        available: cam.is_none_or(|c| cameras::tier_available(c, aspect.capture_size(tier))),
+    });
+    if !tiers.iter().any(|option| option.available) {
+        tiers[0].available = true;
+    }
+    tiers.to_vec()
+}
+
+fn aspect_options(tier: u32) -> Vec<AspectOption> {
+    OUTPUT_ASPECTS.map(|aspect| AspectOption { aspect, size: aspect.vcam_size(tier) }).to_vec()
 }
 
 fn selected_camera<'a>(settings: &Settings, usable: &[&'a CameraInfo]) -> Option<&'a CameraInfo> {
@@ -1502,7 +1547,10 @@ mod tests {
             cameras: Vec::new(),
             hidden_cameras: Vec::new(),
             selected_camera: None,
-            resolutions: Vec::new(),
+            output_aspect: OutputAspect::Wide,
+            tiers: tier_options(OutputAspect::Wide, None),
+            aspects: aspect_options(1080),
+            upscaled: false,
             fps_options: Vec::new(),
             capture: None,
             high_speed_offered: false,
@@ -1531,6 +1579,42 @@ mod tests {
         assert_eq!(json["os"], expected);
         assert_eq!(json["cameraMissing"], false);
         assert_eq!(json["portable"], portable::is_portable());
+    }
+
+    #[test]
+    fn tier_picker_keeps_the_smallest_tier_for_a_low_resolution_lens() {
+        let lenses = cameras::parse_camera_list("--camera-id=0 (back, 640x480)\n- 640x480\n");
+        let tiers = tier_options(OutputAspect::Portrait, Some(&lenses[0]));
+        assert_eq!(
+            tiers.iter().map(|o| (o.tier, o.size, o.available)).collect::<Vec<_>>(),
+            [
+                (720, (720, 1280), true),
+                (1080, (1080, 1920), false),
+                (1440, (1440, 2560), false),
+                (2160, (2160, 3840), false),
+            ]
+        );
+        assert!(tier_options(OutputAspect::Portrait, None).iter().all(|o| o.available));
+    }
+
+    #[test]
+    fn output_picker_and_size_notice_use_the_window_wire_format() {
+        let mut snap = empty_snapshot();
+        snap.notice = Some(Notice::SizeChanged { width: 1080, height: 1920 });
+        let json = serde_json::to_value(snap).unwrap();
+        assert_eq!(json["outputAspect"], "16:9");
+        assert_eq!(json["tiers"][0], serde_json::json!({"tier": 720, "size": [1280, 720], "available": true}));
+        assert_eq!(
+            json["aspects"],
+            serde_json::json!([
+                {"aspect": "16:9", "size": [1920, 1080]},
+                {"aspect": "4:3", "size": [1440, 1080]},
+                {"aspect": "1:1", "size": [1080, 1080]},
+                {"aspect": "9:16", "size": [1080, 1920]},
+            ])
+        );
+        assert_eq!(json["upscaled"], false);
+        assert_eq!(json["notice"], serde_json::json!({"kind": "sizeChanged", "width": 1080, "height": 1920}));
     }
 
     #[test]

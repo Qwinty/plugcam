@@ -135,7 +135,7 @@ impl Crop {
 
     /// The same cut in the coordinates of the decoded picture, before it is turned clockwise
     /// by `rotation` and then mirrored.
-    fn in_source(self, rotation: u16, mirror: bool) -> Self {
+    pub(crate) fn in_source(self, rotation: u16, mirror: bool) -> Self {
         let Self { left, right, top, bottom } = if mirror { Self { left: self.right, right: self.left, ..self } } else { self };
         match rotation {
             // Turned clockwise, the source's left edge ends up on top, its top on the right...
@@ -144,6 +144,44 @@ impl Crop {
             270 => Self { left: bottom, top: left, right: top, bottom: right },
             _ => Self { left, right, top, bottom },
         }
+    }
+
+    /// The source crop mapped to the displayed picture, after rotation and mirroring.
+    pub fn from_source(src: Crop, rotation: u16, mirror: bool) -> Self {
+        let inverse = match rotation {
+            90 => 270,
+            270 => 90,
+            _ => rotation,
+        };
+        src.in_source(inverse, false).in_source(0, mirror)
+    }
+
+    /// Reshapes a crop around its center, keeping its area when the picture bounds allow it.
+    pub fn fit_to_aspect(self, picture_shown: (u32, u32), frame: (u32, u32)) -> Self {
+        if self.is_none() || picture_shown.0 == 0 || picture_shown.1 == 0 || frame.0 == 0 || frame.1 == 0 {
+            return self;
+        }
+        let (pw, ph) = (f64::from(picture_shown.0), f64::from(picture_shown.1));
+        let x0 = pw * f64::from(self.left) / 10_000.0;
+        let y0 = ph * f64::from(self.top) / 10_000.0;
+        let w = pw - x0 - pw * f64::from(self.right) / 10_000.0;
+        let h = ph - y0 - ph * f64::from(self.bottom) / 10_000.0;
+        let aspect = f64::from(frame.0) / f64::from(frame.1);
+        let nw = (w * h * aspect).sqrt();
+        let nh = nw / aspect;
+        let grow = 1.0_f64.max(0.1 * pw / nw).max(0.1 * ph / nh);
+        let (nw, nh) = (nw * grow, nh * grow);
+        let shrink = 1.0_f64.min(pw / nw).min(ph / nh);
+        let (nw, nh) = ((nw * shrink).min(pw), (nh * shrink).min(ph));
+        let x = (x0 + (w - nw) / 2.0).clamp(0.0, pw - nw);
+        let y = (y0 + (h - nh) / 2.0).clamp(0.0, ph - nh);
+        Self::percent(x / pw * 100.0, (pw - x - nw) / pw * 100.0, y / ph * 100.0, (ph - y - nh) / ph * 100.0)
+            .clamped()
+    }
+
+    pub fn fills_frame(self, picture_shown: (u32, u32), frame: (u32, u32)) -> bool {
+        let (_, _, w, h) = self.rect(picture_shown.0, picture_shown.1);
+        fills(w, h, frame.0, frame.1)
     }
 
     /// The kept rectangle of a `w`x`h` NV12 picture: `(x, y, width, height)`, on even pixels
@@ -261,6 +299,10 @@ pub fn fit(src_w: u32, src_h: u32, out_w: u32, out_h: u32) -> Placement {
     Placement { width: w, height: h, x: (out_w - w) / 2, y: (out_h - h) / 2 }
 }
 
+pub(crate) fn shown_picture((w, h): (u32, u32), rotation: u16) -> (u32, u32) {
+    if matches!(rotation, 90 | 270) { (h, w) } else { (w, h) }
+}
+
 pub struct FrameConverter {
     out_width: u32,
     out_height: u32,
@@ -326,10 +368,21 @@ impl FrameConverter {
         self.crop = crop.clamped();
     }
 
+    pub(crate) fn has_crop(&self) -> bool {
+        !self.crop.is_none()
+    }
+
+    /// Shares the picture adjustments with the uncropped preview converter.
+    pub(crate) fn copy_adjustments_to(&self, preview: &mut Self) {
+        preview.mirror = self.mirror;
+        preview.rotation = self.rotation;
+        preview.color = self.color;
+    }
+
     /// Where a `w`x`h` picture (before turning) lands in the frame. A cropped one that is
     /// within 1% of the frame's aspect ratio fills it.
     fn place(&self, w: u32, h: u32, cropped: bool) -> Placement {
-        let (w, h) = if matches!(self.rotation, 90 | 270) { (h, w) } else { (w, h) };
+        let (w, h) = shown_picture((w, h), self.rotation);
         if cropped && fills(w, h, self.out_width, self.out_height) {
             return Placement { width: self.out_width, height: self.out_height, x: 0, y: 0 };
         }
@@ -884,6 +937,34 @@ mod tests {
     }
 
     #[test]
+    fn crop_source_round_trips_through_every_view() {
+        let crop = Crop::percent(3.0, 12.0, 8.0, 26.0);
+        for rotation in [0, 90, 180, 270] {
+            for mirror in [false, true] {
+                assert_eq!(Crop::from_source(crop.in_source(rotation, mirror), rotation, mirror), crop);
+            }
+        }
+    }
+
+    #[test]
+    fn crop_fit_obeys_picture_bounds_and_minimum_span() {
+        let picture = (1920, 1080);
+        let frame = (1080, 1920);
+        let tiny_corner = Crop::percent(1.0, 89.0, 1.0, 89.0);
+        let fit = tiny_corner.fit_to_aspect(picture, frame);
+        assert_eq!(fit.top, 0);
+        assert_eq!(fit.left + fit.right, MAX_CROP);
+        assert!(fit.fills_frame(picture, frame));
+
+        let large = Crop::percent(1.0, 0.0, 0.0, 0.0);
+        let fit = large.fit_to_aspect(picture, frame);
+        assert_eq!((fit.top, fit.bottom), (0, 0));
+        assert!(fit.fills_frame(picture, frame));
+        assert_eq!(large.fit_to_aspect((0, 1080), frame), large);
+        assert_eq!(large.fit_to_aspect(picture, (1080, 0)), large);
+    }
+
+    #[test]
     fn crop_rect_is_even_and_inside() {
         let c = Crop::percent(10.0, 33.0, 1.0, 0.0);
         assert_eq!(c.rect(1920, 1080), (192, 10, 1094, 1070));
@@ -912,5 +993,37 @@ mod tests {
         assert!(close(pixel(&plain, w, 7, 1), [0, 0, 0]));
         assert!(close(pixel(mirrored, w, 0, 1), [0, 0, 0]));
         assert!(close(pixel(mirrored, w, 7, 1), [255, 255, 255]));
+    }
+
+    #[test]
+    fn crop_cases_fixture_matches_frontend_readout() {
+        #[derive(serde::Deserialize)]
+        struct Case {
+            name: String,
+            crop: Crop,
+            source: [u32; 2],
+            frame: [u32; 2],
+            rotation: u16,
+            mirror: bool,
+            kept: [u32; 2],
+            bars: String,
+        }
+        let cases: Vec<Case> = serde_json::from_str(include_str!("../../app/src/lib/crop-cases.json")).unwrap();
+        assert!(!cases.is_empty());
+        for c in cases {
+            let (_, _, cw, ch) = c.crop.in_source(c.rotation, c.mirror).rect(c.source[0], c.source[1]);
+            let (dw, dh) = if matches!(c.rotation, 90 | 270) { (ch, cw) } else { (cw, ch) };
+            assert_eq!([dw, dh], c.kept, "{}: kept pixels", c.name);
+            let [fw, fh] = c.frame;
+            let (a, b) = (dw as u64 * fh as u64, dh as u64 * fw as u64);
+            let bars = if fills(dw, dh, fw, fh) {
+                "none"
+            } else if a > b {
+                "topBottom"
+            } else {
+                "sides"
+            };
+            assert_eq!(bars, c.bars, "{}: bars", c.name);
+        }
     }
 }

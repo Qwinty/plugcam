@@ -3,10 +3,11 @@
   // and only while the window is visible.
   import { onMount } from "svelte";
   import { Video, LoaderCircle, Crop as CropIcon } from "@lucide/svelte";
-  import { subscribePreview, onPreviewClear, setPreviewActive, setPreviewWidth } from "./api";
-  import type { Crop } from "./api";
+  import { subscribePreview, onPreviewClear, setPreviewActive, setPreviewWidth, setCropPreview } from "./api";
+  import type { Crop, CropAspect } from "./api";
+  import type { Rotation } from "./cropGeometry";
   import CropOverlay from "./CropOverlay.svelte";
-  import { cropEdit, startCropEdit } from "./cropEdit.svelte";
+  import { cropEdit, startCropEdit, finishCropEdit } from "./cropEdit.svelte";
   import { t } from "./i18n";
 
   let {
@@ -16,6 +17,9 @@
     empty,
     waiting,
     crop,
+    cropAspect,
+    rotation = 0,
+    mirror = false,
     frame,
     picture,
   }: {
@@ -29,6 +33,12 @@
     waiting: { title: string; hint: string };
     /** The saved crop, for the crop button. */
     crop: Crop;
+    /** The shape the saved crop was drawn in. */
+    cropAspect: CropAspect;
+    /** Clockwise degrees applied to the picture. */
+    rotation?: Rotation;
+    /** Whether the picture is mirrored horizontally. */
+    mirror?: boolean;
     /** The camera frame's size. */
     frame: [number, number];
     /** The phone's picture as shown (after rotation); `null` while not streaming. */
@@ -43,7 +53,7 @@
     // A CPU-backed canvas: with GPU decoding of 40 JPEGs a second WebView2's GPU process holds
     // about 500 MB more memory for nothing.
     const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-    subscribePreview(async (jpeg) => {
+    const subscribed = subscribePreview(async (jpeg) => {
       if (drawing) return; // drop a frame rather than queue them
       drawing = true;
       try {
@@ -58,6 +68,11 @@
       } finally {
         drawing = false;
       }
+    });
+    // The window can be rebuilt (a language change) while the frame is open: the new stage
+    // asks for the whole picture again.
+    subscribed.then(() => {
+      if (cropEdit.active) setCropPreview(true);
     });
     const unlisten = onPreviewClear(() => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -99,6 +114,11 @@
   $effect(() => {
     if (!cameraOn) hasFrame = false;
   });
+
+  // Nothing to draw the frame on once the camera is off.
+  $effect(() => {
+    if (!cameraOn && cropEdit.active) finishCropEdit(false);
+  });
 </script>
 
 <div class="stage" class:dim={cameraOn && !streaming && hasFrame}>
@@ -119,9 +139,9 @@
   {/if}
 
   {#if streaming && hasFrame}
-    <div class="chip" aria-hidden="true"><span class="dot"></span>{live}</div>
     {#if !cropEdit.active}
-      <button class="crop-btn" title={t("crop.edit")} aria-label={t("crop.edit")} onclick={() => startCropEdit(crop)}>
+      <div class="chip" aria-hidden="true"><span class="dot"></span>{live}</div>
+      <button class="crop-btn" title={t("crop.edit")} aria-label={t("crop.edit")} onclick={() => startCropEdit(crop, cropAspect)}>
         <CropIcon size={18} />
       </button>
     {/if}
@@ -132,7 +152,9 @@
       frameWidth={frame[0]}
       frameHeight={frame[1]}
       pictureWidth={picture?.[0] ?? 0}
-      pictureHeight={picture?.[1] ?? 0} />
+      pictureHeight={picture?.[1] ?? 0}
+      {rotation}
+      {mirror} />
   {/if}
 </div>
 

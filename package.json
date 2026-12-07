@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "node --test app/src/lib/cropGeometry.test.mjs",
     "tauri": "tauri",
     "verify": "node scripts/verify.mjs",
     "verify:status": "node scripts/verify-cache.mjs status",
