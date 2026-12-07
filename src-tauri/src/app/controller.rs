@@ -17,13 +17,13 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
 use crate::adb::{self, Adb, Device, MdnsKind};
-use crate::pipeline::{Pipeline, PipelineConfig, Status};
+use crate::pipeline::{ExpectedHw, Pipeline, PipelineConfig, Status};
 use crate::platform::Os;
 use crate::preview::PreviewSlot;
 use crate::scrcpy::cameras::{self, CameraInfo, CaptureMode, FpsOption};
 use crate::scrcpy::protocol::ControlMessage;
 use crate::scrcpy::{server, zoom};
-use crate::settings::{OUTPUT_ASPECTS, OutputAspect, Settings, TIERS, follow_crop};
+use crate::settings::{OUTPUT_ASPECTS, OutputAspect, Settings, TIERS, WifiPhone, follow_crop};
 use crate::vcam::{self, VirtualCamera};
 use crate::wifi::{self, QrPairing};
 use super::i18n;
@@ -111,6 +111,8 @@ pub struct Snapshot {
     pub devices: Vec<DeviceView>,
     /// Phones remembered for Wi-Fi and whether each is connected now.
     pub wifi_phones: Vec<WifiPhoneView>,
+    /// Whether `settings.phone` refers to a Wi-Fi phone (`false` when automatic or USB).
+    pub picked_wifi: bool,
     /// Camera zoom as the phone last reported it.
     pub zoom: f32,
     /// Zoom range of the running lens, when known.
@@ -157,6 +159,8 @@ pub struct WifiPhoneView {
     pub serial: Option<String>,
     /// Switched over from the cable (`adb tcpip`): not encrypted, gone after the phone restarts.
     pub plain: bool,
+    /// Whether `settings.phone` resolves to this remembered Wi-Fi phone.
+    pub picked: bool,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -216,6 +220,66 @@ impl PhoneInfo {
     }
 }
 
+/// Confirmed identity of a currently connected plain-TCP (`ip:5555`) transport.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum PlainIdentity {
+    /// Verified `getprop ro.serialno` read from the live connection (tagged with its ADB
+    /// `transport_id` when known, so a replacement connection at the same IP invalidates it).
+    Hardware { hw: String, transport_id: Option<String> },
+    /// Explicitly picked/connected in this session when `ro.serialno` was unavailable, bound to
+    /// the live ADB `transport_id`. Evicted as soon as that transport ends or is replaced.
+    SessionOnly(String),
+    /// Probed while connected, but `ro.serialno` could not be read; retried after
+    /// `PLAIN_PROBE_RETRY` or as soon as that transport disconnects or is replaced.
+    Unknown { transport_id: Option<String>, probed_at: Instant },
+}
+
+impl PlainIdentity {
+    /// Single constructor for plain-TCP live identity: prefers confirmed hardware serial, then
+    /// live ADB `transport_id` (session-only), else `Unknown`.
+    fn from_parts(hw: Option<String>, transport_id: Option<String>) -> Self {
+        match (hw, transport_id) {
+            (Some(hw), transport_id) => Self::Hardware { hw, transport_id },
+            (None, Some(tid)) => Self::SessionOnly(tid),
+            (None, None) => Self::Unknown { transport_id: None, probed_at: Instant::now() },
+        }
+    }
+
+    fn hw(&self) -> Option<&str> {
+        match self {
+            Self::Hardware { hw, .. } => Some(hw),
+            _ => None,
+        }
+    }
+
+    /// Whether this cached identity still belongs to live ready device `d`.
+    fn matches_live(&self, d: &Device) -> bool {
+        match self {
+            Self::SessionOnly(tid) => d.transport_id.as_deref() == Some(tid.as_str()),
+            Self::Hardware { transport_id: Some(tid), .. } | Self::Unknown { transport_id: Some(tid), .. } => {
+                d.transport_id.as_deref() == Some(tid.as_str())
+            }
+            Self::Hardware { transport_id: None, .. } | Self::Unknown { transport_id: None, .. } => true,
+        }
+    }
+}
+
+/// Details for remembering and activating a newly connected Wi-Fi phone.
+#[derive(Debug, Default)]
+struct WifiConnectInfo {
+    name: Option<String>,
+    usb_serial: Option<String>,
+    transport_id: Option<String>,
+    from_cable: bool,
+}
+
+/// Plain-TCP identity context passed into phone-matching helpers.
+struct PlainGuard<'a> {
+    hw: &'a HashMap<String, PlainIdentity>,
+    grace: &'a HashMap<String, Instant>,
+    phone_hw: Option<&'a str>,
+}
+
 struct State {
     settings: Settings,
     camera_on: bool,
@@ -226,12 +290,28 @@ struct State {
     generation: u64,
     running_camera: Option<String>,
     status: Option<Status>,
+    /// The last phone serial the current camera session streamed (or tried to stream), kept
+    /// across `WaitingForDevice` so forgetting that phone still turns the camera off.
+    last_stream_serial: Option<String>,
+    /// Verified hardware serial (`ro.serialno`) of `last_stream_serial` when it was a plain-TCP
+    /// (`ip:5555`) phone, so forgetting an offline plain-TCP phone stops the camera only if it
+    /// was that handset rather than another phone at a reused IP.
+    last_stream_hw: Option<String>,
     devices: Vec<Device>,
     phones: HashMap<String, PhoneInfo>,
     fetching: Vec<String>,
     torch: bool,
     fps: f32,
     bitrate: u32,
+    /// Live hardware-serial identity for each currently connected plain-TCP (`ip:5555`) device.
+    /// Evicted as soon as the device leaves ready `devices`, so another handset reusing the IP
+    /// after a drop, reconnect, or restart is never trusted.
+    plain_hw: HashMap<String, PlainIdentity>,
+    /// Plain-TCP serials currently being probed for `ro.serialno`.
+    probing_plain: Vec<String>,
+    /// Short grace window after an explicit "From cable to Wi-Fi" switch so a stale USB-only poll
+    /// does not bounce back to USB before the new `ip:5555` serial appears in `adb devices`.
+    plain_switch_grace: HashMap<String, Instant>,
     /// Remembered Wi-Fi phone ids of connected `ip:port` serials (mDNS serials carry theirs).
     wifi_ids: HashMap<String, String>,
     last_auto_connect: Option<Instant>,
@@ -300,12 +380,17 @@ impl Controller {
                 generation: 0,
                 running_camera: None,
                 status: None,
+                last_stream_serial: None,
+                last_stream_hw: None,
                 devices: Vec::new(),
                 phones: HashMap::new(),
                 fetching: Vec::new(),
                 torch: false,
                 fps: 0.0,
                 bitrate: 0,
+                plain_hw: HashMap::new(),
+                probing_plain: Vec::new(),
+                plain_switch_grace: HashMap::new(),
                 wifi_ids: HashMap::new(),
                 last_auto_connect: None,
                 auto_connecting: false,
@@ -473,10 +558,12 @@ impl Controller {
                 .map(|p| WifiPhoneView {
                     id: p.id.clone(),
                     name: p.name.clone(),
-                    serial: connected_serial(st, &p.id),
-                    plain: is_plain(&p.id),
+                    serial: connected_serial(st, p),
+                    plain: wifi::is_plain(&p.id),
+                    picked: matches_wifi_pick(st.settings.phone.as_deref(), &p.id),
                 })
                 .collect(),
+            picked_wifi: st.settings.phone.as_deref().is_some_and(wifi::is_wifi_id),
             zoom: st.zoom,
             zoom_range: st.zoom_range,
             problem: st.problem.clone(),
@@ -528,6 +615,8 @@ impl Controller {
             // Dropping the camera makes it disappear from the apps; that is what "off" means.
             st.vcam = None;
             st.status = None;
+            st.last_stream_serial = None;
+            st.last_stream_hw = None;
             st.fps = 0.0;
             st.running_camera = None;
             st.zoom = 1.0;
@@ -607,10 +696,12 @@ impl Controller {
         let zoom_tx = self.status_tx.clone();
         let serial_tx = self.status_tx.clone();
         let forgotten = self.forgotten.clone();
+        let (serial, expected_hw) = st.picked_target(&self.forgotten.lock().unwrap());
         let config = PipelineConfig {
             adb,
             server_file,
-            serial: st.picked_serial(),
+            serial,
+            expected_hw,
             camera: params,
             mirror: st.settings.mirror,
             rotation: st.settings.rotation,
@@ -658,6 +749,12 @@ impl Controller {
             st.fps = 0.0;
             st.bitrate = 0;
         }
+        record_stream_status(&mut st, &status);
+        if let Status::Streaming { serial, .. } = &status
+            && promote_plain_pick_to_usb(&mut st, serial)
+        {
+            self.save(&st.settings);
+        }
         st.status = Some(status);
         self.publish(&mut st);
     }
@@ -670,15 +767,21 @@ impl Controller {
         if let Some(id) = id {
             st.wifi_ids.insert(new.to_string(), id);
         }
+        if st.last_stream_serial.as_deref() == Some(old) {
+            st.last_stream_serial = Some(new.to_string());
+        }
         self.follow_picked(&st);
         self.publish(&mut st);
     }
 
-    /// Points the running pipeline at the picked phone's current serial once it is connected;
-    /// its address may have changed since the pipeline started.
+    /// Points the running pipeline at the picked phone's current target serial and plain-TCP
+    /// hardware-serial guard.
     fn follow_picked(&self, st: &State) {
-        if let (Some(p), Some(serial)) = (&st.pipeline, st.picked_ready()) {
-            p.set_preferred(Some(serial));
+        if let Some(p) = &st.pipeline
+            && st.settings.phone.is_some()
+        {
+            let (serial, expected_hw) = st.picked_target(&self.forgotten.lock().unwrap());
+            p.set_preferred(serial, expected_hw);
         }
     }
 
@@ -883,12 +986,37 @@ impl Controller {
                 log::info!("phones: {}", if list.is_empty() { "none".into() } else { list.join(", ") });
             }
             let was_ready = st.active(&self.forgotten.lock().unwrap()).is_some_and(Device::is_ready);
+            let was_plain_usb_fallback = st
+                .active(&self.forgotten.lock().unwrap())
+                .filter(|d| d.is_ready() && !d.is_wifi())
+                .is_some_and(|d| is_plain_pick_for_usb(&st.settings, &d.serial));
             st.phones.retain(|serial, _| devices.iter().any(|d| &d.serial == serial && d.is_ready()));
             // Kept while the phone is off the network, so it is known again when it comes back.
-            let State { wifi_ids, settings, .. } = &mut *st;
+            let State { wifi_ids, settings, plain_hw, plain_switch_grace, .. } = &mut *st;
             wifi_ids.retain(|_, id| settings.wifi_phones.iter().any(|p| &p.id == id));
+            // Drop plain-TCP hardware identity as soon as the transport disappears or is replaced
+            // by a new ADB `transport_id` (outside the short "From cable" switch grace), so a
+            // different handset later reusing that IP is never trusted.
+            retain_plain_hw(plain_hw, plain_switch_grace, &devices);
             st.devices = devices;
+            for (serial, transport_id) in st
+                .devices
+                .iter()
+                .filter(|d| d.is_ready() && wifi::is_plain(&d.serial) && !st.plain_hw.contains_key(&d.serial) && !st.probing_plain.contains(&d.serial))
+                .map(|d| (d.serial.clone(), d.transport_id.clone()))
+                .collect::<Vec<_>>()
+            {
+                st.probing_plain.push(serial.clone());
+                let (c, adb) = (self.clone(), adb.clone());
+                std::thread::spawn(move || c.probe_plain_hw(&adb, &serial, transport_id));
+            }
             let now_ready = st.active(&self.forgotten.lock().unwrap()).filter(|d| d.is_ready()).cloned();
+            if was_plain_usb_fallback
+                && let Some(d) = now_ready.as_ref().filter(|d| !d.is_wifi())
+                && promote_plain_pick_to_usb(&mut st, &d.serial)
+            {
+                self.save(&st.settings);
+            }
             self.follow_picked(&st);
             self.name_wifi_phones(&mut st);
             self.auto_connect(&mut st, &adb);
@@ -906,29 +1034,30 @@ impl Controller {
                 let streaming = matches!(st.status, Some(Status::Streaming { .. }));
                 (st.fps, st.bitrate) = if streaming { (stats.fps, stats.bitrate) } else { (0.0, 0) };
             }
-            let auto_start = !was_ready && now_ready.is_some() && st.settings.auto_start_camera && !st.camera_on;
+            let auto_start = should_auto_start(was_ready, now_ready.as_ref(), &st);
+            // If the picked phone's preferred transport came back while a live session is still
+            // running on its other transport (e.g. USB plugged back in during a Wi-Fi stream),
+            // restart the pipeline so the stream moves back to the transport shown in the window.
+            let switch_transport = st.camera_on
+                && st.pipeline.is_some()
+                && should_restart_for_picked_transport(
+                    st.picked_ready(&self.forgotten.lock().unwrap()).as_deref(),
+                    st.status.as_ref(),
+                );
             self.publish(&mut st);
             drop(st);
             if auto_start {
                 self.set_camera_on(true);
+            } else if switch_transport {
+                self.restart();
             }
             std::thread::sleep(DEVICE_POLL);
         }
     }
 
-    /// Keeps the names of remembered Wi-Fi phones up to date once they are fetched.
+    /// Keeps the names of remembered Wi-Fi phones and the picked phone up to date once fetched.
     fn name_wifi_phones(&self, st: &mut State) {
-        let mut changed = false;
-        for d in st.devices.iter().filter(|d| d.is_ready()) {
-            let (Some(id), Some(name)) = (wifi_id_of(st, d), st.phones.get(&d.serial).and_then(|p| p.name.clone())) else {
-                continue;
-            };
-            if let Some(p) = st.settings.wifi_phones.iter_mut().find(|p| p.id == id && p.name.as_ref() != Some(&name)) {
-                p.name = Some(name);
-                changed = true;
-            }
-        }
-        if changed {
+        if sync_phone_names(st, &self.forgotten.lock().unwrap()) {
             self.save(&st.settings);
         }
     }
@@ -939,8 +1068,13 @@ impl Controller {
         if st.auto_connecting || st.last_auto_connect.is_some_and(|t| t.elapsed() < AUTO_CONNECT_PERIOD) {
             return;
         }
-        let missing: Vec<String> =
-            st.settings.wifi_phones.iter().filter(|p| connected_serial(st, &p.id).is_none()).map(|p| p.id.clone()).collect();
+        let missing: Vec<String> = st
+            .settings
+            .wifi_phones
+            .iter()
+            .filter(|p| connected_serial(st, p).is_none() && !st.devices.iter().any(|d| d.serial == p.id))
+            .map(|p| p.id.clone())
+            .collect();
         st.last_auto_connect = Some(Instant::now());
         if missing.is_empty() {
             return;
@@ -952,14 +1086,16 @@ impl Controller {
                 missing.into_iter().filter_map(|id| connect_known(&adb, &id).map(|serial| (serial, id))).collect();
             let mut unwanted = Vec::new();
             let mut st = c.state.lock().unwrap();
+            let forgotten = c.forgotten.lock().unwrap();
             for (serial, id) in connected {
                 if st.settings.wifi_phones.iter().any(|p| p.id == id) {
                     log::info!("connected {id} over Wi-Fi as {serial}");
                     st.wifi_ids.insert(serial, id);
-                } else {
+                } else if !wifi::is_plain(&id) || forgotten.contains(&serial) {
                     unwanted.push(serial); // forgotten while it was being connected
                 }
             }
+            drop(forgotten);
             st.auto_connecting = false;
             st.last_auto_connect = Some(Instant::now());
             drop(st);
@@ -976,25 +1112,19 @@ impl Controller {
     /// Picks the phone to use (`None`: the first ready one, USB first). A Wi-Fi phone is stored
     /// by its id, so the choice holds when its address changes.
     pub fn select_phone(&self, serial: Option<String>) {
+        let probed_hw = serial.as_deref().filter(|s| wifi::is_plain(s)).and_then(|s| {
+            let cached = self.state.lock().unwrap().plain_hw.get(s).and_then(PlainIdentity::hw).map(str::to_string);
+            cached.or_else(|| self.adb.as_ref().and_then(|adb| adb.hw_serial(s, wifi::QUICK_TIMEOUT)))
+        });
         let restart = {
             let mut st = self.state.lock().unwrap();
-            let key = serial.as_deref().map(|s| match st.devices.iter().find(|d| d.serial == s) {
-                Some(d) => phone_key(d, &st.wifi_ids),
-                None => wifi::mdns_name(s).unwrap_or(s).to_string(),
-            });
-            if let (Some(key), Some(serial)) = (&key, &serial) {
-                // Picking a forgotten phone that adb connected by itself takes it back.
-                st.settings.forgotten_wifi.retain(|i| i != key);
+            let (changed, target, expected_hw) = {
                 let mut forgotten = self.forgotten.lock().unwrap();
-                forgotten.remove(key);
-                forgotten.remove(serial);
-            }
-            let changed = st.settings.phone != key;
-            st.settings.phone = key;
+                apply_select_phone(&mut st, &mut forgotten, serial.as_deref(), probed_hw)
+            };
             self.save(&st.settings);
-            let target = st.picked_serial();
             if let Some(p) = &st.pipeline {
-                p.set_preferred(target.clone());
+                p.set_preferred(target.clone(), expected_hw);
             }
             self.publish(&mut st);
             // A picked phone the pipeline is on already (found automatically) needs no restart;
@@ -1097,7 +1227,7 @@ impl Controller {
             std::thread::sleep(Duration::from_secs(1));
         };
         let id = guid.unwrap_or_else(|| serial.clone());
-        self.use_wifi_phone(&serial, &id, None);
+        self.use_wifi_phone(&serial, &id, WifiConnectInfo::default());
         Ok(serial)
     }
 
@@ -1133,7 +1263,9 @@ impl Controller {
             .map(|s| s.name)
             .or(paired_name)
             .unwrap_or_else(|| address.clone());
-        self.use_wifi_phone(&address, &id, None);
+        let usb_serial = wifi::is_plain(&id).then(|| adb.hw_serial(&address, wifi::QUICK_TIMEOUT)).flatten();
+        let transport_id = wifi::is_plain(&id).then(|| live_transport_id(&adb, &address)).flatten();
+        self.use_wifi_phone(&address, &id, WifiConnectInfo { usb_serial, transport_id, ..Default::default() });
         Ok(address)
     }
 
@@ -1210,27 +1342,28 @@ impl Controller {
             wifi::SwitchError::NoWifi => "phoneNotOnWifi".to_string(),
             e => e.to_string(),
         })?;
-        self.use_wifi_phone(&address, &address, name);
+        let transport_id = live_transport_id(&adb, &address);
+        self.use_wifi_phone(
+            &address,
+            &address,
+            WifiConnectInfo { name, usb_serial: Some(serial), transport_id, from_cable: true },
+        );
         Ok(address)
     }
 
-    /// Remembers a phone just connected over Wi-Fi and makes it the one in use.
-    fn use_wifi_phone(&self, serial: &str, id: &str, name: Option<String>) {
+    /// Remembers a phone just connected over Wi-Fi and switches to it when needed.
+    fn use_wifi_phone(&self, serial: &str, id: &str, info: WifiConnectInfo) {
         let restart = {
             let mut st = self.state.lock().unwrap();
-            {
+            let pinned = {
                 let mut forgotten = self.forgotten.lock().unwrap();
-                forgotten.remove(serial);
-                forgotten.remove(id);
-                forgotten.remove(&wifi::mdns_serial(id));
+                apply_wifi_phone(&mut st, &mut forgotten, serial, id, info)
+            };
+            if pinned && let Some(p) = &st.pipeline {
+                let (target, expected_hw) = st.picked_target(&self.forgotten.lock().unwrap());
+                p.set_preferred(target, expected_hw);
             }
-            st.wifi_ids.insert(serial.to_string(), id.to_string());
-            st.settings.remember_wifi_phone(id, name);
-            st.settings.phone = Some(id.to_string());
             self.save(&st.settings);
-            if let Some(p) = &st.pipeline {
-                p.set_preferred(Some(serial.to_string()));
-            }
             self.publish(&mut st);
             st.camera_on && st.status.as_ref().and_then(status_serial) != Some(serial)
         };
@@ -1239,41 +1372,41 @@ impl Controller {
         }
     }
 
-    /// Forgets a Wi-Fi phone and disconnects it. If the camera uses it, it moves to another
-    /// phone. The phone stays paired with this PC; only the phone can remove that.
+    /// Forgets a Wi-Fi phone and disconnects it. If the camera was using or waiting for it, the
+    /// camera turns off rather than silently switching to another phone. The phone stays paired
+    /// with this PC; only the phone can remove that.
     pub fn wifi_forget(&self, id: &str) {
-        let (listed, restart) = {
+        let (live_tid, live_hw) = if wifi::is_plain(id) {
+            let needs_hw = matches!(
+                self.state.lock().unwrap().plain_hw.get(id),
+                Some(PlainIdentity::Hardware { transport_id: None, .. })
+            );
+            let live_tid = self.adb.as_ref().and_then(|adb| live_transport_id(adb, id));
+            let live_hw = needs_hw
+                .then(|| self.adb.as_ref().and_then(|adb| adb.hw_serial(id, wifi::QUICK_TIMEOUT)))
+                .flatten();
+            (live_tid, live_hw)
+        } else {
+            (None, None)
+        };
+        let (listed, stop_camera) = {
             let mut st = self.state.lock().unwrap();
-            // Every serial it may have now or after coming back.
-            let mut serials: HashSet<String> =
-                st.devices.iter().filter(|d| wifi_id_of(&st, d).as_deref() == Some(id)).map(|d| d.serial.clone()).collect();
-            serials.extend(st.wifi_ids.iter().filter(|(_, i)| *i == id).map(|(s, _)| s.clone()));
-            serials.insert(id.to_string());
-            serials.insert(wifi::mdns_serial(id));
-            st.wifi_ids.retain(|_, i| i != id);
-            st.settings.forget_wifi_phone(id);
-            let picked = st.settings.phone.as_ref().is_some_and(|s| serials.contains(s));
-            if picked {
-                st.settings.phone = None;
-            }
-            let in_use = st.status.as_ref().and_then(status_serial).is_some_and(|s| serials.contains(s));
-            let listed: Vec<String> = st.devices.iter().filter(|d| serials.contains(&d.serial)).map(|d| d.serial.clone()).collect();
-            {
+            invalidate_stale_plain_before_forget(&mut st, id, live_tid.as_deref(), live_hw.as_deref());
+            let result = {
                 let mut forgotten = self.forgotten.lock().unwrap();
-                forgotten.ids.insert(id.to_string());
-                forgotten.serials.extend(serials);
-            }
+                apply_wifi_forget(&mut st, &mut forgotten, id)
+            };
             self.save(&st.settings);
             self.publish(&mut st);
-            (listed, st.camera_on && (picked || in_use))
+            result
         };
         if let Some(adb) = &self.adb {
             for serial in &listed {
                 let _ = adb.disconnect(serial);
             }
         }
-        if restart {
-            self.restart();
+        if stop_camera {
+            self.set_camera_on(false);
         }
     }
 
@@ -1304,23 +1437,89 @@ impl Controller {
         }
         self.publish(&mut st);
     }
+
+    /// Reads `ro.serialno` for a ready plain-TCP (`ip:5555`) device so it can be matched safely
+    /// against remembered handsets without letting DHCP IP reuse hijack a different phone.
+    fn probe_plain_hw(&self, adb: &Adb, serial: &str, transport_id: Option<String>) {
+        let hw = adb.hw_serial(serial, wifi::QUICK_TIMEOUT);
+        let auto_start = {
+            let mut st = self.state.lock().unwrap();
+            let auto_start = {
+                let forgotten = self.forgotten.lock().unwrap();
+                apply_plain_hw_probe(&mut st, &forgotten, serial, hw, transport_id)
+            };
+            self.follow_picked(&st);
+            self.publish(&mut st);
+            auto_start
+        };
+        if auto_start {
+            self.set_camera_on(true);
+        }
+    }
 }
 
 impl State {
-    /// The serial the picked phone has now (see `resolve_phone`).
-    fn picked_serial(&self) -> Option<String> {
-        self.settings.phone.as_deref().map(|p| resolve_phone(&self.devices, &self.wifi_ids, p))
+    fn plain_guard(&self) -> PlainGuard<'_> {
+        PlainGuard {
+            hw: &self.plain_hw,
+            grace: &self.plain_switch_grace,
+            phone_hw: self.settings.phone_hw.as_deref(),
+        }
+    }
+
+    /// The pipeline target `(serial, expected_hw)` for the picked phone (see `resolve_phone_target`).
+    fn picked_target(&self, forgotten: &Forgotten) -> (Option<String>, ExpectedHw) {
+        let Some(phone) = self.settings.phone.as_deref() else {
+            return (None, ExpectedHw::Any);
+        };
+        let plain = self.plain_guard();
+        let (serial, expected) = resolve_phone_target(
+            &self.devices,
+            &self.wifi_ids,
+            &self.settings.wifi_phones,
+            &plain,
+            phone,
+            |s| !forgotten.contains(s),
+        );
+        (Some(serial), expected)
     }
 
     /// The picked phone's serial when it is connected and ready.
-    fn picked_ready(&self) -> Option<String> {
+    fn picked_ready(&self, forgotten: &Forgotten) -> Option<String> {
         let phone = self.settings.phone.as_deref()?;
-        find_phone(&self.devices, &self.wifi_ids, phone).map(|d| d.serial.clone())
+        let plain = self.plain_guard();
+        find_phone(
+            &self.devices,
+            &self.wifi_ids,
+            &self.settings.wifi_phones,
+            &plain,
+            phone,
+            |s| !forgotten.contains(s),
+        )
+        .map(|d| d.serial.clone())
     }
 
     /// The phone the app works with, leaving out forgotten ones.
     fn active(&self, forgotten: &Forgotten) -> Option<&Device> {
-        active_device(&self.devices, self.picked_serial().as_deref(), |s| !forgotten.contains(s))
+        let wanted = |s: &str| !forgotten.contains(s);
+        match self.settings.phone.as_deref() {
+            Some(phone) => {
+                let plain = self.plain_guard();
+                match_picked(
+                    &self.devices,
+                    &self.wifi_ids,
+                    &self.settings.wifi_phones,
+                    &plain,
+                    phone,
+                    wanted,
+                    false,
+                )
+            }
+            None => {
+                let usable = || self.devices.iter().filter(|d| wanted(&d.serial));
+                adb::choose(usable(), None).or_else(|| usable().next())
+            }
+        }
     }
 }
 
@@ -1348,12 +1547,427 @@ impl Forgotten {
     }
 }
 
-/// The phone the app works with: the picked one if it is ready, else the first ready one (USB
-/// first), else any listed one so the window can say "allow USB debugging". Phones that are not
-/// `wanted` are left out.
-fn active_device<'a>(devices: &'a [Device], preferred: Option<&str>, wanted: impl Fn(&str) -> bool) -> Option<&'a Device> {
-    let usable = || devices.iter().filter(|d| wanted(&d.serial));
-    adb::choose(usable(), preferred).or_else(|| usable().next())
+/// Applies an explicit phone pick (`None` = automatic) to `State` and `Forgotten`.
+/// Picking a plain-TCP (`ip:5555`) address binds it to its live hardware serial (`probed_hw`, if
+/// available), replacing any stale binding from a previous handset that occupied the same IP.
+fn apply_select_phone(
+    st: &mut State,
+    forgotten: &mut Forgotten,
+    serial: Option<&str>,
+    probed_hw: Option<String>,
+) -> (bool, Option<String>, ExpectedHw) {
+    let key = serial.map(|s| match st.devices.iter().find(|d| d.serial == s) {
+        Some(d) => phone_key(d, &st.wifi_ids),
+        None => wifi::mdns_name(s).unwrap_or(s).to_string(),
+    });
+    let mut picked_hw = None;
+    if let Some(k) = key.as_deref()
+        && wifi::is_plain(k)
+    {
+        let actual_hw = probed_hw.or_else(|| st.plain_hw.get(k).and_then(PlainIdentity::hw).map(str::to_string));
+        let transport_id = st.devices.iter().find(|d| d.serial == k && d.is_ready()).and_then(|d| d.transport_id.clone());
+        st.plain_hw.insert(k.to_string(), PlainIdentity::from_parts(actual_hw.clone(), transport_id));
+        if let Some(w) = st.settings.wifi_phones.iter_mut().find(|p| p.id == k)
+            && w.usb_serial != actual_hw
+        {
+            if w.usb_serial.is_some() {
+                w.name = None;
+            }
+            w.usb_serial = actual_hw.clone();
+        }
+        picked_hw = actual_hw;
+    }
+    let name = serial.and_then(|s| {
+        st.phones
+            .get(s)
+            .and_then(|p| p.name.clone())
+            .or_else(|| {
+                key.as_deref()
+                    .and_then(|k| st.settings.wifi_phones.iter().find(|p| p.id == k))
+                    .and_then(|p| p.name.clone())
+            })
+            .or_else(|| st.devices.iter().find(|d| d.serial == s).and_then(|d| d.model.clone()))
+    });
+    if let (Some(key), Some(serial)) = (&key, serial) {
+        // Picking a forgotten phone that adb connected by itself takes it back.
+        st.settings.forgotten_wifi.retain(|i| i != key);
+        forgotten.remove(key);
+        forgotten.remove(serial);
+    }
+    let changed = st.settings.phone != key;
+    st.settings.phone = key;
+    st.settings.phone_name = if st.settings.phone.is_some() { name } else { None };
+    st.settings.phone_hw = if st.settings.phone.is_some() { picked_hw } else { None };
+    let (target, expected_hw) = st.picked_target(forgotten);
+    (changed, target, expected_hw)
+}
+
+/// Applies a newly connected Wi-Fi phone to `State` and `Forgotten`. Returns whether it pinned
+/// `settings.phone`. Leaves `st.devices` to the device watcher so the first `was_ready -> ready`
+/// auto-start transition is preserved.
+fn apply_wifi_phone(
+    st: &mut State,
+    forgotten: &mut Forgotten,
+    serial: &str,
+    id: &str,
+    info: WifiConnectInfo,
+) -> bool {
+    let WifiConnectInfo { name, usb_serial, transport_id, from_cable } = info;
+    forgotten.remove(serial);
+    forgotten.remove(id);
+    forgotten.remove(&wifi::mdns_serial(id));
+    st.wifi_ids.insert(serial.to_string(), id.to_string());
+    if wifi::is_plain(id) {
+        if let Some(w) = st.settings.wifi_phones.iter_mut().find(|p| p.id == id)
+            && !from_cable
+            && w.usb_serial != usb_serial
+        {
+            // Manual "Connect by address" at an IP previously held by another handset replaces the
+            // stale binding and name so the old handset cannot be confused with the new one.
+            w.usb_serial = usb_serial.clone();
+            w.name = None;
+        }
+        st.plain_hw.insert(serial.to_string(), PlainIdentity::from_parts(usb_serial.clone(), transport_id));
+        if from_cable {
+            st.plain_switch_grace.insert(id.to_string(), Instant::now());
+        }
+    }
+    st.settings.remember_wifi_phone(id, name.clone(), usb_serial.clone());
+    let pin = should_pin_wifi(&st.settings, from_cable, &st.devices, &st.wifi_ids, |s| !forgotten.contains(s), serial, id);
+    if pin {
+        let phone_name =
+            name.or_else(|| st.settings.wifi_phones.iter().find(|p| p.id == id).and_then(|p| p.name.clone()));
+        st.settings.phone = Some(id.to_string());
+        st.settings.phone_name = phone_name;
+        st.settings.phone_hw = wifi::is_plain(id).then_some(usb_serial).flatten();
+    }
+    pin
+}
+
+/// Reads the live ADB `transport_id` for a ready device serial.
+fn live_transport_id(adb: &Adb, serial: &str) -> Option<String> {
+    adb.devices()
+        .ok()
+        .and_then(|list| list.into_iter().find(|d| d.serial == serial && d.is_ready()).and_then(|d| d.transport_id))
+}
+
+/// Delay before retrying a failed `getprop ro.serialno` probe on a live plain-TCP transport.
+const PLAIN_PROBE_RETRY: Duration = Duration::from_secs(10);
+
+/// Retains cached plain-TCP identities only while the exact same live ADB transport remains ready
+/// (or while a newly switched "From cable" address is within its short grace window). Evicts
+/// `Unknown` entries after `PLAIN_PROBE_RETRY` so a transient shell timeout does not strand a phone.
+fn retain_plain_hw(
+    plain_hw: &mut HashMap<String, PlainIdentity>,
+    plain_switch_grace: &mut HashMap<String, Instant>,
+    devices: &[Device],
+) {
+    plain_switch_grace.retain(|_, at| at.elapsed() < PLAIN_SWITCH_GRACE);
+    plain_hw.retain(|serial, id| match devices.iter().find(|d| &d.serial == serial && d.is_ready()) {
+        Some(d) => {
+            if let PlainIdentity::Unknown { probed_at, .. } = id
+                && probed_at.elapsed() >= PLAIN_PROBE_RETRY
+            {
+                return false;
+            }
+            if let PlainIdentity::Hardware { transport_id, .. } = id
+                && transport_id.is_none()
+                && d.transport_id.is_some()
+            {
+                if plain_switch_grace.contains_key(serial) {
+                    *transport_id = d.transport_id.clone();
+                    return true;
+                }
+                return false;
+            }
+            id.matches_live(d)
+        }
+        None => plain_switch_grace.contains_key(serial),
+    });
+}
+
+/// Records a completed plain-TCP hardware-serial probe and returns whether verifying this phone
+/// made the active phone transition from not-ready to ready for auto-start.
+/// Never overwrites an already-recorded `last_stream_hw` or touches it during `Reconnecting` /
+/// `WaitingForDevice`, so discovering a replacement handset at a reused IP cannot erase the
+/// identity of the previous streaming session.
+fn apply_plain_hw_probe(
+    st: &mut State,
+    forgotten: &Forgotten,
+    serial: &str,
+    hw: Option<String>,
+    transport_id: Option<String>,
+) -> bool {
+    st.probing_plain.retain(|s| s != serial);
+    let Some(live) = st.devices.iter().find(|d| d.serial == serial && d.is_ready()) else {
+        return false;
+    };
+    if transport_id.is_some() && live.transport_id != transport_id {
+        return false;
+    }
+    let was_ready = st.active(forgotten).is_some_and(Device::is_ready);
+    let identity = match hw.clone() {
+        Some(hw) => PlainIdentity::Hardware { hw, transport_id },
+        None => PlainIdentity::Unknown { transport_id, probed_at: Instant::now() },
+    };
+    st.plain_hw.insert(serial.to_string(), identity);
+    let actively_on_serial = matches!(
+        st.status.as_ref(),
+        Some(Status::Connecting { serial: s } | Status::Streaming { serial: s, .. } | Status::NoPicture { serial: s })
+            if s == serial
+    );
+    if actively_on_serial && st.last_stream_serial.as_deref() == Some(serial) && st.last_stream_hw.is_none() {
+        st.last_stream_hw = hw;
+    }
+    let now_ready = st.active(forgotten).filter(|d| d.is_ready()).cloned();
+    should_auto_start(was_ready, now_ready.as_ref(), st)
+}
+
+/// Expected hardware serial (`ro.serialno`) for a plain-TCP (`ip:5555`) id, if remembered.
+fn expected_plain_hw<'a>(id: &str, wifi_phones: &'a [WifiPhone], phone_hw: Option<&'a str>) -> Option<&'a str> {
+    wifi_phones
+        .iter()
+        .find(|p| p.id == id)
+        .and_then(|p| p.usb_serial.as_deref())
+        .or(phone_hw)
+}
+
+/// Whether the currently connected plain-TCP (`ip:5555`) device at `id` is verified to be the
+/// expected handset (`Hardware { hw }` matching `expected_hw`, or an explicit in-session
+/// transport-bound pick when `ro.serialno` was unavailable). Never trusts an unverified IP after
+/// disconnect or restart.
+fn plain_verified(id: &str, expected_hw: Option<&str>, plain_hw: &HashMap<String, PlainIdentity>) -> bool {
+    match (expected_hw, plain_hw.get(id)) {
+        (Some(expected), Some(PlainIdentity::Hardware { hw, .. })) => hw == expected,
+        (None, Some(PlainIdentity::SessionOnly(_))) => true,
+        _ => false,
+    }
+}
+
+/// Whether a remembered Wi-Fi entry is an unverified plain-TCP (`ip:5555`) record whose live
+/// transport has not been confirmed to be the same handset.
+fn is_unverified_plain(phone: &WifiPhone, plain_hw: &HashMap<String, PlainIdentity>) -> bool {
+    wifi::is_plain(&phone.id) && !plain_verified(&phone.id, phone.usb_serial.as_deref(), plain_hw)
+}
+
+/// Keeps the names of remembered Wi-Fi phones and the picked phone up to date once fetched.
+/// Skips unverified plain-TCP entries so another handset reusing that IP cannot overwrite A's name.
+fn sync_phone_names(st: &mut State, forgotten: &Forgotten) -> bool {
+    let mut changed = false;
+    for d in st.devices.iter().filter(|d| d.is_ready()) {
+        let (Some(id), Some(name)) = (wifi_id_of(st, d), st.phones.get(&d.serial).and_then(|p| p.name.clone())) else {
+            continue;
+        };
+        if let Some(p) = st
+            .settings
+            .wifi_phones
+            .iter_mut()
+            .find(|p| p.id == id && !is_unverified_plain(p, &st.plain_hw) && p.name.as_ref() != Some(&name))
+        {
+            p.name = Some(name);
+            changed = true;
+        }
+    }
+    if st.settings.phone.is_some() {
+        let active_name = st
+            .active(forgotten)
+            .filter(|d| d.is_ready())
+            .and_then(|d| st.phones.get(&d.serial).and_then(|p| p.name.clone()).or_else(|| d.model.clone()));
+        if let Some(name) = active_name
+            && st.settings.phone_name.as_ref() != Some(&name)
+        {
+            st.settings.phone_name = Some(name);
+            changed = true;
+        }
+    }
+    changed
+}
+
+/// Invalidates cached `plain_hw` right before Forget if ADB's live transport at `id` no longer
+/// matches what the watcher last verified, so a replacement handset that took over the IP between
+/// polls is neither disconnected nor marked forgotten.
+fn invalidate_stale_plain_before_forget(
+    st: &mut State,
+    id: &str,
+    live_tid: Option<&str>,
+    live_hw: Option<&str>,
+) {
+    if !wifi::is_plain(id) {
+        return;
+    }
+    let stale = match st.plain_hw.get(id) {
+        Some(PlainIdentity::Hardware { transport_id: Some(tid), .. } | PlainIdentity::SessionOnly(tid)) => {
+            live_tid != Some(tid.as_str())
+        }
+        Some(PlainIdentity::Hardware { hw, transport_id: None }) => live_hw != Some(hw.as_str()),
+        _ => false,
+    };
+    if stale {
+        st.plain_hw.remove(id);
+    }
+}
+
+/// Applies "Forget" for a remembered Wi-Fi phone `id`. Returns `(serials_to_disconnect, stop_camera)`.
+/// When `id` is an unverified plain-TCP record (`ip:5555`), only the saved record (and pick, if
+/// it pointed to it) is removed — a different handset that may now occupy that IP is neither
+/// disconnected, marked forgotten, nor interrupted. A repeated Forget once a plain-TCP record is
+/// already gone is a no-op so it cannot disconnect a replacement handset at that IP.
+fn apply_wifi_forget(st: &mut State, forgotten: &mut Forgotten, id: &str) -> (Vec<String>, bool) {
+    let remembered = st.settings.wifi_phones.iter().find(|p| p.id == id);
+    if wifi::is_plain(id) && remembered.is_none() {
+        return (Vec::new(), false);
+    }
+    let unverified_plain = remembered.is_some_and(|p| is_unverified_plain(p, &st.plain_hw));
+    if unverified_plain {
+        let phone_usb = st.settings.wifi_phones.iter().find(|p| p.id == id).and_then(|p| p.usb_serial.clone());
+        st.settings.wifi_phones.retain(|p| p.id != id);
+        st.plain_switch_grace.remove(id);
+        let serials: HashSet<String> = [id.to_string()].into();
+        let picked = clear_forgotten_pick(&mut st.settings, &serials);
+        let same_last_stream = match (&phone_usb, &st.last_stream_hw) {
+            (Some(expected), Some(actual)) => expected == actual,
+            (None, _) => !st.devices.iter().any(|d| d.serial == id && d.is_ready()),
+            _ => false,
+        };
+        let stop_camera = if same_last_stream {
+            should_stop_on_forget(st.camera_on, picked, st.status.as_ref(), st.last_stream_serial.as_deref(), &serials)
+        } else {
+            st.camera_on && picked
+        };
+        return (Vec::new(), stop_camera);
+    }
+
+    // Every serial it may have now or after coming back.
+    let mut serials: HashSet<String> =
+        st.devices.iter().filter(|d| wifi_id_of(st, d).as_deref() == Some(id)).map(|d| d.serial.clone()).collect();
+    serials.extend(st.wifi_ids.iter().filter(|(_, i)| *i == id).map(|(s, _)| s.clone()));
+    serials.insert(id.to_string());
+    serials.insert(wifi::mdns_serial(id));
+    st.wifi_ids.retain(|_, i| i != id);
+    st.plain_hw.retain(|s, _| !matches_forgotten(s, &serials));
+    st.plain_switch_grace.retain(|s, _| !matches_forgotten(s, &serials));
+    st.settings.forget_wifi_phone(id);
+    let picked = clear_forgotten_pick(&mut st.settings, &serials);
+    let stop_camera = should_stop_on_forget(st.camera_on, picked, st.status.as_ref(), st.last_stream_serial.as_deref(), &serials);
+    let listed: Vec<String> = st.devices.iter().filter(|d| serials.contains(&d.serial)).map(|d| d.serial.clone()).collect();
+    forgotten.ids.insert(id.to_string());
+    forgotten.serials.extend(serials);
+    (listed, stop_camera)
+}
+
+/// Whether the watcher poll observed a `not ready -> ready` transition that should auto-start.
+fn should_auto_start(was_ready: bool, now_ready: Option<&Device>, st: &State) -> bool {
+    !was_ready && now_ready.is_some() && st.settings.auto_start_camera && !st.camera_on
+}
+
+/// Whether connecting a Wi-Fi phone should pin `settings.phone` to it.
+/// Pairing a lone phone while in automatic mode stays automatic (even if the same handset is also
+/// attached by USB); pin when switching from cable (USB may be momentarily absent during `adb tcpip`
+/// restart), when a phone is already picked, another handset is attached, or more than one Wi-Fi
+/// phone is remembered.
+fn should_pin_wifi(
+    settings: &Settings,
+    from_cable: bool,
+    devices: &[Device],
+    wifi_ids: &HashMap<String, String>,
+    wanted: impl Fn(&str) -> bool,
+    new_serial: &str,
+    new_id: &str,
+) -> bool {
+    if from_cable || settings.phone.is_some() || settings.wifi_phones.len() > 1 {
+        return true;
+    }
+    let key = canonical_pick_key(new_id);
+    devices.iter().any(|d| {
+        wanted(&d.serial)
+            && d.serial != new_serial
+            && wifi_id(d, wifi_ids).as_deref() != Some(key)
+            && !same_physical_phone(d, new_id, key, wifi_ids, &settings.wifi_phones)
+    })
+}
+
+/// Canonical pick key: normalizes legacy mDNS serials (including ADB's ` (2)` duplicate suffix)
+/// to the bare mDNS name, leaving USB serials and plain-TCP addresses unchanged.
+fn canonical_pick_key(phone: &str) -> &str {
+    if let Some(name) = wifi::mdns_name(phone) {
+        return name;
+    }
+    if phone.starts_with("adb-") {
+        return wifi::strip_mdns_duplicate(phone);
+    }
+    phone
+}
+
+/// Whether `picked` (`settings.phone`) resolves to remembered Wi-Fi phone `wifi_id`.
+fn matches_wifi_pick(picked: Option<&str>, wifi_id: &str) -> bool {
+    picked.is_some_and(|p| canonical_pick_key(p) == wifi_id)
+}
+
+/// Whether `s` (a device serial, saved `settings.phone`, or `last_stream_serial`) matches a
+/// forgotten Wi-Fi phone, including legacy mDNS serials with ADB's ` (2)` duplicate suffix.
+fn matches_forgotten(s: &str, serials: &HashSet<String>) -> bool {
+    serials.contains(s) || serials.contains(canonical_pick_key(s))
+}
+
+/// Clears `settings.phone` (and `phone_name`/`phone_hw`) if it refers to one of `serials`.
+fn clear_forgotten_pick(settings: &mut Settings, serials: &HashSet<String>) -> bool {
+    if settings.phone.as_deref().is_some_and(|s| matches_forgotten(s, serials)) {
+        settings.phone = None;
+        settings.phone_name = None;
+        settings.phone_hw = None;
+        true
+    } else {
+        false
+    }
+}
+
+/// Whether forgetting a Wi-Fi phone should turn the camera off: true if the camera is on and
+/// either picked that phone, is currently using it, or was waiting for it after its reconnect
+/// attempts expired (including mDNS duplicate-name suffixes like ` (2)`).
+fn should_stop_on_forget(
+    camera_on: bool,
+    picked: bool,
+    status: Option<&Status>,
+    last_stream_serial: Option<&str>,
+    serials: &HashSet<String>,
+) -> bool {
+    if !camera_on {
+        return false;
+    }
+    let in_use = status.and_then(status_serial).or(last_stream_serial).is_some_and(|s| matches_forgotten(s, serials));
+    picked || in_use
+}
+
+/// Whether the running pipeline is on a different serial than the picked phone's current best
+/// transport (for example, streaming over Wi-Fi after the picked USB cable came back).
+/// Never restarts a live stream onto an unencrypted `ip:5555` address, which another handset
+/// could reuse after DHCP reassignment; switching to plain TCP happens only via explicit action.
+fn should_restart_for_picked_transport(picked_ready: Option<&str>, status: Option<&Status>) -> bool {
+    match (picked_ready, status.and_then(status_serial)) {
+        (Some(target), Some(live)) => live != target && !wifi::is_plain(target),
+        _ => false,
+    }
+}
+
+/// Whether `settings.phone` is a temporary plain-TCP (`ip:5555`) pick saved for this USB serial.
+fn is_plain_pick_for_usb(settings: &Settings, usb_serial: &str) -> bool {
+    settings.phone.as_deref().is_some_and(|p| {
+        wifi::is_plain(p) && expected_plain_hw(p, &settings.wifi_phones, settings.phone_hw.as_deref()) == Some(usb_serial)
+    })
+}
+
+/// Once a temporary plain-TCP phone has fallen back to its own USB cable, promote `settings.phone`
+/// back to the verified USB serial and drop any switch grace so a different handset later reusing
+/// that IP address can never hijack it.
+fn promote_plain_pick_to_usb(st: &mut State, usb_serial: &str) -> bool {
+    if !is_plain_pick_for_usb(&st.settings, usb_serial) {
+        return false;
+    }
+    if let Some(old) = st.settings.phone.replace(usb_serial.to_string()) {
+        st.plain_switch_grace.remove(&old);
+    }
+    st.settings.phone_hw = None;
+    true
 }
 
 /// The remembered Wi-Fi phone a device is, by its mDNS name or the address we connected to.
@@ -1374,26 +1988,155 @@ fn phone_key(d: &Device, wifi_ids: &HashMap<String, String>) -> String {
     wifi_id(d, wifi_ids).unwrap_or_else(|| d.serial.clone())
 }
 
-/// The ready device a `settings.phone` value means now. Older settings may hold an mDNS serial
-/// instead of the id.
-fn find_phone<'a>(devices: &'a [Device], wifi_ids: &HashMap<String, String>, phone: &str) -> Option<&'a Device> {
-    // An id saved with adb's " (2)" suffix still means the same phone.
-    let serial = wifi::mdns_serial(phone);
-    let key = wifi::mdns_name(phone).or_else(|| wifi::mdns_name(&serial)).unwrap_or(phone);
-    devices.iter().find(|d| d.is_ready() && (d.serial == phone || wifi_id(d, wifi_ids).as_deref() == Some(key)))
+/// Whether `d` is the same physical phone as `phone` on the other transport (USB ↔ Wi-Fi):
+/// - A Wi-Fi pick (`adb-<usb>-…` or a `WifiPhone` saved with `usb_serial`) matches that USB serial.
+/// - A USB pick matches a Wi-Fi device only via its mDNS name (`adb-<usb>-…`), never by a bare
+///   IP address, which DHCP can later hand to a different handset.
+fn same_physical_phone(
+    d: &Device,
+    phone: &str,
+    key: &str,
+    wifi_ids: &HashMap<String, String>,
+    wifi_phones: &[WifiPhone],
+) -> bool {
+    let pick_is_wifi = wifi::is_wifi_id(phone);
+    if pick_is_wifi && !d.is_wifi() {
+        usb_phone_for(Some(key), &[d.serial.as_str()]).is_some()
+            || wifi_phones.iter().any(|p| p.id == key && p.usb_serial.as_deref() == Some(d.serial.as_str()))
+    } else if !pick_is_wifi && d.is_wifi() {
+        wifi_id(d, wifi_ids).is_some_and(|id| usb_phone_for(Some(&id), &[phone]).is_some())
+    } else {
+        false
+    }
 }
 
-/// The serial a `settings.phone` value has now: the ready device it is, else the serial adb
-/// gives it by itself (an mDNS phone's mDNS serial, or the address or USB serial as it is).
-fn resolve_phone(devices: &[Device], wifi_ids: &HashMap<String, String>, phone: &str) -> String {
-    if let Some(d) = find_phone(devices, wifi_ids, phone) {
-        return d.serial.clone();
+/// Grace window after an explicit "From cable to Wi-Fi" switch so a stale USB-only device poll
+/// cannot overwrite the pipeline's preference back to USB before the new Wi-Fi serial appears.
+const PLAIN_SWITCH_GRACE: Duration = Duration::from_secs(5);
+
+/// Finds the device a `settings.phone` value refers to: first an exact match on the picked
+/// transport, then the same physical phone on the other transport (USB ↔ Wi-Fi).
+/// - For a plain-TCP (`ip:5555`) pick, an exact match requires live hardware-serial verification
+///   (`plain_verified`); otherwise only the phone's verified USB serial is matched.
+/// - During the short `PLAIN_SWITCH_GRACE` after "From cable to Wi-Fi", USB fallback is paused
+///   so a stale USB-only poll cannot bounce the switch back to cable.
+///
+/// When `ready_only` is false, falls back to listed-but-not-ready matches (`unauthorized`,
+/// `no permissions`, `offline`) so the window can explain what to do.
+fn match_picked<'a>(
+    devices: &'a [Device],
+    wifi_ids: &HashMap<String, String>,
+    wifi_phones: &[WifiPhone],
+    plain: &PlainGuard<'_>,
+    phone: &str,
+    wanted: impl Fn(&str) -> bool,
+    ready_only: bool,
+) -> Option<&'a Device> {
+    let key = canonical_pick_key(phone);
+    let expected_hw = expected_plain_hw(key, wifi_phones, plain.phone_hw);
+    let is_plain_pick = wifi::is_plain(key);
+    let exact = |d: &&Device| {
+        let id_ok = d.serial == phone || wifi_id(d, wifi_ids).as_deref() == Some(key);
+        if !id_ok {
+            return false;
+        }
+        !is_plain_pick || plain.hw.get(key).is_none_or(|id| id.matches_live(d))
+    };
+    let same = |d: &&Device| {
+        same_physical_phone(d, phone, key, wifi_ids, wifi_phones)
+            || (is_plain_pick && !d.is_wifi() && expected_hw == Some(d.serial.as_str()))
+    };
+    let usable: Vec<&Device> = devices.iter().filter(|d| wanted(&d.serial)).collect();
+
+    let allow_exact = !is_plain_pick || plain_verified(key, expected_hw, plain.hw);
+    let allow_same = !(is_plain_pick && plain.grace.get(key).is_some_and(|at| at.elapsed() < PLAIN_SWITCH_GRACE));
+
+    let find_in = |require_ready: bool| {
+        let ok = |d: &&Device| !require_ready || d.is_ready();
+        (allow_exact.then(|| usable.iter().copied().find(|d| ok(d) && exact(d))).flatten())
+            .or_else(|| allow_same.then(|| usable.iter().copied().find(|d| ok(d) && same(d))).flatten())
+    };
+    find_in(true).or_else(|| (!ready_only).then(|| find_in(false)).flatten())
+}
+
+/// The ready device a `settings.phone` value means now. Older settings may hold an mDNS serial
+/// instead of the id.
+fn find_phone<'a>(
+    devices: &'a [Device],
+    wifi_ids: &HashMap<String, String>,
+    wifi_phones: &[WifiPhone],
+    plain: &PlainGuard<'_>,
+    phone: &str,
+    wanted: impl Fn(&str) -> bool,
+) -> Option<&'a Device> {
+    match_picked(devices, wifi_ids, wifi_phones, plain, phone, wanted, true)
+}
+
+/// The pipeline target `(serial, expected_hw)` for `settings.phone`:
+/// - Ready match (exact verified transport or same physical phone on the other transport), paired
+///   with `ExpectedHw::Exact` when targeting plain TCP with a known hardware serial.
+/// - Otherwise, what the pipeline should wait for: for plain TCP outside the short switch grace,
+///   either the verified USB serial (when known) or `ExpectedHw::Unverified` (never letting an
+///   unverified bare IP stream another handset).
+fn resolve_phone_target(
+    devices: &[Device],
+    wifi_ids: &HashMap<String, String>,
+    wifi_phones: &[WifiPhone],
+    plain: &PlainGuard<'_>,
+    phone: &str,
+    wanted: impl Fn(&str) -> bool,
+) -> (String, ExpectedHw) {
+    let key = canonical_pick_key(phone);
+    let expected_hw = expected_plain_hw(key, wifi_phones, plain.phone_hw);
+    if let Some(d) = find_phone(devices, wifi_ids, wifi_phones, plain, phone, wanted) {
+        let guard = if wifi::is_plain(&d.serial) {
+            match (expected_hw, plain.hw.get(key)) {
+                (Some(hw), _) => ExpectedHw::Exact(hw.to_string()),
+                (None, Some(PlainIdentity::SessionOnly(tid))) => ExpectedHw::Transport(tid.clone()),
+                _ => ExpectedHw::Unverified,
+            }
+        } else {
+            ExpectedHw::Any
+        };
+        return (d.serial.clone(), guard);
     }
-    if wifi::mdns_name(phone).is_none() && phone.starts_with("adb-") && !phone.contains(':') {
+    if wifi::is_plain(key) {
+        if plain.grace.get(key).is_some_and(|at| at.elapsed() < PLAIN_SWITCH_GRACE) {
+            let guard = expected_hw.map_or(ExpectedHw::Any, |hw| ExpectedHw::Exact(hw.to_string()));
+            return (phone.to_string(), guard);
+        }
+        return match expected_hw {
+            Some(usb) => (usb.to_string(), ExpectedHw::Any),
+            None => (phone.to_string(), ExpectedHw::Unverified),
+        };
+    }
+    let serial = if wifi::mdns_name(phone).is_none() && phone.starts_with("adb-") && !phone.contains(':') {
         wifi::mdns_serial(phone)
     } else {
         phone.to_string()
+    };
+    (serial, ExpectedHw::Any)
+}
+
+/// Updates `last_stream_serial` and `last_stream_hw` from a pipeline status event.
+/// Preserves the confirmed plain-TCP hardware serial across `Reconnecting` retries (never reading
+/// a newly discovered handset B from `plain_hw` while retrying A), while replacing it when a new
+/// `Connecting` / `Streaming` session actually starts.
+fn record_stream_status(st: &mut State, status: &Status) {
+    let Some(serial) = status_serial(status) else { return };
+    let same_serial = st.last_stream_serial.as_deref() == Some(serial);
+    st.last_stream_serial = Some(serial.to_string());
+    if !wifi::is_plain(serial) {
+        st.last_stream_hw = None;
+        return;
     }
+    if matches!(status, Status::Reconnecting { .. }) {
+        if !same_serial {
+            st.last_stream_hw = None;
+        }
+        return;
+    }
+    st.last_stream_hw = st.plain_hw.get(serial).and_then(PlainIdentity::hw).map(str::to_string);
 }
 
 /// The phone a pipeline status is about.
@@ -1407,8 +2150,16 @@ fn status_serial(status: &Status) -> Option<&str> {
     }
 }
 
-fn connected_serial(st: &State, id: &str) -> Option<String> {
-    st.devices.iter().find(|d| d.is_ready() && wifi_id_of(st, d).as_deref() == Some(id)).map(|d| d.serial.clone())
+fn connected_serial(st: &State, phone: &WifiPhone) -> Option<String> {
+    // Do not attribute an unverified plain-TCP address to another handset that may now sit at
+    // that IP (otherwise UI actions would label B with A's name).
+    if is_unverified_plain(phone, &st.plain_hw) {
+        return None;
+    }
+    st.devices
+        .iter()
+        .find(|d| d.is_ready() && wifi_id_of(st, d).as_deref() == Some(phone.id.as_str()))
+        .map(|d| d.serial.clone())
 }
 
 /// Lenses of the active phone, without the ones that turned out broken.
@@ -1492,12 +2243,6 @@ fn find_pairing_phone(adb: &Adb) -> Option<String> {
     }
 }
 
-/// Whether a remembered Wi-Fi phone is on plain TCP adb ("from cable", port 5555) rather than
-/// paired TLS, which is remembered by its mDNS name or by an address on a random port.
-fn is_plain(id: &str) -> bool {
-    !id.starts_with("adb-") && id.rsplit_once(':').is_some_and(|(_, port)| port == wifi::TCPIP_PORT.to_string())
-}
-
 /// `address` with its IP replaced by `ip`, keeping the port; `None` when there is no port or
 /// the IP is the same.
 fn with_ip(address: &str, ip: &str) -> Option<String> {
@@ -1535,7 +2280,7 @@ mod tests {
     use super::*;
 
     fn device(serial: &str, state: &str) -> Device {
-        Device { serial: serial.into(), state: state.into(), model: Some("M".into()) }
+        Device { serial: serial.into(), state: state.into(), model: Some("M".into()), transport_id: None }
     }
 
     fn empty_snapshot() -> Snapshot {
@@ -1559,6 +2304,7 @@ mod tests {
             bitrate: 0,
             devices: Vec::new(),
             wifi_phones: Vec::new(),
+            picked_wifi: false,
             zoom: 1.0,
             zoom_range: None,
             problem: None,
@@ -1652,76 +2398,701 @@ mod tests {
 
     #[test]
     fn phone_without_permissions_is_listed_but_never_used() {
-        let all = |_: &str| true;
+        let forgotten = Forgotten::default();
         let denied = device("ABC123", "no permissions (missing udev rules? user is in the plugdev group)");
         assert!(denied.lacks_permissions() && !denied.is_ready());
         // Alone, it is the one the window explains (state kept as adb printed it).
-        let only = [denied.clone()];
-        let shown = active_device(&only, None, all).unwrap();
+        let mut st = test_state(Settings::default());
+        st.devices = vec![denied.clone()];
+        let shown = st.active(&forgotten).unwrap();
         assert_eq!(shown.serial, "ABC123");
         assert!(shown.state.starts_with("no permissions"));
-        // Preferred or not, a ready phone wins over it.
-        let list = [denied.clone(), device("usb1", "device")];
-        assert_eq!(active_device(&list, None, all).unwrap().serial, "usb1");
-        assert_eq!(active_device(&list, Some("ABC123"), all).unwrap().serial, "usb1");
+        // In automatic mode, a ready phone wins over it.
+        st.devices = vec![denied.clone(), device("usb1", "device")];
+        assert_eq!(st.active(&forgotten).unwrap().serial, "usb1");
+        // When explicitly picked, the window keeps showing its permissions hint and never streams
+        // another phone instead.
+        st.settings.phone = Some("ABC123".into());
+        let picked = st.active(&forgotten).unwrap();
+        assert_eq!(picked.serial, "ABC123");
+        assert!(picked.lacks_permissions());
+        assert!(adb::choose(&st.devices, st.picked_target(&forgotten).0.as_deref()).is_none());
         // The picked phone is not "ready" while it has no permissions, so nothing starts on it.
-        assert!(find_phone(&only, &HashMap::new(), "ABC123").is_none());
+        assert!(st.picked_ready(&forgotten).is_none());
     }
 
     #[test]
-    fn active_device_prefers_ready_usb() {
-        let all = |_: &str| true;
-        let list = [device("1.2.3.4:5555", "device"), device("abc", "unauthorized"), device("usb1", "device")];
-        assert_eq!(active_device(&list, None, all).unwrap().serial, "usb1");
-        assert_eq!(active_device(&list, Some("1.2.3.4:5555"), all).unwrap().serial, "1.2.3.4:5555");
-        assert_eq!(active_device(&list, Some("gone"), all).unwrap().serial, "usb1");
-        let list = [device("abc", "unauthorized")];
-        assert_eq!(active_device(&list, None, all).unwrap().serial, "abc");
-        assert!(active_device(&[], None, all).is_none());
+    fn active_device_keeps_the_picked_phone() {
+        let forgotten = Forgotten::default();
+        let list = vec![device("1.2.3.4:5555", "device"), device("abc", "unauthorized"), device("usb1", "device")];
+        let mut st = test_state(Settings::default());
+        st.devices = list;
+        assert_eq!(st.active(&forgotten).unwrap().serial, "usb1");
+        st.settings.phone = Some("1.2.3.4:5555".into());
+        st.settings.phone_hw = Some("HW_WIFI".into());
+        st.plain_hw.insert(
+            "1.2.3.4:5555".into(),
+            PlainIdentity::Hardware { hw: "HW_WIFI".into(), transport_id: None },
+        );
+        assert_eq!(st.active(&forgotten).unwrap().serial, "1.2.3.4:5555");
+        // Without matching live hardware identity, an unverified plain-TCP pick is not active.
+        st.plain_hw.clear();
+        assert!(st.active(&forgotten).is_none());
+        // A picked phone that is gone does not hand the app to another phone.
+        st.settings.phone = Some("gone".into());
+        st.settings.phone_hw = None;
+        assert!(st.active(&forgotten).is_none());
+        st.devices = vec![device("abc", "unauthorized")];
+        st.settings.phone = None;
+        assert_eq!(st.active(&forgotten).unwrap().serial, "abc");
+        st.settings.phone = Some("abc".into());
+        assert_eq!(st.active(&forgotten).unwrap().state, "unauthorized");
+        st.devices.clear();
+        st.settings.phone = None;
+        assert!(st.active(&forgotten).is_none());
     }
 
     #[test]
     fn forgotten_phones_are_never_active() {
-        let forgotten = Forgotten { ids: ["adb-1-x".to_string()].into(), serials: ["10.0.0.2:4000".to_string()].into() };
-        let wanted = |s: &str| !forgotten.contains(s);
-        let list = [device("adb-1-x._adb-tls-connect._tcp", "device"), device("10.0.0.2:4000", "device")];
-        assert!(active_device(&list, None, wanted).is_none());
-        let list = [device("adb-1-x._adb-tls-connect._tcp", "device"), device("10.0.0.3:5555", "device")];
-        assert_eq!(active_device(&list, Some("adb-1-x._adb-tls-connect._tcp"), wanted).unwrap().serial, "10.0.0.3:5555");
-        let mut forgotten = forgotten;
+        let mut forgotten = Forgotten { ids: ["adb-1-x".to_string()].into(), serials: ["10.0.0.2:4000".to_string()].into() };
+        let mut st = test_state(Settings::default());
+        st.devices = vec![device("adb-1-x._adb-tls-connect._tcp", "device"), device("10.0.0.2:4000", "device")];
+        assert!(st.active(&forgotten).is_none());
+        st.devices = vec![device("adb-1-x._adb-tls-connect._tcp", "device"), device("10.0.0.3:5555", "device")];
+        // The picked one is forgotten: the other phone is not taken instead.
+        st.settings.phone = Some("adb-1-x._adb-tls-connect._tcp".into());
+        assert!(st.active(&forgotten).is_none());
         forgotten.remove("adb-1-x._adb-tls-connect._tcp");
         assert!(!forgotten.contains("adb-1-x._adb-tls-connect._tcp") && forgotten.contains("10.0.0.2:4000"));
     }
 
+    fn empty_plain<'a>(hw: &'a HashMap<String, PlainIdentity>, grace: &'a HashMap<String, Instant>) -> PlainGuard<'a> {
+        PlainGuard { hw, grace, phone_hw: None }
+    }
+
     #[test]
     fn picked_wifi_phone_follows_its_address() {
+        let all = |_: &str| true;
         let mut ids = HashMap::new();
+        let hw = HashMap::new();
+        let grace = HashMap::new();
+        let plain = empty_plain(&hw, &grace);
         let usb = device("usb1", "device");
         let mdns = device("adb-1-x._adb-tls-connect._tcp", "device");
         let by_address = device("10.0.0.2:4001", "device");
         // Stored by id, found under whichever serial it has now.
         assert_eq!(phone_key(&mdns, &ids), "adb-1-x");
         assert_eq!(phone_key(&usb, &ids), "usb1");
-        assert_eq!(resolve_phone(&[usb.clone(), mdns.clone()], &ids, "adb-1-x"), mdns.serial);
+        assert_eq!(resolve_phone_target(&[usb.clone(), mdns.clone()], &ids, &[], &plain, "adb-1-x", all).0, mdns.serial);
         ids.insert(by_address.serial.clone(), "adb-1-x".to_string());
         assert_eq!(phone_key(&by_address, &ids), "adb-1-x");
-        assert_eq!(resolve_phone(&[usb.clone(), by_address.clone()], &ids, "adb-1-x"), "10.0.0.2:4001");
+        assert_eq!(resolve_phone_target(&[usb.clone(), by_address.clone()], &ids, &[], &plain, "adb-1-x", all).0, "10.0.0.2:4001");
         // Older settings stored the mDNS serial.
-        assert_eq!(resolve_phone(std::slice::from_ref(&by_address), &ids, &mdns.serial), "10.0.0.2:4001");
-        // Not connected: the serial adb gives it by itself.
+        assert_eq!(resolve_phone_target(std::slice::from_ref(&by_address), &ids, &[], &plain, &mdns.serial, all).0, "10.0.0.2:4001");
+        // Not connected (and USB is a different handset): waits for the picked phone.
         let only_usb = std::slice::from_ref(&usb);
-        assert_eq!(resolve_phone(only_usb, &ids, "adb-1-x"), mdns.serial);
-        assert!(find_phone(only_usb, &ids, "adb-1-x").is_none());
-        assert_eq!(resolve_phone(&[], &ids, "10.0.0.9:5555"), "10.0.0.9:5555");
-        assert_eq!(resolve_phone(only_usb, &ids, "usb1"), "usb1");
-        assert!(find_phone(&[device("usb1", "offline")], &ids, "usb1").is_none());
+        assert_eq!(resolve_phone_target(only_usb, &ids, &[], &plain, "adb-1-x", all).0, mdns.serial);
+        assert!(find_phone(only_usb, &ids, &[], &plain, "adb-1-x", all).is_none());
+        // Older unverified plain-TCP pick with no saved hardware serial stays Unverified.
+        assert_eq!(
+            resolve_phone_target(&[], &ids, &[], &plain, "10.0.0.9:5555", all),
+            ("10.0.0.9:5555".into(), ExpectedHw::Unverified)
+        );
+        assert_eq!(resolve_phone_target(only_usb, &ids, &[], &plain, "usb1", all).0, "usb1");
+        assert!(find_phone(&[device("usb1", "offline")], &ids, &[], &plain, "usb1", all).is_none());
     }
 
     #[test]
-    fn only_tcpip_phones_are_plain() {
-        assert!(is_plain("192.168.3.237:5555"));
-        assert!(!is_plain("192.168.3.237:37075"));
-        assert!(!is_plain("adb-834ee2d7-nJE3Xk"));
+    fn picked_phone_matches_same_handset_across_usb_and_wifi() {
+        let all = |_: &str| true;
+        let ids = HashMap::new();
+        let hw = HashMap::new();
+        let grace = HashMap::new();
+        let plain = empty_plain(&hw, &grace);
+        let mine_usb = device("834ee2d7", "device");
+        let other_usb = device("R58N1234", "device");
+        let mine_mdns = device("adb-834ee2d7-nJE3Xk._adb-tls-connect._tcp", "device");
+        let mine_tcpip = WifiPhone { id: "192.168.1.20:5555".into(), name: Some("OnePlus".into()), usb_serial: Some("834ee2d7".into()) };
+
+        // Paired Wi-Fi phone plugged in by USB: recognized as the same phone.
+        let list = [other_usb.clone(), mine_usb.clone()];
+        assert_eq!(find_phone(&list, &ids, &[], &plain, "adb-834ee2d7-nJE3Xk", all).unwrap().serial, "834ee2d7");
+        // Another handset is never taken.
+        assert!(find_phone(std::slice::from_ref(&other_usb), &ids, &[], &plain, "adb-834ee2d7-nJE3Xk", all).is_none());
+
+        // "From cable to Wi-Fi" phone restarted and plugged back in by USB: recognized via usb_serial.
+        let saved = [mine_tcpip.clone()];
+        assert_eq!(find_phone(&list, &ids, &saved, &plain, "192.168.1.20:5555", all).unwrap().serial, "834ee2d7");
+        assert!(find_phone(std::slice::from_ref(&other_usb), &ids, &saved, &plain, "192.168.1.20:5555", all).is_none());
+
+        // When both transports of the same phone are ready, the picked transport wins.
+        let both = [mine_usb.clone(), mine_mdns.clone()];
+        assert_eq!(find_phone(&both, &ids, &[], &plain, "adb-834ee2d7-nJE3Xk", all).unwrap().serial, mine_mdns.serial);
+        assert_eq!(find_phone(&both, &ids, &[], &plain, "834ee2d7", all).unwrap().serial, "834ee2d7");
+
+        // USB pick unplugged while the same phone is on Wi-Fi: follows mDNS, unless forgotten,
+        // and never trusts a bare IP address (which another handset could reuse).
+        assert_eq!(
+            find_phone(std::slice::from_ref(&mine_mdns), &ids, &[], &plain, "834ee2d7", all).unwrap().serial,
+            mine_mdns.serial
+        );
+        assert!(find_phone(&[mine_mdns], &ids, &[], &plain, "834ee2d7", |s| !s.contains("adb-834ee2d7")).is_none());
+        let reused_ip = device("192.168.1.20:5555", "device");
+        assert!(find_phone(&[reused_ip], &ids, &saved, &plain, "834ee2d7", all).is_none());
+    }
+
+    #[test]
+    fn transport_restore_restarts_live_stream() {
+        let wifi = Status::Streaming {
+            serial: "adb-834ee2d7-nJE3Xk._adb-tls-connect._tcp".into(),
+            device: "OnePlus".into(),
+            width: 1920,
+            height: 1080,
+        };
+        let usb = Status::Streaming {
+            serial: "834ee2d7".into(),
+            device: "OnePlus".into(),
+            width: 1920,
+            height: 1080,
+        };
+        assert!(should_restart_for_picked_transport(Some("834ee2d7"), Some(&wifi)));
+        // Returning mDNS Wi-Fi for the same handset moves a live USB stream back to Wi-Fi.
+        assert!(should_restart_for_picked_transport(Some("adb-834ee2d7-nJE3Xk._adb-tls-connect._tcp"), Some(&usb)));
+        // A bare plain-TCP address (which another handset could reuse) never hijacks a live USB stream.
+        assert!(!should_restart_for_picked_transport(Some("192.168.1.20:5555"), Some(&usb)));
+        assert!(!should_restart_for_picked_transport(Some("adb-834ee2d7-nJE3Xk._adb-tls-connect._tcp"), Some(&wifi)));
+        assert!(!should_restart_for_picked_transport(Some("834ee2d7"), Some(&Status::WaitingForDevice)));
+        assert!(!should_restart_for_picked_transport(None, Some(&wifi)));
+    }
+
+    fn test_state(settings: Settings) -> State {
+        State {
+            settings,
+            camera_on: false,
+            pipeline: None,
+            vcam: None,
+            generation: 0,
+            running_camera: None,
+            status: None,
+            last_stream_serial: None,
+            last_stream_hw: None,
+            devices: Vec::new(),
+            phones: HashMap::new(),
+            fetching: Vec::new(),
+            torch: false,
+            fps: 0.0,
+            bitrate: 0,
+            plain_hw: HashMap::new(),
+            probing_plain: Vec::new(),
+            plain_switch_grace: HashMap::new(),
+            wifi_ids: HashMap::new(),
+            last_auto_connect: None,
+            auto_connecting: false,
+            zoom: 1.0,
+            zoom_sent: None,
+            zoom_range: None,
+            problem: None,
+            camera_missing: false,
+            notice: None,
+            last_sent: None,
+        }
+    }
+
+    #[test]
+    fn plain_wifi_fallback_promotes_pick_to_usb_against_reused_ip() {
+        let all = |_: &str| true;
+        let ids = HashMap::new();
+        let empty_hw = HashMap::new();
+        let empty_grace = HashMap::new();
+        let unverified = empty_plain(&empty_hw, &empty_grace);
+        let mut settings = Settings::default();
+        settings.remember_wifi_phone("192.168.1.20:5555", Some("OnePlus".into()), Some("834ee2d7".into()));
+        settings.phone = Some("192.168.1.20:5555".into());
+        settings.phone_hw = Some("834ee2d7".into());
+
+        // Startup snapshot with BOTH phone B at the old plain-TCP address and phone A on its
+        // verified USB serial: before the address is verified via ro.serialno, A's USB wins.
+        let usb_a = device("834ee2d7", "device");
+        let usb_a_unauth = device("834ee2d7", "unauthorized");
+        let plain_ip = Device { transport_id: Some("7".into()), ..device("192.168.1.20:5555", "device") };
+        assert_eq!(
+            find_phone(&[plain_ip.clone(), usb_a.clone()], &ids, &settings.wifi_phones, &unverified, "192.168.1.20:5555", all)
+                .unwrap()
+                .serial,
+            "834ee2d7"
+        );
+        // B-only or B + unauthorized A when B reports a different hardware serial (or is unprobed):
+        // neither the UI nor the stream pipeline accepts B at the reused IP.
+        let hw_id = |hw: &str, tid: Option<&str>| PlainIdentity::Hardware {
+            hw: hw.into(),
+            transport_id: tid.map(str::to_string),
+        };
+        let b_hw: HashMap<String, PlainIdentity> = [("192.168.1.20:5555".into(), hw_id("PIXEL8", Some("8")))].into();
+        let guard_b = empty_plain(&b_hw, &empty_grace);
+        let b_only = [plain_ip.clone()];
+        let b_and_unauth_a = [plain_ip.clone(), usb_a_unauth];
+        for guard in [&unverified, &guard_b] {
+            assert!(find_phone(&b_only, &ids, &settings.wifi_phones, guard, "192.168.1.20:5555", all).is_none());
+            assert!(match_picked(&b_only, &ids, &settings.wifi_phones, guard, "192.168.1.20:5555", all, false).is_none());
+            let (target_b, _) = resolve_phone_target(&b_only, &ids, &settings.wifi_phones, guard, "192.168.1.20:5555", all);
+            assert_eq!(target_b, "834ee2d7");
+            assert!(adb::choose(&b_only, Some(&target_b)).is_none());
+
+            assert!(find_phone(&b_and_unauth_a, &ids, &settings.wifi_phones, guard, "192.168.1.20:5555", all).is_none());
+            assert_eq!(
+                match_picked(&b_and_unauth_a, &ids, &settings.wifi_phones, guard, "192.168.1.20:5555", all, false)
+                    .unwrap()
+                    .serial,
+                "834ee2d7"
+            );
+            let (target_unauth, _) =
+                resolve_phone_target(&b_and_unauth_a, &ids, &settings.wifi_phones, guard, "192.168.1.20:5555", all);
+            assert_eq!(target_unauth, "834ee2d7");
+            assert!(adb::choose(&b_and_unauth_a, Some(&target_unauth)).is_none());
+        }
+
+        // Older save without usb_serial after restart: unverified plain-TCP is refused both in UI
+        // and in pipeline target (`ExpectedHw::Unverified`) so B cannot hijack it.
+        let mut legacy = Settings::default();
+        legacy.remember_wifi_phone("192.168.1.20:5555", Some("OldPhone".into()), None);
+        legacy.phone = Some("192.168.1.20:5555".into());
+        assert!(find_phone(&b_only, &ids, &legacy.wifi_phones, &guard_b, "192.168.1.20:5555", all).is_none());
+        assert_eq!(
+            resolve_phone_target(&b_only, &ids, &legacy.wifi_phones, &guard_b, "192.168.1.20:5555", all),
+            ("192.168.1.20:5555".into(), ExpectedHw::Unverified)
+        );
+
+        // Explicit "From cable to Wi-Fi" switch -> stale USB-only poll: during the 5 s switch
+        // grace, resolve_phone_target targets the new Wi-Fi address with Exact(A) and find_phone
+        // does NOT fall back to USB, so the live stream stays on Wi-Fi.
+        let a_hw: HashMap<String, PlainIdentity> =
+            [("192.168.1.20:5555".into(), hw_id("834ee2d7", Some("7")))].into();
+        let active_grace: HashMap<String, Instant> = [("192.168.1.20:5555".into(), Instant::now())].into();
+        let guard_switch = PlainGuard { hw: &a_hw, grace: &active_grace, phone_hw: Some("834ee2d7") };
+        assert_eq!(
+            resolve_phone_target(std::slice::from_ref(&usb_a), &ids, &settings.wifi_phones, &guard_switch, "192.168.1.20:5555", all),
+            ("192.168.1.20:5555".into(), ExpectedHw::Exact("834ee2d7".into()))
+        );
+        assert!(find_phone(std::slice::from_ref(&usb_a), &ids, &settings.wifi_phones, &guard_switch, "192.168.1.20:5555", all).is_none());
+        // Once the fresh poll arrives with verified A at the Wi-Fi IP, it matches A with Exact(A).
+        assert_eq!(
+            resolve_phone_target(&[usb_a.clone(), plain_ip.clone()], &ids, &settings.wifi_phones, &guard_switch, "192.168.1.20:5555", all),
+            ("192.168.1.20:5555".into(), ExpectedHw::Exact("834ee2d7".into()))
+        );
+
+        // When B sits at A's IP (probed as PIXEL8), neither `connected_serial` nor `sync_phone_names`
+        // attributes B to A's remembered Wi-Fi record (A keeps "OnePlus").
+        let mut st_b_at_ip = test_state(settings.clone());
+        st_b_at_ip.settings.phone = None;
+        st_b_at_ip.devices = vec![plain_ip.clone()];
+        st_b_at_ip.plain_hw.insert("192.168.1.20:5555".into(), hw_id("PIXEL8", Some("8")));
+        st_b_at_ip.phones.insert(
+            plain_ip.serial.clone(),
+            PhoneInfo { name: Some("Pixel 9".into()), android: None, sdk: None, cameras: Vec::new() },
+        );
+        assert!(connected_serial(&st_b_at_ip, &st_b_at_ip.settings.wifi_phones[0]).is_none());
+        assert!(!sync_phone_names(&mut st_b_at_ip, &Forgotten::default()));
+        assert_eq!(st_b_at_ip.settings.wifi_phones[0].name.as_deref(), Some("OnePlus"));
+
+        // Forgetting A's record while B occupies A's old IP removes A's record without
+        // disconnecting B, marking the IP forgotten, or stopping B's stream.
+        let mut st_forget_a = test_state(settings.clone());
+        let mut forget_list = Forgotten::default();
+        st_forget_a.settings.phone = None;
+        st_forget_a.camera_on = true;
+        st_forget_a.last_stream_serial = Some(plain_ip.serial.clone());
+        st_forget_a.last_stream_hw = Some("PIXEL8".into());
+        st_forget_a.status = Some(Status::Streaming {
+            serial: plain_ip.serial.clone(),
+            device: "Pixel 9".into(),
+            width: 1920,
+            height: 1080,
+        });
+        st_forget_a.devices = vec![plain_ip.clone()];
+        st_forget_a.plain_hw.insert("192.168.1.20:5555".into(), hw_id("PIXEL8", Some("8")));
+        let (to_disconnect, stop_cam) = apply_wifi_forget(&mut st_forget_a, &mut forget_list, "192.168.1.20:5555");
+        assert!(to_disconnect.is_empty());
+        assert!(!stop_cam);
+        assert!(st_forget_a.settings.wifi_phones.is_empty());
+        assert!(!forget_list.contains("192.168.1.20:5555"));
+        assert_eq!(st_forget_a.active(&forget_list).unwrap().serial, "192.168.1.20:5555");
+        // A repeated Forget click queued before the offline row disappears is a no-op and never
+        // disconnects or stops B.
+        let (to_disconnect_2, stop_cam_2) = apply_wifi_forget(&mut st_forget_a, &mut forget_list, "192.168.1.20:5555");
+        assert!(to_disconnect_2.is_empty());
+        assert!(!stop_cam_2);
+        assert!(!forget_list.contains("192.168.1.20:5555"));
+
+        // Forget before the next watcher poll when ADB already swapped transport 7 (A) -> 8 (B):
+        // live transport check invalidates A's cache so B is never disconnected or forgotten,
+        // while still stopping the camera because A was picked/last streaming.
+        let mut st_prepoll_forget = test_state(settings.clone());
+        let mut forget_prepoll = Forgotten::default();
+        st_prepoll_forget.camera_on = true;
+        st_prepoll_forget.devices = vec![plain_ip.clone()];
+        st_prepoll_forget.plain_hw.insert("192.168.1.20:5555".into(), hw_id("834ee2d7", Some("7")));
+        st_prepoll_forget.last_stream_serial = Some("192.168.1.20:5555".into());
+        st_prepoll_forget.last_stream_hw = Some("834ee2d7".into());
+        invalidate_stale_plain_before_forget(&mut st_prepoll_forget, "192.168.1.20:5555", Some("8"), None);
+        let (to_disconnect, stop_cam) =
+            apply_wifi_forget(&mut st_prepoll_forget, &mut forget_prepoll, "192.168.1.20:5555");
+        assert!(to_disconnect.is_empty());
+        assert!(stop_cam);
+        assert!(!forget_prepoll.contains("192.168.1.20:5555"));
+        assert!(st_prepoll_forget.settings.wifi_phones.is_empty());
+
+        // By contrast, forgetting an offline plain-TCP phone A that WAS the last streaming phone
+        // in Automatic mode (including if B is discovered at the same IP during Reconnecting
+        // retries) DOES turn the camera off without disconnecting B.
+        let mut st_forget_offline_last = test_state(settings.clone());
+        let mut forget_offline = Forgotten::default();
+        st_forget_offline_last.settings.phone = None;
+        st_forget_offline_last.camera_on = true;
+        st_forget_offline_last.plain_hw.insert("192.168.1.20:5555".into(), hw_id("834ee2d7", Some("7")));
+        let streaming_a = Status::Streaming {
+            serial: "192.168.1.20:5555".into(),
+            device: "OnePlus".into(),
+            width: 1920,
+            height: 1080,
+        };
+        record_stream_status(&mut st_forget_offline_last, &streaming_a);
+        st_forget_offline_last.status = Some(streaming_a);
+        // Phone A drops and B appears on a new transport_id (8) during Reconnecting retries:
+        // retain_plain_hw invalidates A's transport_id 7, probe discovers B (PIXEL8), and a
+        // subsequent Reconnecting event must NOT overwrite last_stream_hw with B.
+        let dev_b_tid8 = Device { transport_id: Some("8".into()), ..plain_ip.clone() };
+        retain_plain_hw(
+            &mut st_forget_offline_last.plain_hw,
+            &mut st_forget_offline_last.plain_switch_grace,
+            std::slice::from_ref(&dev_b_tid8),
+        );
+        assert!(!st_forget_offline_last.plain_hw.contains_key("192.168.1.20:5555"));
+        st_forget_offline_last.devices = vec![dev_b_tid8];
+        let reconnecting_1 = Status::Reconnecting { serial: "192.168.1.20:5555".into(), attempt: 1, tries: 5 };
+        record_stream_status(&mut st_forget_offline_last, &reconnecting_1);
+        st_forget_offline_last.status = Some(reconnecting_1);
+        apply_plain_hw_probe(
+            &mut st_forget_offline_last,
+            &forget_offline,
+            "192.168.1.20:5555",
+            Some("PIXEL8".into()),
+            Some("8".into()),
+        );
+        assert_eq!(st_forget_offline_last.last_stream_hw.as_deref(), Some("834ee2d7"));
+        let reconnecting_2 = Status::Reconnecting { serial: "192.168.1.20:5555".into(), attempt: 2, tries: 5 };
+        record_stream_status(&mut st_forget_offline_last, &reconnecting_2);
+        st_forget_offline_last.status = Some(reconnecting_2);
+        assert_eq!(st_forget_offline_last.last_stream_hw.as_deref(), Some("834ee2d7"));
+        let (to_disconnect, stop_cam) =
+            apply_wifi_forget(&mut st_forget_offline_last, &mut forget_offline, "192.168.1.20:5555");
+        assert!(to_disconnect.is_empty());
+        assert!(stop_cam);
+        assert!(st_forget_offline_last.settings.wifi_phones.is_empty());
+        // Legacy plain-TCP record (usb_serial = None) streamed in Automatic (so last_stream_hw
+        // was probed as Some(A)), then went offline: Forget stops the camera while the address is
+        // vacant, but leaves a live replacement handset at that address alone.
+        let mut st_legacy_offline = test_state(legacy.clone());
+        let mut forget_legacy = Forgotten::default();
+        st_legacy_offline.settings.phone = None;
+        st_legacy_offline.camera_on = true;
+        st_legacy_offline.devices = vec![device("192.168.1.20:5555", "offline")];
+        st_legacy_offline.status = Some(Status::WaitingForDevice);
+        st_legacy_offline.last_stream_serial = Some("192.168.1.20:5555".into());
+        st_legacy_offline.last_stream_hw = Some("834ee2d7".into());
+        let (to_disconnect, stop_cam) = apply_wifi_forget(&mut st_legacy_offline, &mut forget_legacy, "192.168.1.20:5555");
+        assert!(to_disconnect.is_empty());
+        assert!(stop_cam);
+        let mut st_legacy_reused = test_state(legacy);
+        let mut forget_legacy_reused = Forgotten::default();
+        st_legacy_reused.settings.phone = None;
+        st_legacy_reused.camera_on = true;
+        st_legacy_reused.devices = vec![Device { transport_id: Some("8".into()), ..plain_ip.clone() }];
+        st_legacy_reused.last_stream_serial = Some("192.168.1.20:5555".into());
+        st_legacy_reused.last_stream_hw = Some("PIXEL8".into());
+        let (to_disconnect, stop_cam) =
+            apply_wifi_forget(&mut st_legacy_reused, &mut forget_legacy_reused, "192.168.1.20:5555");
+        assert!(to_disconnect.is_empty());
+        assert!(!stop_cam);
+
+        // Consecutive polls seeing A (transport_id 7) then B (transport_id 8) at the same IP:
+        // retain_plain_hw invalidates A's Hardware entry so Forget never disconnects B.
+        let mut st_replaced_poll = test_state(settings.clone());
+        let mut forget_replaced = Forgotten::default();
+        st_replaced_poll.settings.phone = None;
+        st_replaced_poll.plain_hw.insert("192.168.1.20:5555".into(), hw_id("834ee2d7", Some("7")));
+        let b_poll = vec![Device { transport_id: Some("8".into()), ..plain_ip.clone() }];
+        retain_plain_hw(&mut st_replaced_poll.plain_hw, &mut st_replaced_poll.plain_switch_grace, &b_poll);
+        st_replaced_poll.devices = b_poll;
+        assert!(!st_replaced_poll.plain_hw.contains_key("192.168.1.20:5555"));
+        let (to_disconnect, stop_cam) = apply_wifi_forget(&mut st_replaced_poll, &mut forget_replaced, "192.168.1.20:5555");
+        assert!(to_disconnect.is_empty());
+        assert!(!stop_cam);
+        // If a new Connecting/Streaming session starts for an unrelated handset B at that IP,
+        // record_stream_status replaces/clears A's last_stream_hw so forgetting A leaves B alone.
+        let mut st_new_b = test_state(settings.clone());
+        st_new_b.settings.phone = None;
+        st_new_b.camera_on = true;
+        st_new_b.last_stream_serial = Some("192.168.1.20:5555".into());
+        st_new_b.last_stream_hw = Some("834ee2d7".into());
+        st_new_b.devices = vec![plain_ip.clone()];
+        let connecting_b = Status::Connecting { serial: "192.168.1.20:5555".into() };
+        record_stream_status(&mut st_new_b, &connecting_b);
+        st_new_b.status = Some(connecting_b);
+        assert!(st_new_b.last_stream_hw.is_none());
+        let mut forget_new_b = Forgotten::default();
+        let (to_disconnect, stop_cam) = apply_wifi_forget(&mut st_new_b, &mut forget_new_b, "192.168.1.20:5555");
+        assert!(to_disconnect.is_empty());
+        assert!(!stop_cam);
+
+        // By contrast, forgetting verified A DOES disconnect and stop A.
+        let mut st_forget_active = test_state(settings.clone());
+        let mut forget_active = Forgotten::default();
+        st_forget_active.plain_hw.insert("192.168.1.20:5555".into(), hw_id("834ee2d7", Some("7")));
+        st_forget_active.camera_on = true;
+        st_forget_active.status = Some(Status::Streaming {
+            serial: plain_ip.serial.clone(),
+            device: "OnePlus".into(),
+            width: 1920,
+            height: 1080,
+        });
+        st_forget_active.devices = vec![plain_ip.clone()];
+        let (to_disconnect, stop_cam) = apply_wifi_forget(&mut st_forget_active, &mut forget_active, "192.168.1.20:5555");
+        assert_eq!(to_disconnect, ["192.168.1.20:5555"]);
+        assert!(stop_cam);
+        assert!(forget_active.contains("192.168.1.20:5555"));
+
+        // Re-clicking verified A preserves A's usb_serial and name.
+        let mut st_reclick = test_state(settings.clone());
+        let mut forgotten = Forgotten::default();
+        st_reclick.devices = vec![plain_ip.clone()];
+        st_reclick.plain_hw.insert("192.168.1.20:5555".into(), hw_id("834ee2d7", Some("7")));
+        apply_select_phone(&mut st_reclick, &mut forgotten, Some("192.168.1.20:5555"), Some("834ee2d7".into()));
+        assert_eq!(st_reclick.settings.wifi_phones[0].usb_serial.as_deref(), Some("834ee2d7"));
+        assert_eq!(st_reclick.settings.wifi_phones[0].name.as_deref(), Some("OnePlus"));
+
+        // Explicitly picking B (PIXEL8) at the reused IP replaces A's usb_serial with PIXEL8 and
+        // clears A's stale name, so when B later disconnects and A plugs in by USB, A is NOT mistaken for B.
+        let mut st_b = test_state(settings.clone());
+        st_b.devices = vec![plain_ip.clone()];
+        let (_, target_b, guard_pick_b) =
+            apply_select_phone(&mut st_b, &mut forgotten, Some("192.168.1.20:5555"), Some("PIXEL8".into()));
+        assert_eq!(target_b.as_deref(), Some("192.168.1.20:5555"));
+        assert_eq!(guard_pick_b, ExpectedHw::Exact("PIXEL8".into()));
+        assert_eq!(st_b.settings.wifi_phones[0].usb_serial.as_deref(), Some("PIXEL8"));
+        assert!(st_b.settings.wifi_phones[0].name.is_none());
+        assert_eq!(st_b.settings.phone_hw.as_deref(), Some("PIXEL8"));
+        st_b.plain_hw.clear();
+        st_b.devices = vec![usb_a.clone()];
+        assert!(st_b.active(&forgotten).is_none());
+
+        // Manual "Connect by address" for B (PIXEL8) at A's IP also replaces A's usb_serial and
+        // clears stale name, protecting B across drops and restarts.
+        let mut st_manual_b = test_state(settings.clone());
+        apply_wifi_phone(
+            &mut st_manual_b,
+            &mut forgotten,
+            "192.168.1.20:5555",
+            "192.168.1.20:5555",
+            WifiConnectInfo { usb_serial: Some("PIXEL8".into()), ..Default::default() },
+        );
+        assert_eq!(st_manual_b.settings.wifi_phones[0].usb_serial.as_deref(), Some("PIXEL8"));
+        assert!(st_manual_b.settings.wifi_phones[0].name.is_none());
+        st_manual_b.plain_hw.clear();
+        st_manual_b.devices = vec![usb_a.clone()];
+        assert!(st_manual_b.active(&forgotten).is_none());
+
+        // Session-only pick when ro.serialno is unavailable binds to the live ADB transport_id
+        // (`ExpectedHw::Transport`), never `ExpectedHw::Any`, and rejects a replacement transport.
+        let mut st_sess = test_state(Settings::default());
+        let dev_tid7 = Device { transport_id: Some("7".into()), ..plain_ip.clone() };
+        let dev_tid8 = Device { transport_id: Some("8".into()), ..plain_ip.clone() };
+        st_sess.devices = vec![dev_tid7.clone()];
+        let (_, target_sess, guard_sess) =
+            apply_select_phone(&mut st_sess, &mut forgotten, Some("192.168.1.20:5555"), None);
+        assert_eq!(target_sess.as_deref(), Some("192.168.1.20:5555"));
+        assert_eq!(guard_sess, ExpectedHw::Transport("7".into()));
+        assert_eq!(st_sess.active(&forgotten).unwrap().serial, "192.168.1.20:5555");
+        // Replacement handset on transport_id 8 is rejected immediately even before watch_devices evicts.
+        st_sess.devices = vec![dev_tid8];
+        assert!(st_sess.active(&forgotten).is_none());
+        assert_eq!(st_sess.picked_target(&forgotten), (Some("192.168.1.20:5555".into()), ExpectedHw::Unverified));
+
+        // Auto-start triggers when hardware-serial probe verifies the returning picked phone,
+        // while a mismatched handset B stays ineligible and does not auto-start.
+        let mut st_auto_a = test_state(Settings { auto_start_camera: true, ..settings.clone() });
+        st_auto_a.devices = vec![plain_ip.clone()];
+        assert!(st_auto_a.active(&forgotten).is_none());
+        assert!(apply_plain_hw_probe(&mut st_auto_a, &forgotten, "192.168.1.20:5555", Some("834ee2d7".into()), None));
+        assert_eq!(st_auto_a.active(&forgotten).unwrap().serial, "192.168.1.20:5555");
+        let mut st_auto_b = test_state(Settings { auto_start_camera: true, ..settings.clone() });
+        st_auto_b.devices = vec![plain_ip.clone()];
+        assert!(!apply_plain_hw_probe(&mut st_auto_b, &forgotten, "192.168.1.20:5555", Some("PIXEL8".into()), None));
+        assert!(st_auto_b.active(&forgotten).is_none());
+        // A transient failed probe (`Unknown`) expires after PLAIN_PROBE_RETRY so the watcher
+        // retries and verifies A once its shell recovers.
+        if let Some(expired) = Instant::now().checked_sub(PLAIN_PROBE_RETRY + Duration::from_secs(1)) {
+            let mut st_retry = test_state(settings.clone());
+            st_retry.devices = vec![plain_ip.clone()];
+            st_retry.plain_hw.insert(
+                "192.168.1.20:5555".into(),
+                PlainIdentity::Unknown { transport_id: Some("7".into()), probed_at: expired },
+            );
+            retain_plain_hw(&mut st_retry.plain_hw, &mut st_retry.plain_switch_grace, &st_retry.devices);
+            assert!(!st_retry.plain_hw.contains_key("192.168.1.20:5555"));
+        }
+
+        // After A drops off Wi-Fi (plain_hw evicted) and returns at the same IP, re-probing A's
+        // hardware serial verifies A again; if instead A's USB cable is plugged in, fallback picks
+        // USB A and promotes settings.phone to USB.
+        let mut st_after = test_state(settings.clone());
+        st_after.plain_hw.insert("192.168.1.20:5555".into(), hw_id("834ee2d7", Some("7")));
+        let guard_a = st_after.plain_guard();
+        assert_eq!(
+            resolve_phone_target(std::slice::from_ref(&plain_ip), &ids, &st_after.settings.wifi_phones, &guard_a, "192.168.1.20:5555", all),
+            ("192.168.1.20:5555".into(), ExpectedHw::Exact("834ee2d7".into()))
+        );
+        assert_eq!(
+            find_phone(std::slice::from_ref(&usb_a), &ids, &st_after.settings.wifi_phones, &guard_a, "192.168.1.20:5555", all)
+                .unwrap()
+                .serial,
+            "834ee2d7"
+        );
+        assert!(promote_plain_pick_to_usb(&mut st_after, "834ee2d7"));
+        assert_eq!(st_after.settings.phone.as_deref(), Some("834ee2d7"));
+        assert!(st_after.settings.phone_hw.is_none());
+
+        // Promoting the fallback pick to A's USB serial ensures B at the reused IP is never picked
+        // even if A is later unplugged.
+        let mut st_promoted = test_state(settings);
+        assert!(promote_plain_pick_to_usb(&mut st_promoted, "834ee2d7"));
+        assert_eq!(st_promoted.settings.phone.as_deref(), Some("834ee2d7"));
+        assert_eq!(
+            find_phone(&[plain_ip.clone(), usb_a], &ids, &st_promoted.settings.wifi_phones, &unverified, "834ee2d7", all)
+                .unwrap()
+                .serial,
+            "834ee2d7"
+        );
+        assert!(find_phone(&[plain_ip], &ids, &st_promoted.settings.wifi_phones, &unverified, "834ee2d7", all).is_none());
+    }
+
+    #[test]
+    fn manual_wifi_connect_from_empty_list_preserves_auto_start_transition() {
+        let mut st = test_state(Settings { auto_start_camera: true, ..Settings::default() });
+        let mut forgotten = Forgotten::default();
+        let wifi = device("adb-1-x._adb-tls-connect._tcp", "device");
+
+        // Manual Wi-Fi connection while st.devices is empty must not pre-populate st.devices:
+        // on the next watcher poll, was_ready is false and now_ready is true -> auto-start fires.
+        let pinned = apply_wifi_phone(&mut st, &mut forgotten, &wifi.serial, "adb-1-x", WifiConnectInfo::default());
+        assert!(!pinned);
+        let was_ready = st.active(&forgotten).is_some_and(Device::is_ready);
+        st.devices = vec![wifi];
+        let now_ready = st.active(&forgotten).filter(|d| d.is_ready()).cloned();
+        assert!(!was_ready && should_auto_start(was_ready, now_ready.as_ref(), &st));
+    }
+
+    #[test]
+    fn forgetting_last_streaming_phone_turns_camera_off_even_while_waiting() {
+        let serials: HashSet<String> =
+            ["adb-1-x".into(), "adb-1-x._adb-tls-connect._tcp".into(), "10.0.0.2:4001".into()].into();
+        // Automatic mode: reconnect attempts expired and status is WaitingForDevice (no serial),
+        // but last_stream_serial remembers the phone that was streaming.
+        assert!(should_stop_on_forget(
+            true,
+            false,
+            Some(&Status::WaitingForDevice),
+            Some("10.0.0.2:4001"),
+            &serials
+        ));
+        // Offline mDNS phone with ADB's " (2)" duplicate suffix still matches the canonical id
+        // for both last_stream_serial and a legacy saved settings.phone pick.
+        let mdns_only: HashSet<String> = ["adb-1-x".into(), "adb-1-x._adb-tls-connect._tcp".into()].into();
+        assert!(should_stop_on_forget(
+            true,
+            false,
+            Some(&Status::WaitingForDevice),
+            Some("adb-1-x (2)._adb-tls-connect._tcp"),
+            &mdns_only
+        ));
+        let mut settings = Settings {
+            phone: Some("adb-1-x (2)._adb-tls-connect._tcp".into()),
+            phone_name: Some("Pixel".into()),
+            ..Settings::default()
+        };
+        let picked = clear_forgotten_pick(&mut settings, &mdns_only);
+        assert!(picked && settings.phone.is_none() && settings.phone_name.is_none());
+        assert!(should_stop_on_forget(true, picked, Some(&Status::WaitingForDevice), None, &mdns_only));
+        // Forgetting an unrelated offline Wi-Fi phone leaves a live stream on another phone alone.
+        let other_stream = Status::Streaming {
+            serial: "usb1".into(),
+            device: "Pixel".into(),
+            width: 1920,
+            height: 1080,
+        };
+        assert!(!should_stop_on_forget(true, false, Some(&other_stream), Some("usb1"), &serials));
+        // Camera already off: nothing to stop.
+        assert!(!should_stop_on_forget(false, true, Some(&Status::WaitingForDevice), Some("10.0.0.2:4001"), &serials));
+    }
+
+    #[test]
+    fn pairing_only_pins_when_needed() {
+        let all = |_: &str| true;
+        let ids = HashMap::new();
+        let mut settings = Settings::default();
+        settings.remember_wifi_phone("adb-1-x", None, None);
+        // Lone phone paired while in automatic mode stays automatic.
+        assert!(!should_pin_wifi(&settings, false, &[], &ids, all, "adb-1-x._adb-tls-connect._tcp", "adb-1-x"));
+        assert!(!should_pin_wifi(
+            &settings,
+            false,
+            &[device("adb-1-x._adb-tls-connect._tcp", "device")],
+            &ids,
+            all,
+            "adb-1-x._adb-tls-connect._tcp",
+            "adb-1-x"
+        ));
+        // Pairing A over Wi-Fi while A's own USB cable is still attached stays automatic.
+        let mut same_usb = Settings::default();
+        same_usb.remember_wifi_phone("adb-834ee2d7-nJE3Xk", None, None);
+        assert!(!should_pin_wifi(
+            &same_usb,
+            false,
+            &[device("834ee2d7", "device")],
+            &ids,
+            all,
+            "adb-834ee2d7-nJE3Xk._adb-tls-connect._tcp",
+            "adb-834ee2d7-nJE3Xk"
+        ));
+        // Pairing A over Wi-Fi while a different handset B is on USB pins A.
+        assert!(should_pin_wifi(
+            &same_usb,
+            false,
+            &[device("R58N1234", "device")],
+            &ids,
+            all,
+            "adb-834ee2d7-nJE3Xk._adb-tls-connect._tcp",
+            "adb-834ee2d7-nJE3Xk"
+        ));
+        // "From cable to Wi-Fi" always pins, even if USB momentarily disappeared during `adb tcpip`.
+        assert!(should_pin_wifi(&settings, true, &[], &ids, all, "10.0.0.2:5555", "10.0.0.2:5555"));
+        // Another phone attached, already pinned, or multiple remembered Wi-Fi phones: pin.
+        assert!(should_pin_wifi(&settings, false, &[device("usb1", "device")], &ids, all, "10.0.0.2:5555", "10.0.0.2:5555"));
+        let pinned = Settings { phone: Some("usb1".into()), ..settings.clone() };
+        assert!(should_pin_wifi(&pinned, false, &[], &ids, all, "adb-1-x._adb-tls-connect._tcp", "adb-1-x"));
+        settings.remember_wifi_phone("adb-2-y", None, None);
+        assert!(should_pin_wifi(&settings, false, &[], &ids, all, "adb-2-y._adb-tls-connect._tcp", "adb-2-y"));
+    }
+
+    #[test]
+    fn wifi_pick_matching_uses_canonical_mdns_duplicate_rules() {
+        assert!(matches_wifi_pick(Some("adb-1-x"), "adb-1-x"));
+        assert!(matches_wifi_pick(Some("adb-1-x._adb-tls-connect._tcp"), "adb-1-x"));
+        assert!(matches_wifi_pick(Some("adb-1-x (2)"), "adb-1-x"));
+        assert!(matches_wifi_pick(Some("adb-1-x (2)._adb-tls-connect._tcp"), "adb-1-x"));
+        // Non-numeric parenthetical suffixes are NOT stripped by ADB's duplicate rule.
+        assert!(!matches_wifi_pick(Some("adb-1-x (work)"), "adb-1-x"));
+        assert!(!matches_wifi_pick(Some("adb-1-x (work)._adb-tls-connect._tcp"), "adb-1-x"));
+        assert!(!matches_wifi_pick(None, "adb-1-x"));
     }
 
     #[test]

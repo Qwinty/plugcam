@@ -103,9 +103,16 @@ pub struct Settings {
     /// The version whose "What's new" was last shown; `None` on a fresh install.
     pub last_seen_version: Option<String>,
     /// The phone picked in the app: a USB phone's serial, or a Wi-Fi phone's id (see
-    /// `WifiPhone::id`), which stays the same when its address changes. `None` = the first
-    /// ready one, USB first.
+    /// `WifiPhone::id`), which stays the same when its address changes. Only this phone is used;
+    /// another one is never taken while it is away. `None` = the first ready one, USB first.
     pub phone: Option<String>,
+    /// Human name of the picked phone (e.g. `OnePlus PHK110`), shown while it is away.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub phone_name: Option<String>,
+    /// Hardware serial (`ro.serialno`) of a picked plain-TCP (`ip:5555`) phone, so another handset
+    /// later reusing the same DHCP IP cannot hijack the pick across disconnects or restarts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub phone_hw: Option<String>,
     /// Phones used over Wi-Fi, connected again whenever they are on the network.
     #[serde(deserialize_with = "skip_bad_entries")]
     pub wifi_phones: Vec<WifiPhone>,
@@ -145,6 +152,10 @@ pub struct WifiPhone {
     pub id: String,
     /// Human name, e.g. `OnePlus PHK110`, once known.
     pub name: Option<String>,
+    /// USB serial of this phone when known (e.g. from "From cable"), so plugging the same phone
+    /// back in by USB still matches it after its temporary Wi-Fi address goes away.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub usb_serial: Option<String>,
 }
 
 impl Default for Settings {
@@ -172,6 +183,8 @@ impl Default for Settings {
             check_updates: true,
             last_seen_version: None,
             phone: None,
+            phone_name: None,
+            phone_hw: None,
             wifi_phones: Vec::new(),
             forgotten_wifi: Vec::new(),
             detailed_log: false,
@@ -234,6 +247,18 @@ impl Settings {
         if self.language.as_deref().is_some_and(|l| !crate::app::i18n::SUPPORTED_LANGUAGES.contains(&l)) {
             self.language = None;
         }
+        if self.phone.as_deref().is_some_and(str::is_empty) {
+            self.phone = None;
+        }
+        if self.phone.is_none() {
+            self.phone_name = None;
+            self.phone_hw = None;
+        } else if self.phone.as_deref().is_some_and(|p| !crate::wifi::is_plain(p)) {
+            self.phone_hw = None;
+        }
+        if self.phone_hw.as_deref().is_some_and(str::is_empty) {
+            self.phone_hw = None;
+        }
         let mut seen = std::collections::HashSet::new();
         self.wifi_phones.retain(|p| !p.id.is_empty() && seen.insert(p.id.clone()));
         let mut seen = std::collections::HashSet::new();
@@ -249,12 +274,15 @@ impl Settings {
         }
     }
 
-    /// Adds a Wi-Fi phone, or refreshes its name if it is known.
-    pub fn remember_wifi_phone(&mut self, id: &str, name: Option<String>) {
+    /// Adds a Wi-Fi phone, or refreshes its name / USB serial if known.
+    pub fn remember_wifi_phone(&mut self, id: &str, name: Option<String>, usb_serial: Option<String>) {
         self.forgotten_wifi.retain(|i| i != id);
         match self.wifi_phones.iter_mut().find(|p| p.id == id) {
-            Some(p) => p.name = name.or(p.name.take()),
-            None => self.wifi_phones.push(WifiPhone { id: id.to_string(), name }),
+            Some(p) => {
+                p.name = name.or(p.name.take());
+                p.usb_serial = usb_serial.or(p.usb_serial.take());
+            }
+            None => self.wifi_phones.push(WifiPhone { id: id.to_string(), name, usb_serial }),
         }
     }
 
@@ -454,7 +482,7 @@ mod tests {
         }
 
         std::fs::write(&path, r#"{"wifiPhones": [{"id": "a"}, {"id": "a", "name": "x"}, {"id": ""}]}"#).unwrap();
-        assert_eq!(Settings::load(&path).wifi_phones, [WifiPhone { id: "a".into(), name: None }]);
+        assert_eq!(Settings::load(&path).wifi_phones, [WifiPhone { id: "a".into(), name: None, usb_serial: None }]);
 
         // A bad entry costs only itself.
         std::fs::write(
@@ -464,7 +492,7 @@ mod tests {
         .unwrap();
         let s = Settings::load(&path);
         assert!(s.mirror);
-        assert_eq!(s.wifi_phones, [WifiPhone { id: "c".into(), name: None }]);
+        assert_eq!(s.wifi_phones, [WifiPhone { id: "c".into(), name: None, usb_serial: None }]);
         std::fs::write(&path, r#"{"mirror": true, "wifiPhones": {"id": "c"}}"#).unwrap();
         let s = Settings::load(&path);
         assert!(s.mirror && s.wifi_phones.is_empty());
@@ -477,23 +505,24 @@ mod tests {
     #[test]
     fn remembers_wifi_phones_once() {
         let mut s = Settings::default();
-        s.remember_wifi_phone("adb-1-x", None);
-        s.remember_wifi_phone("adb-1-x", Some("Pixel 8".into()));
-        s.remember_wifi_phone("adb-1-x", None);
-        s.remember_wifi_phone("10.0.0.2:5555", None);
+        s.remember_wifi_phone("adb-1-x", None, None);
+        s.remember_wifi_phone("adb-1-x", Some("Pixel 8".into()), None);
+        s.remember_wifi_phone("adb-1-x", None, None);
+        s.remember_wifi_phone("10.0.0.2:5555", None, Some("usb1".into()));
         assert_eq!(s.wifi_phones.len(), 2);
         assert_eq!(s.wifi_phones[0].name.as_deref(), Some("Pixel 8"));
+        assert_eq!(s.wifi_phones[1].usb_serial.as_deref(), Some("usb1"));
     }
 
     #[test]
     fn forgotten_wifi_phones() {
         let mut s = Settings::default();
-        s.remember_wifi_phone("adb-1-x", None);
+        s.remember_wifi_phone("adb-1-x", None, None);
         s.forget_wifi_phone("adb-1-x");
         s.forget_wifi_phone("adb-1-x");
         assert!(s.wifi_phones.is_empty());
         assert_eq!(s.forgotten_wifi, ["adb-1-x"]);
-        s.remember_wifi_phone("adb-1-x", None);
+        s.remember_wifi_phone("adb-1-x", None, None);
         assert!(s.forgotten_wifi.is_empty());
 
         let s: Settings =

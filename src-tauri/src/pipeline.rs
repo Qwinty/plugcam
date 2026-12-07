@@ -62,11 +62,31 @@ const CONGESTION_WINDOW: Duration = Duration::from_secs(60);
 /// Tries at bringing back a Wi-Fi phone that dropped off the network.
 pub const RECONNECT_TRIES: u32 = 5;
 
+/// Hardware-serial guard for unencrypted plain-TCP (`ip:5555`) transports, which another
+/// handset can occupy after DHCP reassignment.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum ExpectedHw {
+    /// No plain-TCP guard (USB, mDNS TLS, automatic mode, or CLI).
+    #[default]
+    Any,
+    /// Plain-TCP must report this exact `ro.serialno` before streaming and on reconnect.
+    Exact(String),
+    /// Temporary plain-TCP pick when `ro.serialno` was unavailable: valid only for this exact
+    /// live ADB `transport_id`, invalidated as soon as that transport ends or is replaced.
+    Transport(String),
+    /// Unverified plain-TCP pick (e.g. older save without `usb_serial` or ended `Transport`):
+    /// wait until re-picked.
+    Unverified,
+}
+
 pub struct PipelineConfig {
     pub adb: Adb,
     pub server_file: PathBuf,
-    /// Prefer this phone; otherwise (or when it is not ready) the first ready one, USB first.
+    /// This phone only; while it is away the stream waits instead of taking another phone. With
+    /// `None`, the first ready one, USB first.
     pub serial: Option<String>,
+    /// Hardware-serial guard applied when streaming or reconnecting a plain-TCP (`ip:5555`) serial.
+    pub expected_hw: ExpectedHw,
     pub camera: CameraParams,
     pub mirror: bool,
     /// Clockwise degrees, turned on the PC so it can change without restarting the stream.
@@ -125,8 +145,9 @@ struct Shared {
     color: AtomicU32,
     /// `Crop::to_bits`.
     crop: AtomicU64,
-    /// The phone to use when it is ready; can change without restarting the stream.
-    preferred: Mutex<Option<String>>,
+    /// The phone to use when it is ready (and its plain-TCP hardware-serial guard); can change
+    /// without restarting the stream.
+    target: Mutex<(Option<String>, ExpectedHw)>,
     video: Mutex<Option<TcpStream>>,
     control: Mutex<Option<TcpStream>>,
     stats: Mutex<Stats>,
@@ -145,7 +166,7 @@ impl Pipeline {
             rotation: AtomicU16::new(config.rotation),
             color: AtomicU32::new(config.color.to_bits()),
             crop: AtomicU64::new(config.crop.to_bits()),
-            preferred: Mutex::new(config.serial.clone()),
+            target: Mutex::new((config.serial.clone(), config.expected_hw.clone())),
             video: Mutex::new(None),
             control: Mutex::new(None),
             stats: Mutex::new(Stats::default()),
@@ -183,8 +204,8 @@ impl Pipeline {
     }
 
     /// The phone to go back to after the stream breaks; the running stream is left alone.
-    pub fn set_preferred(&self, serial: Option<String>) {
-        *self.shared.preferred.lock().unwrap() = serial;
+    pub fn set_preferred(&self, serial: Option<String>, expected_hw: ExpectedHw) {
+        *self.shared.target.lock().unwrap() = (serial, expected_hw);
     }
 
     pub fn stats(&self) -> Stats {
@@ -244,7 +265,14 @@ fn run(config: PipelineConfig, vcam: VirtualCamera, shared: &Shared, on_status: 
     let mut too_old: HashSet<String> = HashSet::new();
 
     while !stopped() {
-        let preferred = shared.preferred.lock().unwrap().clone();
+        let (preferred, expected_hw) = shared.target.lock().unwrap().clone();
+        if matches!(expected_hw, ExpectedHw::Unverified)
+            && preferred.as_deref().is_some_and(wifi::is_plain)
+        {
+            status(Status::WaitingForDevice);
+            pause(Duration::from_secs(1));
+            continue;
+        }
         let usable = |serial: &str| wanted(serial) && !too_old.contains(serial);
         let device = match pick_device(&config.adb, preferred.as_deref(), &usable) {
             Ok(Some(device)) => device,
@@ -260,6 +288,15 @@ fn run(config: PipelineConfig, vcam: VirtualCamera, shared: &Shared, on_status: 
             }
         };
         let serial = device.serial.clone();
+        let (allowed, session_hw) =
+            plain_start_allowed(&device, &expected_hw, || config.adb.hw_serial(&serial, wifi::QUICK_TIMEOUT));
+        if !allowed {
+            log::warn!("refusing plain-TCP {serial}: handset identity does not match picked phone");
+            invalidate_transport_guard(&mut shared.target.lock().unwrap(), &serial, &expected_hw);
+            status(Status::WaitingForDevice);
+            pause(Duration::from_secs(1));
+            continue;
+        }
         let wifi = device.is_wifi();
         if last_serial.as_deref() != Some(serial.as_str()) {
             wifi_rate = WifiRate::new(config.camera.bit_rate);
@@ -349,9 +386,9 @@ fn run(config: PipelineConfig, vcam: VirtualCamera, shared: &Shared, on_status: 
             }
             Err(StreamEnd::Broken(_)) if !alive => {
                 let still_wanted = || !stopped() && wanted(&serial);
-                match bring_back(&config.adb, &serial, &mut status, &pause, &still_wanted) {
+                match bring_back(&config.adb, &serial, session_hw.as_deref(), &mut status, &pause, &still_wanted) {
                     Some(back) => {
-                        follow_serial(&mut shared.preferred.lock().unwrap(), &serial, &back);
+                        follow_serial(&mut shared.target.lock().unwrap(), &serial, &back, session_hw.as_deref());
                         last_serial = Some(back.clone()); // the same phone: keep its bit rate
                         if back != serial
                             && let Some(on_serial) = &config.on_serial
@@ -364,6 +401,8 @@ fn run(config: PipelineConfig, vcam: VirtualCamera, shared: &Shared, on_status: 
                     }
                     None => {
                         // Wait for it like for any phone; the app keeps looking for it.
+                        // A temporary Transport-bound pick ends when its live transport dies.
+                        invalidate_transport_guard(&mut shared.target.lock().unwrap(), &serial, &expected_hw);
                         vcam.send_frame(converter.dim());
                         status(Status::WaitingForDevice);
                     }
@@ -385,10 +424,11 @@ fn run(config: PipelineConfig, vcam: VirtualCamera, shared: &Shared, on_status: 
 }
 
 /// Connects a Wi-Fi phone that stopped answering again, a few times, as long as it is still
-/// wanted. Returns its serial once it is back.
+/// wanted. Returns its serial once it is back and (for plain TCP) confirmed to be the same handset.
 fn bring_back(
     adb: &Adb,
     serial: &str,
+    session_hw: Option<&str>,
     status: &mut impl FnMut(Status),
     pause: &impl Fn(Duration),
     still_wanted: &impl Fn() -> bool,
@@ -404,6 +444,10 @@ fn bring_back(
                 let _ = adb.disconnect_within(&back, wifi::QUICK_TIMEOUT);
                 return None;
             }
+            if !plain_reconnect_allowed(&back, session_hw, || adb.hw_serial(&back, wifi::QUICK_TIMEOUT)) {
+                log::warn!("refusing plain-TCP reconnect on {back}: handset identity does not match");
+                return None;
+            }
             log::info!("{serial} is back as {back}");
             return Some(back);
         }
@@ -412,11 +456,75 @@ fn bring_back(
     None
 }
 
-/// A phone came back as `new`: if it was the preferred one, it still is. Any other preferred
-/// phone (or none: automatic) stays as it was.
-fn follow_serial(preferred: &mut Option<String>, old: &str, new: &str) {
-    if preferred.as_deref() == Some(old) {
-        *preferred = Some(new.to_string());
+/// Checks whether a plain-TCP (`ip:5555`) device may start streaming under `expected`, returning
+/// `(allowed, session_hw)` where `session_hw` is the confirmed hardware serial for reconnect checks.
+fn plain_start_allowed(
+    device: &Device,
+    expected: &ExpectedHw,
+    probe: impl FnOnce() -> Option<String>,
+) -> (bool, Option<String>) {
+    if !wifi::is_plain(&device.serial) {
+        return (true, None);
+    }
+    match expected {
+        ExpectedHw::Unverified => (false, None),
+        ExpectedHw::Exact(hw) => {
+            if probe().as_deref() == Some(hw.as_str()) {
+                (true, Some(hw.clone()))
+            } else {
+                (false, None)
+            }
+        }
+        ExpectedHw::Transport(tid) => {
+            if device.transport_id.as_deref() == Some(tid.as_str()) {
+                (true, None)
+            } else {
+                (false, None)
+            }
+        }
+        ExpectedHw::Any => (true, probe()),
+    }
+}
+
+/// Demotes a temporary `ExpectedHw::Transport` guard to `ExpectedHw::Unverified` once that
+/// transport has ended or been replaced, so the outer loop cannot stream a replacement handset.
+fn invalidate_transport_guard(target: &mut (Option<String>, ExpectedHw), serial: &str, used: &ExpectedHw) {
+    if let ExpectedHw::Transport(tid) = used
+        && target.0.as_deref() == Some(serial)
+        && matches!(&target.1, ExpectedHw::Transport(cur) if cur == tid)
+    {
+        target.1 = ExpectedHw::Unverified;
+    }
+}
+
+/// Plain-TCP reconnect requires confirming that the same physical handset (`session_hw`) answers
+/// on the new transport; another handset that reused the IP is refused.
+fn plain_reconnect_allowed(
+    back: &str,
+    session_hw: Option<&str>,
+    probe: impl FnOnce() -> Option<String>,
+) -> bool {
+    if !wifi::is_plain(back) {
+        return true;
+    }
+    let Some(expected) = session_hw else {
+        return false;
+    };
+    probe().as_deref() == Some(expected)
+}
+
+/// A phone came back as `new`: if it was the preferred one (or the controller temporarily pointed
+/// `preferred` at its USB serial while plain TCP was away), it still is. Any other preferred phone
+/// (or none: automatic) stays as it was.
+fn follow_serial(target: &mut (Option<String>, ExpectedHw), old: &str, new: &str, session_hw: Option<&str>) {
+    if target.0.as_deref() == Some(old) {
+        target.0 = Some(new.to_string());
+    } else if wifi::is_plain(new)
+        && let Some(hw) = session_hw
+        && target.0.as_deref() == Some(hw)
+    {
+        target.0 = Some(new.to_string());
+        target.1 = ExpectedHw::Exact(hw.to_string());
     }
 }
 
@@ -484,6 +592,8 @@ impl From<String> for StreamEnd {
     }
 }
 
+/// The phone to stream from: `preferred` only when it is ready (never traded for another one),
+/// or with `None`, the first ready phone, USB first.
 fn pick_device(adb: &Adb, preferred: Option<&str>, wanted: &impl Fn(&str) -> bool) -> Result<Option<Device>, String> {
     let mut devices = adb.devices().map_err(|e| e.to_string())?;
     devices.retain(|d| wanted(&d.serial));
@@ -935,15 +1045,60 @@ mod tests {
 
     #[test]
     fn only_the_preferred_phone_is_followed_to_a_new_serial() {
-        let mut p = Some("adb-1._adb-tls-connect._tcp".to_string());
-        follow_serial(&mut p, "adb-1._adb-tls-connect._tcp", "10.0.0.2:4000");
-        assert_eq!(p.as_deref(), Some("10.0.0.2:4000"));
-        let mut p = Some("usb1".to_string());
-        follow_serial(&mut p, "10.0.0.2:4000", "10.0.0.2:4001");
-        assert_eq!(p.as_deref(), Some("usb1"));
-        let mut p = None;
-        follow_serial(&mut p, "10.0.0.2:4000", "10.0.0.2:4001");
-        assert_eq!(p, None);
+        let mut t = (Some("adb-1._adb-tls-connect._tcp".to_string()), ExpectedHw::Any);
+        follow_serial(&mut t, "adb-1._adb-tls-connect._tcp", "10.0.0.2:4000", None);
+        assert_eq!(t.0.as_deref(), Some("10.0.0.2:4000"));
+        let mut t = (Some("usb1".to_string()), ExpectedHw::Any);
+        follow_serial(&mut t, "10.0.0.2:4000", "10.0.0.2:4001", None);
+        assert_eq!(t.0.as_deref(), Some("usb1"));
+        let mut t = (None, ExpectedHw::Any);
+        follow_serial(&mut t, "10.0.0.2:4000", "10.0.0.2:4001", None);
+        assert_eq!(t.0, None);
+        // Plain-TCP verified reconnect restores the IP even if the controller temporarily targeted USB.
+        let mut t = (Some("834ee2d7".to_string()), ExpectedHw::Any);
+        follow_serial(&mut t, "192.168.1.20:5555", "192.168.1.20:5555", Some("834ee2d7"));
+        assert_eq!(t, (Some("192.168.1.20:5555".to_string()), ExpectedHw::Exact("834ee2d7".to_string())));
+    }
+
+    #[test]
+    fn plain_tcp_guard_verifies_handset_identity_on_start_and_reconnect() {
+        let dev = |serial: &str, tid: Option<&str>| Device {
+            serial: serial.into(),
+            state: "device".into(),
+            model: None,
+            transport_id: tid.map(str::to_string),
+        };
+        let ip = dev("192.168.1.20:5555", Some("7"));
+        let ip_replaced = dev("192.168.1.20:5555", Some("8"));
+        let ip_no_tid = dev("192.168.1.20:5555", None);
+        // Exact guard accepts A and rejects B or failed probes.
+        let guard = ExpectedHw::Exact("834ee2d7".into());
+        assert_eq!(plain_start_allowed(&ip, &guard, || Some("834ee2d7".into())), (true, Some("834ee2d7".into())));
+        assert_eq!(plain_start_allowed(&ip, &guard, || Some("PIXEL8".into())), (false, None));
+        assert_eq!(plain_start_allowed(&ip, &guard, || None), (false, None));
+        assert_eq!(plain_start_allowed(&ip, &ExpectedHw::Unverified, || Some("834ee2d7".into())), (false, None));
+        // Transport guard accepts ONLY the exact live ADB transport_id and invalidates once ended.
+        let t_guard = ExpectedHw::Transport("7".into());
+        assert_eq!(plain_start_allowed(&ip, &t_guard, || panic!("should not probe")), (true, None));
+        assert_eq!(plain_start_allowed(&ip_replaced, &t_guard, || panic!("should not probe")), (false, None));
+        assert_eq!(plain_start_allowed(&ip_no_tid, &t_guard, || panic!("should not probe")), (false, None));
+        let mut target = (Some("192.168.1.20:5555".into()), t_guard.clone());
+        invalidate_transport_guard(&mut target, "192.168.1.20:5555", &t_guard);
+        assert_eq!(target.1, ExpectedHw::Unverified);
+        // Any (Automatic/CLI) captures the session hardware serial for subsequent reconnect checks.
+        assert_eq!(plain_start_allowed(&ip, &ExpectedHw::Any, || Some("834ee2d7".into())), (true, Some("834ee2d7".into())));
+        // Non-plain transports do not need a hardware-serial probe.
+        assert_eq!(plain_start_allowed(&dev("834ee2d7", Some("1")), &ExpectedHw::Unverified, || panic!("should not probe USB")), (true, None));
+        assert_eq!(
+            plain_start_allowed(&dev("adb-834ee2d7-Xy._adb-tls-connect._tcp", Some("2")), &ExpectedHw::Unverified, || panic!("should not probe mDNS")),
+            (true, None)
+        );
+        // Reconnect requires a matching session hardware serial on plain TCP.
+        assert!(plain_reconnect_allowed("192.168.1.20:5555", Some("834ee2d7"), || Some("834ee2d7".into())));
+        assert!(!plain_reconnect_allowed("192.168.1.20:5555", Some("834ee2d7"), || Some("PIXEL8".into())));
+        assert!(!plain_reconnect_allowed("192.168.1.20:5555", Some("834ee2d7"), || None));
+        assert!(!plain_reconnect_allowed("192.168.1.20:5555", None, || Some("834ee2d7".into())));
+        assert!(plain_reconnect_allowed("adb-834ee2d7-Xy._adb-tls-connect._tcp", None, || panic!("should not probe mDNS")));
     }
 
     #[test]

@@ -29,6 +29,12 @@
   const current = $derived(snap.device?.serial ?? null);
   const remembered = $derived(new Map(snap.wifiPhones.filter((p) => p.serial).map((p) => [p.serial!, p])));
   const offline = $derived(snap.wifiPhones.filter((p) => !p.serial));
+  const missingPicked = $derived.by(() => {
+    const id = snap.settings.phone;
+    if (!id || snap.device) return null;
+    if (offline.some((p) => p.picked)) return null;
+    return { id, name: snap.settings.phoneName ?? id, wifi: snap.pickedWifi };
+  });
 
   // Errors are a key, some with a detail after a colon ("pairedNotFound:192.168.1.20"); anything
   // else is adb's own message.
@@ -126,7 +132,7 @@
     <h1>{t("phones.title")}</h1>
   </header>
 
-  {#if snap.devices.length > 0 || offline.length > 0}
+  {#if snap.devices.length > 0 || offline.length > 0 || missingPicked !== null}
     <section class="section">
       <h2>{t("phones.list")}</h2>
       <div class="card list" role="radiogroup" aria-label={t("phones.list")}>
@@ -163,6 +169,7 @@
                 <span class="name">{p.name ?? p.id}</span>
                 <span class="row-hint">{t(p.plain ? "phones.offline.plain" : "phones.offline")}</span>
               </span>
+              {#if p.picked}<Check size={18} class="check" />{/if}
             </div>
             <button
               class="icon-btn small"
@@ -171,8 +178,20 @@
               onclick={() => api.wifiForget(p.id)}><Trash2 size={16} /></button>
           </div>
         {/each}
+        {#if missingPicked}
+          <div class="row phone">
+            <div class="pick off">
+              {#if missingPicked.wifi}<WifiOff size={18} />{:else}<Usb size={18} />{/if}
+              <span class="row-text">
+                <span class="name">{missingPicked.name}</span>
+                <span class="row-hint">{t(missingPicked.wifi ? "status.waitingPicked.hint" : "phones.offline.usb")}</span>
+              </span>
+              <Check size={18} class="check" />
+            </div>
+          </div>
+        {/if}
       </div>
-      {#if snap.devices.filter((d) => d.state === "device").length > 1}
+      {#if snap.settings.phone !== null || snap.devices.filter((d) => d.state === "device").length > 1}
         <button class="auto" aria-pressed={snap.settings.phone === null} onclick={() => api.selectPhone(null)}>
           {t("phones.auto")}
         </button>

@@ -25,7 +25,7 @@
   import { cropEdit } from "./cropEdit.svelte";
   import { t } from "./i18n";
   import { holdRepeat } from "./holdRepeat";
-  import { statusInfo } from "./status";
+  import { otherReadyPhones, statusInfo } from "./status";
   import Segmented from "./Segmented.svelte";
   import Select from "./Select.svelte";
   import Toggle from "./Toggle.svelte";
@@ -57,6 +57,11 @@
   }
 
   const info = $derived(statusInfo(snap));
+  const otherReady = $derived(otherReadyPhones(snap));
+  const pickedAway = $derived(snap.settings.phone !== null && !snap.device && !snap.problem);
+  const pickedBlocked = $derived(
+    snap.settings.phone !== null && snap.device !== null && snap.device.state !== "device" && !snap.problem && otherReady.length > 0,
+  );
   const s = $derived(snap.settings);
   const streaming = $derived(snap.cameraOn && snap.status?.kind === "streaming");
   const lenses = $derived(snap.cameras.filter((c) => c.facing === s.facing));
@@ -142,7 +147,23 @@
     <div class="status-text">
       <span class="status-title">{info.title}</span>
       {#if info.hint}<span class="status-hint">{info.hint}</span>{/if}
-      {#if !snap.device && !snap.problem}
+      {#if pickedAway || pickedBlocked}
+        <div class="status-actions">
+          {#if otherReady.length === 1}
+            {@const other = otherReady[0]}
+            {@const otherName = other.name ?? snap.wifiPhones.find((p) => p.serial === other.serial)?.name ?? other.model}
+            <button class="wifi-link" onclick={() => api.selectPhone(other.serial)}>
+              {t("phones.useOther", { name: otherName })}
+            </button>
+          {:else if otherReady.length > 1}
+            <button class="wifi-link" onclick={onphones}>{t("phones.pickAnother")}</button>
+          {/if}
+          <button class="wifi-link" onclick={() => api.selectPhone(null)}>{t("phones.switchAuto")}</button>
+          {#if otherReady.length === 0}
+            <button class="wifi-link" onclick={onphones}><Wifi size={14} />{t("phones.connectWifi")}</button>
+          {/if}
+        </div>
+      {:else if !snap.device && !snap.problem}
         <button class="wifi-link" onclick={onphones}><Wifi size={14} />{t("phones.connectWifi")}</button>
       {/if}
     </div>
@@ -402,6 +423,15 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
+  }
+  .status-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-top: 2px;
+  }
+  .status-actions .wifi-link {
+    margin-top: 0;
   }
   .wifi-link {
     display: inline-flex;

@@ -146,6 +146,7 @@ fn run(args: Args) -> Result<(), String> {
             adb,
             server_file,
             serial: args.serial,
+            expected_hw: Default::default(),
             camera: args.camera.clone(),
             mirror,
             rotation: 0,

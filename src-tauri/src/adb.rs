@@ -40,6 +40,9 @@ pub struct Device {
     /// `device` when ready; also `unauthorized`, `offline`, `no permissions`…
     pub state: String,
     pub model: Option<String>,
+    /// ADB's per-connection `transport_id` from `adb devices -l`; changes whenever a transport
+    /// disconnects and another connection takes its place.
+    pub transport_id: Option<String>,
 }
 
 impl Device {
@@ -229,6 +232,17 @@ impl Adb {
         let addr = self.shell(serial, "ip -f inet addr show wlan0").ok().and_then(|o| parse_inet(&o));
         addr.or_else(|| self.shell(serial, "ip route").ok().and_then(|o| parse_route_src(&o)))
     }
+
+    /// The phone's hardware serial (`ro.serialno`), which stays the same across USB, mDNS and
+    /// plain-TCP (`ip:5555`) transports. Returns `None` if adb cannot read it within `timeout`.
+    pub fn hw_serial(&self, serial: &str, timeout: Duration) -> Option<String> {
+        let out = self.output(Some(serial), &["shell", "getprop", "ro.serialno"], timeout).ok()?;
+        if !out.success {
+            return None;
+        }
+        let hw = out.stdout.trim();
+        (!hw.is_empty()).then(|| hw.to_string())
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -284,15 +298,15 @@ fn parse_route_src(output: &str) -> Option<String> {
     line.split_whitespace().skip_while(|w| *w != "src").nth(1).map(str::to_string)
 }
 
-/// The phone to use: the preferred one if it is ready, else the first ready one on USB, else
-/// the first ready one on Wi-Fi.
+/// The phone to use. A picked phone is used only when it is ready: another phone never takes
+/// its place while it is away. With no pick (`None`), the first ready phone on USB, else the
+/// first ready one on Wi-Fi.
 pub fn choose<'a>(devices: impl IntoIterator<Item = &'a Device>, preferred: Option<&str>) -> Option<&'a Device> {
     let ready: Vec<&Device> = devices.into_iter().filter(|d| d.is_ready()).collect();
-    preferred
-        .and_then(|p| ready.iter().find(|d| d.serial == p))
-        .or_else(|| ready.iter().find(|d| !d.is_wifi()))
-        .or(ready.first())
-        .copied()
+    match preferred {
+        Some(p) => ready.into_iter().find(|d| d.serial == p),
+        None => ready.iter().copied().find(|d| !d.is_wifi()).or_else(|| ready.first().copied()),
+    }
 }
 
 /// States `adb devices` prints after the serial. mDNS serials can contain spaces
@@ -323,14 +337,17 @@ fn parse_device_line(line: &str) -> Option<Device> {
     // "no permissions (...)" has spaces; the state is everything up to the first key:value.
     let mut state = Vec::new();
     let mut model = None;
+    let mut transport_id = None;
     for &(_, w) in &words[at..] {
         if let Some(m) = w.strip_prefix("model:") {
             model = Some(m.replace('_', " "));
+        } else if let Some(tid) = w.strip_prefix("transport_id:") {
+            transport_id = (!tid.is_empty()).then(|| tid.to_string());
         } else if !is_property(w) && model.is_none() && state.len() < 8 {
             state.push(w);
         }
     }
-    Some(Device { serial, state: state.join(" "), model })
+    Some(Device { serial, state: state.join(" "), model, transport_id })
 }
 
 /// `usb:1-1`, `product:x`, `transport_id:7`…
@@ -433,13 +450,15 @@ mod tests {
     }
 
     #[test]
-    fn choose_prefers_the_chosen_ready_phone() {
-        let d = |serial: &str, state: &str| Device { serial: serial.into(), state: state.into(), model: None };
+    fn choose_keeps_the_picked_phone() {
+        let d = |serial: &str, state: &str| Device { serial: serial.into(), state: state.into(), model: None, transport_id: None };
         let list = [d("1.2.3.4:5555", "device"), d("abc", "unauthorized"), d("usb1", "device")];
         assert_eq!(choose(&list, None).unwrap().serial, "usb1");
         assert_eq!(choose(&list, Some("1.2.3.4:5555")).unwrap().serial, "1.2.3.4:5555");
-        assert_eq!(choose(&list, Some("abc")).unwrap().serial, "usb1");
-        assert_eq!(choose(&list, Some("gone")).unwrap().serial, "usb1");
+        assert_eq!(choose(&list, Some("usb1")).unwrap().serial, "usb1");
+        // Not ready or gone: wait for the picked phone instead of taking another one.
+        assert!(choose(&list, Some("abc")).is_none());
+        assert!(choose(&list, Some("gone")).is_none());
         assert!(choose(&list[1..2], None).is_none());
     }
 

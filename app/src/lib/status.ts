@@ -1,6 +1,6 @@
 // What the phone card says: one line of status, a colored dot and what to do about it.
 
-import type { Snapshot } from "./api";
+import type { DeviceView, Snapshot } from "./api";
 import { t } from "./i18n";
 
 export type Tone = "idle" | "ok" | "live" | "busy" | "warn" | "error";
@@ -16,6 +16,20 @@ export function isNoPermissions(state: string): boolean {
   return /^no[ _]permissions/.test(state);
 }
 
+/** Display name of the explicitly picked phone, if one is set. */
+export function pickedPhoneName(s: Snapshot): string | null {
+  const id = s.settings.phone;
+  if (!id) return null;
+  const wifi = s.wifiPhones.find((p) => p.picked);
+  return wifi?.name ?? s.settings.phoneName ?? id;
+}
+
+/** Ready phones other than the currently active one. */
+export function otherReadyPhones(s: Snapshot): DeviceView[] {
+  const current = s.device?.serial ?? null;
+  return s.devices.filter((d) => d.state === "device" && d.serial !== current);
+}
+
 export function statusInfo(s: Snapshot): StatusInfo {
   if (s.problem) {
     // Starts with ADB_MISSING in controller.rs; an antivirus usually took adb.exe away.
@@ -23,7 +37,18 @@ export function statusInfo(s: Snapshot): StatusInfo {
     return { tone: "error", title: `${t("status.error")}: ${s.problem}`, hint };
   }
   const d = s.device;
-  if (!d) return { tone: "idle", title: t("status.noPhone"), hint: t("status.noPhone.hint") };
+  if (!d) {
+    const picked = pickedPhoneName(s);
+    if (picked) {
+      const hasOther = otherReadyPhones(s).length > 0;
+      return {
+        tone: s.cameraOn ? "warn" : "idle",
+        title: t("status.waitingPicked", { name: picked }),
+        hint: t(hasOther ? "status.waitingPicked.other" : "status.waitingPicked.hint"),
+      };
+    }
+    return { tone: "idle", title: t("status.noPhone"), hint: t("status.noPhone.hint") };
+  }
   if (d.state === "unauthorized") {
     return { tone: "warn", title: t("status.unauthorized"), hint: t("status.unauthorized.hint") };
   }

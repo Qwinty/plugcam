@@ -30,8 +30,10 @@ export interface Settings {
   checkUpdates: boolean;
   /** The version whose "What's new" was last shown; `null` on a fresh install. */
   lastSeenVersion: string | null;
-  /** The picked phone's serial; `null` = the first ready one, USB first. */
+  /** The picked phone's serial or Wi-Fi id; `null` = the first ready one, USB first. */
   phone: string | null;
+  /** Human name of the picked phone, shown while it is away. */
+  phoneName?: string | null;
   /** Write a detailed log to a file for bug reports. */
   detailedLog: boolean;
 }
@@ -101,6 +103,8 @@ export interface WifiPhoneView {
   serial: string | null;
   /** Switched over from the cable: not encrypted, gone after the phone restarts. */
   plain: boolean;
+  /** Whether the user's explicit phone pick (`settings.phone`) resolves to this Wi-Fi phone. */
+  picked: boolean;
 }
 
 export interface CameraView {
@@ -163,6 +167,8 @@ export interface Snapshot {
   /** Every phone adb lists. */
   devices: DeviceView[];
   wifiPhones: WifiPhoneView[];
+  /** Whether `settings.phone` refers to a Wi-Fi phone (`false` when automatic or USB). */
+  pickedWifi: boolean;
   /** As the phone last reported it. */
   zoom: number;
   zoomRange: [number, number] | null;

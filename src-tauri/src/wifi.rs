@@ -25,22 +25,37 @@ pub const QUICK_TIMEOUT: Duration = Duration::from_secs(5);
 /// Characters that are safe in the `WIFI:` QR payload without escaping.
 const QR_ALPHABET: &[u8] = b"abcdefghijkmnpqrstuvwxyz23456789";
 
+/// Drops adb's numeric duplicate suffix (`" (2)"`, `" (3)"`…) from an mDNS name.
+pub fn strip_mdns_duplicate(name: &str) -> &str {
+    name.strip_suffix(')')
+        .and_then(|s| s.rsplit_once(" ("))
+        .filter(|(_, n)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+        .map_or(name, |(base, _)| base)
+}
+
 /// The phone's mDNS name inside an adb serial, if the serial is an mDNS one. adb appends
 /// " (2)", " (3)"… when a stale transport still holds the name; that is dropped, so the name
 /// stays the same phone's and matches `adb mdns services`.
 pub fn mdns_name(serial: &str) -> Option<&str> {
     let name = serial.strip_suffix(MDNS_CONNECT_SUFFIX)?;
-    let base = name
-        .strip_suffix(')')
-        .and_then(|s| s.rsplit_once(" ("))
-        .filter(|(_, n)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
-        .map(|(base, _)| base);
-    Some(base.unwrap_or(name))
+    Some(strip_mdns_duplicate(name))
 }
 
 /// The adb serial of a phone adb connected by its mDNS name.
 pub fn mdns_serial(name: &str) -> String {
     format!("{name}{MDNS_CONNECT_SUFFIX}")
+}
+
+/// Whether a remembered Wi-Fi phone or serial is on plain TCP adb ("from cable", port 5555)
+/// rather than paired TLS, which uses an mDNS name or a random port.
+pub fn is_plain(id: &str) -> bool {
+    !id.starts_with("adb-") && id.rsplit_once(':').is_some_and(|(_, port)| port == TCPIP_PORT.to_string())
+}
+
+/// Whether a saved `settings.phone` id refers to a Wi-Fi phone (mDNS name or `ip:port`) rather
+/// than a USB serial.
+pub fn is_wifi_id(id: &str) -> bool {
+    id.contains(':') || id.starts_with("adb-")
 }
 
 /// What the QR code on the PC tells the phone: which mDNS name to announce while pairing and
@@ -210,5 +225,17 @@ mod tests {
     #[test]
     fn mdns_serial_round_trip() {
         assert_eq!(mdns_name(&mdns_serial("adb-834ee2d7-Xy1AbC")), Some("adb-834ee2d7-Xy1AbC"));
+    }
+
+    #[test]
+    fn plain_tcp_ids() {
+        assert!(is_plain("192.168.3.237:5555"));
+        assert!(!is_plain("192.168.3.237:37075"));
+        assert!(!is_plain("adb-834ee2d7-nJE3Xk"));
+        assert!(!is_plain("834ee2d7"));
+        assert!(is_wifi_id("192.168.3.237:5555"));
+        assert!(is_wifi_id("192.168.3.237:37075"));
+        assert!(is_wifi_id("adb-834ee2d7-nJE3Xk"));
+        assert!(!is_wifi_id("834ee2d7"));
     }
 }
