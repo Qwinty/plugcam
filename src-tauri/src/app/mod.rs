@@ -44,7 +44,7 @@ pub fn run() {
                 "Plugcam {} ({}), {}",
                 env!("CARGO_PKG_VERSION"),
                 if portable { "portable" } else { "installed" },
-                crate::platform::windows_name()
+                crate::platform::os_name()
             );
             app.manage(controller.clone());
             tray::create(app.handle(), &controller.snapshot())?;
@@ -57,8 +57,9 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| match event {
-            // Closing to the tray destroys the window rather than hiding it: its WebView2 processes
-            // hold about 200 MB that nothing needs while the camera works in the background.
+            // Closing to the tray destroys the window rather than hiding it: its web view processes
+            // (WebView2 on Windows) hold about 200 MB that nothing needs while the camera works in
+            // the background.
             WindowEvent::CloseRequested { api, .. } => {
                 let app = window.app_handle();
                 let controller = app.state::<Arc<Controller>>();
@@ -69,7 +70,8 @@ pub fn run() {
                     quit(app);
                 }
             }
-            // WebView2 does not report minimizing to the page, so stop the preview from here.
+            // The web view does not report minimizing to the page (WebView2 and WebKitGTK alike),
+            // so stop the preview from here.
             WindowEvent::Resized(_) => {
                 let visible = window.is_visible().unwrap_or(true) && !window.is_minimized().unwrap_or(false);
                 window.app_handle().state::<Arc<Controller>>().preview.set_enabled(visible);
@@ -248,7 +250,8 @@ fn set_preview_width(c: Ctl, width: u32) {
     c.preview.set_width(width);
 }
 
-/// Portable only: adds "Plugcam Camera" to Windows (or removes it) after the consent prompt.
+/// Windows portable: adds "Plugcam Camera" to Windows (or removes it) after the consent prompt.
+/// Linux: sets the virtual camera up (administrator rights asked for).
 #[tauri::command]
 async fn set_camera_registered(c: Ctl<'_>, on: bool) -> Result<(), String> {
     let c = c.inner().clone();
@@ -311,10 +314,10 @@ fn open_url(url: String) -> Result<(), String> {
     if !url.starts_with("https://") {
         return Err("only https links".into());
     }
-    std::process::Command::new("explorer").arg(&url).spawn().map(drop).map_err(|e| e.to_string())
+    crate::platform::open(url.as_ref()).map_err(|e| e.to_string())
 }
 
-/// "Save report…": writes the report to Downloads, shows it in Explorer, opens the issue form.
+/// "Save report…": writes the report to Downloads, shows it in the file manager, opens the issue form.
 #[tauri::command]
 async fn save_report(c: Ctl<'_>) -> Result<String, String> {
     let c = c.inner().clone();

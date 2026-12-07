@@ -22,6 +22,18 @@ pub enum VcamError {
     BadSize(u32, u32),
     #[error("scCreateCamera failed (is another Plugcam instance already running?)")]
     CreateFailed,
+    #[error("{0}")]
+    NotFound(String),
+}
+
+/// The camera DLL: bundled, `PLUGCAM_VCAM_DLL`, or the development build in `vcam/dist`.
+pub fn locate() -> Result<std::path::PathBuf, VcamError> {
+    crate::resources::vcam_dll().ok_or_else(|| VcamError::NotFound("plugcam_cam.dll not found".into()))
+}
+
+/// Path of the registered camera DLL, if the camera is installed.
+pub fn installed() -> Option<String> {
+    crate::platform::vcam_registered_path()
 }
 
 /// A live virtual camera. Frames are 24-bit BGR, rows top to bottom, no padding.

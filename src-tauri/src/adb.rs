@@ -1,22 +1,19 @@
-//! Thin wrapper around adb.exe: device list, push, tunnels, shell commands and the Wi-Fi
+//! Thin wrapper around adb (adb.exe on Windows): device list, push, tunnels, shell commands and the Wi-Fi
 //! side (pairing, connecting, mDNS discovery).
 
 use std::io::{self, Read};
-use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use crate::resources;
+use crate::{platform, resources};
 
-/// Keeps adb from flashing a console window when called from the GUI app.
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 /// Longer than any normal command takes, even pushing the server over slow Wi-Fi.
 const RUN_TIMEOUT: Duration = Duration::from_secs(30);
 
 #[derive(Debug, thiserror::Error)]
 pub enum AdbError {
-    #[error("adb.exe not found (bundled, PLUGCAM_ADB or PATH)")]
+    #[error("{} not found (bundled, PLUGCAM_ADB or PATH)", resources::ADB_EXE)]
     NotFound,
     #[error("cannot run adb: {0}")]
     Io(#[from] io::Error),
@@ -50,6 +47,12 @@ impl Device {
         self.state == "device"
     }
 
+    /// Linux: adb sees the phone but the user may not use it (missing udev rules, not in
+    /// `plugdev`). The state reads `no permissions (...)`.
+    pub fn lacks_permissions(&self) -> bool {
+        self.state.starts_with("no permissions")
+    }
+
     /// Wi-Fi devices are `ip:port` or mDNS `adb-…._adb-tls-connect._tcp`.
     pub fn is_wifi(&self) -> bool {
         self.serial.contains(':') || self.serial.contains("._adb-tls-connect.")
@@ -59,12 +62,10 @@ impl Device {
 impl Adb {
     /// Bundled adb next to the app first, then `PLUGCAM_ADB`, then whatever is on PATH.
     pub fn locate() -> Result<Self, AdbError> {
-        if let Some(exe) = resources::find("adb.exe", "PLUGCAM_ADB") {
+        if let Some(exe) = resources::find(resources::ADB_EXE, "PLUGCAM_ADB") {
             return Ok(Self { exe });
         }
-        let on_path = Command::new("adb")
-            .arg("version")
-            .creation_flags(CREATE_NO_WINDOW)
+        let on_path = platform::no_window(Command::new("adb").arg("version"))
             .stdin(Stdio::null())
             .output()
             .is_ok_and(|o| o.status.success());
@@ -78,7 +79,7 @@ impl Adb {
     /// `adb [-s serial]` with no console window and stdin closed.
     pub fn command(&self, serial: Option<&str>) -> Command {
         let mut cmd = Command::new(&self.exe);
-        cmd.creation_flags(CREATE_NO_WINDOW).stdin(Stdio::null());
+        platform::no_window(&mut cmd).stdin(Stdio::null());
         if let Some(serial) = serial {
             cmd.args(["-s", serial]);
         }
@@ -398,6 +399,7 @@ mod tests {
         assert!(devices[2].is_ready());
         assert_eq!(devices[3].serial, "ABC123");
         assert!(devices[3].state.starts_with("no permissions"));
+        assert!(devices[3].lacks_permissions() && !devices[0].lacks_permissions());
         assert!(!devices[3].is_ready());
     }
 

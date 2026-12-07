@@ -207,7 +207,7 @@
         <span>{t("set.whatsNew")}</span>
         <ChevronRight size={16} />
       </button>
-      {#if snap.portable && !snap.cameraMissing}
+      {#if snap.os === "windows" && snap.portable && !snap.cameraMissing}
         <button class="row link middle" disabled={removing} onclick={removeCamera}>
           <span class="row-text">
             <span>{t("set.removeCamera")}</span>

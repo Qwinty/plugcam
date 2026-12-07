@@ -1,0 +1,42 @@
+{
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "title": "Plugcam",
+        "width": 980,
+        "height": 700,
+        "minWidth": 760,
+        "minHeight": 560,
+        "center": true,
+        "visible": false
+      }
+    ]
+  },
+  "bundle": {
+    "targets": ["deb", "appimage"],
+    "createUpdaterArtifacts": false,
+    "longDescription": "Plugcam turns an Android phone's camera into a webcam over USB or Wi-Fi: no app on the phone, no watermarks, free and open source.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png"
+    ],
+    "resources": {
+      "resources/*": null,
+      "resources/x86/*": null,
+      "resources/licenses/*": null,
+      "resources/scrcpy-server": "resources/scrcpy-server",
+      "resources/licenses/scrcpy-LICENSE.txt": "licenses/scrcpy-LICENSE.txt"
+    },
+    "linux": {
+      "deb": {
+        "depends": ["adb"],
+        "recommends": ["v4l2loopback-dkms"],
+        "section": "video",
+        "postRemoveScript": "linux/postrm.sh"
+      }
+    }
+  }
+}

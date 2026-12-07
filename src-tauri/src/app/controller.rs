@@ -7,7 +7,7 @@
 //! still owns it.
 
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
@@ -18,12 +18,13 @@ use tauri::{AppHandle, Emitter};
 
 use crate::adb::{self, Adb, Device, MdnsKind};
 use crate::pipeline::{Pipeline, PipelineConfig, Status};
+use crate::platform::Os;
 use crate::preview::PreviewSlot;
 use crate::scrcpy::cameras::{self, CameraInfo, CaptureMode, FpsOption};
 use crate::scrcpy::protocol::ControlMessage;
 use crate::scrcpy::{server, zoom};
 use crate::settings::{Settings, VCAM_SIZES};
-use crate::vcam::VirtualCamera;
+use crate::vcam::{self, VirtualCamera};
 use crate::wifi::{self, QrPairing};
 use super::i18n;
 use crate::{platform, portable, resources};
@@ -42,8 +43,39 @@ const PAIRED_CONNECT_WAIT: Duration = Duration::from_secs(15);
 const PAIR_TIMEOUT: Duration = Duration::from_secs(10);
 /// Our QR codes announce themselves as `plugcam-…` while pairing; phones as `adb-…`.
 const QR_NAME_PREFIX: &str = "plugcam-";
-/// Start of the problem text when adb is missing; the window matches it (`status.ts`).
 const ADB_MISSING: &str = "adb.exe not found";
+
+/// Keep the prefix that the window matches when adb is missing.
+fn adb_missing_message(os: Os, bundled_dir: Option<&Path>) -> String {
+    match os {
+        Os::Windows => match bundled_dir {
+            Some(dir) => format!("{ADB_MISSING} in {}", dir.display()),
+            None => ADB_MISSING.into(),
+        },
+        Os::Linux => "adb not found (install adb on Debian/Ubuntu or android-tools on Fedora/Arch)".into(),
+    }
+}
+
+/// What the PC's camera setup means for the app at start (see `camera_check`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CameraCheck {
+    /// The camera is there, or nothing is needed to use it.
+    Ready,
+    /// Installed Windows build without its camera: the installer has to be run again.
+    NotInstalled,
+    /// The camera still has to be set up from the window (portable Windows build, Linux).
+    SetupNeeded,
+}
+
+/// Where the camera stands, from what the PC says. Only an installed Windows build treats a
+/// missing camera as fatal; elsewhere the window offers to set it up.
+fn camera_check(os: platform::Os, portable: bool, registered: bool) -> CameraCheck {
+    match (registered, os == platform::Os::Windows && !portable) {
+        (true, _) => CameraCheck::Ready,
+        (false, true) => CameraCheck::NotInstalled,
+        (false, false) => CameraCheck::SetupNeeded,
+    }
+}
 
 /// What the window needs to draw itself. Sent whole on every change (it is small).
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -84,9 +116,12 @@ pub struct Snapshot {
     pub problem: Option<String>,
     /// One-off information, e.g. a lens that was hidden.
     pub notice: Option<Notice>,
+    /// The OS the app runs on; the window words some texts by it.
+    pub os: platform::Os,
     /// Running from a portable folder rather than installed.
     pub portable: bool,
-    /// Portable only: "Plugcam Camera" still has to be added to Windows (needs admin once).
+    /// The virtual camera still has to be set up: "Plugcam Camera" added to Windows (portable
+    /// only, needs admin once) or the v4l2loopback device created (Linux).
     pub camera_missing: bool,
     pub mica: bool,
     /// The UI language in use: the setting, else the one matching Windows.
@@ -225,16 +260,12 @@ impl Controller {
         let forgotten = Forgotten { ids: settings.forgotten_wifi.iter().cloned().collect(), serials: HashSet::new() };
         let adb = Adb::locate().map_err(|e| log::error!("{e}")).ok();
         let server_file = server::server_file().map_err(|e| e.to_string());
-        let registered = platform::vcam_registered_path().is_some();
+        let camera = camera_check(platform::OS, portable::is_portable(), vcam::installed().is_some());
         let problem = if adb.is_none() {
-            // Usually an antivirus took it to quarantine; the window says so for this text.
-            Some(match resources::bundled_dir() {
-                Some(dir) => format!("{ADB_MISSING} in {}", dir.display()),
-                None => ADB_MISSING.to_string(),
-            })
+            Some(adb_missing_message(platform::OS, resources::bundled_dir().as_deref()))
         } else if let Err(e) = &server_file {
             Some(e.clone())
-        } else if !registered && !portable::is_portable() {
+        } else if camera == CameraCheck::NotInstalled {
             Some("Plugcam Camera is not installed (camera DLL not registered)".to_string())
         } else {
             None
@@ -265,7 +296,7 @@ impl Controller {
                 zoom_sent: None,
                 zoom_range: None,
                 problem,
-                camera_missing: !registered && portable::is_portable(),
+                camera_missing: camera == CameraCheck::SetupNeeded,
                 notice: None,
                 last_sent: None,
             }),
@@ -278,7 +309,7 @@ impl Controller {
             qr_counter: AtomicU64::new(0),
             forgotten: Arc::new(Mutex::new(forgotten)),
             paired: Mutex::new(None),
-            mica: platform::windows_build() >= 22000,
+            mica: platform::mica_supported(),
             system_locale: sys_locale::get_locale().unwrap_or_default(),
         });
 
@@ -432,6 +463,7 @@ impl Controller {
             zoom_range: st.zoom_range,
             problem: st.problem.clone(),
             notice: st.notice.clone(),
+            os: platform::OS,
             portable: portable::is_portable(),
             camera_missing: st.camera_missing,
             mica: self.mica,
@@ -452,6 +484,9 @@ impl Controller {
     }
 
     pub fn set_camera_on(&self, on: bool) {
+        if on {
+            self.recheck_camera();
+        }
         let _lifecycle = self.lifecycle.lock().unwrap();
         let old = {
             let mut st = self.state.lock().unwrap();
@@ -505,9 +540,9 @@ impl Controller {
             st.vcam = None; // size changed: apps will reopen the device
         }
         if st.vcam.is_none() {
-            let created = resources::vcam_dll()
-                .ok_or_else(|| "plugcam_cam.dll not found".to_string())
-                .and_then(|dll| VirtualCamera::create(&dll, size.0, size.1).map_err(|e| e.to_string()));
+            let created = vcam::locate()
+                .and_then(|dll| VirtualCamera::create(&dll, size.0, size.1))
+                .map_err(|e| e.to_string());
             match created {
                 Ok(v) => st.vcam = Some(v),
                 Err(message) => {
@@ -750,20 +785,46 @@ impl Controller {
         self.state.lock().unwrap().vcam = None;
     }
 
-    /// Portable only: adds "Plugcam Camera" to Windows or removes it, after Windows' consent
-    /// prompt. The camera is turned off before removing.
+    /// Windows, portable only: adds "Plugcam Camera" to Windows or removes it, after Windows'
+    /// consent prompt; the camera is turned off before removing. Linux: sets the virtual camera
+    /// up (loads v4l2loopback, asking for administrator rights); removing is not offered.
     pub fn set_camera_registered(&self, on: bool) -> Result<(), String> {
-        if !portable::is_portable() {
+        if platform::OS == platform::Os::Windows && !portable::is_portable() {
             return Err("the installer manages the camera".into());
         }
+        let result = self.change_camera_registration(on);
+        let mut st = self.state.lock().unwrap();
+        st.camera_missing = vcam::installed().is_none();
+        self.publish(&mut st);
+        result
+    }
+
+    #[cfg(windows)]
+    fn change_camera_registration(&self, on: bool) -> Result<(), String> {
         if !on {
             self.set_camera_on(false);
         }
-        let result = portable::set_camera_registered(on);
+        portable::set_camera_registered(on)
+    }
+
+    #[cfg(target_os = "linux")]
+    fn change_camera_registration(&self, on: bool) -> Result<(), String> {
+        if on { vcam::install() } else { Err("not supported on Linux".into()) }
+    }
+
+    /// Linux: the user may have loaded v4l2loopback in a terminal since the app started; the
+    /// setup card goes away then, and turning the camera on works. Cheap, so also done on every
+    /// device poll while the camera is missing. Windows keeps what it found at start.
+    fn recheck_camera(&self) {
+        if platform::OS != platform::Os::Linux || !self.state.lock().unwrap().camera_missing {
+            return;
+        }
+        let missing = vcam::installed().is_none();
         let mut st = self.state.lock().unwrap();
-        st.camera_missing = platform::vcam_registered_path().is_none();
-        self.publish(&mut st);
-        result
+        if st.camera_missing != missing {
+            st.camera_missing = missing;
+            self.publish(&mut st);
+        }
     }
 
     fn save(&self, settings: &Settings) {
@@ -781,6 +842,7 @@ impl Controller {
     fn watch_devices(self: Arc<Self>) {
         let Some(adb) = self.adb.clone() else { return };
         loop {
+            self.recheck_camera();
             let devices = adb.devices().unwrap_or_default();
             for d in &devices {
                 crate::diag::hide_serial(&d.serial);
@@ -877,7 +939,7 @@ impl Controller {
     }
 
     fn adb(&self) -> Result<Adb, String> {
-        self.adb.clone().ok_or_else(|| ADB_MISSING.to_string())
+        self.adb.clone().ok_or_else(|| adb_missing_message(platform::OS, None))
     }
 
     /// Picks the phone to use (`None`: the first ready one, USB first). A Wi-Fi phone is stored
@@ -1428,6 +1490,97 @@ mod tests {
 
     fn device(serial: &str, state: &str) -> Device {
         Device { serial: serial.into(), state: state.into(), model: Some("M".into()) }
+    }
+
+    fn empty_snapshot() -> Snapshot {
+        Snapshot {
+            settings: Settings::default(),
+            camera_on: false,
+            status: None,
+            device: None,
+            cameras: Vec::new(),
+            hidden_cameras: Vec::new(),
+            selected_camera: None,
+            resolutions: Vec::new(),
+            fps_options: Vec::new(),
+            capture: None,
+            high_speed_offered: false,
+            torch: false,
+            fps: 0.0,
+            bitrate: 0,
+            devices: Vec::new(),
+            wifi_phones: Vec::new(),
+            zoom: 1.0,
+            zoom_range: None,
+            problem: None,
+            notice: None,
+            os: platform::OS,
+            portable: portable::is_portable(),
+            camera_missing: false,
+            mica: false,
+            language: "en".into(),
+            system_language: "en".into(),
+        }
+    }
+
+    #[test]
+    fn snapshot_tells_the_window_the_os() {
+        let json = serde_json::to_value(empty_snapshot()).unwrap();
+        let expected = if cfg!(target_os = "linux") { "linux" } else { "windows" };
+        assert_eq!(json["os"], expected);
+        assert_eq!(json["cameraMissing"], false);
+        assert_eq!(json["portable"], portable::is_portable());
+    }
+
+    #[test]
+    fn adb_missing_on_windows_includes_the_bundled_dir_when_available() {
+        assert_eq!(adb_missing_message(Os::Windows, None), "adb.exe not found");
+        assert_eq!(
+            adb_missing_message(Os::Windows, Some(Path::new("resources"))),
+            "adb.exe not found in resources"
+        );
+    }
+
+    #[test]
+    fn adb_missing_on_linux_gives_package_install_guidance() {
+        for dir in [None, Some(Path::new("resources"))] {
+            assert_eq!(
+                adb_missing_message(Os::Linux, dir),
+                "adb not found (install adb on Debian/Ubuntu or android-tools on Fedora/Arch)"
+            );
+        }
+    }
+
+    #[test]
+    fn camera_setup_depends_on_os_and_build() {
+        use platform::Os::{Linux, Windows};
+        // Installed Windows: a missing camera is fatal, a present one is fine.
+        assert_eq!(camera_check(Windows, false, false), CameraCheck::NotInstalled);
+        assert_eq!(camera_check(Windows, false, true), CameraCheck::Ready);
+        // Portable Windows: offers to add the camera.
+        assert_eq!(camera_check(Windows, true, false), CameraCheck::SetupNeeded);
+        assert_eq!(camera_check(Windows, true, true), CameraCheck::Ready);
+        // Linux: never fatal, the window shows the setup card.
+        assert_eq!(camera_check(Linux, false, false), CameraCheck::SetupNeeded);
+        assert_eq!(camera_check(Linux, false, true), CameraCheck::Ready);
+    }
+
+    #[test]
+    fn phone_without_permissions_is_listed_but_never_used() {
+        let all = |_: &str| true;
+        let denied = device("ABC123", "no permissions (missing udev rules? user is in the plugdev group)");
+        assert!(denied.lacks_permissions() && !denied.is_ready());
+        // Alone, it is the one the window explains (state kept as adb printed it).
+        let only = [denied.clone()];
+        let shown = active_device(&only, None, all).unwrap();
+        assert_eq!(shown.serial, "ABC123");
+        assert!(shown.state.starts_with("no permissions"));
+        // Preferred or not, a ready phone wins over it.
+        let list = [denied.clone(), device("usb1", "device")];
+        assert_eq!(active_device(&list, None, all).unwrap().serial, "usb1");
+        assert_eq!(active_device(&list, Some("ABC123"), all).unwrap().serial, "usb1");
+        // The picked phone is not "ready" while it has no permissions, so nothing starts on it.
+        assert!(find_phone(&only, &HashMap::new(), "ABC123").is_none());
     }
 
     #[test]

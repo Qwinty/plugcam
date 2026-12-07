@@ -1,6 +1,7 @@
 // UI strings. The backend picks the language (setting, else Windows) and sends it in
 // Snapshot.language; the dictionaries live in ./locales, English is the source of keys.
 
+import type { Os } from "./api";
 import en, { type Key, type Messages } from "./locales/en";
 import ru from "./locales/ru";
 import uk from "./locales/uk";
@@ -33,6 +34,22 @@ export const LANGUAGES: { code: string; name: string; messages: Messages }[] = [
 ];
 
 let dict: Messages = en;
+let os: Os = "windows";
+
+/** On Linux these keys give way to a sibling key; Windows never reads this map. */
+const LINUX: Partial<Record<Key, Key>> = {
+  "set.language.system": "set.language.system.linux",
+  "set.launchAtLogin": "set.launchAtLogin.linux",
+  "set.checkUpdates.hint": "set.checkUpdates.hint.linux",
+  "status.adbMissing.hint": "status.adbMissing.hint.linux",
+  "portable.camera.title": "portable.camera.title.linux",
+  "portable.camera.hint": "portable.camera.hint.linux",
+  "portable.camera.failed": "portable.camera.failed.linux",
+};
+
+export function setOs(code: Os) {
+  os = code;
+}
 
 export function setLanguage(code: string) {
   const lang = LANGUAGES.find((l) => l.code === code) ?? LANGUAGES[0];
@@ -46,5 +63,6 @@ export function hasKey(key: string): key is Key {
 }
 
 export function t(key: Key, params: Record<string, string | number> = {}): string {
-  return dict[key].replace(/\{(\w+)\}/g, (_, k) => String(params[k] ?? ""));
+  const text = dict[os === "linux" ? (LINUX[key] ?? key) : key];
+  return text.replace(/\{(\w+)\}/g, (_, k) => String(params[k] ?? ""));
 }

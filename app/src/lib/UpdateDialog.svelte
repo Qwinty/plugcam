@@ -25,6 +25,10 @@
   const working = $derived(update.phase === "downloading" || update.phase === "installing");
   const percent = $derived(update.progress === null ? null : Math.round(update.progress * 100));
 
+  const RELEASES_URL = "https://github.com/Qwinty/plugcam/releases/latest";
+  const install = () => api.installUpdate().catch(() => {});
+  const openReleases = () => api.openUrl(RELEASES_URL).catch(() => {});
+
   function close() {
     if (!working) onclose();
   }
@@ -78,14 +82,16 @@
             )}{:else}{t("upd.downloading")}{/if}
         </span>
       </div>
+    {:else if update.manual}
+      <p class="muted">{t("upd.manual")}</p>
     {:else if !update.portable}
       <p class="muted">{t("upd.adminNote")}</p>
     {/if}
     <footer>
       <button class="btn" disabled={working} onclick={close}>{t("upd.later")}</button>
-      <button class="btn accent" disabled={working} onclick={() => api.installUpdate().catch(() => {})}>
+      <button class="btn accent" disabled={working} onclick={update.manual ? openReleases : install}>
         {#if working}<LoaderCircle size={18} class="spin" />{/if}
-        {t(update.phase === "error" ? "upd.retry" : "upd.install")}
+        {t(update.manual ? "upd.download" : update.phase === "error" ? "upd.retry" : "upd.install")}
       </button>
     </footer>
   {/if}

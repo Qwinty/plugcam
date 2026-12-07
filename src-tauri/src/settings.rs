@@ -247,15 +247,44 @@ impl Settings {
     }
 }
 
-/// `%APPDATA%\Plugcam\settings.json` unless the app passes its own folder.
+/// `%APPDATA%\Plugcam\settings.json` on Windows, `$XDG_CONFIG_HOME/plugcam/settings.json`
+/// (`~/.config/plugcam/...`) on Linux, unless the app passes its own folder.
 pub fn default_path() -> PathBuf {
-    let base = std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
-    base.join("Plugcam").join("settings.json")
+    #[cfg(windows)]
+    {
+        let base = std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
+        base.join("Plugcam").join("settings.json")
+    }
+    #[cfg(not(windows))]
+    linux_path(std::env::var_os("XDG_CONFIG_HOME"), std::env::var_os("HOME"))
+}
+
+/// A relative `XDG_CONFIG_HOME` is ignored, as the spec says.
+#[cfg(not(windows))]
+fn linux_path(config_home: Option<std::ffi::OsString>, home: Option<std::ffi::OsString>) -> PathBuf {
+    let base = config_home
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| home.filter(|h| !h.is_empty()).map(|h| PathBuf::from(h).join(".config")))
+        .unwrap_or_else(|| PathBuf::from("."));
+    base.join("plugcam").join("settings.json")
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(not(windows))]
+    #[test]
+    fn linux_settings_follow_xdg_config_home() {
+        use std::ffi::OsString;
+        let os = |s: &str| Some(OsString::from(s));
+        assert_eq!(linux_path(os("/cfg"), os("/home/ann")), PathBuf::from("/cfg/plugcam/settings.json"));
+        assert_eq!(linux_path(None, os("/home/ann")), PathBuf::from("/home/ann/.config/plugcam/settings.json"));
+        assert_eq!(linux_path(os(""), os("/home/ann")), PathBuf::from("/home/ann/.config/plugcam/settings.json"));
+        assert_eq!(linux_path(os("cfg"), os("/home/ann")), PathBuf::from("/home/ann/.config/plugcam/settings.json"));
+        assert_eq!(linux_path(None, None), PathBuf::from("./plugcam/settings.json"));
+    }
 
     #[test]
     fn roundtrip_and_partial_files() {
