@@ -205,8 +205,8 @@ impl Settings {
         let auto = || {
             let mbps = match self.vcam_height {
                 ..=720 => 6,
-                ..=1080 => 12,
-                ..=1440 => 20,
+                721..=1080 => 12,
+                1081..=1440 => 20,
                 _ => 32,
             };
             if self.fps >= 60 { mbps * 4 / 3 } else { mbps }

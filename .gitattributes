@@ -1,0 +1,4 @@
+/.agents/skills/** -text
+/package.json -text whitespace=cr-at-eol
+/.githooks/pre-push text eol=lf
+/src-tauri/src/**/*.rs whitespace=cr-at-eol

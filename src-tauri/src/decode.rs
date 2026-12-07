@@ -281,7 +281,7 @@ impl H264Decoder {
             };
 
             let full_range = unsafe { t.GetUINT32(&MF_MT_VIDEO_NOMINAL_RANGE) }
-                .map_or(true, |r| r != MFNominalRange_16_235.0 as u32);
+                != Ok(MFNominalRange_16_235.0 as u32);
             let bt709 = unsafe { t.GetUINT32(&MF_MT_YUV_MATRIX) }
                 .is_ok_and(|m| m == MFVideoTransferMatrix_BT709.0 as u32);
             let info = unsafe { self.mft.GetOutputStreamInfo(0)? };

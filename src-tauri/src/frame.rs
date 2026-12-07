@@ -393,7 +393,7 @@ impl FrameConverter {
         let reach = (w / sw.max(1)).max(h / sh.max(1)) + 2;
         let in_place = scale
             && (!padded || cx + w + 2 * reach <= frame.width)
-            && frame.uv_stride % 2 == 0
+            && frame.uv_stride.is_multiple_of(2)
             && frame.y.len() >= frame.y_stride as usize * frame.height as usize
             && frame.uv.len() >= frame.uv_stride as usize * frame.height.div_ceil(2) as usize;
         let (y_plane, uv_plane) = if in_place {
@@ -452,7 +452,9 @@ impl FrameConverter {
                 uv_plane
             } else {
                 self.adjusted_uv.resize(uv_plane.len(), 0);
-                for (dst, src) in self.adjusted_uv.chunks_exact_mut(2).zip(uv_plane.chunks_exact(2)) {
+                let (dst_pairs, _) = self.adjusted_uv.as_chunks_mut::<2>();
+                let (src_pairs, _) = uv_plane.as_chunks::<2>();
+                for (dst, src) in dst_pairs.iter_mut().zip(src_pairs) {
                     dst[0] = luts.u[src[0] as usize];
                     dst[1] = luts.v[src[1] as usize];
                 }
@@ -488,8 +490,10 @@ impl FrameConverter {
             let start = (place.y as usize + row_idx) * out_row_len + place.x as usize * 3;
             let dst = &mut self.out[start..start + row_len];
             if self.mirror {
-                for (d, s) in dst.chunks_exact_mut(3).zip(row.chunks_exact(3).rev()) {
-                    d.copy_from_slice(s);
+                let (dst_pixels, _) = dst.as_chunks_mut::<3>();
+                let (src_pixels, _) = row.as_chunks::<3>();
+                for (d, s) in dst_pixels.iter_mut().zip(src_pixels.iter().rev()) {
+                    *d = *s;
                 }
             } else {
                 dst.copy_from_slice(row);
@@ -538,9 +542,9 @@ fn rotate<T: Copy + Default>(src: &[T], stride: usize, w: usize, h: usize, degre
         for tile_x in (0..w).step_by(TILE) {
             for y in tile_y..(tile_y + TILE).min(h) {
                 let row = &src[y * stride..y * stride + w];
-                for x in tile_x..(tile_x + TILE).min(w) {
+                for (x, &pixel) in row.iter().enumerate().take((tile_x + TILE).min(w)).skip(tile_x) {
                     let i = if degrees == 90 { x * h + (h - 1 - y) } else { (w - 1 - x) * h + y };
-                    dst[i] = row[x];
+                    dst[i] = pixel;
                 }
             }
         }

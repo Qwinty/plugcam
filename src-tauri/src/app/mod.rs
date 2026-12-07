@@ -177,10 +177,10 @@ fn start_preview_thread(app: AppHandle, controller: Arc<Controller>) {
                     }
                 };
                 let channel = app.state::<PreviewChannel>().0.lock().unwrap().clone();
-                if let Some(ch) = channel {
-                    if ch.send(InvokeResponseBody::Raw(jpeg)).is_err() {
-                        controller.preview.set_enabled(false);
-                    }
+                if let Some(ch) = channel
+                    && ch.send(InvokeResponseBody::Raw(jpeg)).is_err()
+                {
+                    controller.preview.set_enabled(false);
                 }
             }
         })

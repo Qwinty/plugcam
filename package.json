@@ -7,12 +7,19 @@
     "dev": "vite",
     "build": "vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "verify": "node scripts/verify.mjs",
+    "verify:status": "node scripts/verify-cache.mjs status",
+    "review:level": "node scripts/review-level.mjs",
+    "skills:sync": "node scripts/skills-sync.mjs",
+    "skills:check": "node scripts/skills-sync.mjs --check",
+    "hooks:install": "node scripts/hooks-install.mjs"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
     "@tauri-apps/cli": "^2.12.0",
     "@tsconfig/svelte": "^5.0.8",
+    "oxlint": "1.96.0",
     "svelte": "^5.57.1",
     "svelte-check": "^4.7.6",
     "typescript": "^5.9.3",

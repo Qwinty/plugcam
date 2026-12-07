@@ -1,0 +1,12 @@
+#!/bin/sh
+# Refuse to update main unless its tree has a local verify pass.
+STATUS="node scripts/verify-cache.mjs status"
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$remote_ref" = "refs/heads/main" ] || continue
+  case "$local_sha" in *[!0]*) ;; *) echo "pre-push: deleting main is refused" >&2; exit 1 ;; esac
+  $STATUS "$local_sha" >/dev/null || {
+    echo "pre-push: no verify pass for the tree of $local_sha; run verify on a clean checkout of it" >&2
+    exit 1
+  }
+done
+exit 0

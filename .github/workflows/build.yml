@@ -45,6 +45,16 @@ jobs:
           pnpm tauri build --config "$env:RUNNER_TEMP/no-updater.json"
           ./scripts/portable.ps1
 
+      - name: Check NSIS installer size
+        run: |
+          $budget = 12 * 1024 * 1024
+          $installers = @(Get-ChildItem -LiteralPath src-tauri/target/release/bundle/nsis -Filter '*.exe' -File)
+          if ($installers.Count -eq 0) { throw 'No NSIS installer found' }
+          foreach ($installer in $installers) {
+            Write-Host ('{0}: {1:N2} MiB ({2} bytes), budget 12 MiB' -f $installer.Name, ($installer.Length / 1MB), $installer.Length)
+            if ($installer.Length -gt $budget) { throw "NSIS installer exceeds 12 MiB: $($installer.Name)" }
+          }
+
       - uses: actions/upload-artifact@v7
         with:
           name: plugcam-installer

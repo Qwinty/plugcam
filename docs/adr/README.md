@@ -1,0 +1,16 @@
+# Architecture decisions
+Write an ADR only when all three hold: hard to reverse; surprising without context; a real trade-off.
+Task intent (goal, acceptance, scope) lives in the PR brief. Process lives in `.agents/skills` and `scripts/`.
+
+File `NNNN-kebab-title.md`, next free number, never reused. Minimum body:
+    # <Decision as a sentence>
+    <1–3 sentences: context, decision, why>
+Optional only when useful: frontmatter `status: proposed | accepted | superseded by NNNN`,
+`## Considered options`, `## Consequences`.
+An accepted ADR is never rewritten: write a new one and mark the old `superseded by NNNN`.
+A change that contradicts an ADR names it and either changes course or supersedes it.
+An intent decision (what the product promises or does) carries `status` and `decided-by`; an agent writes it as
+`proposed`, and only Maxim's yes makes it `accepted`. Full rules: the global `domain-modeling` skill, `ADR-FORMAT.md`.
+
+## Index
+- [0001](0001-local-gates-and-lean-delivery.md) Local gates and lean delivery

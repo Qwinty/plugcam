@@ -57,7 +57,7 @@ fn main() {
         let bar_top = (n as usize * 8) % (HEIGHT as usize - bar_h);
         for (y, row) in frame.chunks_exact_mut(row_len).enumerate() {
             let px = if (bar_top..bar_top + bar_h).contains(&y) { [255, 255, 255] } else { color };
-            for p in row.chunks_exact_mut(3) {
+            for p in row.as_chunks_mut::<3>().0 {
                 p.copy_from_slice(&px);
             }
         }

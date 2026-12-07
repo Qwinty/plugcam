@@ -1,0 +1,2 @@
+## AlternativeTo listing
+- https://alternativeto.net/software/plugcam/about/ , edit via Contribute -> Edit (`/manage-item/?id=75b61949-8cc0-48d7-9be9-00d65b2b84ce`), admin-approved. CSP blocks fetching local files, `window.open` wipes the unsent form, the file picker cannot be driven: Maxim uploads screenshots himself; fill text by script (React setter + input event), languages by typing into the react-select. Prepare framed shots in `.claude/alternativeto-shots`.

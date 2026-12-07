@@ -1,23 +1,61 @@
-# Plugcam: notes for agents
+# Plugcam agent map
 
-## Release (manual flow; Actions build.yml works again since 2026-11-06, release.yml on a tag is untested)
-- Bump version in package.json (CRLF: no plain `sed -i`), tauri.conf.json, Cargo.toml. Set TAURI_SIGNING_PRIVATE_KEY and _PASSWORD from `~/.tauri/plugcam.key` / `plugcam.key.password`.
-- `cargo test --release`, `pnpm tauri build`, `scripts/portable.ps1`, `pwsh scripts/update-manifest.ps1 -Tag vX.Y.Z` (Windows PowerShell 5.1 serializes the notes in latest.json as an object: use pwsh 7).
-- PR and merge; compare `git diff --stat HEAD origin/main` first (squash can pull in other PRs). Then `gh release create vX.Y.Z --draft --target <full SHA>` titled "Plugcam vX.Y.Z" with exe, zip, `.sha256` (sha256sum format, LF, made by hand) and latest.json. Check latest.json URLs and key ID against `plugins.updater.pubkey`, publish.
-- Then bump the site: docs/index.html version and size (installer MiB, 1 decimal), JSON-LD, llms.txt, sitemap.
-- A fresh worktree lacks the gitignored adb/camera binaries: copy `src-tauri/resources` (adb*, plugcam_cam.dll, x86/, licenses/platform-tools-NOTICE.txt) from the main checkout, then `pnpm install`.
-- Local PR merge: amend the single commit to end with `(#N)`, force-push the branch, fast-forward main, push; GitHub marks the PR MERGED.
+Plugcam turns an Android phone into a webcam on Windows and Linux without a phone app. Read [coding standards](CODING_STANDARDS.md) when changing or reviewing code and [ADRs](docs/adr/README.md) when revisiting a decision.
 
-## Phone tests
-- Test phone: OnePlus 11R (USB serial `834ee2d7`), runs a VPN so it does not announce `_adb-tls-connect` over mDNS. While on USB, drive it with `adb exec-out uiautomator dump /dev/tty` + `adb shell input tap`. QR pairing cannot be automated. Never unlock it (PIN): ask Maxim. Soak tests <= 5 min.
-- UI screenshots and clicking: scripts/screenshots/README.md.
+## Priorities & invariants
 
-## AlternativeTo listing
-- https://alternativeto.net/software/plugcam/about/ , edit via Contribute -> Edit (`/manage-item/?id=75b61949-8cc0-48d7-9be9-00d65b2b84ce`), admin-approved. CSP blocks fetching local files, `window.open` wipes the unsent form, the file picker cannot be driven: Maxim uploads screenshots himself; fill text by script (React setter + input event), languages by typing into the react-select. Prepare framed shots in `.claude/alternativeto-shots`.
+- Keep latency and resource use low. The Windows installer is about 7–8 MB, with a 12 MiB limit in `.github/workflows/build.yml`. On the README's test machine, tray idle is about 7 MB RAM and 0% CPU, and 1080p30 tray streaming stays below 1% CPU. Measure RAM and CPU with `scripts/measure.ps1`.
+- Use the small native H.264 path, Media Foundation on Windows and OpenH264 on Linux. Keep FFmpeg, Electron, and a phone APK out of the bundle.
+- Keep video in Rust. Decode, scale, crop, color, and virtual camera output stay outside the WebView, which gets a downscaled preview only while open. Closing to the tray destroys WebView2. Keep its `--disable-gpu` flag.
+- Keep the one-button main flow, native system look, and minimal controls.
+- Keep versions equal in `package.json`, `src-tauri/tauri.conf.json`, and `src-tauri/Cargo.toml`, and keep `package.json` in CRLF. `version:check` enforces both.
+- Preserve matching Windows and Linux module contracts for `decode*`, `vcam*`, `platform*`, and `portable*`. Verify Linux changes in WSL using the [Linux runbook](docs/agents/linux-wsl.md).
 
-## Linux builds and tests (WSL)
-- Never build Cargo on `/mnt/c`: sync the worktree to the WSL ext4 disk (`tar --exclude=./target --exclude=./node_modules --exclude=./.git -cf - . | tar -xf - -C ~/plugcam-linux`) and keep the target there: `export PATH="$HOME/.cargo/bin:$HOME/.nvm/versions/node/v24.13.0/bin:$PATH" CARGO_TARGET_DIR=$HOME/plugcam-linux-target CARGO_BUILD_JOBS=4`. Run `pnpm install --frozen-lockfile` there.
-- In `src-tauri`: `cargo test --release`; in the root: `pnpm check`. Bundles: `APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=true pnpm tauri build --bundles deb,appimage` (the env vars let linuxdeploy run without FUSE and keep it from stripping; `src-tauri/tauri.linux.conf.json` is merged over `tauri.conf.json` and selects deb + appimage). Output is in `$CARGO_TARGET_DIR/release/bundle/{deb,appimage}`.
-- Inspect: `dpkg-deb -I <deb>` (Depends adb + libayatana-appindicator3-1, Recommends v4l2loopback-dkms, Section video), `dpkg-deb -c <deb>` (`/usr/bin/plugcam`, `scrcpy-server`, LICENSE and notices; no `.exe`, `.dll`, `x86`), `./Plugcam_*.AppImage --appimage-extract` in a scratch dir for the AppImage.
-- `scripts/third-party-notices.py` needs `node_modules`, so run it where `pnpm install` was done (a bare worktree has none) and copy `THIRD_PARTY_NOTICES.md` back.
-- WSL2 can verify: the Linux compile, unit tests, real OpenH264 decode of `tests/fixtures/oneplus11r-front-640x480.scrcpy`, and the contents of the `.deb` and `.AppImage`. It cannot verify: the `v4l2loopback` module (the Microsoft WSL2 kernel has none), V4L2 apps or WebRTC, polkit and DKMS, the real Linux tray, or a phone over USB. Those need a real Linux machine.
+## Canonical modules (extend the owner)
+
+- Stream pipeline & reconnect → `src-tauri/src/pipeline.rs`
+- App controller → `src-tauri/src/app/controller.rs`
+- Tauri commands and window lifecycle → `src-tauri/src/app/mod.rs`
+- Tray → `src-tauri/src/app/tray.rs`
+- ADB & device discovery → `src-tauri/src/adb.rs`
+- Wi-Fi pairing & mDNS → `src-tauri/src/wifi.rs`
+- scrcpy server & wire protocol → `src-tauri/src/scrcpy`
+- H.264 decode (Windows) → `src-tauri/src/decode.rs`
+- H.264 decode (Linux) → `src-tauri/src/decode_linux.rs`
+- Frame convert, scale, crop & color → `src-tauri/src/frame.rs`
+- Virtual camera (Windows) → `src-tauri/src/vcam.rs`
+- Virtual camera (Linux) → `src-tauri/src/vcam_linux.rs`
+- Virtual camera DirectShow DLL (C++) → `vcam`
+- Settings persistence → `src-tauri/src/settings.rs`
+- Frontend IPC bridge → `app/src/lib/api.ts`
+- Frontend locales → `app/src/lib/locales`
+
+## Runbooks (read only when on that branch)
+
+- [Release](docs/agents/release.md) for signing, installer, portable ZIP, manifest, and site updates.
+- [Linux and WSL](docs/agents/linux-wsl.md) for Linux builds, package inspection, and hardware verification.
+- [Phone tests](docs/agents/phone-tests.md) for the USB test phone, Wi-Fi pairing, and soak limits.
+- [Screenshots](scripts/screenshots/README.md) for driving and capturing the app UI.
+- [AlternativeTo](docs/agents/alternativeto.md) for editing the listing and preparing screenshots.
+
+## How work runs
+
+- Read the matching `SKILL.md` before using a skill and name it to Maxim. The repo vendors [delivery](.agents/skills/delivery/SKILL.md). The other skills live in `~/.agents/skills/`.
+- Fast changes are local fixes that preserve behavior and boundaries. Edit and run the narrowest relevant check.
+- For work that needs multiple tickets, use `grilling` with `domain-modeling` to resolve intent before writing the spec and slicing it with `to-tickets`.
+- For each ticket and any other non-Fast change, follow `delivery` from brief through verified PR. Attach evidence from a real run for each scenario the change advances. Follow delivery's model-routing pointer for writers and reviewers.
+- Capture new external feedback or findings that change the plan in an inbox issue with the verbatim quote, then triage it. Do small direct requests from Maxim immediately. Use [the issue tracker](docs/agents/issue-tracker.md) and its [triage states](docs/agents/triage-labels.md).
+- Read the [domain guide](docs/agents/domain.md) for new terms or decisions. Turn recurring mistakes into checks. Use `ketchup` at the end of a batch.
+- Write agent-facing text in English and text for Maxim in Russian. Preserve quoted wording.
+
+## Checks
+
+- In a fresh Windows worktree, copy the ignored ADB and camera resources from the main checkout as listed in the [release runbook](docs/agents/release.md). Run `pnpm install` and `pnpm skills:sync` to prepare dependencies and the Claude skill mirror.
+- While iterating, use `pnpm check` for the frontend and `cargo test --manifest-path src-tauri/Cargo.toml --release <filter>` for Rust behavior.
+- Run `pnpm verify` on a clean candidate commit, then `pnpm verify:status HEAD` to confirm its cached tree pass. GitHub Actions `build.yml` builds the Windows installers and enforces the size budget. Local `pnpm verify` is the merge gate.
+
+## Merging
+
+Run `pnpm review:level origin/main HEAD` on the candidate. An agent merges only when the classifier reports `merge: agent`, the candidate contains current `origin/main`, and the tree has a verify pass. At level `review`, the PR must also record independent acceptance at the candidate SHA or document an unchanged raw `git patch-id --verbatim` from the reviewed SHA.
+
+Use the [local PR merge flow](docs/agents/release.md). Amend the single commit to end with `(#N)`, then fast-forward and push locally. The pre-push hook requires a verify pass for the tree pushed to `main`. Keep the hook in the push path and leave `merge: maxim` PRs for Maxim.

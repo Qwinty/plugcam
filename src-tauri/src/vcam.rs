@@ -56,7 +56,7 @@ impl VirtualCamera {
     /// Creates the camera with a fixed size. Framerate 0 means "every frame is pushed
     /// out as soon as `send_frame` is called", which is what a live source wants.
     pub fn create(dll: &Path, width: u32, height: u32) -> Result<Self, VcamError> {
-        if width == 0 || height == 0 || width % 4 != 0 || height % 4 != 0 {
+        if width == 0 || height == 0 || !width.is_multiple_of(4) || !height.is_multiple_of(4) {
             return Err(VcamError::BadSize(width, height));
         }
         let load_err = |source| VcamError::Load { path: dll.display().to_string(), source };

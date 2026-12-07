@@ -863,12 +863,13 @@ impl Controller {
             self.name_wifi_phones(&mut st);
             self.auto_connect(&mut st, &adb);
 
-            if let Some(d) = &now_ready {
-                if !st.phones.contains_key(&d.serial) && !st.fetching.contains(&d.serial) {
-                    st.fetching.push(d.serial.clone());
-                    let (c, adb, serial) = (self.clone(), adb.clone(), d.serial.clone());
-                    std::thread::spawn(move || c.fetch_phone(&adb, &serial));
-                }
+            if let Some(d) = &now_ready
+                && !st.phones.contains_key(&d.serial)
+                && !st.fetching.contains(&d.serial)
+            {
+                st.fetching.push(d.serial.clone());
+                let (c, adb, serial) = (self.clone(), adb.clone(), d.serial.clone());
+                std::thread::spawn(move || c.fetch_phone(&adb, &serial));
             }
             if let Some(p) = st.pipeline.as_ref() {
                 let stats = p.stats();

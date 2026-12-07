@@ -1,0 +1,31 @@
+{
+  "smallCodeLines": 30,
+  "inert": ["docs/**", "**/*.md", "!**/AGENTS.md", "!**/CLAUDE.md", "!**/CODING_STANDARDS.md", "!docs/agents/**"],
+  "tests": ["**/*.test.*", "**/*.spec.*", "tests/**", "**/test_*.py"],
+  "generated": ["pnpm-lock.yaml", "src-tauri/Cargo.lock", "dist/**", "src-tauri/gen/**", "docs/research/**", "vendor/**", "fixtures/**"],
+  "triggers": {
+    "secrets": {"paths": [".env.example", "auth/**", "**/keystore/**"], "focus": "security review"},
+    "persisted-data": {"paths": ["src-tauri/src/settings.rs", "**/settings.*", "migrations/**"], "focus": "blast radius: persisted data"},
+    "public-contract": {"paths": ["src-tauri/src/scrcpy/**", "app/src/lib/api.ts"], "focus": "blast radius: public contract"},
+    "release": {
+      "paths": ["package.json", "pnpm-lock.yaml", "src-tauri/Cargo.toml", "src-tauri/Cargo.lock", "src-tauri/tauri*.conf.json", "src-tauri/windows/hooks.nsh", ".github/workflows/**", "**/*config.*", "!verify.config.json"],
+      "focus": "one-way door"
+    },
+    "network": {"addedLine": "\\bfetch\\s*\\(|\\brequests\\.|\\bhttpx\\.|https?://(?!localhost(?=[:/\\s\"']|$)|127\\.0\\.0\\.1(?=[:/\\s\"']|$))", "focus": "security review"},
+    "suppression": {"addedLine": "#\\s*(?:noqa\\b|type:\\s*ignore\\b|(?:ruff|flake8):\\s*noqa\\b|mypy:\\s*ignore-errors\\b|pyright:\\s*ignore\\b|pylint:\\s*disable\\b)|(?:^|[\\s{(])(?://|/\\*)\\s*(?:(?:ox|es)lint-disable|@ts-(?:ignore|expect-error|nocheck)\\b|biome-ignore\\b)|#!?\\[allow\\(", "focus": "lint or type suppression: justify or fix root cause"},
+    "core-pipeline": {
+      "paths": ["src-tauri/src/pipeline.rs", "src-tauri/src/adb.rs", "src-tauri/src/wifi.rs", "src-tauri/src/decode*.rs", "src-tauri/src/vcam*.rs", "src-tauri/src/frame.rs", "vcam/**"],
+      "focus": "core video/device pipeline & lightweightness"
+    }
+  },
+  "deletedPaths": {"paths": ["docs/results/**", "docs/reviews/**", "evidence/**", "data/**"], "focus": "blast radius: persisted data"},
+  "maximOnly": [
+    "**/AGENTS.md", "**/CLAUDE.md", "**/CODING_STANDARDS.md", "docs/agents/**", ".agents/**", ".claude/**",
+    ".githooks/**", "scripts/verify*", "scripts/review-level*", "scripts/review_level*", "scripts/skills-*", "scripts/skills_*",
+    "scripts/hooks-*", "scripts/hooks_*", "verify.config.json", "skills-lock.json", "sgconfig.yml", "rules/**",
+    "ruff.toml", ".ruff.toml", ".oxlintrc.json", "eslint.config.*", "tsconfig*.json", "mypy.ini",
+    "pyrightconfig.json", "setup.cfg", ".dependency-cruiser.*", ".importlinter", ".gitattributes", "docs/adr/**",
+    "package.json", "pyproject.toml", "package-lock.json", "uv.lock", "poetry.lock", "requirements*.txt",
+    ".env.example", "pnpm-lock.yaml", "src-tauri/Cargo.toml", "src-tauri/Cargo.lock", "src-tauri/tauri*.conf.json", "scripts/version-check*"
+  ]
+}

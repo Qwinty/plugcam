@@ -1,0 +1,18 @@
+{
+  "project": "plugcam",
+  "phases": [
+    ["diff:check", "skills:check", "lint", "rust:lint", "typecheck", "version:check"],
+    ["test", "gate:test"]
+  ],
+  "steps": {
+    "diff:check": "git diff --check origin/main...HEAD",
+    "skills:check": "node scripts/skills-sync.mjs --check",
+    "lint": "pnpm exec oxlint --deny-warnings --report-unused-disable-directives app/src",
+    "rust:lint": "cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings",
+    "typecheck": "pnpm check",
+    "version:check": "node scripts/version-check.mjs",
+    "test": "cargo test --manifest-path src-tauri/Cargo.toml --release",
+    "gate:test": "node --test scripts/verify-cache.test.mjs scripts/review-level.test.mjs scripts/version-check.test.mjs"
+  },
+  "lockfiles": ["pnpm-lock.yaml", "src-tauri/Cargo.lock"]
+}
