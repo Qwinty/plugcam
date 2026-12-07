@@ -25,7 +25,8 @@
   const working = $derived(update.phase === "downloading" || update.phase === "installing");
   const percent = $derived(update.progress === null ? null : Math.round(update.progress * 100));
 
-  const RELEASES_URL = "https://github.com/Qwinty/plugcam/releases/latest";
+  const REPO_URL = "https://github.com/Qwinty/plugcam";
+  const RELEASES_URL = `${REPO_URL}/releases/latest`;
   const install = () => api.installUpdate().catch(() => {});
   const openReleases = () => api.openUrl(RELEASES_URL).catch(() => {});
 
@@ -49,7 +50,7 @@
     <div class="notes">
       {#each releases as r, i}
         {#if releases.length > 1}<h3 class="version" class:first={i === 0}>{t("set.version", { v: r.version })}</h3>{/if}
-        <Markdown source={r.notes} />
+        <Markdown source={r.notes} repoUrl={REPO_URL} />
       {/each}
     </div>
     <footer>
@@ -62,7 +63,7 @@
     </header>
     <div class="notes">
       {#if update.notes}
-        <Markdown source={notesFor(update.notes, language)} />
+        <Markdown source={notesFor(update.notes, language)} repoUrl={REPO_URL} />
       {:else}
         <p class="muted">{t("upd.noNotes")}</p>
       {/if}
