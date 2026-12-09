@@ -9,9 +9,21 @@
 - Camera: named "Plugcam Camera". On Windows, a DirectShow virtual camera (Softcam fork) seen by Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, Firefox and web calls such as Google Meet; Microsoft Store apps (Windows Camera) don't see it yet. On Linux, a V4L2 device via `v4l2loopback`.
 - Not yet: sound, a Media Foundation camera on Windows. iPhone and macOS are not supported.
 - Size: 7.3 MB Windows installer (9.7 MB portable zip), 6.6 MB Linux `.deb` (81.5 MB AppImage). On Windows, about 7 MB of memory in the tray and under 1% CPU while streaming from the tray.
+- Website languages: English, Russian, German, Spanish, French, Brazilian Portuguese, Japanese, Simplified Chinese, Indonesian, Turkish and Polish; every page is a full translation and the language is chosen by link, never by redirect.
 
 ## Links
 
+- [Website, English](https://qwinty.github.io/plugcam/): features, comparison with other apps, FAQ
+- [Website, Русский](https://qwinty.github.io/plugcam/ru/): the same page in Russian
+- [Website, Deutsch](https://qwinty.github.io/plugcam/de/): the same page in German
+- [Website, Español](https://qwinty.github.io/plugcam/es/): the same page in Spanish
+- [Website, Français](https://qwinty.github.io/plugcam/fr/): the same page in French
+- [Website, Português](https://qwinty.github.io/plugcam/pt-br/): the same page in Brazilian Portuguese
+- [Website, 日本語](https://qwinty.github.io/plugcam/ja/): the same page in Japanese
+- [Website, 简体中文](https://qwinty.github.io/plugcam/zh-cn/): the same page in Simplified Chinese
+- [Website, Bahasa Indonesia](https://qwinty.github.io/plugcam/id/): the same page in Indonesian
+- [Website, Türkçe](https://qwinty.github.io/plugcam/tr/): the same page in Turkish
+- [Website, Polski](https://qwinty.github.io/plugcam/pl/): the same page in Polish
 - [README](https://github.com/Qwinty/plugcam/blob/main/README.md): features, Windows and Linux setup, comparison with DroidCam, Iriun, iVCam, Camo, Phone Link and open-source projects, FAQ, build instructions
 - [Latest release](https://github.com/Qwinty/plugcam/releases/latest): Windows installer (`Plugcam_x.y.z_x64-setup.exe`), Windows portable zip, Linux `.deb` and Linux AppImage
 - [Source code](https://github.com/Qwinty/plugcam): Rust, Tauri, Svelte, C++ virtual camera

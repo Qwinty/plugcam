@@ -6,6 +6,18 @@
 <title>Plugcam: use your Android phone as a webcam on Windows and Linux (free, open source)</title>
 <meta name="description" content="Plugcam turns an Android phone into a Windows or Linux webcam over USB or Wi-Fi. No app on the phone, no OBS, no watermarks. Free and open source (Apache-2.0), built on scrcpy. An alternative to DroidCam, Iriun and iVCam.">
 <link rel="canonical" href="https://qwinty.github.io/plugcam/">
+<link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/">
+<link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/">
+<link rel="alternate" hreflang="de" href="https://qwinty.github.io/plugcam/de/">
+<link rel="alternate" hreflang="es" href="https://qwinty.github.io/plugcam/es/">
+<link rel="alternate" hreflang="fr" href="https://qwinty.github.io/plugcam/fr/">
+<link rel="alternate" hreflang="pt-BR" href="https://qwinty.github.io/plugcam/pt-br/">
+<link rel="alternate" hreflang="ja" href="https://qwinty.github.io/plugcam/ja/">
+<link rel="alternate" hreflang="zh-Hans" href="https://qwinty.github.io/plugcam/zh-cn/">
+<link rel="alternate" hreflang="id" href="https://qwinty.github.io/plugcam/id/">
+<link rel="alternate" hreflang="tr" href="https://qwinty.github.io/plugcam/tr/">
+<link rel="alternate" hreflang="pl" href="https://qwinty.github.io/plugcam/pl/">
+<link rel="alternate" hreflang="x-default" href="https://qwinty.github.io/plugcam/">
 <meta name="google-site-verification" content="JsM0jPOwlgjejLhl3chcfUR6Yp575hIL9GSVrpSKo5g">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon-256.png">
@@ -17,6 +29,17 @@
 <meta property="og:description" content="USB or Wi-Fi, one button. No app on the phone, no OBS, no watermarks. Free and open source.">
 <meta property="og:url" content="https://qwinty.github.io/plugcam/">
 <meta property="og:image" content="https://qwinty.github.io/plugcam/screenshots/main-light-en.png">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="de_DE">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="pl_PL">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 {
@@ -24,6 +47,7 @@
   "@type": "SoftwareApplication",
   "name": "Plugcam",
   "description": "Turns an Android phone into a Windows or Linux webcam over USB or Wi-Fi, with no app on the phone, no OBS and no watermarks. Built on scrcpy.",
+  "inLanguage": "en",
   "applicationCategory": "MultimediaApplication",
   "operatingSystem": "Windows 10, Windows 11, Linux",
   "softwareVersion": "0.3.0",
@@ -33,8 +57,15 @@
   "sameAs": "https://github.com/Qwinty/plugcam",
   "license": "https://www.apache.org/licenses/LICENSE-2.0",
   "isAccessibleForFree": true,
-  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-  "author": { "@type": "Person", "name": "Maxim Esipov" },
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "Maxim Esipov"
+  },
   "screenshot": "https://qwinty.github.io/plugcam/screenshots/main-light-en.png"
 }
 </script>
@@ -85,6 +116,36 @@ nav { display: flex; gap: 20px; font-size: 15px; }
 nav a { color: var(--muted); text-decoration: none; }
 nav a:hover { color: var(--text); }
 @media (max-width: 480px) { nav .opt { display: none; } }
+.top-end { display: flex; align-items: center; gap: 16px; min-width: 0; }
+@media (min-width: 720px) { .top-end { gap: 20px; } }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.lang-switch { position: relative; font-size: 14px; }
+.lang-switch summary {
+  display: inline-flex; align-items: center; gap: 6px; list-style: none; cursor: pointer;
+  padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--muted); font-weight: 600; line-height: 1.4;
+  user-select: none; -webkit-user-select: none;
+}
+.lang-switch summary::-webkit-details-marker { display: none; }
+.lang-switch summary:hover, .lang-switch[open] summary { color: var(--text); border-color: var(--muted); }
+.lang-switch summary:focus-visible, .lang-switch a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lang-switch svg { width: 16px; height: 16px; flex: none; }
+.lang-switch .chev { width: 12px; height: 12px; transition: transform 0.15s; }
+.lang-switch[open] .chev { transform: rotate(180deg); }
+.lang-menu {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 10;
+  list-style: none; margin: 0; padding: 6px; min-width: 176px; max-width: calc(100vw - 32px);
+  max-height: min(70vh, 520px); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
+}
+.lang-menu a {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 12px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: 15px; white-space: nowrap;
+}
+.lang-menu a:hover { background: var(--accent-soft); color: var(--text); }
+.lang-menu a[aria-current="page"] { color: var(--accent); font-weight: 600; }
+.lang-menu a[aria-current="page"]::after { content: "✓"; font-size: 13px; }
 
 .hero { text-align: center; padding: 56px 0 40px; }
 .hero img.logo { width: 88px; height: 88px; margin-bottom: 20px; }
@@ -157,17 +218,43 @@ code { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; font-siz
 .final h2 { margin-bottom: 20px; }
 footer { padding: 48px 0 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
 footer a { color: var(--muted); }
+
+html:lang(ja) body { font-family: "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI", "Meiryo UI", "Hiragino Sans", "Noto Sans CJK JP", system-ui, sans-serif; line-break: strict; word-break: auto-phrase; }
+html:lang(zh-Hans) body { font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif; line-break: strict; }
+html:lang(ja) h1, html:lang(zh-Hans) h1 { font-family: inherit; letter-spacing: 0; line-height: 1.25; font-weight: 700; }
+html:lang(ja) h2, html:lang(zh-Hans) h2 { letter-spacing: 0; }
+html:lang(ja) .faq p, html:lang(zh-Hans) .faq p, html:lang(ja) .sub, html:lang(zh-Hans) .sub { line-height: 1.75; }
+html:lang(ja) code, html:lang(zh-Hans) code { word-break: normal; }
+html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <a class="brand" href="./"><img src="assets/icon.svg" alt="" width="28" height="28">Plugcam</a>
-    <nav>
-      <a class="opt" href="#compare">Compare</a>
-      <a class="opt" href="#faq">FAQ</a>
-      <a href="https://github.com/Qwinty/plugcam">GitHub</a>
-    </nav>
+    <div class="top-end">
+      <nav>
+        <a class="opt" href="#compare">Compare</a>
+        <a class="opt" href="#faq">FAQ</a>
+        <a href="https://github.com/Qwinty/plugcam">GitHub</a>
+      </nav>
+      <details class="lang-switch">
+        <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg><span class="sr-only">Language: </span><span>EN</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <ul class="lang-menu">
+          <li><a href="./" hreflang="en" lang="en" aria-current="page">English</a></li>
+          <li><a href="ru/" hreflang="ru" lang="ru">Русский</a></li>
+          <li><a href="de/" hreflang="de" lang="de">Deutsch</a></li>
+          <li><a href="es/" hreflang="es" lang="es">Español</a></li>
+          <li><a href="fr/" hreflang="fr" lang="fr">Français</a></li>
+          <li><a href="pt-br/" hreflang="pt-BR" lang="pt-BR">Português</a></li>
+          <li><a href="ja/" hreflang="ja" lang="ja">日本語</a></li>
+          <li><a href="zh-cn/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+          <li><a href="id/" hreflang="id" lang="id">Bahasa Indonesia</a></li>
+          <li><a href="tr/" hreflang="tr" lang="tr">Türkçe</a></li>
+          <li><a href="pl/" hreflang="pl" lang="pl">Polski</a></li>
+        </ul>
+      </details>
+    </div>
   </header>
 
   <main>
@@ -314,5 +401,15 @@ footer a { color: var(--muted); }
     <span>Updated 9 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
   </footer>
 </div>
+<script>
+(function () {
+  var menu = document.querySelector('.lang-switch');
+  if (!menu) return;
+  document.addEventListener('click', function (e) { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); }
+  });
+})();
+</script>
 </body>
 </html>

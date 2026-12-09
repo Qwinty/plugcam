@@ -1,7 +1,179 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://qwinty.github.io/plugcam/</loc>
     <lastmod>2026-12-09</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://qwinty.github.io/plugcam/de/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://qwinty.github.io/plugcam/es/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://qwinty.github.io/plugcam/fr/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://qwinty.github.io/plugcam/pt-br/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://qwinty.github.io/plugcam/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://qwinty.github.io/plugcam/zh-cn/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://qwinty.github.io/plugcam/id/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://qwinty.github.io/plugcam/tr/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://qwinty.github.io/plugcam/pl/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://qwinty.github.io/plugcam/"/>
+  </url>
+  <url>
+    <loc>https://qwinty.github.io/plugcam/ru/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://qwinty.github.io/plugcam/de/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://qwinty.github.io/plugcam/es/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://qwinty.github.io/plugcam/fr/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://qwinty.github.io/plugcam/pt-br/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://qwinty.github.io/plugcam/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://qwinty.github.io/plugcam/zh-cn/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://qwinty.github.io/plugcam/id/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://qwinty.github.io/plugcam/tr/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://qwinty.github.io/plugcam/pl/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://qwinty.github.io/plugcam/"/>
+  </url>
+  <url>
+    <loc>https://qwinty.github.io/plugcam/de/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://qwinty.github.io/plugcam/de/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://qwinty.github.io/plugcam/es/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://qwinty.github.io/plugcam/fr/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://qwinty.github.io/plugcam/pt-br/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://qwinty.github.io/plugcam/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://qwinty.github.io/plugcam/zh-cn/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://qwinty.github.io/plugcam/id/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://qwinty.github.io/plugcam/tr/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://qwinty.github.io/plugcam/pl/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://qwinty.github.io/plugcam/"/>
+  </url>
+  <url>
+    <loc>https://qwinty.github.io/plugcam/es/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://qwinty.github.io/plugcam/de/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://qwinty.github.io/plugcam/es/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://qwinty.github.io/plugcam/fr/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://qwinty.github.io/plugcam/pt-br/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://qwinty.github.io/plugcam/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://qwinty.github.io/plugcam/zh-cn/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://qwinty.github.io/plugcam/id/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://qwinty.github.io/plugcam/tr/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://qwinty.github.io/plugcam/pl/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://qwinty.github.io/plugcam/"/>
+  </url>
+  <url>
+    <loc>https://qwinty.github.io/plugcam/fr/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://qwinty.github.io/plugcam/de/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://qwinty.github.io/plugcam/es/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://qwinty.github.io/plugcam/fr/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://qwinty.github.io/plugcam/pt-br/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://qwinty.github.io/plugcam/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://qwinty.github.io/plugcam/zh-cn/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://qwinty.github.io/plugcam/id/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://qwinty.github.io/plugcam/tr/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://qwinty.github.io/plugcam/pl/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://qwinty.github.io/plugcam/"/>
+  </url>
+  <url>
+    <loc>https://qwinty.github.io/plugcam/pt-br/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://qwinty.github.io/plugcam/de/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://qwinty.github.io/plugcam/es/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://qwinty.github.io/plugcam/fr/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://qwinty.github.io/plugcam/pt-br/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://qwinty.github.io/plugcam/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://qwinty.github.io/plugcam/zh-cn/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://qwinty.github.io/plugcam/id/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://qwinty.github.io/plugcam/tr/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://qwinty.github.io/plugcam/pl/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://qwinty.github.io/plugcam/"/>
+  </url>
+  <url>
+    <loc>https://qwinty.github.io/plugcam/ja/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://qwinty.github.io/plugcam/de/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://qwinty.github.io/plugcam/es/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://qwinty.github.io/plugcam/fr/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://qwinty.github.io/plugcam/pt-br/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://qwinty.github.io/plugcam/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://qwinty.github.io/plugcam/zh-cn/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://qwinty.github.io/plugcam/id/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://qwinty.github.io/plugcam/tr/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://qwinty.github.io/plugcam/pl/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://qwinty.github.io/plugcam/"/>
+  </url>
+  <url>
+    <loc>https://qwinty.github.io/plugcam/zh-cn/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://qwinty.github.io/plugcam/de/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://qwinty.github.io/plugcam/es/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://qwinty.github.io/plugcam/fr/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://qwinty.github.io/plugcam/pt-br/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://qwinty.github.io/plugcam/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://qwinty.github.io/plugcam/zh-cn/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://qwinty.github.io/plugcam/id/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://qwinty.github.io/plugcam/tr/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://qwinty.github.io/plugcam/pl/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://qwinty.github.io/plugcam/"/>
+  </url>
+  <url>
+    <loc>https://qwinty.github.io/plugcam/id/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://qwinty.github.io/plugcam/de/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://qwinty.github.io/plugcam/es/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://qwinty.github.io/plugcam/fr/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://qwinty.github.io/plugcam/pt-br/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://qwinty.github.io/plugcam/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://qwinty.github.io/plugcam/zh-cn/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://qwinty.github.io/plugcam/id/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://qwinty.github.io/plugcam/tr/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://qwinty.github.io/plugcam/pl/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://qwinty.github.io/plugcam/"/>
+  </url>
+  <url>
+    <loc>https://qwinty.github.io/plugcam/tr/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://qwinty.github.io/plugcam/de/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://qwinty.github.io/plugcam/es/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://qwinty.github.io/plugcam/fr/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://qwinty.github.io/plugcam/pt-br/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://qwinty.github.io/plugcam/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://qwinty.github.io/plugcam/zh-cn/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://qwinty.github.io/plugcam/id/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://qwinty.github.io/plugcam/tr/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://qwinty.github.io/plugcam/pl/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://qwinty.github.io/plugcam/"/>
+  </url>
+  <url>
+    <loc>https://qwinty.github.io/plugcam/pl/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://qwinty.github.io/plugcam/de/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://qwinty.github.io/plugcam/es/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://qwinty.github.io/plugcam/fr/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://qwinty.github.io/plugcam/pt-br/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://qwinty.github.io/plugcam/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://qwinty.github.io/plugcam/zh-cn/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://qwinty.github.io/plugcam/id/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://qwinty.github.io/plugcam/tr/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://qwinty.github.io/plugcam/pl/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://qwinty.github.io/plugcam/"/>
   </url>
 </urlset>

@@ -1,0 +1,97 @@
+// Strings may hold trusted inline HTML. Placeholders: {version} {win} {deb} {date} {langs}.
+// UI terms follow app/src/lib/locales/tr.ts.
+export default {
+  size: { unit: 'MB', decimal: ',', sep: ' ' },
+  months: ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'],
+  dateFormat: '{d} {m} {y}',
+
+  title: 'Plugcam: Android telefonu Windows ve Linux için web kamerası yapın (ücretsiz, açık kaynak)',
+  description: 'Plugcam, bir Android telefonu USB veya Wi-Fi üzerinden Windows ya da Linux için web kamerasına dönüştürür. Telefona uygulama kurmadan, OBS olmadan, filigransız. Ücretsiz ve açık kaynak (Apache-2.0), scrcpy tabanlı. DroidCam, Iriun ve iVCam alternatifi.',
+  ogTitle: 'Plugcam: Android telefonunuz Windows ve Linux için web kamerası',
+  ogDescription: 'USB veya Wi-Fi, tek düğme. Telefona uygulama kurmadan, OBS olmadan, filigransız. Ücretsiz ve açık kaynak.',
+  ldDescription: 'Bir Android telefonu USB veya Wi-Fi üzerinden Windows ya da Linux için web kamerasına dönüştürür; telefona uygulama kurmaya, OBS\'ye ve filigrana gerek yoktur. scrcpy tabanlıdır.',
+
+  langLabel: 'Dil',
+  nav: { compare: 'Karşılaştırma', faq: 'SSS' },
+
+  h1: 'Android telefonunuz Windows ve Linux için web kamerası',
+  lede: 'USB kablosu veya Wi-Fi, tek düğme. Telefona uygulama kurmadan, OBS olmadan, filigransız. Plugcam, scrcpy tabanlı; DroidCam, Iriun ve iVCam için ücretsiz, açık kaynaklı bir alternatiftir.',
+  download: 'Plugcam’i indir',
+  source: 'Kaynak kodu GitHub’da',
+  meta: 'Sürüm {version} · Windows’ta {win}, Linux’ta {deb} .deb · Android 12 veya daha yenisi · Apache-2.0',
+  shotAlt: 'Telefon kamerasının görüntüsünü gösteren Plugcam penceresi; sağda kamera, yakınlaştırma ve renk denetimleri var',
+
+  why: {
+    h2: 'Neden Plugcam',
+    sub: '“Plugcam Camera”, Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge ve Firefox’ta diğer kameralarınızın yanında görünür; bu yüzden Google Meet gibi tarayıcıdaki görüşmeler de çalışır.',
+    cards: [
+      ['Telefona hiçbir şey kurulmaz', 'Plugcam, siz yayın yaparken scrcpy’nin kamera kısmını USB hata ayıklama üzerinden çalıştırır, durduğunuzda kaldırır. APK yok, root yok.'],
+      ['USB veya Wi-Fi', 'Telefonu bir kez QR kodu veya altı haneli kodla eşleyin ya da tek tıkla kablodan Wi-Fi’ye geçirin. Kendiliğinden yeniden bağlanır ve seçtiğiniz telefonda kalır.'],
+      ['4K’ya kadar, 30 veya 60 fps', 'Telefonun kamerası çekebiliyorsa 4K, destekleyen telefonlarda 60 fps. Telefonda donanım H.264; Windows’ta GPU’da, Linux’ta OpenH264 ile çözülür.'],
+      ['Bilgisayarınızı yormaz', 'Windows’ta bildirim alanında beklerken 7 MB bellek, oradan yayın yaparken %1’in altında işlemci. {win} Windows yükleyicisi veya {deb} Linux <code>.deb</code> paketi.'],
+      ['Sonsuza dek ücretsiz', 'Filigran, reklam, süre sınırı, hesap ve telemetri yok. Video bilgisayarınızdan ve yerel ağınızdan hiç çıkmaz.'],
+      ['Tam kamera denetimi', 'Ön veya arka kamera ve her lens, yakınlaştırma, kırpma, 16:9 / 4:3 / 1:1 / 9:16 çıkış şekilleri, el feneri, döndürme, ayna görüntüsü ve renk ayarları.'],
+      ['Windows ve Linux', 'Windows 10 ve 11 (yükleyici veya tek tıkla imzalı güncellemeli taşınabilir zip) ile 64 bit Linux (<code>.deb</code> veya <code>v4l2loopback</code> kullanan AppImage).'],
+      ['13 dil', '{langs}.'],
+    ],
+  },
+
+  start: {
+    h2: 'Başlarken',
+    sub: 'İlk seferde üç adım var. Sonrasında telefonu takın ya da aynı Wi-Fi’de olun ve tek düğmeye basın.',
+    steps: [
+      ['Plugcam’i kurun', '<a href="https://github.com/Qwinty/plugcam/releases/latest">Son sürümden</a>: Windows’ta yükleyiciyi veya taşınabilir zip’i çalıştırın (kamerayı eklemek için bir kez yönetici izni ister). Linux’ta <code>.deb</code> veya AppImage ile birlikte <code>v4l2loopback</code> kurun, sonra “Kamerayı ekle”ye tıklayın (<a href="https://github.com/Qwinty/plugcam#linux">Linux kurulumu</a>).'],
+      ['USB hata ayıklamayı açın', 'Telefonda: Ayarlar → Telefon hakkında, “Yapım numarası”na yedi kez dokunun, sonra Geliştirici seçenekleri → USB hata ayıklama. Plugcam’in ilk kurulum rehberi yolu gösterir.'],
+      ['Takın ve yayın yapın', 'Telefonda “İzin ver”e dokunun ve “Kamerayı aç”a basın. Görüntülü görüşme uygulamanızda Plugcam Camera’yı seçin. Wi-Fi için yan paneldeki “Telefonlar ve Wi-Fi”yi açıp telefonu QR kodu veya eşleme koduyla eşleyin ya da “Kablodan”a basın.'],
+    ],
+  },
+
+  alpha: 'alfa',
+  compare: {
+    h2: 'Diğer uygulamalarla karşılaştırma',
+    sub: 'İnsanların genellikle ilk denediği uygulamalar, Eylül 2026 itibarıyla. Ücretsiz planlar sık değişir; bu yüzden her ad üreticinin kendi sayfasına bağlanır.',
+    apps: [
+      ['Telefondaki uygulama', 'yok', 'var', 'var', 'var', 'var', 'Link to Windows'],
+      ['Ücretsiz görüntü', '4K’ya kadar, 30 veya 60 fps', '640×480; HD’de filigran var', '4K’ya kadar, filigranlı', 'filigran; deneme sonrası 640×480', '720p’ye kadar', '720p'],
+      ['Reklam', 'yok', 'var', 'var', 'var', 'yok', 'yok'],
+      ['Bağlantı', 'USB, Wi-Fi', 'USB, Wi-Fi', 'USB, Wi-Fi', 'USB, Wi-Fi', 'USB, Wi-Fi', 'Wi-Fi + Bluetooth'],
+      ['Açık kaynak', 'evet, Apache-2.0', 'yalnızca PC istemcisi', 'hayır', 'hayır', 'hayır', 'hayır'],
+      ['Windows için indirme', '{win}', '98 MB', '8,8 MB, .NET Desktop Runtime gerekir', 'yaklaşık 43 MB', 'yaklaşık 475 MB', 'Windows 11’de yerleşik'],
+    ],
+    note: 'Plugcam’in ücretli uygulamalara kıyasla hâlâ eksiği: ses.',
+    projectsH2: 'Diğer açık kaynak projeler',
+    projectsSub: 'Bunlar arasında Windows’a telefona hiçbir şey kurmadan ve araya OBS girmeden web kamerası kazandıran yalnızca Plugcam. Diğerlerinde Plugcam’de olmayan şeyler var: daha eski Android sürümleri veya (BestCam’de) Microsoft Store uygulamalarının görebildiği bir kamera. Plugcam’in dayandığı scrcpy bir komut satırı aracıdır; Plugcam onun kamera kipini önizlemeli ve denetimli bir uygulamaya dönüştürür. Eylül 2026’da her projenin README’siyle karşılaştırıldı.',
+    projects: [
+      ['Telefondaki uygulama', 'yok', 'var', 'var', 'var', 'yok'],
+      ['Sanal web kamerası', 'evet: Windows’ta DirectShow, Linux’ta v4l2loopback', 'evet, DirectShow (Windows)', 'evet (Windows)', 'evet, Media Foundation (Windows 11 22H2+)', 'Windows’ta OBS veya başka bir pencere yakalama aracıyla; Linux’ta web kamerası'],
+      ['Bağlantı', 'USB, Wi-Fi', 'USB, Wi-Fi', 'USB, Wi-Fi', 'USB', 'USB, Wi-Fi'],
+      ['Android', '12+', '7.0+', '8.0+', '8.0+', 'kamera için 12+'],
+      ['Bilgisayarda', 'önizleme, denetimler ve ilk kurulum rehberi olan uygulama', 'uygulama', 'uygulama', 'Python betiği; uygulama duyuruldu', 'komut satırı; pencere yalnızca videoyu gösterir'],
+      ['Kurulum', 'Windows yükleyicisi veya zip (kendini günceller); Linux .deb veya AppImage', 'zip, sonra install.bat’ı yönetici olarak çalıştırın', 'yükleyici', 'zip, yükleyici yok', 'zip veya winget'],
+      ['Lisans', 'Apache-2.0', 'MIT', 'GPL-3.0', 'GPL-2.0', 'Apache-2.0'],
+    ],
+  },
+
+  faq: {
+    h2: 'Sık sorulan sorular',
+    sub: 'En çok sorulanlara kısa yanıtlar.',
+    items: [
+      ['Android telefonu, telefona uygulama kurmadan Windows veya Linux’ta web kamerası olarak kullanabilir miyim?', 'Evet, Plugcam tam olarak bunu yapar. Siz yayın yaparken scrcpy’nin kamera kısmını telefonda USB hata ayıklama üzerinden başlatır, durduğunuzda kaldırır. Hiçbir APK kurulmaz; telefonun root olması gerekmez, yalnızca Android 12 veya daha yenisi yeterlidir. Android 14 veya daha yeni telefonlarda, üretici açtıysa yerleşik bir USB web kamerası kipi de olabilir (Pixel’lerde var).'],
+      ['DroidCam, Iriun veya iVCam için ücretsiz, açık kaynaklı bir alternatif var mı?', 'Plugcam böyle bir alternatif. Apache-2.0 altında açık kaynaktır ve USB ya da Wi-Fi üzerinden 30 fps’te 4K’ya, destekleyen telefonlarda 60 fps’ye kadar görüntü verir; filigran, reklam, süre sınırı ve hesap yoktur. Bu uygulamaların sunup Plugcam’in henüz sunmadığı tek şey: ses. <a href="#compare">Karşılaştırmaya</a> bakın.'],
+      ['Plugcam Camera’yı hangi uygulamalar kullanabilir?', 'Windows’ta DirectShow kameralarını kullanan masaüstü uygulamaları ve tarayıcılar: Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge ve Firefox; dolayısıyla Google Meet gibi tarayıcı görüşmeleri de çalışır. Windows Kamera uygulaması gibi Microsoft Store uygulamaları kamerayı henüz görmez; onlar için bir Media Foundation kamerası planlanıyor. Microsoft Teams henüz denenmedi. Linux’ta Plugcam Camera bir V4L2 aygıtıdır (<code>v4l2loopback</code>), bu yüzden V4L2 kameralarını okuyan uygulamalar onu görür.'],
+      ['OBS’ye ihtiyacım var mı?', 'Hayır. Plugcam kendi kamerasını kaydeder; masaüstü video uygulamaları onu doğrudan görür. Windows’ta yalın scrcpy ile penceresini OBS’de yakalayıp OBS’nin sanal kamerasını başlatmanız gerekirdi.'],
+      ['Plugcam Wi-Fi üzerinden çalışır mı?', 'Evet, 0.2.0 sürümünden beri. “Telefonlar ve Wi-Fi”yi açın ve telefonu bir kez Geliştirici seçenekleri → Kablosuz hata ayıklama’daki QR koduyla veya altı haneli kodla eşleyin; ya da kabloya takılı bir telefonu Wi-Fi’ye geçirmek için “Kablodan”a basın. Eşlenen telefonlar ağda göründüklerinde kendiliğinden bağlanır. Wi-Fi üzerinde görüntü yarım saniyeden fazla geride kalmaz: Plugcam gecikmenin birikmesine izin vermek yerine öne atlar, ağ yetişemezse bit hızını düşürür.'],
+      ['Plugcam ses gönderir mi?', 'Hayır, Plugcam yalnızca görüntü gönderir. Bilgisayarınızın mikrofonunu veya kulaklığınızı kullanın.'],
+      ['Plugcam Linux’ta çalışır mı?', 'Evet, 0.3.0 sürümünden beri, 64 bit Linux’ta <code>.deb</code> paketi veya AppImage olarak (bkz. <a href="https://github.com/Qwinty/plugcam#linux">Linux kurulumu</a>). Sanal kamera <code>v4l2loopback</code> kullanır; Plugcam onu tek tıkla yükleyebilir ve mevcut düzene (örneğin OBS Virtual Camera) dokunmaz. Video, OpenH264 ile işlemcide çözülür. Linux’ta güncellemeler kendiliğinden kurulmaz: Plugcam sizi uyarır ve sürüm sayfasını açar.'],
+      ['Plugcam iPhone ile veya macOS’ta çalışır mı?', 'Hayır, Plugcam için Android telefon ve Windows ya da Linux’lu bir bilgisayar gerekir. iPhone’lu bir Mac’te Sürekli Kamera zaten yerleşik.'],
+      ['Plugcam hangi Android telefonlarla çalışır?', 'Plugcam Android 12 veya daha yenisini ister; çünkü scrcpy kamerayı ancak Android 12’den itibaren yakalayabilir. OnePlus 11R (Android 15) ve Chrome ile geliştirilip denendi; diğer telefonlar da aynı şekilde çalışmalı. Bazı telefonlar üçüncü taraf uygulamalara görüntü vermeyen lensleri listeler; Plugcam bunu fark eder, o lensi gizler ve ana kameraya geçer. Telefonunuz ya da uygulamanız çalışmazsa telefon modeli ve uygulamayla birlikte <a href="https://github.com/Qwinty/plugcam/issues">bir issue açın</a>. Plugcam’de Ayarlar → Tanılama → Raporu kaydet, ekleyebileceğiniz bir dosya oluşturur.'],
+      ['Güvenli mi?', 'Plugcam’in sunucusu yoktur ve hiçbir yere bir şey göndermez: video telefondan bilgisayarınıza kablo veya yerel ağınız üzerinden gider ve orada kalır. İndirdiği tek şey, güncellemeleri denetlemek için günde bir kez GitHub’daki sürüm listesidir ve bunu kapatabilirsiniz. Kaynak kodu <a href="https://github.com/Qwinty/plugcam">GitHub</a>’da.'],
+    ],
+  },
+
+  final: 'Telefonunuzla deneyin',
+  footer: {
+    license: 'Plugcam, Maxim Esipov tarafından geliştirilen <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a> lisanslı özgür bir yazılımdır. <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a> ve <a href="https://github.com/cisco/openh264">OpenH264</a> üzerine kurulmuştur.',
+    updated: 'Güncelleme: {date}',
+  },
+};

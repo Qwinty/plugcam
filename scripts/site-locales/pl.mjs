@@ -1,0 +1,97 @@
+// Strings may hold trusted inline HTML. Placeholders: {version} {win} {deb} {date} {langs}.
+// UI terms follow app/src/lib/locales/pl.ts.
+export default {
+  size: { unit: 'MB', decimal: ',', sep: ' ' },
+  months: ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'],
+  dateFormat: '{d} {m} {y}',
+
+  title: 'Plugcam: telefon z Androidem jako kamera internetowa dla Windows i Linux (za darmo, open source)',
+  description: 'Plugcam zamienia telefon z Androidem w kamerę internetową dla Windows lub Linux przez USB albo Wi-Fi. Bez aplikacji na telefonie, bez OBS, bez znaków wodnych. Darmowy i open source (Apache-2.0), oparty na scrcpy. Alternatywa dla DroidCam, Iriun i iVCam.',
+  ogTitle: 'Plugcam: telefon z Androidem jako kamera internetowa dla Windows i Linux',
+  ogDescription: 'USB lub Wi-Fi, jeden przycisk. Bez aplikacji na telefonie, bez OBS, bez znaków wodnych. Za darmo i open source.',
+  ldDescription: 'Zamienia telefon z Androidem w kamerę internetową dla Windows lub Linux przez USB albo Wi-Fi, bez aplikacji na telefonie, bez OBS i bez znaków wodnych. Oparty na scrcpy.',
+
+  langLabel: 'Język',
+  nav: { compare: 'Porównanie', faq: 'FAQ' },
+
+  h1: 'Telefon z Androidem jako kamera internetowa dla Windows i Linux',
+  lede: 'Kabel USB lub Wi-Fi, jeden przycisk. Bez aplikacji na telefonie, bez OBS, bez znaków wodnych. Plugcam to darmowa alternatywa open source dla DroidCam, Iriun i iVCam, oparta na scrcpy.',
+  download: 'Pobierz Plugcam',
+  source: 'Kod źródłowy na GitHubie',
+  meta: 'Wersja {version} · {win} na Windows, {deb} (.deb) na Linux · Android 12 lub nowszy · Apache-2.0',
+  shotAlt: 'Okno Plugcam z obrazem z kamery telefonu; po prawej elementy sterowania kamerą, zoomem i kolorem',
+
+  why: {
+    h2: 'Dlaczego Plugcam',
+    sub: '„Plugcam Camera” pojawia się obok innych kamer w Zoomie, Discordzie, Telegram Desktop, OBS, Chrome, Edge i Firefoksie, więc działają też rozmowy w przeglądarce, takie jak Google Meet.',
+    cards: [
+      ['Nic na telefonie', 'Na czas transmisji Plugcam uruchamia część kamerową scrcpy przez debugowanie USB, a po zatrzymaniu ją usuwa. Bez APK i bez roota.'],
+      ['USB lub Wi-Fi', 'Sparuj telefon raz kodem QR lub sześciocyfrowym kodem albo przełącz go z kabla na Wi-Fi jednym kliknięciem. Łączy się sam i zostaje przy telefonie, który wybrałeś.'],
+      ['Do 4K, 30 lub 60 kl./s', '4K, jeśli kamera telefonu to nagrywa, 60 kl./s na telefonach, które to obsługują. Sprzętowy H.264 na telefonie; dekodowanie na GPU w Windows i przez OpenH264 w Linuksie.'],
+      ['Lekki dla komputera', 'W Windows 7 MB pamięci w zasobniku i poniżej 1% procesora podczas transmisji z zasobnika. Instalator dla Windows ma {win}, pakiet <code>.deb</code> dla Linuksa {deb}.'],
+      ['Za darmo na stałe', 'Bez znaków wodnych, reklam, limitów czasu, konta i telemetrii. Obraz nigdy nie opuszcza komputera i sieci lokalnej.'],
+      ['Pełna kontrola kamery', 'Kamera przednia lub tylna i każdy obiektyw, zoom, kadrowanie, proporcje 16:9 / 4:3 / 1:1 / 9:16, latarka, obrót, odbicie lustrzane i ustawienia koloru.'],
+      ['Windows i Linux', 'Windows 10 i 11 (instalator lub przenośny zip z podpisanymi aktualizacjami jednym kliknięciem) oraz 64-bitowy Linux (<code>.deb</code> lub AppImage z <code>v4l2loopback</code>).'],
+      ['13 języków', '{langs}.'],
+    ],
+  },
+
+  start: {
+    h2: 'Jak zacząć',
+    sub: 'Za pierwszym razem są trzy kroki. Potem wystarczy podłączyć telefon albo być w tej samej sieci Wi-Fi i nacisnąć jeden przycisk.',
+    steps: [
+      ['Zainstaluj Plugcam', 'Z <a href="https://github.com/Qwinty/plugcam/releases/latest">najnowszego wydania</a>: w Windows uruchom instalator lub przenośny zip (raz poprosi o uprawnienia administratora, żeby dodać kamerę). W Linuksie zainstaluj <code>.deb</code> lub AppImage razem z <code>v4l2loopback</code>, potem kliknij „Dodaj kamerę” (<a href="https://github.com/Qwinty/plugcam#linux">instalacja w Linuksie</a>).'],
+      ['Włącz debugowanie USB', 'Na telefonie: Ustawienia → Informacje o telefonie, stuknij siedem razy „Numer kompilacji”, potem Opcje programisty → Debugowanie USB. Przewodnik pierwszego uruchomienia w Plugcam pokaże drogę.'],
+      ['Podłącz i nadawaj', 'Stuknij na telefonie „Zezwól” i naciśnij „Włącz kamerę”. W aplikacji do wideo wybierz Plugcam Camera. Dla Wi-Fi otwórz „Telefony i Wi-Fi” w panelu bocznym i sparuj telefon kodem QR lub kodem parowania albo naciśnij „Z kabla”.'],
+    ],
+  },
+
+  alpha: 'alfa',
+  compare: {
+    h2: 'Porównanie z innymi aplikacjami',
+    sub: 'Aplikacje, które ludzie zwykle wypróbowują najpierw, stan na wrzesień 2026. Darmowe plany często się zmieniają, więc każda nazwa prowadzi do strony producenta.',
+    apps: [
+      ['Aplikacja na telefonie', 'brak', 'tak', 'tak', 'tak', 'tak', 'Link to Windows'],
+      ['Darmowy obraz', 'do 4K, 30 lub 60 kl./s', '640×480; HD ze znakiem wodnym', 'do 4K, ze znakiem wodnym', 'znak wodny; 640×480 po okresie próbnym', 'do 720p', '720p'],
+      ['Reklamy', 'brak', 'są', 'są', 'są', 'brak', 'brak'],
+      ['Połączenie', 'USB, Wi-Fi', 'USB, Wi-Fi', 'USB, Wi-Fi', 'USB, Wi-Fi', 'USB, Wi-Fi', 'Wi-Fi + Bluetooth'],
+      ['Open source', 'tak, Apache-2.0', 'tylko klient na PC', 'nie', 'nie', 'nie', 'nie'],
+      ['Pobieranie dla Windows', '{win}', '98 MB', '8,8 MB, wymaga .NET Desktop Runtime', 'ok. 43 MB', 'ok. 475 MB', 'wbudowane w Windows 11'],
+    ],
+    note: 'Czego Plugcamowi nadal brakuje w porównaniu z płatnymi aplikacjami: dźwięku.',
+    projectsH2: 'Inne projekty open source',
+    projectsSub: 'Spośród nich tylko Plugcam daje Windows kamerę internetową bez niczego zainstalowanego na telefonie i bez OBS po drodze. Pozostałe mają coś, czego Plugcam nie ma: obsługę starszych wersji Androida albo (BestCam) kamerę widoczną dla aplikacji ze Sklepu Microsoft. scrcpy, na którym opiera się Plugcam, jest narzędziem wiersza poleceń; Plugcam zamienia jego tryb kamery w aplikację z podglądem i ustawieniami. Sprawdzone z README każdego projektu we wrześniu 2026.',
+    projects: [
+      ['Aplikacja na telefonie', 'brak', 'tak', 'tak', 'tak', 'brak'],
+      ['Wirtualna kamera internetowa', 'tak: DirectShow w Windows, v4l2loopback w Linuksie', 'tak, DirectShow (Windows)', 'tak (Windows)', 'tak, Media Foundation (Windows 11 22H2+)', 'w Windows przez OBS lub inne narzędzie do przechwytywania okna; w Linuksie jako kamera internetowa'],
+      ['Połączenie', 'USB, Wi-Fi', 'USB, Wi-Fi', 'USB, Wi-Fi', 'USB', 'USB, Wi-Fi'],
+      ['Android', '12+', '7.0+', '8.0+', '8.0+', '12+ dla kamery'],
+      ['Na komputerze', 'aplikacja z podglądem, ustawieniami i przewodnikiem pierwszego uruchomienia', 'aplikacja', 'aplikacja', 'skrypt w Pythonie; aplikacja zapowiedziana', 'wiersz poleceń; okno pokazuje tylko obraz'],
+      ['Instalacja', 'instalator lub zip dla Windows (sam się aktualizuje); .deb lub AppImage dla Linuksa', 'zip, potem install.bat jako administrator', 'instalator', 'zip, bez instalatora', 'zip lub winget'],
+      ['Licencja', 'Apache-2.0', 'MIT', 'GPL-3.0', 'GPL-2.0', 'Apache-2.0'],
+    ],
+  },
+
+  faq: {
+    h2: 'Najczęstsze pytania',
+    sub: 'Krótkie odpowiedzi na to, o co pytają najczęściej.',
+    items: [
+      ['Czy mogę używać telefonu z Androidem jako kamery internetowej w Windows lub Linuksie bez instalowania aplikacji na telefonie?', 'Tak, właśnie to robi Plugcam. Na czas transmisji uruchamia na telefonie część kamerową scrcpy przez debugowanie USB, a po zatrzymaniu ją usuwa. Nie instaluje się żadne APK, telefon nie musi mieć roota, wystarczy Android 12 lub nowszy. Telefony z Androidem 14 lub nowszym mogą mieć też wbudowany tryb kamery internetowej USB, jeśli producent go włączył (Pixele mają).'],
+      ['Czy jest darmowa alternatywa open source dla DroidCam, Iriun lub iVCam?', 'Plugcam jest jedną z nich. Jest open source na licencji Apache-2.0 i daje obraz do 4K przy 30 kl./s, a na telefonach, które to obsługują, 60 kl./s, przez USB lub Wi-Fi, bez znaku wodnego, reklam, limitu czasu i konta. Czego te aplikacje mają więcej, a Plugcam jeszcze nie: dźwięku. Zobacz <a href="#compare">porównanie</a>.'],
+      ['Które aplikacje mogą używać Plugcam Camera?', 'W Windows programy desktopowe i przeglądarki korzystające z kamer DirectShow: Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge i Firefox, więc działają też rozmowy w przeglądarce, takie jak Google Meet. Aplikacje ze Sklepu Microsoft, jak aplikacja Aparat w Windows, jeszcze jej nie widzą; kamera Media Foundation dla nich jest planowana. Microsoft Teams nie był jeszcze sprawdzany. W Linuksie Plugcam Camera to urządzenie V4L2 (<code>v4l2loopback</code>), więc widzą je aplikacje czytające kamery V4L2.'],
+      ['Czy potrzebuję OBS?', 'Nie. Plugcam rejestruje własną kamerę, więc desktopowe aplikacje do wideo widzą ją bezpośrednio. Z samym scrcpy w Windows musiałbyś przechwycić jego okno w OBS i uruchomić wirtualną kamerę OBS.'],
+      ['Czy Plugcam działa przez Wi-Fi?', 'Tak, od wersji 0.2.0. Otwórz „Telefony i Wi-Fi” i sparuj telefon raz kodem QR lub sześciocyfrowym kodem z Opcje programisty → Debugowanie bezprzewodowe albo naciśnij „Z kabla”, żeby przełączyć na Wi-Fi telefon podłączony kablem. Sparowane telefony łączą się same, gdy pojawią się w sieci. Przez Wi-Fi obraz nigdy nie opóźnia się o więcej niż około pół sekundy: Plugcam przeskakuje do przodu zamiast pozwalać, by opóźnienie się kumulowało, i obniża przepływność, gdy sieć nie nadąża.'],
+      ['Czy Plugcam przesyła dźwięk?', 'Nie, Plugcam wysyła tylko obraz. Użyj mikrofonu komputera lub zestawu słuchawkowego.'],
+      ['Czy Plugcam działa w Linuksie?', 'Tak, od wersji 0.3.0, w 64-bitowym Linuksie jako pakiet <code>.deb</code> lub AppImage (zobacz <a href="https://github.com/Qwinty/plugcam#linux">instalację w Linuksie</a>). Wirtualna kamera używa <code>v4l2loopback</code>, a Plugcam może go załadować jednym kliknięciem, nie ruszając istniejącej konfiguracji (np. OBS Virtual Camera). Obraz jest dekodowany na procesorze przez OpenH264. W Linuksie aktualizacje nie instalują się same: Plugcam powiadamia i otwiera stronę wydania.'],
+      ['Czy Plugcam działa z iPhone’em lub na macOS?', 'Nie, Plugcam wymaga telefonu z Androidem i komputera z Windows lub Linuksem. Na Macu z iPhone’em Kamera ciągłości jest wbudowana.'],
+      ['Jakie telefony z Androidem działają z Plugcam?', 'Plugcam wymaga Androida 12 lub nowszego, bo scrcpy potrafi przechwytywać kamerę dopiero od Androida 12. Powstał i był testowany z OnePlus 11R (Android 15) i Chrome; inne telefony powinny działać tak samo. Niektóre telefony wymieniają obiektywy, z których nie nadają obrazu aplikacjom innych firm; Plugcam to zauważa, ukrywa taki obiektyw i przełącza na główną kamerę. Jeśli twój telefon lub aplikacja nie działa, <a href="https://github.com/Qwinty/plugcam/issues">zgłoś problem</a>, podając model telefonu i aplikację. W Plugcam Ustawienia → Diagnostyka → Zapisz raport tworzy plik do dołączenia.'],
+      ['Czy to bezpieczne?', 'Plugcam nie ma serwerów i niczego nigdzie nie wysyła: obraz idzie z telefonu do komputera kablem lub siecią lokalną i tam zostaje. Jedyne, co pobiera, to lista wydań z GitHuba, raz dziennie, żeby sprawdzić aktualizacje, i można to wyłączyć. Kod źródłowy jest na <a href="https://github.com/Qwinty/plugcam">GitHubie</a>.'],
+    ],
+  },
+
+  final: 'Wypróbuj ze swoim telefonem',
+  footer: {
+    license: 'Plugcam to wolne oprogramowanie na licencji <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, autor: Maxim Esipov. Oparty na <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a> i <a href="https://github.com/cisco/openh264">OpenH264</a>.',
+    updated: 'Zaktualizowano {date}',
+  },
+};

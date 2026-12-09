@@ -4,6 +4,6 @@
 - Generate the GitHub release body and `SHA256SUMS` from the built binaries (add Linux `--asset` flags for `.deb` and `.AppImage` when shipping Linux too):
   `node scripts/release-notes.mjs --tag vX.Y.Z --asset <setup.exe> --asset <portable.zip> --out release-body.md --checksums SHA256SUMS`
 - PR and merge; compare `git diff --stat HEAD origin/main` first (squash can pull in other PRs). Then `gh release create vX.Y.Z <artifacts...> SHA256SUMS latest.json --draft --target <full SHA> --title "Plugcam vX.Y.Z" --notes-file release-body.md`. Check latest.json URLs and key ID against `plugins.updater.pubkey`, publish.
-- Then bump the site: docs/index.html version and size (installer MiB, 1 decimal), JSON-LD, llms.txt, sitemap.
+- Then bump the site (never edit the generated `docs/**/index.html`, `sitemap.xml` or `llms.txt` by hand): set `release` in `scripts/site-locales/shared.mjs` (`version`, `windowsInstallerMB`, `portableZipMB`, `debMB`, `appImageMB`, 1 decimal, and `updated` as an ISO date), run `node scripts/build-site.mjs` to regenerate all 11 pages, `docs/sitemap.xml` and `docs/llms.txt`, then confirm with `node scripts/build-site.mjs --check`. `pnpm verify` runs that check and fails on drift.
 - A fresh worktree lacks the gitignored adb/camera binaries: copy `src-tauri/resources` (adb*, plugcam_cam.dll, x86/, licenses/platform-tools-NOTICE.txt) from the main checkout, then `pnpm install`.
 - Local PR merge: amend the single commit to end with `(#N)`, force-push the branch, fast-forward main, push; GitHub marks the PR MERGED.

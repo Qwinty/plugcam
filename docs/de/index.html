@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plugcam: Android-Handy als Webcam für Windows und Linux nutzen (kostenlos, Open Source)</title>
+<meta name="description" content="Plugcam macht aus einem Android-Smartphone per USB oder WLAN eine Webcam für Windows und Linux. Keine App auf dem Smartphone, kein OBS, keine Wasserzeichen. Kostenlos und Open Source (Apache-2.0), auf Basis von scrcpy. Eine Alternative zu DroidCam, Iriun und iVCam.">
+<link rel="canonical" href="https://qwinty.github.io/plugcam/de/">
+<link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/">
+<link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/">
+<link rel="alternate" hreflang="de" href="https://qwinty.github.io/plugcam/de/">
+<link rel="alternate" hreflang="es" href="https://qwinty.github.io/plugcam/es/">
+<link rel="alternate" hreflang="fr" href="https://qwinty.github.io/plugcam/fr/">
+<link rel="alternate" hreflang="pt-BR" href="https://qwinty.github.io/plugcam/pt-br/">
+<link rel="alternate" hreflang="ja" href="https://qwinty.github.io/plugcam/ja/">
+<link rel="alternate" hreflang="zh-Hans" href="https://qwinty.github.io/plugcam/zh-cn/">
+<link rel="alternate" hreflang="id" href="https://qwinty.github.io/plugcam/id/">
+<link rel="alternate" hreflang="tr" href="https://qwinty.github.io/plugcam/tr/">
+<link rel="alternate" hreflang="pl" href="https://qwinty.github.io/plugcam/pl/">
+<link rel="alternate" hreflang="x-default" href="https://qwinty.github.io/plugcam/">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/icon-256.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131417" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Plugcam: Dein Android-Smartphone als Webcam für Windows und Linux">
+<meta property="og:description" content="USB oder WLAN, ein Knopf. Keine App auf dem Smartphone, kein OBS, keine Wasserzeichen. Kostenlos und Open Source.">
+<meta property="og:url" content="https://qwinty.github.io/plugcam/de/">
+<meta property="og:image" content="https://qwinty.github.io/plugcam/screenshots/main-light-de.png">
+<meta property="og:locale" content="de_DE">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="pl_PL">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Plugcam",
+  "description": "Macht aus einem Android-Smartphone per USB oder WLAN eine Webcam für Windows oder Linux, ohne App auf dem Smartphone, ohne OBS und ohne Wasserzeichen. Basiert auf scrcpy.",
+  "inLanguage": "de",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Windows 10, Windows 11, Linux",
+  "softwareVersion": "0.3.0",
+  "fileSize": "7.3 MB",
+  "downloadUrl": "https://github.com/Qwinty/plugcam/releases/latest",
+  "url": "https://qwinty.github.io/plugcam/de/",
+  "sameAs": "https://github.com/Qwinty/plugcam",
+  "license": "https://www.apache.org/licenses/LICENSE-2.0",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "Maxim Esipov"
+  },
+  "screenshot": "https://qwinty.github.io/plugcam/screenshots/main-light-de.png"
+}
+</script>
+<style>
+:root {
+  --bg: #f7f7f8;
+  --surface: #ffffff;
+  --text: #1b1b1f;
+  --muted: #5d5f66;
+  --line: #e3e4e8;
+  --accent: #005fb8;
+  --accent-hover: #1a6fc0;
+  --on-accent: #ffffff;
+  --accent-soft: rgb(0 95 184 / 0.08);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 40px rgb(0 0 0 / 0.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131417;
+    --surface: #1c1d21;
+    --text: #ececef;
+    --muted: #a0a2aa;
+    --line: #2d2f35;
+    --accent: #60cdff;
+    --accent-hover: #86d9ff;
+    --on-accent: #0b1a26;
+    --accent-soft: rgb(96 205 255 / 0.1);
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 40px rgb(0 0 0 / 0.45);
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+a { color: var(--accent); text-underline-offset: 2px; }
+a:hover { color: var(--accent-hover); }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+@media (min-width: 720px) { .wrap { padding: 0 32px; } }
+
+header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 0; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 600; font-size: 18px; }
+.brand img { width: 28px; height: 28px; }
+nav { display: flex; gap: 20px; font-size: 15px; }
+nav a { color: var(--muted); text-decoration: none; }
+nav a:hover { color: var(--text); }
+@media (max-width: 480px) { nav .opt { display: none; } }
+.top-end { display: flex; align-items: center; gap: 16px; min-width: 0; }
+@media (min-width: 720px) { .top-end { gap: 20px; } }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.lang-switch { position: relative; font-size: 14px; }
+.lang-switch summary {
+  display: inline-flex; align-items: center; gap: 6px; list-style: none; cursor: pointer;
+  padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--muted); font-weight: 600; line-height: 1.4;
+  user-select: none; -webkit-user-select: none;
+}
+.lang-switch summary::-webkit-details-marker { display: none; }
+.lang-switch summary:hover, .lang-switch[open] summary { color: var(--text); border-color: var(--muted); }
+.lang-switch summary:focus-visible, .lang-switch a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lang-switch svg { width: 16px; height: 16px; flex: none; }
+.lang-switch .chev { width: 12px; height: 12px; transition: transform 0.15s; }
+.lang-switch[open] .chev { transform: rotate(180deg); }
+.lang-menu {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 10;
+  list-style: none; margin: 0; padding: 6px; min-width: 176px; max-width: calc(100vw - 32px);
+  max-height: min(70vh, 520px); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
+}
+.lang-menu a {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 12px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: 15px; white-space: nowrap;
+}
+.lang-menu a:hover { background: var(--accent-soft); color: var(--text); }
+.lang-menu a[aria-current="page"] { color: var(--accent); font-weight: 600; }
+.lang-menu a[aria-current="page"]::after { content: "✓"; font-size: 13px; }
+
+.hero { text-align: center; padding: 56px 0 40px; }
+.hero img.logo { width: 88px; height: 88px; margin-bottom: 20px; }
+h1 {
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: clamp(32px, 6vw, 52px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-weight: 650;
+  margin: 0 auto 18px;
+  max-width: 16em;
+  text-wrap: balance;
+}
+.lede { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 40em; margin: 0 auto 32px; text-wrap: pretty; }
+.cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 22px; border-radius: 8px;
+  font-weight: 600; font-size: 16px; text-decoration: none;
+  border: 1px solid var(--line); color: var(--text); background: var(--surface);
+}
+.btn:hover { color: var(--text); border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
+.meta { margin-top: 16px; font-size: 14px; color: var(--muted); }
+
+.shot { margin: 16px auto 0; max-width: 960px; }
+.shot img {
+  display: block; width: 100%; height: auto;
+  border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+
+section { padding: 64px 0 0; }
+h2 { font-size: 28px; line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 8px; font-weight: 650; }
+.sub { color: var(--muted); margin: 0 0 28px; max-width: 44em; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.fact { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+.fact b { display: block; font-size: 17px; margin-bottom: 4px; }
+.fact span { color: var(--muted); font-size: 15px; }
+
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+ol.steps li { counter-increment: s; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+ol.steps li::before {
+  content: counter(s); display: inline-grid; place-items: center;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 14px; margin-bottom: 10px;
+}
+ol.steps b { display: block; margin-bottom: 4px; }
+ol.steps span { color: var(--muted); font-size: 15px; }
+
+.table { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin-bottom: 16px; }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 15px; }
+td { min-width: 120px; }
+th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child th, tr:last-child td { border-bottom: 0; }
+thead th { font-weight: 600; white-space: nowrap; }
+tbody th { font-weight: 500; color: var(--muted); white-space: nowrap; }
+td.us, th.us { background: var(--accent-soft); }
+thead th.us { color: var(--accent); }
+.note { color: var(--muted); font-size: 15px; max-width: 48em; }
+
+.faq { display: grid; gap: 0; border-top: 1px solid var(--line); }
+.faq div { padding: 22px 0; border-bottom: 1px solid var(--line); }
+.faq h3 { font-size: 18px; line-height: 1.35; margin: 0 0 6px; font-weight: 600; }
+.faq p { margin: 0; color: var(--muted); max-width: 48em; }
+code { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; font-size: 0.9em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+
+.final { text-align: center; padding: 72px 0 8px; }
+.final h2 { margin-bottom: 20px; }
+footer { padding: 48px 0 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
+footer a { color: var(--muted); }
+
+html:lang(ja) body { font-family: "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI", "Meiryo UI", "Hiragino Sans", "Noto Sans CJK JP", system-ui, sans-serif; line-break: strict; word-break: auto-phrase; }
+html:lang(zh-Hans) body { font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif; line-break: strict; }
+html:lang(ja) h1, html:lang(zh-Hans) h1 { font-family: inherit; letter-spacing: 0; line-height: 1.25; font-weight: 700; }
+html:lang(ja) h2, html:lang(zh-Hans) h2 { letter-spacing: 0; }
+html:lang(ja) .faq p, html:lang(zh-Hans) .faq p, html:lang(ja) .sub, html:lang(zh-Hans) .sub { line-height: 1.75; }
+html:lang(ja) code, html:lang(zh-Hans) code { word-break: normal; }
+html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./"><img src="../assets/icon.svg" alt="" width="28" height="28">Plugcam</a>
+    <div class="top-end">
+      <nav>
+        <a class="opt" href="#compare">Vergleich</a>
+        <a class="opt" href="#faq">FAQ</a>
+        <a href="https://github.com/Qwinty/plugcam">GitHub</a>
+      </nav>
+      <details class="lang-switch">
+        <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg><span class="sr-only">Sprache: </span><span>DE</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <ul class="lang-menu">
+          <li><a href="../" hreflang="en" lang="en">English</a></li>
+          <li><a href="../ru/" hreflang="ru" lang="ru">Русский</a></li>
+          <li><a href="./" hreflang="de" lang="de" aria-current="page">Deutsch</a></li>
+          <li><a href="../es/" hreflang="es" lang="es">Español</a></li>
+          <li><a href="../fr/" hreflang="fr" lang="fr">Français</a></li>
+          <li><a href="../pt-br/" hreflang="pt-BR" lang="pt-BR">Português</a></li>
+          <li><a href="../ja/" hreflang="ja" lang="ja">日本語</a></li>
+          <li><a href="../zh-cn/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+          <li><a href="../id/" hreflang="id" lang="id">Bahasa Indonesia</a></li>
+          <li><a href="../tr/" hreflang="tr" lang="tr">Türkçe</a></li>
+          <li><a href="../pl/" hreflang="pl" lang="pl">Polski</a></li>
+        </ul>
+      </details>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero">
+      <img class="logo" src="../assets/icon.svg" alt="" width="88" height="88">
+      <h1>Dein Android-Handy als Webcam für Windows und Linux</h1>
+      <p class="lede">USB-Kabel oder WLAN, ein Knopf. Keine App auf dem Smartphone, kein OBS, keine Wasserzeichen. Plugcam ist eine kostenlose Open-Source-Alternative zu DroidCam, Iriun und iVCam und basiert auf scrcpy.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Plugcam herunterladen</a>
+        <a class="btn" href="https://github.com/Qwinty/plugcam">Quellcode auf GitHub</a>
+      </div>
+      <p class="meta">Version 0.3.0 · 7,3 MB unter Windows, 6,6 MB als .deb unter Linux · Android 12 oder neuer · Apache-2.0</p>
+    </div>
+
+    <div class="shot">
+      <picture>
+        <source srcset="../screenshots/main-dark-de.png" media="(prefers-color-scheme: dark)">
+        <img src="../screenshots/main-light-de.png" width="2056" height="1432" alt="Das Plugcam-Fenster mit dem Bild der Smartphone-Kamera und rechts den Reglern für Kamera, Zoom und Farbe">
+      </picture>
+    </div>
+
+    <section id="why">
+      <h2>Warum Plugcam</h2>
+      <p class="sub">„Plugcam Camera“ erscheint neben deinen anderen Kameras in Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge und Firefox, also funktionieren auch Browser-Anrufe wie Google Meet.</p>
+      <div class="facts">
+        <div class="fact"><b>Nichts auf dem Smartphone</b><span>Plugcam startet während der Übertragung per USB-Debugging den Kamerateil von scrcpy auf dem Smartphone und entfernt ihn wieder, wenn du aufhörst. Keine APK, kein Root.</span></div>
+        <div class="fact"><b>USB oder WLAN</b><span>Kopple das Smartphone einmal per QR-Code oder sechsstelligem Code, oder hol es mit einem Klick vom Kabel ins WLAN. Danach verbindet es sich von selbst und bleibt bei dem Smartphone, das du gewählt hast.</span></div>
+        <div class="fact"><b>Bis zu 4K, 30 oder 60 fps</b><span>4K, sofern die Kamera des Smartphones das aufnimmt, 60 fps auf geeigneten Smartphones. H.264 per Hardware auf dem Smartphone; unter Windows wird auf dem Grafikchip dekodiert, unter Linux mit OpenH264.</span></div>
+        <div class="fact"><b>Leicht für deinen PC</b><span>Unter Windows 7 MB Arbeitsspeicher im Infobereich und beim Streaming von dort unter 1 % CPU. Ein Windows-Installer mit 7,3 MB oder ein Linux-<code>.deb</code> mit 6,6 MB.</span></div>
+        <div class="fact"><b>Dauerhaft kostenlos</b><span>Keine Wasserzeichen, keine Werbung, kein Zeitlimit, kein Konto, keine Telemetrie. Das Video verlässt weder deinen PC noch dein lokales Netzwerk.</span></div>
+        <div class="fact"><b>Alle Kamera-Regler</b><span>Front- oder Rückkamera und jedes Objektiv, Zoom, Zuschnitt, Ausgabeformate 16:9 / 4:3 / 1:1 / 9:16, Taschenlampe, Drehung, Spiegelbild und Farbregler.</span></div>
+        <div class="fact"><b>Windows und Linux</b><span>Windows 10 und 11 (Installer oder portables Zip mit signierten Updates per Klick) und 64-Bit-Linux (<code>.deb</code> oder AppImage mit <code>v4l2loopback</code>).</span></div>
+        <div class="fact"><b>13 Sprachen</b><span>English, Deutsch, Español, Français, Italiano, Polski, Português, Türkçe, Українська, Русский, 日本語, 한국어, 简体中文.</span></div>
+      </div>
+    </section>
+
+    <section id="start">
+      <h2>Loslegen</h2>
+      <p class="sub">Beim ersten Mal sind es drei Schritte. Danach reicht es, das Smartphone anzustecken oder im selben WLAN zu sein und einen Knopf zu drücken.</p>
+      <ol class="steps">
+        <li><b>Plugcam installieren</b><span>Aus dem <a href="https://github.com/Qwinty/plugcam/releases/latest">neuesten Release</a>: Unter Windows startest du den Installer oder das portable Zip (fragt einmal nach Administratorrechten, um die Kamera hinzuzufügen). Unter Linux installierst du das <code>.deb</code> oder das AppImage plus <code>v4l2loopback</code> und klickst dann auf „Kamera hinzufügen“ (<a href="https://github.com/Qwinty/plugcam#linux">Linux-Einrichtung</a>).</span></li>
+        <li><b>USB-Debugging einschalten</b><span>Auf dem Smartphone: Einstellungen → Über das Telefon, siebenmal auf Build-Nummer tippen, dann Entwickleroptionen → USB-Debugging. Die Ersteinrichtung von Plugcam führt dich hindurch.</span></li>
+        <li><b>Anschließen und streamen</b><span>Tippe auf dem Smartphone auf Zulassen und drücke Kamera einschalten. Wähle in deiner Video-App Plugcam Camera. Für WLAN öffnest du Smartphones und WLAN in der Seitenleiste und koppelst das Smartphone per QR-Code oder Kopplungscode, oder du drückst Über Kabel.</span></li>
+      </ol>
+    </section>
+
+    <section id="compare">
+      <h2>Plugcam im Vergleich</h2>
+      <p class="sub">Die Apps, die man meist zuerst ausprobiert, Stand September 2026. Kostenlose Varianten ändern sich oft, deshalb führt jeder Name zur Seite des Anbieters.</p>
+      <div class="table">
+        <table>
+          <thead>
+            <tr><th></th><th class="us">Plugcam</th><th><a href="https://droidcam.app/">DroidCam</a></th><th><a href="https://iriun.com/">Iriun</a></th><th><a href="https://www.e2esoft.com/ivcam/">iVCam</a></th><th><a href="https://camo.com/pricing">Camo</a></th><th><a href="https://support.microsoft.com/en-us/windows/apps/phonelink/use-your-mobile-device-s-camera">Phone Link</a></th></tr>
+          </thead>
+          <tbody>
+            <tr><th>App auf dem Smartphone</th><td class="us">keine</td><td>ja</td><td>ja</td><td>ja</td><td>ja</td><td>Link to Windows</td></tr>
+            <tr><th>Kostenloses Bild</th><td class="us">bis 4K, 30 oder 60 fps</td><td>640×480; HD mit Wasserzeichen</td><td>bis 4K, mit Wasserzeichen</td><td>Wasserzeichen; 640×480 nach der Testphase</td><td>bis 720p</td><td>720p</td></tr>
+            <tr><th>Werbung</th><td class="us">keine</td><td>ja</td><td>ja</td><td>ja</td><td>keine</td><td>keine</td></tr>
+            <tr><th>Verbindung</th><td class="us">USB, WLAN</td><td>USB, WLAN</td><td>USB, WLAN</td><td>USB, WLAN</td><td>USB, WLAN</td><td>WLAN + Bluetooth</td></tr>
+            <tr><th>Open Source</th><td class="us">ja, Apache-2.0</td><td>nur der PC-Client</td><td>nein</td><td>nein</td><td>nein</td><td>nein</td></tr>
+            <tr><th>Download für Windows</th><td class="us">7,3 MB</td><td>98 MB</td><td>8,8 MB, braucht .NET Desktop Runtime</td><td>etwa 43 MB</td><td>etwa 475 MB</td><td>in Windows 11 enthalten</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Was Plugcam im Vergleich zu den kostenpflichtigen Apps noch fehlt: Ton.</p>
+
+      <h2 style="margin-top:40px">Weitere Open-Source-Projekte</h2>
+      <p class="sub">Von diesen Projekten gibt nur Plugcam Windows eine Webcam, ohne dass auf dem Smartphone etwas installiert wird und ohne OBS dazwischen. Die anderen können dafür Dinge, die Plugcam nicht kann: ältere Android-Versionen oder (BestCam) eine Kamera, die auch Apps aus dem Microsoft Store sehen. scrcpy, auf dem Plugcam aufbaut, ist ein Kommandozeilenwerkzeug; Plugcam macht aus seinem Kameramodus eine App mit Vorschau und Reglern. Abgeglichen mit dem README des jeweiligen Projekts, Stand September 2026.</p>
+      <div class="table">
+        <table>
+          <thead>
+            <tr><th></th><th class="us">Plugcam</th><th><a href="https://github.com/darusc/VCamdroid">VCamdroid</a></th><th><a href="https://github.com/soubhagyajit/Android-Webcam-Project">Android Webcam Project</a></th><th><a href="https://github.com/OneLimeStudio/BestCam">BestCam</a> (Alpha)</th><th><a href="https://github.com/Genymobile/scrcpy">scrcpy</a></th></tr>
+          </thead>
+          <tbody>
+            <tr><th>App auf dem Smartphone</th><td class="us">keine</td><td>ja</td><td>ja</td><td>ja</td><td>keine</td></tr>
+            <tr><th>Virtuelle Webcam</th><td class="us">ja: DirectShow unter Windows, v4l2loopback unter Linux</td><td>ja, DirectShow (Windows)</td><td>ja (Windows)</td><td>ja, Media Foundation (Windows 11 22H2+)</td><td>unter Windows über OBS oder ein anderes Programm, das Fenster aufnimmt; unter Linux eine Webcam</td></tr>
+            <tr><th>Verbindung</th><td class="us">USB, WLAN</td><td>USB, WLAN</td><td>USB, WLAN</td><td>USB</td><td>USB, WLAN</td></tr>
+            <tr><th>Android</th><td class="us">12+</td><td>7.0+</td><td>8.0+</td><td>8.0+</td><td>12+ für die Kamera</td></tr>
+            <tr><th>Auf dem PC</th><td class="us">App mit Vorschau, Reglern und Einrichtungsassistent</td><td>App</td><td>App</td><td>Python-Skript, App angekündigt</td><td>Kommandozeile, das Fenster zeigt nur das Video</td></tr>
+            <tr><th>Installation</th><td class="us">Windows-Installer oder Zip (aktualisiert sich selbst); Linux-.deb oder AppImage</td><td>Zip, dann install.bat als Administrator</td><td>Installer</td><td>Zip, kein Installer</td><td>Zip oder winget</td></tr>
+            <tr><th>Lizenz</th><td class="us">Apache-2.0</td><td>MIT</td><td>GPL-3.0</td><td>GPL-2.0</td><td>Apache-2.0</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="faq">
+      <h2>Häufige Fragen</h2>
+      <p class="sub">Kurze Antworten auf das, was am häufigsten gefragt wird.</p>
+      <div class="faq">
+        <div>
+          <h3>Kann ich mein Android-Handy als Webcam für Windows oder Linux nutzen, ohne eine App auf dem Handy zu installieren?</h3>
+          <p>Ja, genau das macht Plugcam. Es startet per USB-Debugging für die Dauer der Übertragung den Kamerateil von scrcpy auf dem Smartphone und entfernt ihn wieder, wenn du aufhörst. Es wird keine APK installiert, und das Smartphone braucht kein Root, nur Android 12 oder neuer. Smartphones mit Android 14 oder neuer haben eventuell auch einen eingebauten USB-Webcam-Modus, wenn der Hersteller ihn freigeschaltet hat (bei Pixel-Geräten ist das so).</p>
+        </div>
+        <div>
+          <h3>Gibt es eine kostenlose Open-Source-Alternative zu DroidCam, Iriun oder iVCam?</h3>
+          <p>Plugcam ist eine. Es ist Open Source unter Apache-2.0 und liefert bis zu 4K mit 30 fps, auf geeigneten Smartphones 60 fps, per USB oder WLAN, ohne Wasserzeichen, Werbung, Zeitlimit oder Konto. Was diese Apps haben und Plugcam noch nicht: Ton. Siehe <a href="#compare">Plugcam im Vergleich</a>.</p>
+        </div>
+        <div>
+          <h3>In welchen Programmen funktioniert Plugcam Camera?</h3>
+          <p>Unter Windows in Desktop-Programmen und Browsern, die DirectShow-Kameras nutzen: Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge und Firefox, also funktionieren auch Browser-Anrufe wie Google Meet. Apps aus dem Microsoft Store, etwa die Windows-Kamera-App, sehen sie noch nicht; eine Media-Foundation-Kamera für sie ist geplant. Microsoft Teams wurde noch nicht getestet. Unter Linux ist Plugcam Camera ein V4L2-Gerät (<code>v4l2loopback</code>), sie erscheint also in allen Programmen, die V4L2-Kameras lesen.</p>
+        </div>
+        <div>
+          <h3>Brauche ich dafür OBS?</h3>
+          <p>Nein. Plugcam registriert eine eigene Kamera, Video-Programme sehen sie also direkt. Mit scrcpy allein müsstest du unter Windows dessen Fenster in OBS aufnehmen und die virtuelle Kamera von OBS starten.</p>
+        </div>
+        <div>
+          <h3>Funktioniert Plugcam auch über WLAN?</h3>
+          <p>Ja, seit Version 0.2.0. Öffne Smartphones und WLAN und kopple das Smartphone einmal per QR-Code oder sechsstelligem Code aus Entwickleroptionen → Kabelloses Debugging, oder drück Über Kabel, um ein Smartphone am Kabel ins WLAN zu holen. Gekoppelte Smartphones verbinden sich von selbst, sobald sie im Netzwerk auftauchen. Über WLAN hängt das Bild nie mehr als etwa eine halbe Sekunde hinterher: Plugcam springt nach vorn, statt die Verzögerung anwachsen zu lassen, und senkt die Bitrate, wenn das Netzwerk nicht mithält.</p>
+        </div>
+        <div>
+          <h3>Überträgt Plugcam auch den Ton?</h3>
+          <p>Nein, Plugcam überträgt nur das Bild. Nutze das Mikrofon des PCs oder ein Headset.</p>
+        </div>
+        <div>
+          <h3>Funktioniert Plugcam unter Linux?</h3>
+          <p>Ja, seit Version 0.3.0, unter 64-Bit-Linux als <code>.deb</code>-Paket oder AppImage (siehe <a href="https://github.com/Qwinty/plugcam#linux">Linux-Einrichtung</a>). Die virtuelle Kamera nutzt <code>v4l2loopback</code>, und Plugcam kann das Modul mit einem Klick laden, ohne eine bestehende Einrichtung (etwa die OBS-Virtual-Camera) anzutasten. Das Video wird auf der CPU mit OpenH264 dekodiert. Unter Linux installieren sich Updates nicht selbst: Plugcam weist darauf hin und öffnet die Release-Seite.</p>
+        </div>
+        <div>
+          <h3>Funktioniert Plugcam mit dem iPhone oder unter macOS?</h3>
+          <p>Nein, Plugcam braucht ein Android-Smartphone und einen PC mit Windows oder Linux. Auf dem Mac mit einem iPhone ist Continuity Camera schon eingebaut.</p>
+        </div>
+        <div>
+          <h3>Welche Android-Handys funktionieren mit Plugcam?</h3>
+          <p>Plugcam braucht Android 12 oder neuer, weil scrcpy die Kamera erst ab Android 12 aufnehmen kann. Entwickelt und getestet wurde es mit einem OnePlus 11R (Android 15) und Chrome; andere Smartphones sollten genauso funktionieren. Manche Smartphones listen Objektive, die sie an Drittprogramme nicht streamen; Plugcam merkt das, blendet das Objektiv aus und wechselt zur Hauptkamera. Wenn dein Smartphone oder deine App nicht funktioniert, <a href="https://github.com/Qwinty/plugcam/issues">eröffne bitte ein Issue</a> mit Smartphone-Modell und App. In Plugcam erstellt Einstellungen → Diagnose → Bericht speichern eine Datei, die du anhängen kannst.</p>
+        </div>
+        <div>
+          <h3>Ist das sicher?</h3>
+          <p>Plugcam hat keine Server und sendet nichts irgendwohin: Das Video geht vom Smartphone über das Kabel oder dein lokales Netzwerk zum PC und bleibt dort. Das Einzige, was Plugcam abruft, ist einmal am Tag die Liste der Releases auf GitHub, um nach Updates zu suchen; das lässt sich abschalten. Der Quellcode liegt auf <a href="https://github.com/Qwinty/plugcam">GitHub</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="final">
+      <h2>Probier es mit deinem Smartphone aus</h2>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Plugcam herunterladen</a>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>Plugcam ist freie Software unter <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, von Maxim Esipov. Basiert auf <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a> und <a href="https://github.com/cisco/openh264">OpenH264</a>.</span>
+    <span>Aktualisiert am 9. Dezember 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+  </footer>
+</div>
+<script>
+(function () {
+  var menu = document.querySelector('.lang-switch');
+  if (!menu) return;
+  document.addEventListener('click', function (e) { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); }
+  });
+})();
+</script>
+</body>
+</html>

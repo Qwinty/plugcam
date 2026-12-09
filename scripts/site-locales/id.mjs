@@ -1,0 +1,96 @@
+// Strings may hold trusted inline HTML. Placeholders: {version} {win} {deb} {date} {langs}.
+export default {
+  size: { unit: 'MB', decimal: ',', sep: ' ' },
+  months: ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'],
+  dateFormat: '{d} {m} {y}',
+
+  title: 'Plugcam: HP Android jadi webcam untuk Windows dan Linux (gratis, open source, tanpa aplikasi di HP)',
+  description: 'Plugcam mengubah HP Android menjadi webcam untuk Windows atau Linux lewat USB atau Wi-Fi. Tanpa aplikasi di HP, tanpa OBS, tanpa watermark. Gratis dan open source (Apache-2.0), dibangun di atas scrcpy. Alternatif DroidCam, Iriun, dan iVCam.',
+  ogTitle: 'Plugcam: HP Android jadi webcam untuk Windows dan Linux',
+  ogDescription: 'USB atau Wi-Fi, satu tombol. Tanpa aplikasi di HP, tanpa OBS, tanpa watermark. Gratis dan open source.',
+  ldDescription: 'Mengubah HP Android menjadi webcam untuk Windows atau Linux lewat USB atau Wi-Fi, tanpa aplikasi di HP, tanpa OBS, dan tanpa watermark. Dibangun di atas scrcpy.',
+
+  langLabel: 'Bahasa',
+  nav: { compare: 'Perbandingan', faq: 'FAQ' },
+
+  h1: 'HP Android jadi webcam untuk Windows dan Linux',
+  lede: 'Kabel USB atau Wi-Fi, satu tombol. Tanpa aplikasi di HP, tanpa OBS, tanpa watermark. Plugcam adalah alternatif gratis dan open source untuk DroidCam, Iriun, dan iVCam, dibangun di atas scrcpy.',
+  download: 'Unduh Plugcam',
+  source: 'Kode sumber di GitHub',
+  meta: 'Versi {version} · {win} di Windows, .deb {deb} di Linux · Android 12 atau lebih baru · Apache-2.0',
+  shotAlt: 'Jendela Plugcam yang menampilkan gambar dari kamera HP, dengan kontrol kamera, zoom, dan warna di sisi kanan',
+
+  why: {
+    h2: 'Kenapa Plugcam',
+    sub: '"Plugcam Camera" muncul di samping kamera lain Anda di Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, dan Firefox, jadi panggilan lewat browser seperti Google Meet juga bisa.',
+    cards: [
+      ['Tidak ada yang dipasang di HP', 'Selama Anda streaming, Plugcam menjalankan bagian kamera scrcpy lewat debugging USB, lalu menghapusnya saat Anda berhenti. Tanpa APK, tanpa root.'],
+      ['USB atau Wi-Fi', 'Pasangkan HP sekali lewat kode QR atau kode enam digit, atau pindahkan dari kabel ke Wi-Fi dengan satu klik. HP tersambung lagi sendiri dan tetap memakai HP yang Anda pilih.'],
+      ['Sampai 4K, 30 atau 60 fps', '4K jika kamera HP mampu merekamnya, 60 fps di HP yang mendukung. H.264 hardware di HP; didekode di GPU pada Windows dan dengan OpenH264 di Linux.'],
+      ['Ringan untuk PC Anda', 'Di Windows, hanya 7 MB memori saat standby di tray dan di bawah 1% CPU saat streaming dari tray. Installer Windows {win} atau <code>.deb</code> Linux {deb}.'],
+      ['Gratis selamanya', 'Tanpa watermark, iklan, batas waktu, akun, atau telemetri. Video tidak pernah keluar dari PC dan jaringan lokal Anda.'],
+      ['Kontrol kamera lengkap', 'Kamera depan atau belakang beserta setiap lensa, zoom, crop, rasio keluaran 16:9 / 4:3 / 1:1 / 9:16, senter, rotasi, mirror, dan pengaturan warna.'],
+      ['Windows dan Linux', 'Windows 10 dan 11 (installer atau zip portabel dengan pembaruan bertanda tangan satu klik) dan Linux 64-bit (<code>.deb</code> atau AppImage dengan <code>v4l2loopback</code>).'],
+      ['13 bahasa', '{langs}.'],
+    ],
+  },
+
+  start: {
+    h2: 'Cara memulai',
+    sub: 'Pertama kali hanya tiga langkah. Setelah itu, cukup colokkan HP, atau berada di Wi-Fi yang sama, lalu tekan satu tombol.',
+    steps: [
+      ['Pasang Plugcam', 'Dari <a href="https://github.com/Qwinty/plugcam/releases/latest">rilis terbaru</a>: di Windows, jalankan installer atau zip portabel (meminta izin administrator sekali untuk menambahkan kamera). Di Linux, pasang <code>.deb</code> atau AppImage beserta <code>v4l2loopback</code>, lalu klik Tambahkan kamera (<a href="https://github.com/Qwinty/plugcam#linux">panduan Linux</a>).'],
+      ['Aktifkan debugging USB', 'Di HP: Setelan → Tentang ponsel, ketuk Nomor build tujuh kali, lalu Opsi developer → Debugging USB. Panduan awal Plugcam akan menunjukkan caranya.'],
+      ['Colokkan dan mulai streaming', 'Ketuk Izinkan di HP dan tekan Nyalakan kamera. Di aplikasi video Anda, pilih Plugcam Camera. Untuk Wi-Fi, buka Ponsel dan Wi-Fi di panel samping lalu pasangkan HP dengan kode QR atau kode pemasangan, atau tekan Dari kabel.'],
+    ],
+  },
+
+  alpha: 'alfa',
+  compare: {
+    h2: 'Perbandingan dengan aplikasi lain',
+    sub: 'Aplikasi yang biasanya dicoba lebih dulu, per September 2026. Paket gratis sering berubah, jadi setiap nama mengarah ke halaman resmi pengembangnya.',
+    apps: [
+      ['Aplikasi di HP', 'tidak ada', 'ya', 'ya', 'ya', 'ya', 'Link to Windows'],
+      ['Gambar versi gratis', 'sampai 4K, 30 atau 60 fps', '640×480; HD ada watermark', 'sampai 4K, dengan watermark', 'watermark; 640×480 setelah masa percobaan', 'sampai 720p', '720p'],
+      ['Iklan', 'tidak ada', 'ada', 'ada', 'ada', 'tidak ada', 'tidak ada'],
+      ['Koneksi', 'USB, Wi-Fi', 'USB, Wi-Fi', 'USB, Wi-Fi', 'USB, Wi-Fi', 'USB, Wi-Fi', 'Wi-Fi + Bluetooth'],
+      ['Open source', 'ya, Apache-2.0', 'hanya klien PC', 'tidak', 'tidak', 'tidak', 'tidak'],
+      ['Unduhan untuk Windows', '{win}', '98 MB', '8,8 MB, butuh .NET Desktop Runtime', 'sekitar 43 MB', 'sekitar 475 MB', 'bawaan Windows 11'],
+    ],
+    note: 'Yang masih kurang dari Plugcam dibanding aplikasi berbayar: suara.',
+    projectsH2: 'Proyek open source lainnya',
+    projectsSub: 'Dari semuanya, hanya Plugcam yang memberi Windows sebuah webcam tanpa memasang apa pun di HP dan tanpa OBS di tengahnya. Proyek lain punya hal yang tidak dimiliki Plugcam: dukungan versi Android yang lebih lama, atau (BestCam) kamera yang terlihat oleh aplikasi Microsoft Store. scrcpy, yang menjadi dasar Plugcam, adalah alat baris perintah; Plugcam menjadikan mode kameranya sebuah aplikasi dengan pratinjau dan kontrol. Diperiksa dengan README tiap proyek pada September 2026.',
+    projects: [
+      ['Aplikasi di HP', 'tidak ada', 'ya', 'ya', 'ya', 'tidak ada'],
+      ['Webcam virtual', 'ya: DirectShow di Windows, v4l2loopback di Linux', 'ya, DirectShow (Windows)', 'ya (Windows)', 'ya, Media Foundation (Windows 11 22H2+)', 'di Windows lewat OBS atau alat perekam jendela lain; webcam di Linux'],
+      ['Koneksi', 'USB, Wi-Fi', 'USB, Wi-Fi', 'USB, Wi-Fi', 'USB', 'USB, Wi-Fi'],
+      ['Android', '12+', '7.0+', '8.0+', '8.0+', '12+ untuk kamera'],
+      ['Di PC', 'aplikasi dengan pratinjau, kontrol, dan panduan awal', 'aplikasi', 'aplikasi', 'skrip Python; aplikasi diumumkan', 'baris perintah; jendela hanya menampilkan video'],
+      ['Instalasi', 'installer atau zip Windows (memperbarui diri); .deb atau AppImage untuk Linux', 'zip, lalu install.bat sebagai administrator', 'installer', 'zip, tanpa installer', 'zip atau winget'],
+      ['Lisensi', 'Apache-2.0', 'MIT', 'GPL-3.0', 'GPL-2.0', 'Apache-2.0'],
+    ],
+  },
+
+  faq: {
+    h2: 'Pertanyaan umum',
+    sub: 'Jawaban singkat untuk pertanyaan yang paling sering muncul.',
+    items: [
+      ['Bagaimana cara memakai HP Android sebagai webcam di Windows atau Linux tanpa memasang aplikasi di HP?', 'Itulah yang dilakukan Plugcam. Selama streaming, Plugcam menjalankan bagian kamera scrcpy di HP lewat debugging USB dan menghapusnya saat Anda berhenti. Tidak ada APK yang dipasang, dan HP tidak perlu di-root, cukup Android 12 atau lebih baru. HP dengan Android 14 atau lebih baru mungkin juga punya mode webcam USB bawaan, jika pembuatnya mengaktifkannya (Pixel punya).'],
+      ['Apakah ada alternatif gratis dan open source untuk DroidCam, Iriun, atau iVCam?', 'Plugcam salah satunya. Plugcam open source di bawah Apache-2.0 dan memberi gambar sampai 4K pada 30 fps, atau 60 fps di HP yang mendukung, lewat USB atau Wi-Fi, tanpa watermark, iklan, batas waktu, atau akun. Yang dimiliki aplikasi-aplikasi itu tetapi belum ada di Plugcam: suara. Lihat <a href="#compare">perbandingan</a>.'],
+      ['Aplikasi apa saja yang bisa memakai Plugcam Camera?', 'Di Windows, aplikasi desktop dan browser yang memakai kamera DirectShow: Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, dan Firefox, jadi panggilan lewat browser seperti Google Meet juga bisa. Aplikasi dari Microsoft Store, seperti aplikasi Kamera Windows, belum bisa melihatnya; kamera Media Foundation untuk aplikasi itu sedang direncanakan. Microsoft Teams belum diperiksa. Di Linux, Plugcam Camera adalah perangkat V4L2 (<code>v4l2loopback</code>), jadi aplikasi yang membaca kamera V4L2 dapat melihatnya.'],
+      ['Apakah saya butuh OBS?', 'Tidak. Plugcam mendaftarkan kameranya sendiri, jadi aplikasi video desktop langsung melihatnya. Dengan scrcpy saja di Windows, Anda harus menangkap jendelanya di OBS dan menyalakan kamera virtual OBS.'],
+      ['Apakah Plugcam bisa lewat Wi-Fi?', 'Bisa, sejak versi 0.2.0. Buka Ponsel dan Wi-Fi, lalu pasangkan HP sekali dengan kode QR atau kode enam digit dari Opsi developer → Debugging nirkabel, atau tekan Dari kabel untuk memindahkan HP yang tersambung kabel ke Wi-Fi. HP yang sudah dipasangkan tersambung sendiri saat muncul di jaringan. Lewat Wi-Fi, gambar tidak pernah tertinggal lebih dari sekitar setengah detik: Plugcam melompat maju alih-alih membiarkan jeda menumpuk, dan menurunkan bitrate jika jaringan tidak sanggup.'],
+      ['Apakah Plugcam mengirim suara?', 'Tidak, Plugcam hanya mengirim gambar. Pakai mikrofon PC atau headset Anda.'],
+      ['Apakah Plugcam bisa dipakai di Linux?', 'Bisa, sejak versi 0.3.0, di Linux 64-bit sebagai paket <code>.deb</code> atau AppImage (lihat <a href="https://github.com/Qwinty/plugcam#linux">panduan Linux</a>). Kamera virtualnya memakai <code>v4l2loopback</code> dan Plugcam dapat memuatnya dengan satu klik, tanpa mengganggu pengaturan yang sudah ada (seperti OBS Virtual Camera). Video didekode di CPU dengan OpenH264. Di Linux, pembaruan hanya memberi tahu dan membuka halaman rilis, tidak memasang sendiri.'],
+      ['Apakah Plugcam bisa dipakai dengan iPhone atau di macOS?', 'Tidak, Plugcam membutuhkan HP Android dan PC Windows atau Linux. Di Mac dengan iPhone, Continuity Camera sudah tersedia bawaan.'],
+      ['HP Android apa saja yang cocok dengan Plugcam?', 'Plugcam membutuhkan Android 12 atau lebih baru, karena scrcpy baru bisa menangkap kamera mulai Android 12. Plugcam dibuat dan diuji dengan OnePlus 11R (Android 15) dan Chrome; HP lain seharusnya bekerja dengan cara yang sama. Beberapa HP mencantumkan lensa yang tidak mau mengalirkan gambar ke aplikasi pihak ketiga; Plugcam menyadarinya, menyembunyikan lensa itu, dan beralih ke kamera utama. Jika HP atau aplikasi Anda tidak berfungsi, silakan <a href="https://github.com/Qwinty/plugcam/issues">buka issue</a> dengan menyebut model HP dan aplikasinya. Di Plugcam, Pengaturan → Diagnostik → Simpan laporan membuat berkas untuk dilampirkan.'],
+      ['Apakah aman?', 'Plugcam tidak punya server dan tidak mengirim apa pun ke mana pun: video berjalan dari HP ke PC lewat kabel atau jaringan lokal Anda dan tetap di sana. Satu-satunya yang diambilnya adalah daftar rilis di GitHub, sekali sehari, untuk memeriksa pembaruan, dan ini bisa dimatikan. Kode sumbernya ada di <a href="https://github.com/Qwinty/plugcam">GitHub</a>.'],
+    ],
+  },
+
+  final: 'Coba dengan HP Anda',
+  footer: {
+    license: 'Plugcam adalah perangkat lunak bebas berlisensi <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, oleh Maxim Esipov. Dibangun di atas <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a>, dan <a href="https://github.com/cisco/openh264">OpenH264</a>.',
+    updated: 'Diperbarui {date}',
+  },
+};
