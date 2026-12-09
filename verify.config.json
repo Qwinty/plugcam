@@ -12,7 +12,7 @@
     "typecheck": "pnpm check",
     "version:check": "node scripts/version-check.mjs",
     "test": "cargo test --manifest-path src-tauri/Cargo.toml --release",
-    "gate:test": "node --test scripts/verify-cache.test.mjs scripts/review-level.test.mjs scripts/version-check.test.mjs"
+    "gate:test": "node --test scripts/verify-cache.test.mjs scripts/review-level.test.mjs scripts/version-check.test.mjs scripts/release-notes.test.mjs"
   },
   "lockfiles": ["pnpm-lock.yaml", "src-tauri/Cargo.lock"]
 }

@@ -89,7 +89,7 @@ adb, über das Plugcam mit dem Smartphone spricht, kommt mit etwa 2 MB dazu; es 
 3. **Smartphone anschließen**, dort auf *Zulassen* tippen und **Kamera einschalten** drücken. Wähle in deiner Video-App **Plugcam Camera**.
 4. **Lieber ohne Kabel?** Öffne *Smartphones und WLAN* in der Seitenleiste und kopple das Smartphone per QR-Code oder Kopplungscode (*Entwickleroptionen → Kabelloses Debugging*), oder drück *Über Kabel*, solange es noch angesteckt ist. Smartphone und PC müssen im selben Netzwerk sein.
 
-Der Installer ist noch nicht signiert, daher meldet SmartScreen eventuell „Der Computer wurde durch Windows geschützt“. Klicke auf *Weitere Informationen → Trotzdem ausführen* oder prüfe die Datei mit der `.sha256` daneben im Release.
+Der Installer ist noch nicht signiert, daher meldet SmartScreen eventuell „Der Computer wurde durch Windows geschützt“. Klicke auf *Weitere Informationen → Trotzdem ausführen* oder prüfe die Datei mit `SHA256SUMS` (oder `.sha256`) im Release.
 
 **Updates kommen von selbst.** Plugcam sucht einmal am Tag nach einer neuen Version; gibt es eine, erscheint die Schaltfläche *Update*. Ein Klick lädt sie herunter, prüft ihre Signatur, installiert sie und startet Plugcam neu, das dann zeigt, was sich geändert hat. So aktualisieren sich sowohl die installierte als auch die portable Version, und die tägliche Suche lässt sich in den Einstellungen abschalten.
 

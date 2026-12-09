@@ -142,7 +142,7 @@ Android tool you run.
    it is still plugged in. The phone and the PC need to be on the same network.
 
 The installer is not code-signed yet, so SmartScreen may say "Windows protected your PC". Click
-*More info → Run anyway*, or check the file against the `.sha256` next to it in the release.
+*More info → Run anyway*, or check the file against `SHA256SUMS` (or `.sha256`) in the release.
 
 ### Linux
 

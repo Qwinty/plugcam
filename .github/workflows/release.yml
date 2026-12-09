@@ -19,6 +19,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -59,23 +61,28 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "${{ github.ref_name }}"
+          $version = $tag.TrimStart('v')
           $bundle = "src-tauri/target/release/bundle"
-          $files = @(
-            (Get-ChildItem "$bundle/nsis/*-setup.exe" | Select-Object -First 1).FullName
-            (Get-ChildItem "$bundle/portable/*-portable.zip" | Select-Object -First 1).FullName
+          $artifacts = @(
+            (Resolve-Path "$bundle/nsis/Plugcam_${version}_x64-setup.exe").Path
+            (Resolve-Path "$bundle/portable/Plugcam_${version}_x64-portable.zip").Path
           )
-          foreach ($f in @($files)) {
-            $hash = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
-            "$hash  $(Split-Path $f -Leaf)" | Out-File -Encoding ascii "$f.sha256"
-            $files += "$f.sha256"
-          }
-          $files += (Resolve-Path "$bundle/latest.json").Path
+          $checksums = "$bundle/SHA256SUMS"
+          $body = "$bundle/release-body.md"
           $notes = "docs/releases/$tag.md"
           if (gh release view $tag 2>$null) {
             # Made by hand (publishing a draft creates the tag): keep the files it was tested with.
             Write-Output "Release $tag already exists; leaving its files alone."
           } elseif (Test-Path $notes) {
-            gh release create $tag @files --draft --title "Plugcam $tag" --notes-file $notes
+            $assetArgs = $artifacts | ForEach-Object { '--asset', $_ }
+            node scripts/release-notes.mjs --tag $tag @assetArgs --out $body --checksums $checksums
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $files = @($artifacts) + @((Resolve-Path $checksums).Path, (Resolve-Path "$bundle/latest.json").Path)
+            gh release create $tag @files --draft --title "Plugcam $tag" --notes-file $body
           } else {
+            $assetArgs = $artifacts | ForEach-Object { '--asset', $_ }
+            node scripts/release-notes.mjs --tag $tag @assetArgs --checksums $checksums
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $files = @($artifacts) + @((Resolve-Path $checksums).Path, (Resolve-Path "$bundle/latest.json").Path)
             gh release create $tag @files --draft --title "Plugcam $tag" --generate-notes
           }

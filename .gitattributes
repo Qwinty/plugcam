@@ -3,3 +3,4 @@
 /.githooks/pre-push text eol=lf
 /src-tauri/src/**/*.rs whitespace=cr-at-eol
 /app/src/** whitespace=cr-at-eol
+/README.md whitespace=cr-at-eol

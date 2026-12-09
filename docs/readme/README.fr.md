@@ -89,7 +89,7 @@ adb, par lequel Plugcam communique avec le téléphone, ajoute environ 2 Mo ; il
 3. **Branchez le téléphone**, appuyez sur *Autoriser* dessus puis sur **Allumer la caméra**. Dans votre appli vidéo, choisissez **Plugcam Camera**.
 4. **Envie de vous passer du câble ?** Ouvrez *Téléphones et Wi-Fi* dans le panneau latéral et associez le téléphone par code QR ou code d’association (*Options pour les développeurs → Débogage sans fil*), ou appuyez sur *Par câble* tant qu’il est encore branché. Le téléphone et le PC doivent être sur le même réseau.
 
-L’installateur n’est pas encore signé, SmartScreen peut donc afficher « Windows a protégé votre ordinateur ». Cliquez sur *Informations complémentaires → Exécuter quand même*, ou vérifiez le fichier avec le `.sha256` fourni dans la version.
+L’installateur n’est pas encore signé, SmartScreen peut donc afficher « Windows a protégé votre ordinateur ». Cliquez sur *Informations complémentaires → Exécuter quand même*, ou vérifiez le fichier avec `SHA256SUMS` (ou `.sha256`) fourni dans la version.
 
 **Les mises à jour arrivent toutes seules.** Plugcam cherche une nouvelle version une fois par jour ; s’il y en a une, un bouton *Mise à jour* apparaît. Un clic la télécharge, vérifie sa signature, l’installe et redémarre Plugcam, qui montre ensuite ce qui a changé. La version installée comme la version portable se mettent à jour ainsi, et vous pouvez désactiver la vérification quotidienne dans les Paramètres.
 

@@ -42,6 +42,6 @@ Read when writing, designing, or reviewing code. Judgement calls live here; anyt
 | Svelte and TypeScript diagnostics pass | `typecheck` runs `pnpm check` with `svelte-check`. |
 | All three manifest versions agree and `package.json` uses CRLF | `version:check` runs `node scripts/version-check.mjs`. |
 | Rust behavior tests pass in the release profile | `test` runs `cargo test --release`. |
-| Gate cache, classifier, canonical paths, and version-check behavior stay covered | `gate:test` runs the three Node test suites. |
+| Gate cache, classifier, canonical paths, version-check, and release-notes generator + updater-safe `docs/releases/v*.md` format stay covered | `gate:test` runs the four Node test suites. |
 | New lint or type suppressions get review | The review-level `suppression` trigger flags added directives including Rust `#[allow(...)]` and `#![allow(...)]`. |
 | Windows NSIS installer is at most 12 MiB | `.github/workflows/build.yml` prints each installer size in MiB and checks the byte limit after bundling. |

@@ -89,7 +89,7 @@ O adb, pelo qual o Plugcam conversa com o celular, soma cerca de 2 MB; ele é co
 3. **Conecte o celular**, toque em *Permitir* nele e clique em **Ligar câmera**. No seu app de vídeo, escolha **Plugcam Camera**.
 4. **Quer sem cabo?** Abra *Celulares e Wi-Fi* no painel lateral e pareie o celular por código QR ou código de pareamento (*Opções do desenvolvedor → Depuração por Wi-Fi*), ou clique em *Pelo cabo* enquanto ele ainda está conectado. O celular e o PC precisam estar na mesma rede.
 
-O instalador ainda não é assinado, então o SmartScreen pode dizer “O Windows protegeu o computador”. Clique em *Mais informações → Executar assim mesmo*, ou confira o arquivo com o `.sha256` que acompanha a versão.
+O instalador ainda não é assinado, então o SmartScreen pode dizer “O Windows protegeu o computador”. Clique em *Mais informações → Executar assim mesmo*, ou confira o arquivo com `SHA256SUMS` (ou `.sha256`) na versão.
 
 **As atualizações chegam sozinhas.** O Plugcam procura uma versão nova uma vez por dia; quando há uma, aparece o botão *Atualizar*. Um clique baixa a versão, confere a assinatura, instala e reinicia o Plugcam, que então mostra o que mudou. Tanto a versão instalada quanto a portátil se atualizam assim, e você pode desligar a verificação diária nas Configurações.
 
