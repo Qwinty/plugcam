@@ -29,5 +29,9 @@ The implementer writes this durable record of Standard work. Adapted from Matt P
 
 Evidence is execution: name the command or artifact and the result. A one-way door includes
 persisted formats, deleting data/evidence, public contracts and releases.
+For changes under `app/src/**`, record the `pnpm ui:visual` result in `## Evidence`. Attach and embed
+the rendered JPEGs (quality 92) showing the change, with before and after views where comparison applies.
+Keep the labeled JPEG contact sheets available to the independent reviewer. Record the locales and screens
+examined with vision during implementation and independent review, including German, Russian, and Japanese.
 Reviewed head equals the merge candidate; after a rebase record both SHAs and identical `git patch-id --verbatim` values (whitespace counts).
 Record actual authorship and reviewer changes; apply delivery's routing pointer and fallback.

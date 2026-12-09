@@ -207,7 +207,7 @@ const es: Messages = {
   "phones.forget.note": "«Olvidar» no desvincula el teléfono. Para quitarlo del todo, elimina este ordenador en el teléfono, en «Depuración inalámbrica» → «Dispositivos vinculados».",
   "wifi.add": "Conectar por Wi-Fi",
   "wifi.method.qr": "Código QR",
-  "wifi.method.code": "Código de sincronización",
+  "wifi.method.code": "Con código",
   "wifi.method.cable": "Desde el cable",
   "wifi.qr.steps": "En el teléfono abre Ajustes → Opciones para desarrolladores → Depuración inalámbrica, actívala y toca «Vincular dispositivo con código QR». Luego escanea este código.",
   "wifi.qr.waiting": "Esperando a que el teléfono escanee el código…",

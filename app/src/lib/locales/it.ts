@@ -207,7 +207,7 @@ const it: Messages = {
   "phones.forget.note": "«Dimentica» non annulla l’accoppiamento. Per rimuovere del tutto il telefono, elimina questo computer sul telefono in «Debug wireless» → «Dispositivi accoppiati».",
   "wifi.add": "Collega via Wi-Fi",
   "wifi.method.qr": "Codice QR",
-  "wifi.method.code": "Codice di accoppiamento",
+  "wifi.method.code": "Con codice",
   "wifi.method.cable": "Dal cavo",
   "wifi.qr.steps": "Sul telefono apri Impostazioni → Opzioni sviluppatore → Debug wireless, attivalo e tocca «Accoppia dispositivo con codice QR». Poi inquadra questo codice.",
   "wifi.qr.waiting": "In attesa che il telefono inquadri il codice…",

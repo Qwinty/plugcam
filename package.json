@@ -9,6 +9,8 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "node --test app/src/lib/cropGeometry.test.mjs",
     "tauri": "tauri",
+    "i18n:check": "node scripts/i18n-check.mjs",
+    "ui:visual": "node scripts/ui-visual-check.mjs",
     "verify": "node scripts/verify.mjs",
     "verify:status": "node scripts/verify-cache.mjs status",
     "review:level": "node scripts/review-level.mjs",

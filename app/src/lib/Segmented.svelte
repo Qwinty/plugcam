@@ -37,18 +37,17 @@
     border: 1px solid var(--stroke);
   }
   button {
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
     min-height: 30px;
-    padding: 0 6px;
+    padding: 3px 6px;
     border: 0;
     border-radius: 6px;
     background: transparent;
     color: var(--text);
     font: inherit;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
     cursor: pointer;
     transition-property: background-color, box-shadow;
     transition-duration: 150ms;

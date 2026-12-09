@@ -207,7 +207,7 @@ const fr: Messages = {
   "phones.forget.note": "« Oublier » ne dissocie pas le téléphone. Pour le retirer complètement, supprimez cet ordinateur sur le téléphone dans « Débogage sans fil » → « Appareils associés ».",
   "wifi.add": "Connecter en Wi-Fi",
   "wifi.method.qr": "Code QR",
-  "wifi.method.code": "Code d’association",
+  "wifi.method.code": "Par code",
   "wifi.method.cable": "Par câble",
   "wifi.qr.steps": "Sur le téléphone, ouvrez Paramètres → Options pour les développeurs → Débogage sans fil, activez-le et appuyez sur « Associer l’appareil avec un code QR ». Puis scannez ce code.",
   "wifi.qr.waiting": "En attente du scan du code par le téléphone…",

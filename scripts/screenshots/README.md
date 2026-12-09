@@ -3,6 +3,24 @@
 How to take screenshots of Plugcam, for the README and site (`docs/screenshots/`) or to check a UI change.
 The window is a WebView2 page, so the reliable way is the Chrome DevTools Protocol (CDP), not screen capture.
 
+## Check UI changes
+
+Run `pnpm ui:visual` from the repo root. It builds the frontend and opens it in headless Edge, Chrome or
+Chromium on an ephemeral localhost port with a deterministic Tauri mock. Use `UI_VISUAL_BROWSER` to choose
+a browser executable. The default checks every locale in light and dark at 760×560, 980×700 and 640×700.
+Look in `.cache/ui-visual/` for the JSON report and the quality-92 JPEGs for English, German, Russian
+and Japanese. Failing cases also get screenshots.
+
+```sh
+pnpm ui:visual --out .cache/ui-visual/before
+pnpm ui:visual --no-build --locales de,ja --shots all --out .cache/ui-visual/focused
+```
+
+Use the full matrix for delivery. `--no-build` reuses `dist/`. `--shots none` keeps only failure evidence,
+and `--shots all` or `--shots en,de,...` selects which passing cases get images. Look at individual JPEGs
+at full size for text and use the labeled sheets to scan across screens. The section below uses a native
+Plugcam build when evidence needs a real phone or backend.
+
 | File | What it does |
 |---|---|
 | `start.ps1` | Starts a build portable, with WebView2's remote debugging on port 9222 |

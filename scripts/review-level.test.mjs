@@ -28,6 +28,10 @@ const cases = [
   ['hook ownership', [file('.githooks/pre-push')], {}, 'verify', false],
   ['Node classifier ownership', [file('scripts/review-level.mjs')], {}, 'verify', false],
   ['Python classifier ownership', [file('scripts/review_level.py')], {}, 'verify', false],
+  ['i18n gate ownership', [file('scripts/i18n-check.mjs')], {}, 'verify', false],
+  ['i18n gate test ownership', [file('scripts/i18n-check.test.mjs')], {}, 'verify', false],
+  ['visual gate ownership', [file('scripts/ui-visual-check.mjs')], {}, 'verify', false],
+  ['visual gate test ownership', [file('scripts/ui-visual-check.test.mjs')], {}, 'verify', false],
   ['release config', [file('package.json')], {}, 'review', false],
   ['generated lock still release', [file('pnpm-lock.yaml', 'M', 999)], {}, 'review', false],
   ['Cargo manifest', [file('src-tauri/Cargo.toml')], {}, 'review', false],
@@ -61,6 +65,14 @@ it('flags outer and inner Rust lint suppressions for review', () => {
     const result = decide([file(path)], { [path]: [line] }, config);
     assert.equal(result.level, 'review');
     assert.deepEqual(result.triggers.map(trigger => trigger.id), ['suppression']);
+  }
+});
+it('requires visual review even for small UI and translation edits', () => {
+  for (const path of ['app/src/lib/Segmented.svelte', 'app/src/app.css', 'app/src/lib/locales/ja.ts', 'app/src/lib/i18n.ts']) {
+    const result = decide([file(path)], {}, config);
+    assert.equal(result.level, 'review');
+    assert.deepEqual(result.triggers.map(trigger => trigger.id), ['ui-visual']);
+    assert.ok(format(result, 'base', 'head').some(line => line.includes('pnpm ui:visual')));
   }
 });
 it('canonical modules in AGENTS.md resolve to existing repo paths', () => {

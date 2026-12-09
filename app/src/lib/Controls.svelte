@@ -382,14 +382,14 @@
   header {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 6px;
   }
   .badge {
     flex: none;
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     border-radius: 8px;
     background: var(--accent-soft);
     color: var(--accent-text);
@@ -454,9 +454,7 @@
     font-size: 16px;
     font-weight: 600;
     line-height: 1.25;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
   .conn {
     display: flex;

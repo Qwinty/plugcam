@@ -30,6 +30,7 @@ Read when writing, designing, or reviewing code. Judgement calls live here; anyt
 - Keep the video pipeline in the Rust backend. Svelte renders settings, status, and a downscaled preview through the IPC bridge. Keep the WebView2 `--disable-gpu` flag and destroy the window on close-to-tray to release its processes.
 - Preserve the module contracts that let Windows and Linux share the app and pipeline. Keep DirectShow registration and the virtual camera implementation in their platform owners, including the C++ DLL under `vcam/`.
 - Protect the one-button main flow and native system look. Add controls only when the task needs the user to make a new decision.
+- English (`app/src/lib/locales/en.ts`) is the primary UI language. In the other 12 locales, preserve the meaning within each control's length budget. Check the rendered UI for clipping and overflow.
 
 ## Enforced by checks (rule → check)
 
@@ -42,6 +43,8 @@ Read when writing, designing, or reviewing code. Judgement calls live here; anyt
 | Svelte and TypeScript diagnostics pass | `typecheck` runs `pnpm check` with `svelte-check`. |
 | All three manifest versions agree and `package.json` uses CRLF | `version:check` runs `node scripts/version-check.mjs`. |
 | Rust behavior tests pass in the release profile | `test` runs `cargo test --release`. |
-| Gate cache, classifier, canonical paths, version-check, and release-notes generator + updater-safe `docs/releases/v*.md` format stay covered | `gate:test` runs the four Node test suites. |
+| Locale dictionaries match the frontend and backend registries, preserve English keys and placeholders, and fit compact copy budgets | `i18n:check` validates the TypeScript dictionaries and both locale registries. |
+| UI changes fit across locales and window sizes and include reviewed screenshots | The `ui-visual` review-level trigger requires `pnpm ui:visual`, vision inspection, and screenshots in the PR evidence. |
+| Gate cache, classifier, canonical paths, version check, updater-safe release notes, site generator, and i18n and visual check logic stay covered | `gate:test` runs the seven Node test suites. |
 | New lint or type suppressions get review | The review-level `suppression` trigger flags added directives including Rust `#[allow(...)]` and `#![allow(...)]`. |
 | Windows NSIS installer is at most 12 MiB | `.github/workflows/build.yml` prints each installer size in MiB and checks the byte limit after bundling. |

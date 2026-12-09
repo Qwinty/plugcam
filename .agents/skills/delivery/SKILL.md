@@ -27,11 +27,16 @@ Each task starts from current main with a branch, worktree, base SHA and relevan
 ## Implementer
 1. Add a failing behavior test first where cheap, then build thin slices inside the allowed paths.
    Run targeted tests and affected typechecks while iterating.
+   For any change under `app/src/**`, run `pnpm ui:visual` and capture the screenshots described in [PR evidence](references/pr-body.md).
+   Use a vision-capable agent to open and inspect the rendered JPEGs and contact sheets, including German, Russian, and Japanese.
+   Fix visual findings and rerun the check. Carry the JPEG paths and inspection findings into review.
 2. Commit, then run the repo's `verify` entrypoint. Every gate must pass and cache the clean candidate.
 3. Run `review-level <base> <candidate>` through the repo's entrypoint; the script chooses the level.
    Report a mismatch with the brief's risk mode before continuing.
 4. At level `review`, open one fresh reviewer with the brief, pinned diff range, allowed paths,
    full classifier output and focus, actual writer(s)/effort, and instructions to edit nothing.
+   For `ui-visual`, the independent reviewer runs `pnpm ui:visual`, opens the rendered JPEGs with vision
+   including German, Russian, and Japanese, and checks that the PR evidence shows the change.
    Apply global code-review if available (one fresh reviewer reporting the Spec and Standards axes in separate sections); otherwise use
    CODING_STANDARDS plus the final brief. Report an accepted/blocking verdict pinned to the candidate SHA.
 5. Fix the whole blocking list in one round, commit, verify, classify, and start a fresh reviewer.

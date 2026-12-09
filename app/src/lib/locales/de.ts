@@ -207,7 +207,7 @@ const de: Messages = {
   "phones.forget.note": "„Vergessen“ hebt die Kopplung nicht auf. Um das Smartphone ganz zu entfernen, lösche diesen Computer auf dem Smartphone unter „Kabelloses Debugging“ → „Gekoppelte Geräte“.",
   "wifi.add": "Über WLAN verbinden",
   "wifi.method.qr": "QR-Code",
-  "wifi.method.code": "Kopplungscode",
+  "wifi.method.code": "Per Code",
   "wifi.method.cable": "Über Kabel",
   "wifi.qr.steps": "Öffne auf dem Smartphone Einstellungen → Entwickleroptionen → Kabelloses Debugging, schalte es ein und tippe auf „Gerät über QR-Code koppeln“. Scanne dann diesen Code.",
   "wifi.qr.waiting": "Warte, bis das Smartphone den Code scannt…",

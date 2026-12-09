@@ -7,6 +7,7 @@
     "secrets": {"paths": [".env.example", "auth/**", "**/keystore/**"], "focus": "security review"},
     "persisted-data": {"paths": ["src-tauri/src/settings.rs", "**/settings.*", "migrations/**"], "focus": "blast radius: persisted data"},
     "public-contract": {"paths": ["src-tauri/src/scrcpy/**", "app/src/lib/api.ts"], "focus": "blast radius: public contract"},
+    "ui-visual": {"paths": ["app/src/**"], "focus": "run pnpm ui:visual, inspect rendered locales including de, ru and ja with vision, and embed screenshots in PR Evidence"},
     "release": {
       "paths": ["package.json", "pnpm-lock.yaml", "src-tauri/Cargo.toml", "src-tauri/Cargo.lock", "src-tauri/tauri*.conf.json", "src-tauri/windows/hooks.nsh", ".github/workflows/**", "**/*config.*", "!verify.config.json"],
       "focus": "one-way door"
@@ -26,6 +27,7 @@
     "ruff.toml", ".ruff.toml", ".oxlintrc.json", "eslint.config.*", "tsconfig*.json", "mypy.ini",
     "pyrightconfig.json", "setup.cfg", ".dependency-cruiser.*", ".importlinter", ".gitattributes", "docs/adr/**",
     "package.json", "pyproject.toml", "package-lock.json", "uv.lock", "poetry.lock", "requirements*.txt",
-    ".env.example", "pnpm-lock.yaml", "src-tauri/Cargo.toml", "src-tauri/Cargo.lock", "src-tauri/tauri*.conf.json", "scripts/version-check*"
+    ".env.example", "pnpm-lock.yaml", "src-tauri/Cargo.toml", "src-tauri/Cargo.lock", "src-tauri/tauri*.conf.json", "scripts/version-check*",
+    "scripts/i18n-check*", "scripts/ui-visual-check*"
   ]
 }
