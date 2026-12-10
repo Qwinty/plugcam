@@ -5,7 +5,7 @@
 <h1 align="center">Plugcam</h1>
 
 <p align="center">
-  <b>Dein Android-Smartphone als Webcam für Windows.</b><br>
+  <b>Dein Android-Smartphone als Webcam für Windows und Linux.</b><br>
   USB oder WLAN, ein Knopf. Keine App auf dem Smartphone, kein OBS, keine Wasserzeichen.<br>
   Eine kostenlose Open-Source-Alternative zu DroidCam, Iriun und iVCam.
 </p>
@@ -28,12 +28,12 @@
 ## Warum Plugcam
 
 - **Nichts auf dem Smartphone installieren.** Plugcam spricht per USB-Debugging mit dem Smartphone und startet dort für die Dauer der Übertragung den Kamerateil von [scrcpy](https://github.com/Genymobile/scrcpy).
-- **USB oder WLAN.** Kopple das Smartphone einmal per QR-Code oder sechsstelligem Code, oder hol ein Smartphone am Kabel mit einem Klick ins WLAN. Danach verbindet es sich von selbst, sobald es im Netzwerk ist, und wenn das Netz kurz wegbricht, verbindet Plugcam neu, während die Apps das letzte Bild weiter zeigen.
-- **Eine echte Webcam für Windows.** „Plugcam Camera“ erscheint neben deinen anderen Kameras in Programmen und Browsern, die DirectShow nutzen: Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, Firefox – und damit auch in Webanrufen wie Google Meet.
-- **Gutes Bild.** Bis zu 4K, sofern die Kamera des Smartphones das aufnimmt, mit 30 fps, auf geeigneten Smartphones 60 fps. Das Smartphone kodiert H.264 per Hardware und der Grafikchip des PCs dekodiert es, der PC merkt kaum etwas.
-- **Alle Regler, die man erwartet.** Haupt- oder Frontkamera und jedes Objektiv, Zoom mit 1×/2×/5×, Taschenlampe, Drehung für ein hochkant stehendes Smartphone, Spiegelbild sowie Helligkeit, Kontrast, Sättigung und Wärme.
+- **USB oder WLAN.** Kopple das Smartphone einmal per QR-Code oder sechsstelligem Code, oder hol ein Smartphone am Kabel mit einem Klick ins WLAN. Danach verbindet Plugcam sich von selbst, wartet auf das gewählte Smartphone statt zu einem anderen zu wechseln, und verbindet bei kurzen Aussetzern neu, während die Apps das letzte Bild weiter zeigen.
+- **Eine echte Webcam für Windows und Linux.** „Plugcam Camera“ erscheint neben deinen anderen Kameras in Programmen und Browsern: unter Windows per DirectShow (Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, Firefox – und damit auch in Webanrufen wie Google Meet) und unter Linux per V4L2 (`v4l2loopback`).
+- **Gutes Bild.** Bis zu 4K, sofern die Kamera des Smartphones das aufnimmt, mit 30 fps, auf geeigneten Smartphones 60 fps. Das Smartphone kodiert H.264 per Hardware; unter Windows dekodiert der Grafikchip des PCs, unter Linux OpenH264.
+- **Alle Regler, die man erwartet.** Haupt- oder Frontkamera und jedes Objektiv, Zoom mit 1×/2×/5×, Zuschnitt und Ausgabeformate 16:9 / 4:3 / 1:1 / 9:16, Taschenlampe, Drehung für ein hochkant stehendes Smartphone, Spiegelbild sowie Helligkeit, Kontrast, Sättigung und Wärme.
 - **Dauerhaft kostenlos.** Keine Wasserzeichen, kein Zeitlimit, kein Konto, keine Telemetrie. Apache-2.0.
-- **Leicht.** 7,2 MB Download. Im Infobereich braucht Plugcam 7 MB Arbeitsspeicher, beim Streaming von dort aus unter 1 % der CPU. Updates installieren sich mit einem Klick von selbst.
+- **Leicht.** 7,3 MB Download unter Windows (6,6 MB als `.deb` unter Linux). Im Infobereich unter Windows braucht Plugcam 7 MB Arbeitsspeicher, beim Streaming von dort aus unter 1 % der CPU. Updates unter Windows installieren sich mit einem Klick von selbst.
 - **Spricht deine Sprache.** 13 Sprachen, darunter Deutsch.
 
 ## Im Vergleich
@@ -47,7 +47,7 @@ Die Apps, die man meist zuerst ausprobiert, Stand September 2026. Kostenlose Var
 | Werbung | **keine** | ja | ja | ja | keine | keine |
 | Verbindung | **USB, WLAN** | USB, WLAN | USB, WLAN | USB, WLAN | USB, WLAN | WLAN + Bluetooth |
 | Open Source | **ja, Apache-2.0** | nur der PC-Client | nein | nein | nein | nein |
-| Download für Windows | **7,2 MB** | 98 MB | 8,8 MB, braucht .NET Desktop Runtime | etwa 43 MB | etwa 475 MB | in Windows 11 enthalten |
+| Download für Windows | **7,3 MB** | 98 MB | 8,8 MB, braucht .NET Desktop Runtime | etwa 43 MB | etwa 475 MB | in Windows 11 enthalten |
 
 Zwei Möglichkeiten ohne App, die du vielleicht schon hast: Smartphones mit Android 14 oder neuer können selbst als USB-Webcam arbeiten, wenn der Hersteller diesen Modus freigeschaltet hat (bei Pixel-Geräten ist das so), und [scrcpy](https://github.com/Genymobile/scrcpy), auf dem Plugcam aufbaut, zeigt die Kamera in einem Fenster (unter Windows brauchst du OBS, um aus diesem Fenster eine Webcam zu machen). Was Plugcam im Vergleich zu den kostenpflichtigen Apps noch fehlt: Ton.
 
@@ -58,11 +58,11 @@ Von diesen Projekten gibt nur Plugcam Windows eine Webcam, ohne dass auf dem Sma
 | | Plugcam | [VCamdroid](https://github.com/darusc/VCamdroid) | [Android Webcam Project](https://github.com/soubhagyajit/Android-Webcam-Project) | [BestCam](https://github.com/OneLimeStudio/BestCam) (Alpha) | [scrcpy](https://github.com/Genymobile/scrcpy) |
 |---|---|---|---|---|---|
 | App auf dem Smartphone | keine | ja | ja | ja | keine |
-| Webcam unter Windows | ja, DirectShow | ja, DirectShow | ja | ja, Media Foundation (Windows 11 22H2+) | über OBS oder ein anderes Programm, das Fenster aufnimmt; unter Linux eine Webcam |
+| Virtuelle Webcam | ja: DirectShow unter Windows, v4l2loopback unter Linux | ja, DirectShow (Windows) | ja (Windows) | ja, Media Foundation (Windows 11 22H2+) | unter Windows über OBS oder ein anderes Programm, das Fenster aufnimmt; unter Linux eine Webcam |
 | Verbindung | USB, WLAN | USB, WLAN | USB, WLAN | USB | USB, WLAN |
 | Android | 12+ | 7.0+ | 8.0+ | 8.0+ | 12+ für die Kamera |
 | Auf dem PC | App mit Vorschau, Reglern und Einrichtungsassistent | App | App | Python-Skript, App angekündigt | Kommandozeile, das Fenster zeigt nur das Video |
-| Installation | Installer oder portables Zip, aktualisiert sich selbst | Zip, dann install.bat als Administrator | Installer | Zip, kein Installer | Zip oder winget |
+| Installation | Windows-Installer oder Zip (aktualisiert sich selbst); Linux-.deb oder AppImage | Zip, dann install.bat als Administrator | Installer | Zip, kein Installer | Zip oder winget |
 | Lizenz | Apache-2.0 | MIT | GPL-3.0 | GPL-2.0 | Apache-2.0 |
 
 ### Leicht für deinen PC
@@ -84,6 +84,8 @@ adb, über das Plugcam mit dem Smartphone spricht, kommt mit etwa 2 MB dazu; es 
 
 ## Loslegen
 
+### Windows
+
 1. **Installieren.** Lade `Plugcam_x.y.z_x64-setup.exe` aus dem [neuesten Release](https://github.com/Qwinty/plugcam/releases/latest) und starte sie. Windows fragt einmal nach Administratorrechten, um die Kamera zu registrieren. Danach findest du Plugcam im Startmenü. Lieber nicht installieren? Nimm `Plugcam_x.y.z_x64-portable.zip`, entpacke es an einen beliebigen Ort und starte `Plugcam.exe`; beim ersten Start fragt es einmal nach Administratorrechten, um die Kamera hinzuzufügen.
 2. **USB-Debugging einschalten**: *Einstellungen → Über das Telefon*, siebenmal auf *Build-Nummer* tippen, dann *Einstellungen → System → Entwickleroptionen → USB-Debugging*. Die Ersteinrichtung von Plugcam führt dich hindurch.
 3. **Smartphone anschließen**, dort auf *Zulassen* tippen und **Kamera einschalten** drücken. Wähle in deiner Video-App **Plugcam Camera**.
@@ -91,7 +93,17 @@ adb, über das Plugcam mit dem Smartphone spricht, kommt mit etwa 2 MB dazu; es 
 
 Der Installer ist noch nicht signiert, daher meldet SmartScreen eventuell „Der Computer wurde durch Windows geschützt“. Klicke auf *Weitere Informationen → Trotzdem ausführen* oder prüfe die Datei mit `SHA256SUMS` (oder `.sha256`) im Release.
 
-**Updates kommen von selbst.** Plugcam sucht einmal am Tag nach einer neuen Version; gibt es eine, erscheint die Schaltfläche *Update*. Ein Klick lädt sie herunter, prüft ihre Signatur, installiert sie und startet Plugcam neu, das dann zeigt, was sich geändert hat. So aktualisieren sich sowohl die installierte als auch die portable Version, und die tägliche Suche lässt sich in den Einstellungen abschalten.
+### Linux
+
+1. **Installieren.** Wähle ein x86-64-Paket aus dem [neuesten Release](https://github.com/Qwinty/plugcam/releases/latest):
+   - **`.deb` (6,6 MB)** ist das schlanke Paket für Debian, Ubuntu und verwandte Distributionen: `sudo apt install ./Plugcam_x.y.z_amd64.deb` installiert Plugcam samt `adb` und udev-Regeln.
+   - **`.AppImage` (81,5 MB)** bringt WebKitGTK für andere Distributionen mit: `chmod +x Plugcam_*.AppImage` und starten. Installiere `adb` separat (`sudo apt install adb`, `sudo dnf install android-tools` oder `sudo pacman -S android-tools`).
+2. **Treiber für die virtuelle Kamera installieren**, `v4l2loopback`: `sudo apt install v4l2loopback-dkms` (Arch: `v4l2loopback-dkms` aus Extra zusammen mit den passenden Kernel-Headern, z. B. `linux-headers`; Fedora: `v4l2loopback` aus RPM Fusion). Wenn noch keine virtuelle Kamera geladen ist, zeigt Plugcam die Karte **Virtuelle Kamera einrichten** — klicke auf **Kamera hinzufügen** und gib dein Passwort ein. Falls das Modul noch nicht geladen ist, kannst du es von Hand laden: `sudo modprobe v4l2loopback devices=1 card_label="Plugcam Camera" exclusive_caps=1`. Ist `v4l2loopback` bereits mit einem virtuellen Gerät geladen (etwa `OBS Virtual Camera`), lässt Plugcam das Modul weiterlaufen, blendet die Einrichtungskarte aus und nutzt dieses Gerät weiter, sobald es frei ist (stoppe die OBS-Virtual-Camera-Ausgabe zuerst, falls OBS gerade darauf streamt).
+3. **USB-Debugging einschalten** und **Kamera einschalten**, wie in den Schritten 2 und 3 für Windows. Wähle in deiner Video-App **Plugcam Camera** (oder den Namen der vorhandenen virtuellen Kamera, z. B. **OBS Virtual Camera**, falls Plugcam sie weiterverwendet). WLAN-Kopplung funktioniert genauso.
+
+Weitere Hinweise zu Linux (Secure Boot/MOK, Gruppe `video`, GNOME-Infobereich, Entfernen des AppImage) stehen im [englischen README](../../README.md#linux). Unter Linux installieren sich Updates nicht selbst: *Update* öffnet den Update-Dialog, in dem *Herunterladen* die Release-Seite auf GitHub öffnet.
+
+**Updates unter Windows kommen von selbst.** Plugcam sucht einmal am Tag nach einer neuen Version; gibt es eine, erscheint die Schaltfläche *Update*. Ein Klick lädt sie herunter, prüft ihre Signatur, installiert sie und startet Plugcam neu, das dann zeigt, was sich geändert hat. So aktualisieren sich sowohl die installierte als auch die portable Version, und die tägliche Suche lässt sich in den Einstellungen abschalten.
 
 ## Screenshots
 
@@ -116,13 +128,13 @@ Der Installer ist noch nicht signiert, daher meldet SmartScreen eventuell „Der
 
 ## Voraussetzungen
 
-- Windows 10 oder 11, 64-Bit.
+- Windows 10 oder 11 (64-Bit, x86-64) oder 64-Bit-Linux (x86-64: Ubuntu, Debian, Fedora, Arch und ähnliche) mit `v4l2loopback` und `adb`.
 - Ein Smartphone mit Android 12 oder neuer (für die Kameraaufnahme nötig) und ein USB-Kabel, das Daten überträgt, oder dasselbe WLAN wie der PC.
-- Den USB-Treiber liefert meist Windows Update. Wird das Smartphone nicht gefunden, installiere den [Google-USB-Treiber](https://developer.android.com/studio/run/win-usb) oder den Treiber des Herstellers.
+- Unter Windows liefert meist Windows Update den USB-Treiber. Wird das Smartphone nicht gefunden, installiere den [Google-USB-Treiber](https://developer.android.com/studio/run/win-usb) oder den Treiber des Herstellers.
 
 ## Häufige Fragen
 
-### Kann ich mein Android-Handy als Webcam für Windows nutzen, ohne eine App zu installieren?
+### Kann ich mein Android-Handy als Webcam für Windows oder Linux nutzen, ohne eine App zu installieren?
 
 Ja, genau das macht Plugcam. Es startet per USB-Debugging für die Dauer der Übertragung den Kamerateil von scrcpy auf dem Smartphone und entfernt ihn wieder, wenn du aufhörst. Es wird keine APK installiert, und das Smartphone braucht kein Root, nur Android 12 oder neuer. Smartphones mit Android 14 oder neuer haben eventuell auch einen eingebauten USB-Webcam-Modus, wenn der Hersteller ihn freigeschaltet hat (bei Pixel-Geräten ist das so).
 
@@ -132,7 +144,7 @@ Plugcam ist eine. Es ist Open Source unter Apache-2.0 und liefert bis zu 4K mit 
 
 ### In welchen Programmen funktioniert Plugcam Camera?
 
-In Programmen und Browsern, die DirectShow-Kameras nutzen: Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge und Firefox, also funktionieren auch Webanrufe wie Google Meet. Apps aus dem Microsoft Store, etwa die Windows-Kamera-App, sehen sie nicht; eine Media-Foundation-Kamera für sie ist geplant. Microsoft Teams wurde noch nicht getestet.
+Unter Windows in Desktop-Programmen und Browsern, die DirectShow-Kameras nutzen: Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge und Firefox, also funktionieren auch Webanrufe wie Google Meet. Apps aus dem Microsoft Store, etwa die Windows-Kamera-App, sehen sie noch nicht; eine Media-Foundation-Kamera für sie ist geplant. Microsoft Teams wurde noch nicht getestet. Unter Linux ist Plugcam Camera ein V4L2-Gerät (`v4l2loopback`), sie erscheint also in allen Programmen, die V4L2-Kameras lesen.
 
 ### Brauche ich dafür OBS?
 
@@ -146,9 +158,13 @@ Ja, seit Version 0.2.0. Öffne *Smartphones und WLAN* und kopple das Smartphone 
 
 Nein, Plugcam überträgt nur das Bild. Nutze das Mikrofon des PCs oder ein Headset.
 
-### Funktioniert Plugcam mit dem iPhone oder unter macOS oder Linux?
+### Funktioniert Plugcam mit dem iPhone oder unter macOS?
 
-Nein, Plugcam braucht ein Android-Smartphone und Windows. Unter Linux kann scrcpy selbst das Smartphone zur Webcam machen: Lade das Modul `v4l2loopback` und starte `scrcpy --video-source=camera --v4l2-sink=/dev/videoN --no-video-playback`. Auf dem Mac mit einem iPhone ist Continuity Camera schon eingebaut.
+Nein, Plugcam braucht ein Android-Smartphone und einen PC mit Windows oder Linux. Auf dem Mac mit einem iPhone ist Continuity Camera schon eingebaut.
+
+### Funktioniert Plugcam unter Linux?
+
+Ja, seit Version 0.3.0, unter 64-Bit-Linux (x86-64) als `.deb`-Paket oder AppImage (siehe [Loslegen](#linux)). Die virtuelle Kamera nutzt `v4l2loopback`, und Plugcam kann das Modul mit einem Klick laden, ohne eine bestehende Einrichtung (etwa die OBS-Virtual-Camera) anzutasten. Das Video wird auf der CPU mit OpenH264 dekodiert. Unter Linux installieren sich Updates nicht selbst: *Update* öffnet den Update-Dialog, in dem *Herunterladen* die Release-Seite auf GitHub öffnet.
 
 ### Welche Android-Handys funktionieren mit Plugcam?
 
@@ -158,6 +174,6 @@ Funktionsweise, Bauen aus dem Quellcode und Lizenzen: siehe [englisches README](
 
 ## Datenschutz
 
-Plugcam hat keine Server und sendet nichts. Das Video geht per Kabel oder über dein lokales Netzwerk vom Smartphone zum PC und bleibt dort. Das Einzige, was es aus dem Internet abruft, ist einmal am Tag die Liste der Releases auf GitHub, um zu sehen, ob es ein Update gibt (abschaltbar in den Einstellungen). Die Einstellungen liegen als JSON-Datei in `%APPDATA%\io.github.plugcam` oder bei der portablen Version im Ordner `data`.
+Plugcam hat keine Server und sendet nichts. Das Video geht per Kabel oder über dein lokales Netzwerk vom Smartphone zum PC und bleibt dort. Das Einzige, was es aus dem Internet abruft, ist einmal am Tag die Liste der Releases auf GitHub, um zu sehen, ob es ein Update gibt (abschaltbar in den Einstellungen). Die Einstellungen liegen als JSON-Datei in `%APPDATA%\io.github.plugcam` unter Windows (bei der portablen Version im Ordner `data`) oder in deinem Konfigurationsordner unter Linux (üblicherweise `~/.config/io.github.plugcam`).
 
 Lizenz: [Apache-2.0](../../LICENSE). Komponenten von Dritten: [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).

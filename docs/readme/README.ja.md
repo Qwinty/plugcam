@@ -5,7 +5,7 @@
 <h1 align="center">Plugcam</h1>
 
 <p align="center">
-  <b>Android スマートフォンを Windows の Web カメラに。</b><br>
+  <b>Android スマートフォンを Windows と Linux の Web カメラに。</b><br>
   USB でも Wi-Fi でも、ボタン 1 つ。スマートフォンにアプリは不要、OBS も透かしもなし。<br>
   DroidCam、Iriun、iVCam の代わりに使える、無料のオープンソース アプリです。
 </p>
@@ -28,12 +28,12 @@
 ## Plugcam の特長
 
 - **スマートフォンに何もインストールしません。** Plugcam は USB デバッグでスマートフォンとやり取りし、配信中だけ [scrcpy](https://github.com/Genymobile/scrcpy) のカメラ部分をスマートフォンで動かします。
-- **USB でも Wi-Fi でも使えます。** QR コードか 6 桁のコードで一度ペア設定するか、ケーブル接続中のスマートフォンをワンクリックで Wi-Fi に切り替えます。その後は、ネットワーク上にあれば自動で接続します。ネットワークが一瞬途切れても Plugcam が再接続し、その間アプリには最後の映像が表示されたままです。
-- **Windows の本物の Web カメラ。** 「Plugcam Camera」は、DirectShow を使うアプリやブラウザで他のカメラと並んで表示されます。Zoom、Discord、Telegram Desktop、OBS、Chrome、Edge、Firefox、そして Google Meet などの Web 通話でも使えます。
-- **きれいな映像。** 最大 4K（スマートフォンのカメラが撮影できる範囲で）・30 fps、対応機種なら 60 fps。H.264 のエンコードはスマートフォンのハードウェアが、デコードは PC のグラフィックスチップが行うので、PC の負荷はわずかです。
-- **必要な操作はそろっています。** 背面・前面カメラと各レンズの切り替え、1×/2×/5× のズーム、ライト、縦置き用の回転、左右反転、明るさ・コントラスト・彩度・暖かさの調整。
+- **USB でも Wi-Fi でも使えます。** QR コードか 6 桁のコードで一度ペア設定するか、ケーブル接続中のスマートフォンをワンクリックで Wi-Fi に切り替えます。その後はネットワーク上にあれば Plugcam が自動で接続し、別の端末へ勝手に切り替えずに選んだスマートフォンを待ち続けます。ネットワークが一瞬途切れても再接続し、その間アプリには最後の映像が表示されたままです。
+- **Windows と Linux の本物の Web カメラ。** 「Plugcam Camera」は、アプリやブラウザで他のカメラと並んで表示されます。Windows では DirectShow（Zoom、Discord、Telegram Desktop、OBS、Chrome、Edge、Firefox、そして Google Meet などの Web 通話）、Linux では V4L2（`v4l2loopback`）として認識されます。
+- **きれいな映像。** 最大 4K（スマートフォンのカメラが撮影できる範囲で）・30 fps、対応機種なら 60 fps。H.264 のエンコードはスマートフォンのハードウェアが行い、デコードは Windows ではグラフィックスチップ、Linux では OpenH264 が行います。
+- **必要な操作はそろっています。** 背面・前面カメラと各レンズの切り替え、1×/2×/5× のズーム、クロップと 16:9 / 4:3 / 1:1 / 9:16 の出力比率、ライト、縦置き用の回転、左右反転、明るさ・コントラスト・彩度・暖かさの調整。
 - **ずっと無料。** 透かし、時間制限、アカウント、テレメトリはありません。Apache-2.0 ライセンス。
-- **軽量。** ダウンロードは 7.2 MB。タスクトレイで待機中のメモリ使用量は 7 MB、そのまま配信しても CPU 使用率は 1% 未満です。アップデートはワンクリックで自動的にインストールされます。
+- **軽量。** Windows 版のダウンロードは 7.3 MB（Linux 向け `.deb` は 6.6 MB）。Windows ではタスクトレイ待機中のメモリ使用量は 7 MB、そのまま配信しても CPU 使用率は 1% 未満です。Windows 版のアップデートはワンクリックで自動的にインストールされます。
 - **多言語対応。** 日本語を含む 13 言語。
 
 ## 他のアプリとの比較
@@ -47,7 +47,7 @@
 | 広告 | **なし** | あり | あり | あり | なし | なし |
 | 接続 | **USB、Wi-Fi** | USB、Wi-Fi | USB、Wi-Fi | USB、Wi-Fi | USB、Wi-Fi | Wi-Fi + Bluetooth |
 | オープンソース | **はい、Apache-2.0** | PC 版クライアントのみ | いいえ | いいえ | いいえ | いいえ |
-| Windows 版のダウンロード | **7.2 MB** | 98 MB | 8.8 MB、.NET Desktop Runtime が必要 | 約 43 MB | 約 475 MB | Windows 11 に標準搭載 |
+| Windows 版のダウンロード | **7.3 MB** | 98 MB | 8.8 MB、.NET Desktop Runtime が必要 | 約 43 MB | 約 475 MB | Windows 11 に標準搭載 |
 
 アプリなしで使える方法が、すでに手元にあるかもしれません。Android 14 以降のスマートフォンは、メーカーがそのモードを有効にしていれば単体で USB Web カメラとして使えます（Pixel は対応）。また、Plugcam のベースである [scrcpy](https://github.com/Genymobile/scrcpy) はカメラ映像をウィンドウに表示できます（Windows でそのウィンドウを Web カメラにするには OBS が必要です）。有料アプリと比べて Plugcam にまだ足りないのは、音声です。
 
@@ -58,11 +58,11 @@
 | | Plugcam | [VCamdroid](https://github.com/darusc/VCamdroid) | [Android Webcam Project](https://github.com/soubhagyajit/Android-Webcam-Project) | [BestCam](https://github.com/OneLimeStudio/BestCam)（アルファ版） | [scrcpy](https://github.com/Genymobile/scrcpy) |
 |---|---|---|---|---|---|
 | スマートフォンのアプリ | 不要 | 必要 | 必要 | 必要 | 不要 |
-| Windows の Web カメラ | 対応、DirectShow | 対応、DirectShow | 対応 | 対応、Media Foundation（Windows 11 22H2 以降） | OBS などのウィンドウ キャプチャ ツール経由。Linux では Web カメラになる |
+| 仮想 Web カメラ | 対応: Windows は DirectShow、Linux は v4l2loopback | 対応、DirectShow（Windows） | 対応（Windows） | 対応、Media Foundation（Windows 11 22H2 以降） | Windows では OBS などのウィンドウ キャプチャ ツール経由。Linux では Web カメラになる |
 | 接続 | USB、Wi-Fi | USB、Wi-Fi | USB、Wi-Fi | USB | USB、Wi-Fi |
 | Android | 12 以降 | 7.0 以降 | 8.0 以降 | 8.0 以降 | カメラは 12 以降 |
 | PC 側 | プレビュー、各種コントロール、初期設定ガイド付きのアプリ | アプリ | アプリ | Python スクリプト（アプリは公開予定） | コマンドライン（ウィンドウには映像のみ） |
-| インストール | インストーラーまたはポータブル版 zip、自動アップデート | zip を展開し、install.bat を管理者として実行 | インストーラー | zip（インストーラーなし） | zip または winget |
+| インストール | Windows はインストーラーまたは zip（自動アップデート）、Linux は .deb または AppImage | zip を展開し、install.bat を管理者として実行 | インストーラー | zip（インストーラーなし） | zip または winget |
 | ライセンス | Apache-2.0 | MIT | GPL-3.0 | GPL-2.0 | Apache-2.0 |
 
 ### PC に軽い
@@ -84,6 +84,8 @@ Plugcam がスマートフォンとの通信に使う adb がさらに約 2 MB �
 
 ## 使い方
 
+### Windows
+
 1. **インストール。** [最新リリース](https://github.com/Qwinty/plugcam/releases/latest)から `Plugcam_x.y.z_x64-setup.exe` をダウンロードして実行します。カメラを登録するため、Windows が一度だけ管理者権限を求めます。インストール後、Plugcam はスタート メニューに表示されます。インストールしたくない場合は、`Plugcam_x.y.z_x64-portable.zip` を好きな場所に展開して `Plugcam.exe` を実行してください。初回起動時に、カメラを追加するため一度だけ管理者権限を求めます。
 2. **スマートフォンで USB デバッグをオン**にします。*設定 → デバイス情報* で *ビルド番号* を 7 回タップし、*設定 → システム → 開発者向けオプション → USB デバッグ* をオンにします。Plugcam の初期設定ガイドが順に案内します。
 3. **スマートフォンを接続**し、スマートフォンで *許可* をタップしてから **カメラをオン** を押します。ビデオ通話アプリで **Plugcam Camera** を選びます。
@@ -91,7 +93,17 @@ Plugcam がスマートフォンとの通信に使う adb がさらに約 2 MB �
 
 インストーラーはまだコード署名されていないため、SmartScreen が「Windows によって PC が保護されました」と表示することがあります。*詳細情報 → 実行* をクリックするか、リリースに添付された `SHA256SUMS`（または `.sha256`）でファイルを確認してください。
 
-**アップデートは自動で届きます。** Plugcam は 1 日 1 回新しいバージョンを確認し、見つかると *更新* ボタンが表示されます。クリック 1 回でダウンロード、署名の確認、インストール、Plugcam の再起動まで行い、再起動後に変更点を表示します。インストール版もポータブル版も同じ方法でアップデートされ、毎日の確認は設定でオフにできます。
+### Linux
+
+1. **インストール。** [最新リリース](https://github.com/Qwinty/plugcam/releases/latest)から x86-64 用パッケージを選びます。
+   - **`.deb`（6.6 MB）** は Debian、Ubuntu および派生ディストリビューション向けの軽量パッケージです。`sudo apt install ./Plugcam_x.y.z_amd64.deb` を実行すると、`adb` と udev ルールも含めてインストールされます。
+   - **`.AppImage`（81.5 MB）** は他のディストリビューション向けに WebKitGTK を同梱しています。`chmod +x Plugcam_*.AppImage` を実行してから開いてください。`adb` は別途インストールします（`sudo apt install adb`、`sudo dnf install android-tools`、`sudo pacman -S android-tools`）。
+2. **仮想カメラ ドライバーをインストール**します（`v4l2loopback`）。`sudo apt install v4l2loopback-dkms`（Arch は Extra の `v4l2loopback-dkms` と対応するカーネル ヘッダー、例: `linux-headers`。Fedora は RPM Fusion の `v4l2loopback`）。仮想カメラがまだ読み込まれていない場合、Plugcam に **仮想カメラをセットアップ** カードが表示されるので **カメラを追加** をクリックしてパスワードを入力します。モジュールがまだ読み込まれていない場合は、手動で `sudo modprobe v4l2loopback devices=1 card_label="Plugcam Camera" exclusive_caps=1` を実行して読み込むこともできます。`OBS Virtual Camera` などの既存仮想デバイス付きで `v4l2loopback` がすでに読み込まれている場合、Plugcam はモジュールをアンロードせず、設定カードを非表示にして、デバイスが空いていれば再利用します（OBS が仮想カメラへ出力中の場合は、先に OBS 側の仮想カメラ出力を止めてください）。
+3. **USB デバッグをオン**にして **カメラをオン** にします（上記の Windows の手順 2・3 と同じです）。ビデオ通話アプリで **Plugcam Camera**（既存仮想カメラを再利用している場合は **OBS Virtual Camera** などその名前）を選びます。Wi-Fi ペア設定も同じ手順です。
+
+Linux での補足事項（Secure Boot/MOK、`video` グループ、GNOME のトレイ アイコン、AppImage の削除）は[英語の README](../../README.md#linux) をご覧ください。Linux ではアップデートが自動でインストールされず、*更新* を押すとアップデート ダイアログが開き、その中の *ダウンロード* から GitHub のリリース ページを開けます。
+
+**Windows 版のアップデートは自動で届きます。** Plugcam は 1 日 1 回新しいバージョンを確認し、見つかると *更新* ボタンが表示されます。クリック 1 回でダウンロード、署名の確認、インストール、Plugcam の再起動まで行い、再起動後に変更点を表示します。インストール版もポータブル版も同じ方法でアップデートされ、毎日の確認は設定でオフにできます。
 
 ## スクリーンショット
 
@@ -116,13 +128,13 @@ Plugcam がスマートフォンとの通信に使う adb がさらに約 2 MB �
 
 ## 動作環境
 
-- Windows 10 または 11（64 ビット）。
+- Windows 10 または 11（64 ビット、x86-64）、あるいは 64 ビット x86-64 Linux（Ubuntu、Debian、Fedora、Arch など、`v4l2loopback` と `adb` が必要）。
 - Android 12 以降のスマートフォン（カメラの取り込みに必要）と、データ通信ができる USB ケーブル、または PC と同じ Wi-Fi ネットワーク。
-- スマートフォンの USB ドライバは通常 Windows Update で入ります。スマートフォンが見つからない場合は、[Google USB ドライバ](https://developer.android.com/studio/run/win-usb) かメーカーのドライバをインストールしてください。
+- Windows ではスマートフォンの USB ドライバは通常 Windows Update で入ります。スマートフォンが見つからない場合は、[Google USB ドライバ](https://developer.android.com/studio/run/win-usb) かメーカーのドライバをインストールしてください。
 
 ## よくある質問
 
-### スマホにアプリを入れずに Android を Windows の Web カメラにできますか？
+### スマホにアプリを入れずに Android を Windows や Linux の Web カメラにできますか？
 
 はい、それが Plugcam の役割です。配信中だけ USB デバッグでスマートフォン上に scrcpy のカメラ部分を起動し、配信を止めると削除します。APK はインストールせず、root 化も不要で、必要なのは Android 12 以降だけです。Android 14 以降のスマートフォンには、メーカーが有効にしていれば USB Web カメラ モードが標準で備わっていることもあります（Pixel は対応）。
 
@@ -132,7 +144,7 @@ Plugcam がその 1 つです。Apache-2.0 のオープンソースで、最大 
 
 ### Plugcam Camera はどのアプリで使えますか？
 
-DirectShow カメラを使うデスクトップ アプリとブラウザです。Zoom、Discord、Telegram Desktop、OBS、Chrome、Edge、Firefox で使えます。ブラウザで使えるので、Google Meet などのブラウザ通話でも使えます。Microsoft Store のアプリ（Windows のカメラ アプリなど）からは見えません。これらのアプリ向けの Media Foundation カメラを予定しています。Microsoft Teams での動作はまだ確認していません。
+Windows では、DirectShow カメラを使うデスクトップ アプリとブラウザで使えます。Zoom、Discord、Telegram Desktop、OBS、Chrome、Edge、Firefox が対象で、Google Meet などのブラウザ通話でも使えます。Microsoft Store のアプリ（Windows のカメラ アプリなど）からはまだ見えません。これらのアプリ向けの Media Foundation カメラを予定しています。Microsoft Teams での動作はまだ確認していません。Linux では Plugcam Camera は V4L2 デバイス（`v4l2loopback`）なので、V4L2 カメラを読み取るアプリから見えます。
 
 ### OBS は必要ですか？
 
@@ -146,9 +158,13 @@ DirectShow カメラを使うデスクトップ アプリとブラウザです�
 
 いいえ、Plugcam が送るのは映像だけです。PC のマイクやヘッドセットをお使いください。
 
-### Plugcam は iPhone や Mac、Linux でも使えますか？
+### Plugcam は iPhone や Mac でも使えますか？
 
-いいえ、Plugcam には Android スマートフォンと Windows が必要です。Linux では scrcpy 自体でスマートフォンを Web カメラにできます。`v4l2loopback` モジュールを読み込んで `scrcpy --video-source=camera --v4l2-sink=/dev/videoN --no-video-playback` を実行してください。Mac と iPhone の組み合わせなら、連係カメラが標準で使えます。
+いいえ、Plugcam には Android スマートフォンと、Windows または Linux の PC が必要です。Mac と iPhone の組み合わせなら、連係カメラが標準で使えます。
+
+### Plugcam は Linux でも使えますか？
+
+はい、バージョン 0.3.0 から、64 ビット x86-64 Linux で `.deb` パッケージまたは AppImage として使えます（[使い方](#linux)を参照）。仮想カメラには `v4l2loopback` を使い、Plugcam はワンクリックで読み込めます。OBS 仮想カメラなど、すでにある設定には手を加えません。映像のデコードは OpenH264 を使って CPU で行います。Linux ではアップデートが自動でインストールされず、*更新* を押すとアップデート ダイアログが開き、その中の *ダウンロード* から GitHub のリリース ページを開けます。
 
 ### Plugcam に対応している Android スマホは？
 
@@ -158,6 +174,6 @@ Plugcam には Android 12 以降が必要です。scrcpy がカメラを取り�
 
 ## プライバシー
 
-Plugcam にはサーバーがなく、どこにも何も送信しません。映像はケーブルまたはローカルネットワーク経由でスマートフォンから PC に届き、PC の中だけにとどまります。インターネットから取得するのは、アップデートの有無を確かめるための GitHub のリリース一覧だけで、それも 1 日 1 回です（設定でオフにできます）。設定は `%APPDATA%\io.github.plugcam` の JSON ファイルに、ポータブル版では `data` フォルダーに保存されます。
+Plugcam にはサーバーがなく、どこにも何も送信しません。映像はケーブルまたはローカルネットワーク経由でスマートフォンから PC に届き、PC の中だけにとどまります。インターネットから取得するのは、アップデートの有無を確かめるための GitHub のリリース一覧だけで、それも 1 日 1 回です（設定でオフにできます）。設定は Windows では `%APPDATA%\io.github.plugcam` の JSON ファイル（ポータブル版では `data` フォルダー）、Linux ではユーザー設定フォルダー（通常は `~/.config/io.github.plugcam`）に保存されます。
 
 ライセンス: [Apache-2.0](../../LICENSE)。サードパーティ製コンポーネント: [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)。

@@ -5,7 +5,7 @@
 <h1 align="center">Plugcam</h1>
 
 <p align="center">
-  <b>把安卓手机变成 Windows 摄像头。</b><br>
+  <b>把安卓手机变成 Windows 和 Linux 摄像头。</b><br>
   USB 或 Wi-Fi，一个按钮。手机上无需安装应用，不用 OBS，没有水印。<br>
   免费开源的 DroidCam、Iriun 和 iVCam 替代品。
 </p>
@@ -28,12 +28,12 @@
 ## 为什么选择 Plugcam
 
 - **手机上什么都不用装。** Plugcam 通过 USB 调试与手机通信，只在传输期间在手机上运行 [scrcpy](https://github.com/Genymobile/scrcpy) 的摄像头部分。
-- **USB 或 Wi-Fi。** 用二维码或六位配对码配对一次手机，或者一键把已用数据线连接的手机切换到 Wi-Fi。之后只要手机在网络中就会自动连接；网络短暂中断时，Plugcam 会自动重连，其间各应用会一直显示最后一帧画面。
-- **真正的 Windows 摄像头。** “Plugcam Camera”会和其他摄像头一起出现在使用 DirectShow 的软件和浏览器中：Zoom、Discord、Telegram Desktop、OBS、Chrome、Edge、Firefox，因此也能用于 Google Meet 等网页通话。
-- **画质好。** 最高 4K（取决于手机摄像头能拍到的分辨率），30 帧/秒，支持的手机可达 60 帧/秒。手机用硬件编码 H.264，电脑的显卡芯片负责解码，电脑几乎没有负担。
-- **该有的控制都有。** 后置或前置摄像头及各个镜头、1×/2×/5× 变焦、手电筒、竖放手机时的画面旋转、镜像，以及亮度、对比度、饱和度和色温。
+- **USB 或 Wi-Fi。** 用二维码或六位配对码配对一次手机，或者一键把已用数据线连接的手机切换到 Wi-Fi。之后只要手机在网络中，Plugcam 就会自动连接并等待你选定的那部手机，不会擅自切到其他设备；网络短暂中断时会自动重连，其间各应用会一直显示最后一帧画面。
+- **真正的 Windows 和 Linux 摄像头。** “Plugcam Camera”会和其他摄像头一起出现在软件和浏览器中：Windows 上通过 DirectShow（Zoom、Discord、Telegram Desktop、OBS、Chrome、Edge、Firefox 以及 Google Meet 等网页通话），Linux 上通过 V4L2（`v4l2loopback`）。
+- **画质好。** 最高 4K（取决于手机摄像头能拍到的分辨率），30 帧/秒，支持的手机可达 60 帧/秒。手机用硬件编码 H.264；解码在 Windows 上由显卡芯片完成，在 Linux 上使用 OpenH264。
+- **该有的控制都有。** 后置或前置摄像头及各个镜头、1×/2×/5× 变焦、裁剪和 16:9 / 4:3 / 1:1 / 9:16 输出比例、手电筒、竖放手机时的画面旋转、镜像，以及亮度、对比度、饱和度和色温。
 - **永久免费。** 没有水印、没有时长限制、无需账号、没有遥测。Apache-2.0 许可。
-- **轻巧。** 下载仅 7.2 MB。在托盘中待命时只占 7 MB 内存；从托盘传输画面时，CPU 占用不到 1%。更新一键即可自动安装。
+- **轻巧。** Windows 安装程序仅 7.3 MB（Linux 的 `.deb` 包为 6.6 MB）。在 Windows 上，托盘中待命时只占 7 MB 内存，从托盘传输画面时 CPU 占用不到 1%。Windows 版更新一键即可自动安装。
 - **支持你的语言。** 13 种语言，包括简体中文。
 
 ## 与同类软件对比
@@ -47,7 +47,7 @@
 | 广告 | **无** | 有 | 有 | 有 | 无 | 无 |
 | 连接方式 | **USB、Wi-Fi** | USB、Wi-Fi | USB、Wi-Fi | USB、Wi-Fi | USB、Wi-Fi | Wi-Fi + 蓝牙 |
 | 开源 | **是，Apache-2.0** | 仅电脑客户端 | 否 | 否 | 否 | 否 |
-| Windows 下载大小 | **7.2 MB** | 98 MB | 8.8 MB，需要 .NET Desktop Runtime | 约 43 MB | 约 475 MB | Windows 11 内置 |
+| Windows 下载大小 | **7.3 MB** | 98 MB | 8.8 MB，需要 .NET Desktop Runtime | 约 43 MB | 约 475 MB | Windows 11 内置 |
 
 你可能已经有两种无需安装应用的办法：Android 14 及更高版本的手机，如果厂商开启了这一模式（Pixel 已开启），本身就能当作 USB 摄像头；Plugcam 所基于的 [scrcpy](https://github.com/Genymobile/scrcpy) 也能在窗口中显示摄像头画面（在 Windows 上需要借助 OBS 才能把这个窗口变成摄像头）。与付费应用相比，Plugcam 目前还缺少声音。
 
@@ -58,11 +58,11 @@
 | | Plugcam | [VCamdroid](https://github.com/darusc/VCamdroid) | [Android Webcam Project](https://github.com/soubhagyajit/Android-Webcam-Project) | [BestCam](https://github.com/OneLimeStudio/BestCam)（alpha） | [scrcpy](https://github.com/Genymobile/scrcpy) |
 |---|---|---|---|---|---|
 | 手机端应用 | 不需要 | 需要 | 需要 | 需要 | 不需要 |
-| Windows 摄像头 | 是，DirectShow | 是，DirectShow | 是 | 是，Media Foundation（Windows 11 22H2+） | 需借助 OBS 或其他窗口捕获工具；在 Linux 上可作为摄像头 |
+| 虚拟摄像头 | 是：Windows 用 DirectShow，Linux 用 v4l2loopback | 是，DirectShow（Windows） | 是（Windows） | 是，Media Foundation（Windows 11 22H2+） | 在 Windows 上需借助 OBS 或其他窗口捕获工具；在 Linux 上可作为摄像头 |
 | 连接方式 | USB、Wi-Fi | USB、Wi-Fi | USB、Wi-Fi | USB | USB、Wi-Fi |
 | Android | 12+ | 7.0+ | 8.0+ | 8.0+ | 摄像头需要 12+ |
 | 电脑端 | 带预览、控制项和初始设置向导的应用 | 应用 | 应用 | Python 脚本（应用尚未发布） | 命令行，窗口里只有画面 |
-| 安装 | 安装程序或便携版 zip，自动更新 | zip，再以管理员身份运行 install.bat | 安装程序 | zip，没有安装程序 | zip 或 winget |
+| 安装 | Windows 安装程序或 zip（自动更新）；Linux .deb 或 AppImage | zip，再以管理员身份运行 install.bat | 安装程序 | zip，没有安装程序 | zip 或 winget |
 | 许可证 | Apache-2.0 | MIT | GPL-3.0 | GPL-2.0 | Apache-2.0 |
 
 ### 对电脑的负担很小
@@ -84,6 +84,8 @@ Plugcam 通过 adb 与手机通信，adb 另占约 2 MB，并与你运行的其�
 
 ## 快速开始
 
+### Windows
+
 1. **安装。** 从[最新版本](https://github.com/Qwinty/plugcam/releases/latest)下载 `Plugcam_x.y.z_x64-setup.exe` 并运行。Windows 会请求一次管理员权限，用于注册摄像头。安装后 Plugcam 会出现在开始菜单中。不想安装？可以下载 `Plugcam_x.y.z_x64-portable.zip`，解压到任意位置并运行 `Plugcam.exe`；首次启动时它会请求一次管理员权限，用于添加摄像头。
 2. **在手机上开启 USB 调试**：*设置 → 关于手机*，连续点按 *版本号* 七次，然后 *设置 → 系统 → 开发者选项 → USB 调试*。Plugcam 的初始设置向导会一步步引导你。
 3. **连接手机**，在手机上点按 *允许*，然后点击 **打开摄像头**。在视频软件中选择 **Plugcam Camera**。
@@ -91,7 +93,17 @@ Plugcam 通过 adb 与手机通信，adb 另占约 2 MB，并与你运行的其�
 
 安装程序暂未签名，SmartScreen 可能会提示“Windows 已保护你的电脑”。点击 *更多信息 → 仍要运行*，或用发布页中附带的 `SHA256SUMS`（或 `.sha256`）校验文件。
 
-**更新自动送达。** Plugcam 每天检查一次新版本；有新版本时会出现 *更新* 按钮。点一下即可下载、校验签名、安装并重启 Plugcam，随后显示更新内容。安装版和便携版都以这种方式更新，你也可以在设置中关闭每日检查。
+### Linux
+
+1. **安装。** 从[最新版本](https://github.com/Qwinty/plugcam/releases/latest)选择 x86-64 安装包：
+   - **`.deb`（6.6 MB）** 适用于 Debian、Ubuntu 及衍生发行版的轻量安装包：运行 `sudo apt install ./Plugcam_x.y.z_amd64.deb`，会一并安装 `adb` 和 udev 规则。
+   - **`.AppImage`（81.5 MB）** 为其他发行版打包了 WebKitGTK：运行 `chmod +x Plugcam_*.AppImage` 后打开即可，并单独安装 `adb`（`sudo apt install adb`、`sudo dnf install android-tools` 或 `sudo pacman -S android-tools`）。
+2. **安装虚拟摄像头驱动** `v4l2loopback`：`sudo apt install v4l2loopback-dkms`（Arch 请从 Extra 安装 `v4l2loopback-dkms` 及对应的内核头文件，如 `linux-headers`；Fedora 请从 RPM Fusion 安装 `v4l2loopback`）。如果尚未加载虚拟摄像头，Plugcam 会显示 **设置虚拟摄像头** 卡片，点击 **添加摄像头** 并输入密码。如果模块尚未加载，也可以手动运行 `sudo modprobe v4l2loopback devices=1 card_label="Plugcam Camera" exclusive_caps=1`。如果 `v4l2loopback` 已加载并存在虚拟摄像头设备（例如 `OBS Virtual Camera`），Plugcam 会保留该模块运行、隐藏设置卡片，并在该设备空闲时直接复用（如果 OBS 正在向该虚拟摄像头输出，请先停止 OBS 虚拟摄像头输出）。
+3. **开启 USB 调试**并**打开摄像头**，步骤同上方的 Windows 第 2、3 步。在视频软件中选择 **Plugcam Camera**（如果 Plugcam 复用了已有虚拟摄像头，则选择其原有名称，例如 **OBS Virtual Camera**）。Wi-Fi 配对方式相同。
+
+更多 Linux 说明（Secure Boot/MOK、`video` 用户组、GNOME 托盘图标、移除 AppImage 配置）请参阅[英文 README](../../README.md#linux)。在 Linux 上更新不会自动安装：点击 *更新* 会打开更新对话框，在其中点击 *下载* 即可打开 GitHub 发布页面。
+
+**Windows 版更新自动送达。** Plugcam 每天检查一次新版本；有新版本时会出现 *更新* 按钮。点一下即可下载、校验签名、安装并重启 Plugcam，随后显示更新内容。安装版和便携版都以这种方式更新，你也可以在设置中关闭每日检查。
 
 ## 截图
 
@@ -116,13 +128,13 @@ Plugcam 通过 adb 与手机通信，adb 另占约 2 MB，并与你运行的其�
 
 ## 系统要求
 
-- Windows 10 或 11，64 位。
+- Windows 10 或 11（64 位，x86-64），或 64 位 x86-64 Linux（Ubuntu、Debian、Fedora、Arch 等），需配合 `v4l2loopback` 和 `adb`。
 - Android 12 或更高版本的手机（摄像头采集需要），以及能传输数据的 USB 数据线，或与电脑相同的 Wi-Fi 网络。
-- 手机的 USB 驱动通常会通过 Windows 更新自动安装。如果找不到手机，请安装 [Google USB 驱动](https://developer.android.com/studio/run/win-usb) 或手机厂商的驱动。
+- 在 Windows 上，手机的 USB 驱动通常会通过 Windows 更新自动安装。如果找不到手机，请安装 [Google USB 驱动](https://developer.android.com/studio/run/win-usb) 或手机厂商的驱动。
 
 ## 常见问题
 
-### 手机不装软件，安卓手机能当 Windows 电脑摄像头用吗？
+### 手机不装软件，安卓手机能当 Windows 或 Linux 电脑的摄像头用吗？
 
 可以，这正是 Plugcam 的用途。传输画面时，它通过 USB 调试在手机上启动 scrcpy 的摄像头部分，停止后再将其移除。手机上不会安装任何 APK，也不需要 root，只要 Android 12 或更高版本即可。Android 14 及更高版本的手机，如果厂商开启了这一模式（Pixel 已开启），可能还自带 USB 摄像头模式。
 
@@ -132,7 +144,7 @@ Plugcam 就是一个。它以 Apache-2.0 许可开源，提供最高 4K、30 帧
 
 ### 哪些软件能用 Plugcam Camera？
 
-使用 DirectShow 摄像头的桌面软件和浏览器：Zoom、Discord、Telegram Desktop、OBS、Chrome、Edge 和 Firefox，因此 Google Meet 等网页通话也能用。Microsoft Store 应用（例如 Windows 相机应用）看不到它；面向这些应用的 Media Foundation 摄像头已在计划中。Microsoft Teams 尚未测试。
+在 Windows 上，是使用 DirectShow 摄像头的桌面软件和浏览器：Zoom、Discord、Telegram Desktop、OBS、Chrome、Edge 和 Firefox，因此 Google Meet 等网页通话也能用。Microsoft Store 应用（例如 Windows 相机应用）暂时看不到它；面向这些应用的 Media Foundation 摄像头已在计划中。Microsoft Teams 尚未测试。在 Linux 上，Plugcam Camera 是一个 V4L2 设备（`v4l2loopback`），所以能读取 V4L2 摄像头的软件都能看到它。
 
 ### 需要装 OBS 吗？
 
@@ -146,9 +158,13 @@ Plugcam 就是一个。它以 Apache-2.0 许可开源，提供最高 4K、30 帧
 
 没有，Plugcam 只传输画面。请使用电脑的麦克风或耳机。
 
-### Plugcam 支持 iPhone 吗？能在 macOS 或 Linux 上用吗？
+### Plugcam 支持 iPhone 或 macOS 吗？
 
-不支持，Plugcam 需要安卓手机和 Windows。在 Linux 上，scrcpy 本身就能把手机变成摄像头：加载 `v4l2loopback` 模块，然后运行 `scrcpy --video-source=camera --v4l2-sink=/dev/videoN --no-video-playback`。在 Mac 上搭配 iPhone，可以直接使用系统内置的连续互通相机。
+不支持，Plugcam 需要安卓手机和装有 Windows 或 Linux 的电脑。在 Mac 上搭配 iPhone，可以直接使用系统内置的连续互通相机。
+
+### Plugcam 能在 Linux 上用吗？
+
+能，从 0.3.0 版开始支持 64 位 x86-64 Linux，提供 `.deb` 包和 AppImage（参见[快速开始](#linux)）。虚拟摄像头使用 `v4l2loopback`，Plugcam 可以一键加载它，不会改动你已有的设置（比如 OBS 虚拟摄像头）。视频由 CPU 通过 OpenH264 解码。在 Linux 上，更新不会自动安装：点击 *更新* 会打开更新对话框，在其中点击 *下载* 即可打开 GitHub 发布页面。
 
 ### Plugcam 支持哪些安卓手机？
 
@@ -158,6 +174,6 @@ Plugcam 需要 Android 12 或更高版本，因为 scrcpy 从 Android 12 起才�
 
 ## 隐私
 
-Plugcam 没有服务器，不会向任何地方发送数据。视频通过数据线或你的局域网从手机传到电脑，只留在你的电脑上。它唯一会从网上获取的是 GitHub 上的版本列表，每天一次，用于检查是否有更新（可在设置中关闭）。设置保存在 `%APPDATA%\io.github.plugcam` 中的 JSON 文件里，便携版则保存在 `data` 文件夹中。
+Plugcam 没有服务器，不会向任何地方发送数据。视频通过数据线或你的局域网从手机传到电脑，只留在你的电脑上。它唯一会从网上获取的是 GitHub 上的版本列表，每天一次，用于检查是否有更新（可在设置中关闭）。设置在 Windows 上保存在 `%APPDATA%\io.github.plugcam` 中的 JSON 文件里（便携版保存在 `data` 文件夹中），在 Linux 上保存在你的用户配置目录中（通常为 `~/.config/io.github.plugcam`）。
 
 许可证：[Apache-2.0](../../LICENSE)。第三方组件见 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)。
