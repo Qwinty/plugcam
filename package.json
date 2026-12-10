@@ -34,5 +34,5 @@
   },
   "packageManager": "pnpm@11.14.0",
   "license": "Apache-2.0",
-  "description": "Your Android phone as a Windows webcam over USB"
+  "description": "Your Android phone as a webcam for Windows and Linux over USB or Wi-Fi"
 }

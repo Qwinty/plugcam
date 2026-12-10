@@ -29,10 +29,14 @@ Plugcam turns an Android phone into a webcam on Windows and Linux without a phon
 - Settings persistence → `src-tauri/src/settings.rs`
 - Frontend IPC bridge → `app/src/lib/api.ts`
 - Frontend locales → `app/src/lib/locales`
+- Website sources → `scripts/site-locales`
+- Website generator → `scripts/build-site.mjs`
+- README → `README.md`
+- README translations → `docs/readme`
 
 ## Runbooks (read only when on that branch)
 
-- [Release](docs/agents/release.md) for signing, installer, portable ZIP, manifest, and site updates.
+- [Release](docs/agents/release.md) for signing, installer, portable ZIP, manifest, and public copy/site sync.
 - [Linux and WSL](docs/agents/linux-wsl.md) for Linux builds, package inspection, and hardware verification.
 - [Phone tests](docs/agents/phone-tests.md) for the USB test phone, Wi-Fi pairing, and soak limits.
 - [Screenshots](scripts/screenshots/README.md) for driving and capturing the app UI.
@@ -46,6 +50,7 @@ Plugcam turns an Android phone into a webcam on Windows and Linux without a phon
 - For each ticket and any other non-Fast change, follow `delivery` from brief through verified PR. Attach evidence from a real run for each scenario the change advances. Follow delivery's model-routing pointer for writers and reviewers.
 - Capture new external feedback or findings that change the plan in an inbox issue with the verbatim quote, then triage it. Do small direct requests from Maxim immediately. Use [the issue tracker](docs/agents/issue-tracker.md) and its [triage states](docs/agents/triage-labels.md).
 - Read the [domain guide](docs/agents/domain.md) for new terms or decisions. Turn recurring mistakes into checks. Use `ketchup` at the end of a batch.
+- Sync public copy (`README.md`, `docs/readme/`, website locales, and `package.json` description) on release per [the release runbook](docs/agents/release.md), leaving feature PRs focused on code and app locales.
 - Write agent-facing text in English and text for Maxim in Russian. Preserve quoted wording.
 
 ## Checks
