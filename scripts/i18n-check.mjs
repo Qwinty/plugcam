@@ -14,7 +14,7 @@ const COMPACT_GROUPS = [
   { max: 20, keys: ["crop.mode.frame", "crop.mode.free", "crop.full", "crop.cancel", "crop.done", "upd.chip"] },
   { max: 22, keys: ["facing.back", "facing.front", "conn.usb", "conn.wifi", "app.back", "wiz.skip", "wiz.next", "wiz.done"] },
   { max: 28, keys: [
-    "app.settings", "phones.title", "phones.list", "wifi.add", "sec.camera", "sec.picture", "sec.phone", "sec.quality",
+    "app.settings", "phones.title", "phones.list", "wifi.add", "sec.camera", "sec.picture", "sec.phone", "sec.format",
     "set.video", "set.startup", "set.updates", "set.diag", "set.about", "live", "live.fps",
     "ctl.lens", "ctl.rotation", "ctl.mirror", "ctl.color", "ctl.color.brightness", "ctl.color.contrast",
     "ctl.color.saturation", "ctl.color.warmth", "ctl.color.reset", "ctl.crop", "ctl.torch", "ctl.zoom",

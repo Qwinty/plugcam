@@ -23,6 +23,11 @@ const SCREENS = [
     shots: [{ name: "phones-list", selector: "aside header", width: 980 }] },
   { name: "phones-code", click: ".seg button:nth-child(2)", ready: "input.code", scroll: "aside .section:has(.seg)" },
   { name: "phones-cable", click: ".seg button:nth-child(3)", ready: ".warning", scroll: "aside .section:has(.seg)" },
+  { name: "camera-off", fixture: "cameraOff", click: "aside header .icon-btn", ready: ".power.accent",
+    shots: [{ name: "camera-off-controls", selector: "aside .section:has(.hint)", width: 980 }] },
+  { name: "mic-only", fixture: "micOnly", ready: ".mic-btn[aria-pressed=true]",
+    shots: [{ name: "mic-only-controls", selector: "aside .section:has(.hint)", width: 980 }] },
+  { name: "slowmo-link", fixture: "cameraOff", click: ".hint-action .wifi-link", ready: "#set-high-speed", reveal: true },
   { name: "phones-useOther", click: "aside header .icon-btn", pickedAway: true, ready: ".status-actions .wifi-link" },
   { name: "onboarding-1", click: [".status-actions .wifi-link", "aside header .icon-btn", "aside .link.first ~ button.link:last-child"],
     ready: "main .page" },
@@ -194,6 +199,7 @@ function installMock(snapshot, update, qrSvg, makePreview) {
     },
     set_preview_width: () => {},
     set_preview_active: () => {},
+    subscribe_mic_level: () => {},
     set_crop_preview: sendFrame,
     subscribe_preview: ({ channel: next }) => {
       channel = Number(next.toJSON().split(":")[1]);
@@ -236,7 +242,23 @@ function installMock(snapshot, update, qrSvg, makePreview) {
       return commands[command](args);
     },
   };
+  const idleMic = structuredClone(snapshot.mic);
+  const cable = { id: "cable", name: "CABLE Output", appName: "CABLE Output", kind: "vbCable" };
   window.visualFixture = {
+    cameraOff() {
+      snapshot.cameraOn = false;
+      snapshot.status = { kind: "stopped" };
+      snapshot.micOn = false;
+      snapshot.mic = structuredClone(idleMic);
+      emit("state", snapshot);
+    },
+    micOnly() {
+      snapshot.cameraOn = false;
+      snapshot.status = { kind: "listening", serial: snapshot.device.serial, device: snapshot.device.name };
+      snapshot.micOn = true;
+      snapshot.mic = { ...idleMic, supported: true, status: { kind: "live" }, device: cable, devices: [cable], backend: "wasapi" };
+      emit("state", snapshot);
+    },
     pickAway() {
       snapshot.device = null;
       snapshot.cameraOn = false;
@@ -271,6 +293,14 @@ function inspectDom(classify) {
     if (element && element.scrollWidth > element.clientWidth + 1) {
       failures.push(`${name} horizontal overflow (${element.scrollWidth}px > ${element.clientWidth}px)`);
     }
+  }
+
+  // Wide window: only the sidebar may bounce; narrow: the page scrolls as usual.
+  if (aside && window.innerWidth >= 720) {
+    if (getComputedStyle(aside).overscrollBehaviorY !== "contain") failures.push("aside overscroll chains to the window");
+    if (getComputedStyle(root).overscrollBehaviorY !== "none") failures.push("page can bounce in the wide layout");
+  } else if (aside && getComputedStyle(root).overflowY === "hidden") {
+    failures.push("narrow page cannot scroll");
   }
 
   const cache = new Map();
@@ -374,9 +404,50 @@ async function settled(cdp) {
   await cdp.evalJs("document.fonts.ready.then(() => new Promise(requestAnimationFrame))");
 }
 
+// The shortcut must work from a scrolled sidebar at every size: focus on the switch and its whole row in view.
+const revealCycle = `(async () => {
+  const frame = () => new Promise(requestAnimationFrame);
+  window.visualFixture.cameraOff();
+  await frame();
+  const aside = document.querySelector("aside");
+  const scrolls = getComputedStyle(aside).overflowY !== "visible";
+  if (scrolls) aside.scrollTop = 320;
+  else window.scrollTo(0, 320);
+  await frame();
+  if ((scrolls ? aside.scrollTop : window.scrollY) === 0) throw new Error("the sidebar did not scroll before the shortcut");
+  document.querySelector(".hint-action .wifi-link").click();
+  await frame();
+  await frame();
+  const input = document.querySelector("#set-high-speed");
+  if (!input) throw new Error("the shortcut did not open the slow-motion switch");
+  if (document.activeElement !== input) throw new Error("focus is not on the slow-motion switch");
+  const row = input.closest(".row").getBoundingClientRect();
+  const view = scrolls ? aside.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+  if (row.top < view.top - 1 || row.bottom > view.bottom + 1) {
+    throw new Error("the slow-motion row is out of view (" + Math.round(row.top) + ".." + Math.round(row.bottom) + " in " + Math.round(view.top) + ".." + Math.round(view.bottom) + ")");
+  }
+  document.querySelector("aside header .icon-btn").click();
+  await frame();
+})()`;
+
 async function enterScreen(cdp, screen) {
-  const clicks = [screen.click].flat();
+  if (screen.reveal) {
+    for (const viewport of VIEWPORTS) {
+      await resize(cdp, viewport);
+      await settled(cdp);
+      await cdp.evalJs(revealCycle).catch(error => {
+        throw new Error(`${viewport.width}x${viewport.height}: ${error.message}`);
+      });
+    }
+    await resize(cdp, VIEWPORTS[1]);
+    await settled(cdp);
+  }
+  const clicks = [screen.click ?? []].flat();
   await cdp.evalJs(`(async () => {
+    if (${JSON.stringify(screen.fixture ?? null)}) {
+      window.visualFixture[${JSON.stringify(screen.fixture)}]();
+      await new Promise(requestAnimationFrame);
+    }
     for (const selector of ${JSON.stringify(clicks)}) {
       const control = document.querySelector(selector);
       if (!control || control.disabled) throw new Error("Cannot click " + selector);

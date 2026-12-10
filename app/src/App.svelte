@@ -15,6 +15,7 @@
   let snap = $state<Snapshot | null>(null);
   let screen = $state<"main" | "settings" | "phones" | "wizard">("main");
   let update = $state<UpdateView>({ phase: "idle", version: null, notes: null, progress: null, error: null, portable: false, manual: false });
+  let highSpeedFocus = $state(false);
   let dialog = $state<{ mode: "update" } | { mode: "whatsNew"; releases: Release[] } | null>(null);
 
   function apply(s: Snapshot) {
@@ -150,6 +151,7 @@
               {snap}
               {update}
               {meter}
+              focusHighSpeed={highSpeedFocus}
               onback={() => (screen = "main")}
               onwizard={() => (screen = "wizard")}
               onupdate={() => (dialog = { mode: "update" })}
@@ -161,7 +163,14 @@
               {snap}
               {update}
               meter={shownMeter}
-              onsettings={() => (screen = "settings")}
+              onsettings={() => {
+                highSpeedFocus = false;
+                screen = "settings";
+              }}
+              onhighspeed={() => {
+                highSpeedFocus = true;
+                screen = "settings";
+              }}
               onphones={() => (screen = "phones")}
               onupdate={() => (dialog = { mode: "update" })} />
           {/if}
@@ -204,6 +213,8 @@
   }
   aside {
     overflow-y: auto;
+    /* The bounce at either end stays in the sidebar and never reaches the video. */
+    overscroll-behavior-y: contain;
     padding: 16px 16px 16px 20px;
     scrollbar-gutter: stable;
   }

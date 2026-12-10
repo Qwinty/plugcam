@@ -12,7 +12,8 @@
     aspect,
     outputAspect,
     streaming,
-  }: { value: Crop; aspect: CropAspect; outputAspect: OutputAspect; streaming: boolean } = $props();
+    disabled,
+  }: { value: Crop; aspect: CropAspect; outputAspect: OutputAspect; streaming: boolean; disabled: boolean } = $props();
 
   // While the frame is open, say what the frame being drawn does.
   const shown = $derived(cropEdit.active ? cropEdit.draft : value);
@@ -32,7 +33,7 @@
       class="icon-btn"
       title={t("crop.edit")}
       aria-label={t("crop.edit")}
-      disabled={!streaming || cropEdit.active}
+      disabled={disabled || !streaming || cropEdit.active}
       onclick={() => startCropEdit(value, aspect)}>
       <CropIcon size={20} />
     </button>
@@ -40,7 +41,7 @@
       class="icon-btn"
       title={t("crop.reset")}
       aria-label={t("crop.reset")}
-      disabled={!cropped || cropEdit.active}
+      disabled={disabled || !cropped || cropEdit.active}
       onclick={() => api.updateSettings({ crop: NO_CROP })}>
       <RotateCcw size={20} />
     </button>

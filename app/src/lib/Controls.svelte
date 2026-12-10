@@ -42,6 +42,7 @@
     update,
     meter,
     onsettings,
+    onhighspeed,
     onphones,
     onupdate,
   }: {
@@ -50,6 +51,8 @@
     /** The live voice level; all zero while the phone microphone is off. */
     meter: MicMeter;
     onsettings: () => void;
+    /** Opens Settings at the slow-motion switch that unlocks 60 fps. */
+    onhighspeed: () => void;
     onphones: () => void;
     onupdate: () => void;
   } = $props();
@@ -355,84 +358,7 @@
   </section>
 
   <section class="section">
-    <h2>{t("sec.picture")}</h2>
-    <div class="card">
-      <div class="row">
-        <span class="row-text">
-          <span>{t("ctl.rotation")}</span>
-          <span class="row-hint">{s.rotation}°</span>
-        </span>
-        <div class="tools">
-          <button
-            class="icon-btn"
-            title={t("ctl.rotateLeft")}
-            aria-label={t("ctl.rotateLeft")}
-            disabled={cropEdit.active}
-            onclick={() => rotate(270)}>
-            <RotateCcwSquare size={20} />
-          </button>
-          <button
-            class="icon-btn"
-            title={t("ctl.rotateRight")}
-            aria-label={t("ctl.rotateRight")}
-            disabled={cropEdit.active}
-            onclick={() => rotate(90)}>
-            <RotateCwSquare size={20} />
-          </button>
-        </div>
-      </div>
-      <Toggle label={t("ctl.mirror")} checked={s.mirror} disabled={cropEdit.active} onchange={(v) => api.updateSettings({ mirror: v })} />
-      <ColorControls value={s.color} language={snap.language} />
-      <CropControls
-        value={s.crop}
-        aspect={s.cropAspect}
-        outputAspect={snap.outputAspect}
-        streaming={snap.cameraOn && snap.status?.kind === "streaming"} />
-    </div>
-  </section>
-
-  <section class="section">
-    <h2>{t("sec.phone")}</h2>
-    <div class="card">
-      <Toggle
-        label={t("ctl.torch")}
-        hint={!streaming ? t("ctl.needsStream") : s.facing !== "back" ? t("ctl.torch.na") : ""}
-        checked={snap.torch}
-        disabled={!torchAvailable}
-        onchange={(v) => api.setTorch(v)} />
-      <div class="row zoom" class:off={!streaming}>
-        <div class="zoom-top">
-          <span class="row-text">
-            <span>{t("ctl.zoom")}</span>
-            {#if !streaming}<span class="row-hint">{t("ctl.needsStream")}</span>{/if}
-          </span>
-          <div class="tools">
-            <button class="icon-btn" disabled={!streaming} title={t("ctl.zoomOut")} aria-label={t("ctl.zoomOut")} use:holdRepeat={() => api.zoom(false)}>
-              <ZoomOut size={20} />
-            </button>
-            <output class="zoom-value" aria-live="polite">{zoomFormat.format(shownZoom)}×</output>
-            <button class="icon-btn" disabled={!streaming} title={t("ctl.zoomIn")} aria-label={t("ctl.zoomIn")} use:holdRepeat={() => api.zoom(true)}>
-              <ZoomIn size={20} />
-            </button>
-          </div>
-        </div>
-        {#if streaming}
-          <div class="presets">
-            {#each zoomPresets as z (z)}
-              <button
-                class="preset"
-                aria-pressed={atZoom(z)}
-                aria-label={t("ctl.zoomTo", { v: `${presetFormat.format(z)}×` })}
-                onclick={() => api.setZoom(z)}>{presetFormat.format(z)}×</button>
-            {/each}
-          </div>
-        {/if}
-      </div>
-    </div>
-  </section>
-
-  <section class="section">
-    <h2>{t("sec.quality")}</h2>
+    <h2>{t("sec.format")}</h2>
     <Segmented
       label={t("quality.shape")}
       value={snap.outputAspect}
@@ -473,14 +399,101 @@
         title: v === 30 || has60 ? undefined : t(snap.highSpeedOffered ? "quality.fpsHighSpeedOff" : "quality.fpsNa"),
         disabled: v === 60 && !has60,
       }))} />
-    <p class="quality-hint">{t("quality.size", { size: `${s.vcamWidth}\u00A0×\u00A0${s.vcamHeight}` })}</p>
+    <p class="hint">{t("quality.size", { size: `${s.vcamWidth}\u00A0×\u00A0${s.vcamHeight}` })}</p>
     {#if snap.capture?.highSpeed}
-      <p class="quality-hint">{t("quality.highSpeed")}</p>
+      <p class="hint">{t("quality.highSpeed")}</p>
     {:else if snap.upscaled && snap.capture}
-      <p class="quality-hint">{t("quality.upscaled", { size: `${snap.capture.size[0]} × ${snap.capture.size[1]}` })}</p>
-    {:else if snap.highSpeedOffered && !has60}
-      <p class="quality-hint">{t("quality.fpsHighSpeedOff")}</p>
+      <p class="hint">{t("quality.upscaled", { size: `${snap.capture.size[0]} × ${snap.capture.size[1]}` })}</p>
     {/if}
+    {#if snap.highSpeedOffered && !has60}
+      <div class="hint-action">
+        <p class="hint">{t("quality.fpsHighSpeedOff")}</p>
+        <button class="wifi-link" onclick={onhighspeed}>{t("quality.fpsHighSpeedOn")}</button>
+      </div>
+    {/if}
+  </section>
+
+  <section class="section">
+    <h2>{t("sec.phone")}</h2>
+    {#if !streaming}<p class="hint">{t("ctl.needsCamera")}</p>{/if}
+    <div class="card" class:off={!streaming}>
+      <div class="row zoom" class:off={!streaming}>
+        <div class="zoom-top">
+          <span class="row-text">
+            <span>{t("ctl.zoom")}</span>
+          </span>
+          <div class="tools">
+            <button class="icon-btn" disabled={!streaming} title={t("ctl.zoomOut")} aria-label={t("ctl.zoomOut")} use:holdRepeat={() => api.zoom(false)}>
+              <ZoomOut size={20} />
+            </button>
+            <output class="zoom-value" aria-live="polite">{zoomFormat.format(shownZoom)}×</output>
+            <button class="icon-btn" disabled={!streaming} title={t("ctl.zoomIn")} aria-label={t("ctl.zoomIn")} use:holdRepeat={() => api.zoom(true)}>
+              <ZoomIn size={20} />
+            </button>
+          </div>
+        </div>
+        {#if streaming}
+          <div class="presets">
+            {#each zoomPresets as z (z)}
+              <button
+                class="preset"
+                aria-pressed={atZoom(z)}
+                aria-label={t("ctl.zoomTo", { v: `${presetFormat.format(z)}×` })}
+                onclick={() => api.setZoom(z)}>{presetFormat.format(z)}×</button>
+            {/each}
+          </div>
+        {/if}
+      </div>
+      <Toggle
+        label={t("ctl.torch")}
+        hint={streaming && s.facing !== "back" ? t("ctl.torch.na") : ""}
+        checked={snap.torch}
+        disabled={!torchAvailable}
+        onchange={(v) => api.setTorch(v)} />
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>{t("sec.picture")}</h2>
+    {#if !snap.cameraOn}<p class="hint">{t("ctl.needsCamera")}</p>{/if}
+    <div class="card" class:off={!snap.cameraOn}>
+      <div class="row">
+        <span class="row-text">
+          <span>{t("ctl.rotation")}</span>
+          <span class="row-hint">{s.rotation}°</span>
+        </span>
+        <div class="tools">
+          <button
+            class="icon-btn"
+            title={t("ctl.rotateLeft")}
+            aria-label={t("ctl.rotateLeft")}
+            disabled={!snap.cameraOn || cropEdit.active}
+            onclick={() => rotate(270)}>
+            <RotateCcwSquare size={20} />
+          </button>
+          <button
+            class="icon-btn"
+            title={t("ctl.rotateRight")}
+            aria-label={t("ctl.rotateRight")}
+            disabled={!snap.cameraOn || cropEdit.active}
+            onclick={() => rotate(90)}>
+            <RotateCwSquare size={20} />
+          </button>
+        </div>
+      </div>
+      <Toggle
+        label={t("ctl.mirror")}
+        checked={s.mirror}
+        disabled={!snap.cameraOn || cropEdit.active}
+        onchange={(v) => api.updateSettings({ mirror: v })} />
+      <CropControls
+        value={s.crop}
+        aspect={s.cropAspect}
+        outputAspect={snap.outputAspect}
+        {streaming}
+        disabled={!snap.cameraOn} />
+      <ColorControls value={s.color} language={snap.language} disabled={!snap.cameraOn} />
+    </div>
   </section>
 </div>
 
@@ -789,10 +802,27 @@
     color: var(--accent-text);
     font-weight: 600;
   }
-  .quality-hint {
+  .hint {
     margin: 0 2px;
     font-size: 12px;
     color: var(--text-2);
     text-wrap: pretty;
+  }
+  /* A section's one hint sits right under its heading. */
+  .section > h2 + .hint {
+    margin-top: -4px;
+  }
+  .hint-action {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    margin-inline: 2px;
+  }
+  .hint-action .hint {
+    margin: 0;
+  }
+  .card.off :global(.row-text > span:first-child) {
+    color: var(--text-3);
   }
 </style>

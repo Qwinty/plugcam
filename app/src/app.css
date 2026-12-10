@@ -72,6 +72,14 @@ body {
   cursor: default;
 }
 
+/* Wide window: the page is exactly the window, so nothing but the sidebar bounces. The narrow layout scrolls the page. */
+@media (min-width: 720px) {
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+}
+
 /* Windows 11: the window paints Mica behind a transparent page. */
 html.mica,
 html.mica body {

@@ -5,8 +5,9 @@
     label,
     hint = "",
     disabled = false,
+    id,
     onchange,
-  }: { checked: boolean; label: string; hint?: string; disabled?: boolean; onchange: (v: boolean) => void } = $props();
+  }: { checked: boolean; label: string; hint?: string; disabled?: boolean; id?: string; onchange: (v: boolean) => void } = $props();
 </script>
 
 <label class="row" class:disabled>
@@ -14,7 +15,7 @@
     <span>{label}</span>
     {#if hint}<span class="row-hint">{hint}</span>{/if}
   </span>
-  <input type="checkbox" role="switch" {checked} {disabled} onchange={(e) => onchange(e.currentTarget.checked)} />
+  <input type="checkbox" role="switch" {id} {checked} {disabled} onchange={(e) => onchange(e.currentTarget.checked)} />
 </label>
 
 <style>

@@ -14,6 +14,7 @@
     snap,
     update,
     meter,
+    focusHighSpeed = false,
     onback,
     onwizard,
     onupdate,
@@ -23,6 +24,8 @@
     update: UpdateView;
     /** The live voice level; all zero while the phone microphone is off. */
     meter: MicMeter;
+    /** Arrived from the 60 fps hint: put the slow-motion switch in view. */
+    focusHighSpeed?: boolean;
     onback: () => void;
     onwizard: () => void;
     onupdate: () => void;
@@ -90,6 +93,12 @@
 
   // A cable installed since the window opened should show up without a restart.
   onMount(() => {
+    if (focusHighSpeed) {
+      // The sidebar keeps the scroll offset of the main screen: bring the whole row in, then focus without scrolling again.
+      const toggle = document.getElementById("set-high-speed");
+      toggle?.closest(".row")?.scrollIntoView({ block: "center" });
+      toggle?.focus({ preventScroll: true });
+    }
     if (snap.os === "windows" && snap.mic.supported) api.refreshMicDevices();
   });
 
@@ -193,6 +202,7 @@
       {/if}
       {#if snap.highSpeedOffered || s.allowHighSpeed}
         <Toggle
+          id="set-high-speed"
           label={t("set.highSpeed")}
           hint={t("set.highSpeed.hint")}
           checked={s.allowHighSpeed}

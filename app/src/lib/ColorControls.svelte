@@ -6,7 +6,7 @@
   import { t } from "./i18n";
   import type { Key } from "./locales/en";
 
-  let { value, language }: { value: ColorAdjust; language: string } = $props();
+  let { value, language, disabled }: { value: ColorAdjust; language: string; disabled: boolean } = $props();
 
   const NEUTRAL: ColorAdjust = { brightness: 0, contrast: 0, saturation: 0, warmth: 0 };
   const SLIDERS: { key: keyof ColorAdjust; label: Key }[] = [
@@ -27,6 +27,8 @@
     if (!sending) local = { ...v };
   });
 
+  // Off, the sliders fold away and keep the "Adjusted" note.
+  const expanded = $derived(open && !disabled);
   const adjusted = $derived(SLIDERS.some((s) => local[s.key] !== 0));
   const format = $derived(new Intl.NumberFormat(language, { signDisplay: "exceptZero" }));
 
@@ -56,15 +58,15 @@
 </script>
 
 <div class="row color">
-  <button class="head" aria-expanded={open} onclick={() => (open = !open)}>
+  <button class="head" aria-expanded={expanded} {disabled} onclick={() => (open = !open)}>
     <span class="row-text">
       <span>{t("ctl.color")}</span>
       <span class="row-hint">{adjusted ? t("ctl.color.adjusted") : t("ctl.color.original")}</span>
     </span>
-    <span class="chevron" class:open><ChevronDown size={18} /></span>
+    <span class="chevron" class:open={expanded}><ChevronDown size={18} /></span>
   </button>
 
-  {#if open}
+  {#if expanded}
     <div class="sliders">
       {#each SLIDERS as s (s.key)}
         <label class="slider">
@@ -108,6 +110,12 @@
     font: inherit;
     text-align: start;
     cursor: pointer;
+  }
+  .head:disabled {
+    cursor: default;
+  }
+  .head:disabled .chevron {
+    color: var(--text-3);
   }
   .head:focus-visible {
     outline: 2px solid var(--text);
