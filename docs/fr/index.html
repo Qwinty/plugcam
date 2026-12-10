@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plugcam : utiliser son téléphone Android comme webcam sous Windows et Linux (gratuit, open source)</title>
-<meta name="description" content="Plugcam transforme un téléphone Android en webcam pour Windows ou Linux, en USB ou en Wi-Fi. Aucune appli sur le téléphone, pas d’OBS, pas de filigrane. Gratuit et open source (Apache-2.0), basé sur scrcpy. Une alternative à DroidCam, Iriun et iVCam.">
+<title>Plugcam : utiliser son téléphone Android comme webcam et micro sous Windows et Linux (gratuit, open source)</title>
+<meta name="description" content="Plugcam transforme un téléphone Android en webcam et micro pour Windows ou Linux, en USB ou en Wi-Fi. Aucune appli sur le téléphone, pas d’OBS, pas de filigrane. Gratuit et open source (Apache-2.0), basé sur scrcpy. Une alternative à DroidCam, Iriun et iVCam.">
 <link rel="canonical" href="https://qwinty.github.io/plugcam/fr/">
 <link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/">
 <link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/">
@@ -24,8 +24,8 @@
 <meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#131417" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Plugcam : votre téléphone Android comme webcam pour Windows et Linux">
-<meta property="og:description" content="USB ou Wi-Fi, un bouton. Aucune appli sur le téléphone, pas d’OBS, pas de filigrane. Gratuit et open source.">
+<meta property="og:title" content="Plugcam : votre téléphone Android comme webcam et micro pour Windows et Linux">
+<meta property="og:description" content="Webcam et micro en USB ou en Wi-Fi, un bouton. Aucune appli sur le téléphone, pas d’OBS, pas de filigrane. Gratuit et open source.">
 <meta property="og:url" content="https://qwinty.github.io/plugcam/fr/">
 <meta property="og:image" content="https://qwinty.github.io/plugcam/screenshots/main-light-fr.png">
 <meta property="og:locale" content="fr_FR">
@@ -45,12 +45,12 @@
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "Plugcam",
-  "description": "Transforme un téléphone Android en webcam pour Windows ou Linux, en USB ou en Wi-Fi, sans appli sur le téléphone, sans OBS et sans filigrane. Basé sur scrcpy.",
+  "description": "Transforme un téléphone Android en webcam et micro pour Windows ou Linux, en USB ou en Wi-Fi, sans appli sur le téléphone, sans OBS et sans filigrane. Basé sur scrcpy.",
   "inLanguage": "fr",
   "applicationCategory": "MultimediaApplication",
   "operatingSystem": "Windows 10, Windows 11, Linux",
-  "softwareVersion": "0.3.0",
-  "fileSize": "7.3 MB",
+  "softwareVersion": "0.4.0",
+  "fileSize": "7.4 MB",
   "downloadUrl": "https://github.com/Qwinty/plugcam/releases/latest",
   "url": "https://qwinty.github.io/plugcam/fr/",
   "sameAs": "https://github.com/Qwinty/plugcam",
@@ -181,7 +181,7 @@ section { padding: 64px 0 0; }
 h2 { font-size: 28px; line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 8px; font-weight: 650; }
 .sub { color: var(--muted); margin: 0 0 28px; max-width: 44em; }
 
-.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
 .fact { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
 .fact b { display: block; font-size: 17px; margin-bottom: 4px; }
 .fact span { color: var(--muted); font-size: 15px; }
@@ -259,19 +259,19 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   <main>
     <div class="hero">
       <img class="logo" src="../assets/icon.svg" alt="" width="88" height="88">
-      <h1>Votre téléphone Android comme webcam pour Windows et Linux</h1>
-      <p class="lede">Câble USB ou Wi-Fi, un bouton. Aucune appli sur le téléphone, pas d’OBS, pas de filigrane. Plugcam est une alternative gratuite et open source à DroidCam, Iriun et iVCam, basée sur scrcpy.</p>
+      <h1>Votre téléphone Android comme webcam et micro pour Windows et Linux</h1>
+      <p class="lede">Caméra, micro ou les deux, par câble USB ou en Wi-Fi, un bouton. Aucune appli sur le téléphone, pas d’OBS, pas de filigrane. Plugcam est une alternative gratuite et open source à DroidCam, Iriun et iVCam, basée sur scrcpy.</p>
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Télécharger Plugcam</a>
         <a class="btn" href="https://github.com/Qwinty/plugcam">Code source sur GitHub</a>
       </div>
-      <p class="meta">Version 0.3.0 · 7,3 Mo sous Windows, 6,6 Mo en .deb sous Linux · Android 12 ou plus récent · Apache-2.0</p>
+      <p class="meta">Version 0.4.0 · 7,4 Mo sous Windows, 6,7 Mo en .deb sous Linux · Android 12+ (micro : 11+) · Apache-2.0</p>
     </div>
 
     <div class="shot">
       <picture>
         <source srcset="../screenshots/main-dark-fr.png" media="(prefers-color-scheme: dark)">
-        <img src="../screenshots/main-light-fr.png" width="2056" height="1432" alt="La fenêtre de Plugcam avec l’image de la caméra du téléphone et, à droite, les réglages de caméra, de zoom et de couleur">
+        <img src="../screenshots/main-light-fr.png" width="2056" height="1432" alt="La fenêtre principale de Plugcam avec la zone d’aperçu et, à droite, les réglages de caméra, de micro, d’objectif et de couleur">
       </picture>
     </div>
 
@@ -282,7 +282,8 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         <div class="fact"><b>Rien sur le téléphone</b><span>Le temps de la diffusion, Plugcam lance la partie caméra de scrcpy via le débogage USB, puis la retire quand vous arrêtez. Pas d’APK, pas de root.</span></div>
         <div class="fact"><b>USB ou Wi-Fi</b><span>Associez le téléphone une fois par code QR ou avec un code à six chiffres, ou faites-le passer du câble au Wi-Fi d’un clic. Il se reconnecte tout seul et reste sur le téléphone que vous avez choisi.</span></div>
         <div class="fact"><b>Jusqu’à 4K, 30 ou 60 i/s</b><span>La 4K si la caméra du téléphone la capte, 60 i/s sur les téléphones compatibles. H.264 matériel sur le téléphone ; décodé par le GPU sous Windows et avec OpenH264 sous Linux.</span></div>
-        <div class="fact"><b>Léger pour votre PC</b><span>Sous Windows, 7 Mo de mémoire dans la zone de notification et moins de 1 % du processeur en diffusant depuis là. Un installateur Windows de 7,3 Mo ou un <code>.deb</code> Linux de 6,6 Mo.</span></div>
+        <div class="fact"><b>Le micro du téléphone aussi</b><span>Envoyez le micro du téléphone avec la caméra ou seul, en USB ou Wi-Fi, avec réglage du gain et limiteur doux. Passe par un câble virtuel (ou VB-CABLE en un clic) sous Windows et PipeWire ou PulseAudio sous Linux — sans APK, FFmpeg ni root.</span></div>
+        <div class="fact"><b>Léger pour votre PC</b><span>Sous Windows, 7 Mo de mémoire dans la zone de notification et moins de 1 % du processeur en diffusant depuis là. Un installateur Windows de 7,4 Mo ou un <code>.deb</code> Linux de 6,7 Mo.</span></div>
         <div class="fact"><b>Gratuit pour de bon</b><span>Pas de filigrane, de publicité, de limite de durée, de compte ni de télémétrie. La vidéo ne quitte jamais votre PC ni votre réseau local.</span></div>
         <div class="fact"><b>Tous les réglages de la caméra</b><span>Caméra avant ou arrière et chaque objectif, zoom, recadrage, formats de sortie 16:9 / 4:3 / 1:1 / 9:16, lampe torche, rotation, effet miroir et réglages de couleur.</span></div>
         <div class="fact"><b>Windows et Linux</b><span>Windows 10 et 11 (installateur ou zip portable, avec mises à jour signées en un clic) et Linux 64 bits (<code>.deb</code> ou AppImage avec <code>v4l2loopback</code>).</span></div>
@@ -296,7 +297,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <ol class="steps">
         <li><b>Installer Plugcam</b><span>Depuis la <a href="https://github.com/Qwinty/plugcam/releases/latest">dernière version</a> : sous Windows, lancez l’installateur ou le zip portable (il demande une fois les droits d’administrateur, pour ajouter la caméra). Sous Linux, installez le <code>.deb</code> ou l’AppImage avec <code>v4l2loopback</code>, puis cliquez sur « Ajouter la caméra » (<a href="https://github.com/Qwinty/plugcam#linux">installation sous Linux</a>).</span></li>
         <li><b>Activer le débogage USB</b><span>Sur le téléphone : Paramètres → À propos du téléphone, appuyez sept fois sur Numéro de build, puis Options pour les développeurs → Débogage USB. Le guide de démarrage de Plugcam vous accompagne.</span></li>
-        <li><b>Brancher et diffuser</b><span>Appuyez sur Autoriser sur le téléphone, puis sur Allumer la caméra. Dans votre appli vidéo, choisissez Plugcam Camera. Pour le Wi-Fi, ouvrez Téléphones et Wi-Fi dans le panneau latéral et associez le téléphone par code QR ou code d’association, ou appuyez sur Par câble.</span></li>
+        <li><b>Brancher et diffuser</b><span>Appuyez sur Autoriser sur le téléphone, puis sur Allumer la caméra. Dans votre appli vidéo, choisissez Plugcam Camera. Pour le Wi-Fi, ouvrez Téléphones et Wi-Fi dans le panneau latéral et associez le téléphone par code QR ou code d’association, ou appuyez sur Par câble. Envie du micro du téléphone aussi ? Appuyez sur le bouton du micro à côté de celui de la caméra : sous Linux, cela fonctionne tel quel ; sous Windows, Plugcam utilise un câble virtuel existant ou installe VB-CABLE pour vous.</span></li>
       </ol>
     </section>
 
@@ -314,11 +315,11 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
             <tr><th>Publicité</th><td class="us">aucune</td><td>oui</td><td>oui</td><td>oui</td><td>aucune</td><td>aucune</td></tr>
             <tr><th>Connexion</th><td class="us">USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>Wi-Fi + Bluetooth</td></tr>
             <tr><th>Open source</th><td class="us">oui, Apache-2.0</td><td>client PC seulement</td><td>non</td><td>non</td><td>non</td><td>non</td></tr>
-            <tr><th>Téléchargement Windows</th><td class="us">7,3 Mo</td><td>98 Mo</td><td>8,8 Mo, nécessite .NET Desktop Runtime</td><td>environ 43 Mo</td><td>environ 475 Mo</td><td>intégré à Windows 11</td></tr>
+            <tr><th>Téléchargement Windows</th><td class="us">7,4 Mo</td><td>98 Mo</td><td>8,8 Mo, nécessite .NET Desktop Runtime</td><td>environ 43 Mo</td><td>environ 475 Mo</td><td>intégré à Windows 11</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note">Ce qui manque encore à Plugcam face aux applis payantes : le son.</p>
+      <p class="note">Plugcam envoie aussi le micro du téléphone depuis la version 0.4.0. Sous Windows, il lui manque encore une caméra Media Foundation : les applis du Microsoft Store, comme l’appli Caméra de Windows, ne la voient donc pas encore.</p>
 
       <h2 style="margin-top:40px">Autres projets open source</h2>
       <p class="sub">Parmi eux, seul Plugcam offre une webcam à Windows sans rien installer sur le téléphone ni passer par OBS. Les autres ont des choses que Plugcam n’a pas : la prise en charge d’anciennes versions d’Android ou (pour BestCam) une caméra visible par les applis du Microsoft Store. scrcpy, sur lequel Plugcam s’appuie, s’utilise en ligne de commande, et Plugcam fait de son mode caméra une appli avec aperçu et réglages. Vérifié d’après le README de chaque projet en septembre 2026.</p>
@@ -331,7 +332,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
             <tr><th>Appli sur le téléphone</th><td class="us">aucune</td><td>oui</td><td>oui</td><td>oui</td><td>aucune</td></tr>
             <tr><th>Webcam virtuelle</th><td class="us">oui : DirectShow sous Windows, v4l2loopback sous Linux</td><td>oui, DirectShow (Windows)</td><td>oui (Windows)</td><td>oui, Media Foundation (Windows 11 22H2+)</td><td>sous Windows, via OBS ou un autre outil de capture de fenêtre ; une webcam sous Linux</td></tr>
             <tr><th>Connexion</th><td class="us">USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB</td><td>USB, Wi-Fi</td></tr>
-            <tr><th>Android</th><td class="us">12+</td><td>7.0+</td><td>8.0+</td><td>8.0+</td><td>12+ pour la caméra</td></tr>
+            <tr><th>Android</th><td class="us">12+ (micro : 11+)</td><td>7.0+</td><td>8.0+</td><td>8.0+</td><td>12+ pour la caméra</td></tr>
             <tr><th>Sur le PC</th><td class="us">appli avec aperçu, réglages et guide de démarrage</td><td>appli</td><td>appli</td><td>script Python, appli annoncée</td><td>ligne de commande, la fenêtre n’affiche que la vidéo</td></tr>
             <tr><th>Installation</th><td class="us">installateur ou zip pour Windows (se met à jour tout seul) ; .deb ou AppImage pour Linux</td><td>zip, puis install.bat en administrateur</td><td>installateur</td><td>zip, sans installateur</td><td>zip ou winget</td></tr>
             <tr><th>Licence</th><td class="us">Apache-2.0</td><td>MIT</td><td>GPL-3.0</td><td>GPL-2.0</td><td>Apache-2.0</td></tr>
@@ -350,7 +351,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>Existe-t-il une alternative gratuite et open source à DroidCam, Iriun ou iVCam ?</h3>
-          <p>Plugcam en est une. Il est open source sous Apache-2.0 et offre jusqu’à la 4K à 30 i/s, ou 60 i/s sur les téléphones compatibles, en USB ou en Wi-Fi, sans filigrane, publicité, limite de durée ni compte. Ce que ces applis ont et que Plugcam n’a pas encore : le son. Voir la <a href="#compare">comparaison</a>.</p>
+          <p>Plugcam en est une. Il est open source sous Apache-2.0 et offre jusqu’à la 4K à 30 i/s, ou 60 i/s sur les téléphones compatibles, en USB ou en Wi-Fi, sans filigrane, publicité, limite de durée ni compte. Depuis la version 0.4.0, il envoie aussi le micro du téléphone. Voir la <a href="#compare">comparaison</a>.</p>
         </div>
         <div>
           <h3>Quelles applis peuvent utiliser Plugcam Camera ?</h3>
@@ -366,11 +367,11 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>Est-ce que Plugcam transmet le son ?</h3>
-          <p>Non, Plugcam n’envoie que l’image. Utilisez le micro du PC ou un casque.</p>
+          <p>Oui, le micro du téléphone, depuis la version 0.4.0. Appuyez sur le bouton du micro à côté de celui de la caméra, ou activez-le depuis la zone de notification, pour envoyer la caméra seule (par défaut), la caméra et le micro, ou le micro seul, en USB ou en Wi-Fi. Il est désactivé par défaut et ne coûte alors aucun traitement audio. Sous Windows, le son passe dans un câble virtuel : Plugcam en trouve un que vous avez déjà ou installe à la demande le VB-CABLE officiel (1,3 Mo), et dans vos applis vous choisissez la sortie de ce câble comme micro (pour VB-CABLE, <code>CABLE Output</code>). Sous Linux, Plugcam ajoute un périphérique <code>Plugcam Microphone</code> via PipeWire ou PulseAudio, sans <code>sudo</code>. Il n’envoie que le micro du téléphone, pas les sons que le téléphone joue ; le mode micro seul fonctionne dès Android 11 (la caméra nécessite Android 12 ou plus récent).</p>
         </div>
         <div>
           <h3>Est-ce que Plugcam marche sous Linux ?</h3>
-          <p>Oui, depuis la version 0.3.0, sous Linux 64 bits, en paquet <code>.deb</code> ou en AppImage (voir l’<a href="https://github.com/Qwinty/plugcam#linux">installation sous Linux</a>). La caméra virtuelle utilise <code>v4l2loopback</code> et Plugcam peut le charger d’un clic, sans toucher à une configuration existante (comme la caméra virtuelle d’OBS). La vidéo est décodée par le processeur avec OpenH264. Sous Linux, les mises à jour ne s’installent pas toutes seules : Plugcam vous prévient et ouvre la page de la version.</p>
+          <p>Oui, depuis la version 0.3.0, sous Linux 64 bits, en paquet <code>.deb</code> ou en AppImage (voir l’<a href="https://github.com/Qwinty/plugcam#linux">installation sous Linux</a>). La caméra virtuelle utilise <code>v4l2loopback</code> et Plugcam peut le charger d’un clic, sans toucher à une configuration existante (comme la caméra virtuelle d’OBS). La vidéo est décodée par le processeur avec OpenH264. Sous Linux, les mises à jour ne s’installent pas toutes seules : Plugcam vous prévient et ouvre la page de la version. Le micro du téléphone apparaît comme <code>Plugcam Microphone</code> via PipeWire ou PulseAudio.</p>
         </div>
         <div>
           <h3>Est-ce que Plugcam marche avec un iPhone ou sur macOS ?</h3>
@@ -378,11 +379,11 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>Quels téléphones Android sont compatibles avec Plugcam ?</h3>
-          <p>Plugcam nécessite Android 12 ou plus récent, car scrcpy ne peut capturer la caméra qu’à partir d’Android 12. Il a été développé et testé avec un OnePlus 11R (Android 15) et Chrome ; les autres téléphones devraient fonctionner de la même façon. Certains téléphones listent des objectifs qu’ils ne diffusent pas aux applis tierces ; Plugcam s’en aperçoit, masque l’objectif et passe à la caméra principale. Si votre téléphone ou votre appli ne fonctionne pas, <a href="https://github.com/Qwinty/plugcam/issues">ouvrez une issue</a> en indiquant le modèle du téléphone et l’appli. Dans Plugcam, Paramètres → Diagnostic → Enregistrer le rapport crée un fichier à y joindre.</p>
+          <p>La caméra nécessite Android 12 ou plus récent, car scrcpy ne peut la capturer qu’à partir d’Android 12 ; le mode micro seul fonctionne dès Android 11. Il a été développé et testé avec un OnePlus 11R (Android 15) et Chrome ; les autres téléphones devraient fonctionner de la même façon. Certains téléphones listent des objectifs qu’ils ne diffusent pas aux applis tierces ; Plugcam s’en aperçoit, masque l’objectif et passe à la caméra principale. Si votre téléphone ou votre appli ne fonctionne pas, <a href="https://github.com/Qwinty/plugcam/issues">ouvrez une issue</a> en indiquant le modèle du téléphone et l’appli. Dans Plugcam, Paramètres → Diagnostic → Enregistrer le rapport crée un fichier à y joindre.</p>
         </div>
         <div>
           <h3>Est-ce sûr ?</h3>
-          <p>Plugcam n’a pas de serveurs et n’envoie rien nulle part : la vidéo va du téléphone au PC par le câble ou votre réseau local, et y reste. La seule chose qu’il télécharge est la liste des versions sur GitHub, une fois par jour, pour chercher les mises à jour, et vous pouvez le désactiver. Le code source est sur <a href="https://github.com/Qwinty/plugcam">GitHub</a>.</p>
+          <p>Plugcam n’a pas de serveurs et n’envoie rien nulle part : la vidéo va du téléphone au PC par le câble ou votre réseau local, et y reste. Les seules choses qu’il télécharge sont la liste des versions sur GitHub, une fois par jour, pour chercher les mises à jour (désactivable), et — sous Windows, uniquement si vous demandez à l’installer — le pilote officiel VB-CABLE depuis VB-Audio. Le code source est sur <a href="https://github.com/Qwinty/plugcam">GitHub</a>.</p>
         </div>
       </div>
     </section>
@@ -397,7 +398,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 
   <footer>
     <span>Plugcam est un logiciel libre sous licence <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, par Maxim Esipov. Basé sur <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a> et <a href="https://github.com/cisco/openh264">OpenH264</a>.</span>
-    <span>Mis à jour le 9 décembre 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+    <span>Mis à jour le 10 décembre 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
   </footer>
 </div>
 <script>

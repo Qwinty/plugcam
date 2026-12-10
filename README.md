@@ -5,7 +5,7 @@
 <h1 align="center">Plugcam</h1>
 
 <p align="center">
-  <b>Your Android phone as a webcam for Windows and Linux.</b><br>
+  <b>Your Android phone as a webcam and microphone for Windows and Linux.</b><br>
   USB or Wi-Fi, one button. No app on the phone, no OBS, no watermarks.<br>
   A free, open-source alternative to DroidCam, Iriun and iVCam.
 </p>
@@ -14,7 +14,7 @@
   <a href="https://github.com/Qwinty/plugcam/releases/latest"><img src="https://img.shields.io/github/v/release/Qwinty/plugcam?include_prereleases&label=download&color=0a64c2" alt="Download"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0a64c2" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Linux-x86--64-0a64c2" alt="Linux, x86-64">
-  <img src="https://img.shields.io/badge/Android-12%2B-3ddc84" alt="Android 12+">
+  <img src="https://img.shields.io/badge/Android-12%2B%20(mic%2011%2B)-3ddc84" alt="Android 12+ (mic 11+)">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Qwinty/plugcam?color=555" alt="License"></a>
 </p>
 
@@ -30,7 +30,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/main-light-en.png" width="860" alt="Plugcam streaming the phone's camera, with controls on the right">
+  <img src="docs/screenshots/main-light-en.png" width="860" alt="Plugcam main window with preview area and camera, microphone, lens, and picture controls on the right">
 </p>
 
 ## Why Plugcam
@@ -44,6 +44,12 @@
 - **A real webcam on Windows and Linux.** "Plugcam Camera" shows up next to your other cameras in
   desktop apps and browsers: DirectShow on Windows (Zoom, Discord, Telegram Desktop, OBS, Chrome,
   Edge, Firefox, and web calls like Google Meet) and V4L2 (`v4l2loopback`) on Linux.
+- **Phone microphone too.** Send the phone's microphone with the camera or on its own, over USB or
+  Wi-Fi: camera only (the default, no audio work at all), camera + microphone, or microphone only.
+  Voice is processed in Rust, with a Gain slider and a soft limiter, and still no app on the phone
+  and no FFmpeg. On Windows it goes into a virtual cable you already have or the official VB-CABLE
+  (1.3 MB, installed on request); on Linux it is a "Plugcam Microphone" device through PipeWire or
+  PulseAudio, with no `sudo` and no DKMS.
 - **Good picture.** Up to 4K if the phone's camera captures it, at 30 fps, or 60 fps on phones
   that support it. The phone encodes H.264 in hardware; Windows decodes on the graphics chip and
   Linux decodes with OpenH264.
@@ -51,7 +57,7 @@
   presets, crop and 16:9 / 4:3 / 1:1 / 9:16 output aspect ratios, flashlight, rotation for a phone
   standing upright, mirror, and brightness, contrast, saturation and warmth.
 - **Free for good.** No watermarks, no time limits, no account, no telemetry. Apache-2.0.
-- **Light.** A 7.3 MB download on Windows (6.6 MB `.deb` on Linux). Waiting in the tray on Windows
+- **Light.** A 7.4 MB download on Windows (6.7 MB `.deb` on Linux). Waiting in the tray on Windows
   it takes 7 MB of memory; streaming from there, under 1% of the CPU. Windows updates install
   themselves with one click.
 - **Speaks your language.** English, Deutsch, Español, Français, Italiano, Polski, Português,
@@ -69,13 +75,14 @@ links to the vendor's own page.
 | Ads | **none** | yes | yes | yes | none | none |
 | Connection | **USB, Wi-Fi** | USB, Wi-Fi | USB, Wi-Fi | USB, Wi-Fi | USB, Wi-Fi | Wi-Fi + Bluetooth |
 | Open source | **yes, Apache-2.0** | PC client only | no | no | no | no |
-| Windows download | **7.3 MB** | 98 MB | 8.8 MB, needs .NET Desktop Runtime | about 43 MB | about 475 MB | built into Windows 11 |
+| Windows download | **7.4 MB** | 98 MB | 8.8 MB, needs .NET Desktop Runtime | about 43 MB | about 475 MB | built into Windows 11 |
 
 Two app-free options you may already have: phones with Android 14 or newer can act as a USB
 webcam on their own if the maker turned that mode on (Pixels do), and
 [scrcpy](https://github.com/Genymobile/scrcpy), which Plugcam builds on, shows the camera in a
-window (on Windows you need OBS to turn that window into a webcam). What Plugcam still lacks next
-to the paid apps: sound.
+window (on Windows you need OBS to turn that window into a webcam). Plugcam also sends the phone's
+microphone, since version 0.4.0. What it still lacks on Windows is a Media Foundation camera, so
+Microsoft Store apps such as the Windows Camera app don't see it yet.
 
 ### Other open-source projects
 
@@ -90,7 +97,7 @@ project's README in September 2026.
 | App on the phone | none | yes | yes | yes | none |
 | Virtual webcam | yes: DirectShow on Windows, v4l2loopback on Linux | yes, DirectShow (Windows) | yes (Windows) | yes, Media Foundation (Windows 11 22H2+) | through OBS or another window-capture tool on Windows; a webcam on Linux |
 | Connection | USB, Wi-Fi | USB, Wi-Fi | USB, Wi-Fi | USB | USB, Wi-Fi |
-| Android | 12+ | 7.0+ | 8.0+ | 8.0+ | 12+ for the camera |
+| Android | 12+ (mic: 11+) | 7.0+ | 8.0+ | 8.0+ | 12+ for the camera |
 | On the PC | app with a preview, controls and a first-run guide | app | app | Python script; app announced | command line; the window shows only the video |
 | Install | Windows installer or zip (updates itself); Linux .deb or AppImage | zip, then install.bat as administrator | installer | zip, no installer | zip or winget |
 | License | Apache-2.0 | MIT | GPL-3.0 | GPL-2.0 | Apache-2.0 |
@@ -142,6 +149,13 @@ Android tool you run.
 4. **Want it without the cable?** Open *Phones and Wi-Fi* in the side panel and pair the phone by
    QR code or pairing code (*Developer options → Wireless debugging*), or press *From cable* while
    it is still plugged in. The phone and the PC need to be on the same network.
+5. **Want the phone's microphone too? (optional)** Click the microphone button next to the camera
+   button, or switch it in the tray, and choose camera + microphone or microphone only. Plugcam
+   uses a virtual cable you already have (VB-CABLE, Voicemeeter, Steam Streaming Microphone) or
+   offers to install the official VB-CABLE (1.3 MB) in one click, after checking VB-Audio's
+   Authenticode signature. It keeps your Windows default speakers and microphone, and Windows may
+   ask for a restart once. In your call app, pick the cable's output as the microphone, such as
+   **CABLE Output**.
 
 The installer is not code-signed yet, so SmartScreen may say "Windows protected your PC". Click
 *More info → Run anyway*, or check the file against `SHA256SUMS` (or `.sha256`) in the release.
@@ -149,9 +163,9 @@ The installer is not code-signed yet, so SmartScreen may say "Windows protected 
 ### Linux
 
 1. **Install.** Choose an x86-64 package from the [latest release](https://github.com/Qwinty/plugcam/releases/latest).
-   - **`.deb` (6.6 MB)** is the lightweight package for Debian, Ubuntu and related distros.
+   - **`.deb` (6.7 MB)** is the lightweight package for Debian, Ubuntu and related distros.
      Run `sudo apt install ./Plugcam_x.y.z_amd64.deb` to install Plugcam along with `adb` and its udev rules.
-   - **`.AppImage` (81.5 MB)** bundles WebKitGTK for other distros.
+   - **`.AppImage` (81.6 MB)** bundles WebKitGTK for other distros.
      Run `chmod +x Plugcam_*.AppImage`, then open it. Install `adb` separately
      (`sudo apt install adb`, `sudo dnf install android-tools`, or `sudo pacman -S android-tools`).
 2. **Install the virtual camera driver**, `v4l2loopback`: `sudo apt install v4l2loopback-dkms`
@@ -166,6 +180,10 @@ The installer is not code-signed yet, so SmartScreen may say "Windows protected 
 3. **Turn on USB debugging** and **turn the camera on**, as in steps 2 and 3 for Windows above. In
    your video app pick **Plugcam Camera** (or the existing virtual camera name, such as
    **OBS Virtual Camera**, if Plugcam reused one). Wi-Fi pairing works the same way.
+4. **Want the phone's microphone too? (optional)** Click the microphone button next to the camera
+   button. Nothing to install: Plugcam shows a **"Plugcam Microphone"** device in user space
+   through PipeWire, or PulseAudio if PipeWire isn't there, with no `sudo` and no DKMS. Pick it as
+   the microphone in your call app.
 
 Good to know on Linux:
 
@@ -213,8 +231,8 @@ way, and you can turn the daily check off in Settings.
 ## Requirements
 
 - Windows 10 or 11, 64-bit (x86-64), or Linux, 64-bit x86-64 (Ubuntu, Debian, Fedora, Arch and similar) with
-  `v4l2loopback` and `adb`.
-- An Android phone with Android 12 or newer (camera capture needs it), and a USB cable that
+  `v4l2loopback` and `adb`. For the phone microphone: PipeWire or PulseAudio.
+- An Android phone with Android 12 or newer for the camera (Android 11 or newer works for microphone-only mode), and a USB cable that
   carries data or the same Wi-Fi network as the PC.
 - On Windows, the phone's USB driver comes with Windows Update on most PCs. If the phone is not found, install
   the [Google USB driver](https://developer.android.com/studio/run/win-usb) or your phone maker's
@@ -232,8 +250,8 @@ built-in USB webcam mode, if the maker turned it on (Pixels do).
 ### Is there a free, open-source alternative to DroidCam, Iriun or iVCam?
 
 Plugcam is one. It is open source under Apache-2.0 and gives up to 4K at 30 fps, or 60 fps on phones
-that support it, over USB or Wi-Fi, with no watermark, ads, time limit or account. What those apps have and Plugcam doesn't yet: sound. See
-[How it compares](#how-it-compares).
+that support it, over USB or Wi-Fi, with no watermark, ads, time limit or account. Since version
+0.4.0 it also sends the phone's microphone. See [How it compares](#how-it-compares).
 
 ### Which apps can use Plugcam Camera?
 
@@ -258,7 +276,14 @@ letting the delay pile up, and lowers the bit rate if the network can't keep up.
 
 ### Does Plugcam send sound?
 
-No, Plugcam sends only the picture. Use your PC's microphone or headset.
+Yes, the phone's microphone, since version 0.4.0. Press the microphone button next to the camera
+button, or switch it in the tray, to send the camera only (the default), the camera and the
+microphone, or the microphone alone, over USB or Wi-Fi. It is off by default, and while it is off there is no audio
+overhead. On Windows the sound goes into a virtual cable: Plugcam finds one you
+already have, or installs the official VB-CABLE (1.3 MB) on request, and in your apps you pick that
+cable's output as the microphone (for VB-CABLE, **CABLE Output**). On Linux Plugcam adds a **"Plugcam Microphone"** device through
+PipeWire or PulseAudio, with no `sudo`. It sends the phone's microphone only, not the sound your
+phone plays; microphone-only mode works from Android 11 (camera capture requires Android 12 or newer).
 
 ### Does Plugcam work with an iPhone, or on macOS?
 
@@ -275,7 +300,7 @@ version is new and has had less testing than the Windows one.
 
 ### Which Android phones work with Plugcam?
 
-Plugcam needs Android 12 or newer, because scrcpy can capture the camera only from Android 12 on.
+Camera capture needs Android 12 or newer (because scrcpy can capture the camera only from Android 12 on); microphone-only mode works from Android 11.
 It was built and tested with a OnePlus 11R (Android 15) and Chrome; other phones should work the
 same way. Some phones list lenses they won't stream from a third-party app; Plugcam notices, hides that
 lens and switches to the main camera. If your phone or app doesn't work, please
@@ -288,12 +313,17 @@ In Plugcam, **Settings → Diagnostics → Save report** makes a file to attach 
 phone camera ─▶ scrcpy-server ─▶ adb, USB/Wi-Fi ─▶ Plugcam ─▶ "Plugcam Camera" ─▶ Zoom, OBS, …
                 (H.264 in the      (TCP tunnel)      (Media Foundation     (DirectShow / Softcam
                  phone's encoder)                      or OpenH264 → frames) on Windows; v4l2loopback on Linux)
+phone microphone ─▶ (same server and tunnel) ─▶ Plugcam ─▶ virtual cable (Windows) or
+                                                (voice processing)   "Plugcam Microphone" (Linux)
 ```
 
 Plugcam pushes `scrcpy-server` 4.1 (pinned by checksum) to the phone, starts it through adb and
 reads its video stream. Windows' built-in H.264 decoder (or OpenH264 on Linux) turns the stream
 into pictures, which are rotated, cropped, scaled, color-adjusted and mirrored as needed and handed
-to the virtual camera. When you stop, the server exits and removes itself from the phone.
+to the virtual camera. With the microphone on, the same server also streams the phone's microphone
+as raw audio; Plugcam cleans it up in Rust (mono downmix, clock-drift correction, camera sync,
+gain and a soft limiter) and plays it into a virtual cable on Windows or a PipeWire or PulseAudio
+device on Linux. When you stop, the server exits and removes itself from the phone.
 
 The app is written in Rust with [Tauri](https://tauri.app) and [Svelte](https://svelte.dev). The
 virtual camera is a fork of [Softcam](https://github.com/tshino/softcam) on Windows and
@@ -339,8 +369,9 @@ The design notes (in Russian) are in [docs/SPEC.md](docs/SPEC.md).
 ## Privacy
 
 Plugcam has no servers and sends nothing anywhere. The video goes from the phone to your PC over
-the cable or your local network and stays there. The only thing it fetches from the internet is the list of releases on
-GitHub, once a day, to see whether there is an update (turn it off in Settings). Settings are a
+the cable or your local network and stays there. The only things it fetches from the internet are the list of releases on
+GitHub, once a day, to see whether there is an update (turn it off in Settings), and — on Windows,
+only when you ask Plugcam to install it — the official VB-CABLE driver package from VB-Audio. Settings are a
 JSON file in `%APPDATA%\io.github.plugcam` on Windows (or in the `data` folder of the portable version), or in your user configuration folder on Linux (usually `~/.config/io.github.plugcam`).
 
 ## License

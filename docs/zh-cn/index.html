@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plugcam：把安卓手机变成 Windows 和 Linux 摄像头（免费开源，手机无需装 App）</title>
-<meta name="description" content="Plugcam 通过 USB 或 Wi-Fi 把安卓手机变成 Windows 或 Linux 电脑的摄像头。手机上无需安装应用，不用 OBS，没有水印。免费开源（Apache-2.0），基于 scrcpy。DroidCam、Iriun 和 iVCam 的替代品。">
+<title>Plugcam：把安卓手机变成 Windows 和 Linux 的摄像头和麦克风（免费开源，手机无需装 App）</title>
+<meta name="description" content="Plugcam 通过 USB 或 Wi-Fi 把安卓手机变成 Windows 或 Linux 电脑的摄像头和麦克风。手机上无需安装应用，不用 OBS，没有水印。免费开源（Apache-2.0），基于 scrcpy。DroidCam、Iriun 和 iVCam 的替代品。">
 <link rel="canonical" href="https://qwinty.github.io/plugcam/zh-cn/">
 <link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/">
 <link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/">
@@ -24,8 +24,8 @@
 <meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#131417" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Plugcam：把安卓手机变成 Windows 和 Linux 摄像头">
-<meta property="og:description" content="USB 或 Wi-Fi，一个按钮。手机上无需安装应用，不用 OBS，没有水印。免费开源。">
+<meta property="og:title" content="Plugcam：把安卓手机变成 Windows 和 Linux 的摄像头和麦克风">
+<meta property="og:description" content="通过 USB 或 Wi-Fi 传输摄像头和麦克风，一个按钮。手机上无需安装应用，不用 OBS，没有水印。免费开源。">
 <meta property="og:url" content="https://qwinty.github.io/plugcam/zh-cn/">
 <meta property="og:image" content="https://qwinty.github.io/plugcam/screenshots/main-light-zh-CN.png">
 <meta property="og:locale" content="zh_CN">
@@ -45,12 +45,12 @@
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "Plugcam",
-  "description": "通过 USB 或 Wi-Fi 把安卓手机变成 Windows 或 Linux 摄像头，手机上无需安装应用，不用 OBS，没有水印。基于 scrcpy。",
+  "description": "通过 USB 或 Wi-Fi 把安卓手机变成 Windows 或 Linux 的摄像头和麦克风，手机上无需安装应用，不用 OBS，没有水印。基于 scrcpy。",
   "inLanguage": "zh-Hans",
   "applicationCategory": "MultimediaApplication",
   "operatingSystem": "Windows 10, Windows 11, Linux",
-  "softwareVersion": "0.3.0",
-  "fileSize": "7.3 MB",
+  "softwareVersion": "0.4.0",
+  "fileSize": "7.4 MB",
   "downloadUrl": "https://github.com/Qwinty/plugcam/releases/latest",
   "url": "https://qwinty.github.io/plugcam/zh-cn/",
   "sameAs": "https://github.com/Qwinty/plugcam",
@@ -181,7 +181,7 @@ section { padding: 64px 0 0; }
 h2 { font-size: 28px; line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 8px; font-weight: 650; }
 .sub { color: var(--muted); margin: 0 0 28px; max-width: 44em; }
 
-.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
 .fact { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
 .fact b { display: block; font-size: 17px; margin-bottom: 4px; }
 .fact span { color: var(--muted); font-size: 15px; }
@@ -259,19 +259,19 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   <main>
     <div class="hero">
       <img class="logo" src="../assets/icon.svg" alt="" width="88" height="88">
-      <h1>把安卓手机变成 Windows 和 Linux 摄像头</h1>
-      <p class="lede">USB 数据线或 Wi-Fi，一个按钮。手机上无需安装应用，不用 OBS，没有水印。Plugcam 是基于 scrcpy 的免费开源软件，可以替代 DroidCam、Iriun 和 iVCam。</p>
+      <h1>把安卓手机变成 Windows 和 Linux 的摄像头和麦克风</h1>
+      <p class="lede">摄像头、麦克风或两者兼有，通过 USB 数据线或 Wi-Fi，一个按钮。手机上无需安装应用，不用 OBS，没有水印。Plugcam 是基于 scrcpy 的免费开源软件，可以替代 DroidCam、Iriun 和 iVCam。</p>
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">下载 Plugcam</a>
         <a class="btn" href="https://github.com/Qwinty/plugcam">在 GitHub 查看源码</a>
       </div>
-      <p class="meta">版本 0.3.0 · Windows 版 7.3 MB，Linux 版 .deb 6.6 MB · Android 12 或更高版本 · Apache-2.0</p>
+      <p class="meta">版本 0.4.0 · Windows 版 7.4 MB，Linux 版 .deb 6.7 MB · Android 12+（仅麦克风 11+） · Apache-2.0</p>
     </div>
 
     <div class="shot">
       <picture>
         <source srcset="../screenshots/main-dark-zh-CN.png" media="(prefers-color-scheme: dark)">
-        <img src="../screenshots/main-light-zh-CN.png" width="2056" height="1432" alt="Plugcam 窗口显示手机摄像头的画面，右侧是摄像头、变焦和色彩控制项">
+        <img src="../screenshots/main-light-zh-CN.png" width="2056" height="1432" alt="Plugcam 主窗口，左侧为预览区，右侧是摄像头、麦克风、镜头和色彩控制项">
       </picture>
     </div>
 
@@ -282,7 +282,8 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         <div class="fact"><b>手机上什么都不用装</b><span>传输期间，Plugcam 通过 USB 调试在手机上运行 scrcpy 的摄像头部分，停止后再将其移除。没有 APK，也不需要 root。</span></div>
         <div class="fact"><b>USB 或 Wi-Fi</b><span>用二维码或六位配对码配对一次手机，或者一键把已用数据线连接的手机切换到 Wi-Fi。之后会自动重连，并一直使用你选定的那部手机。</span></div>
         <div class="fact"><b>最高 4K，30 或 60 帧/秒</b><span>手机摄像头能拍到 4K 就支持 4K，支持的手机可达 60 帧/秒。手机用硬件编码 H.264；解码在 Windows 上由显卡完成，在 Linux 上使用 OpenH264。</span></div>
-        <div class="fact"><b>对电脑很轻</b><span>在 Windows 上，托盘中待命时只占 7 MB 内存，从托盘传输画面时 CPU 占用不到 1%。Windows 安装程序 7.3 MB，Linux 的 <code>.deb</code> 包 6.6 MB。</span></div>
+        <div class="fact"><b>还有手机麦克风</b><span>支持通过 USB 或 Wi-Fi 将手机麦克风与摄像头一起或单独传输，内置增益调节与柔和限幅器。Windows 使用虚拟声卡线缆（或一键安装 VB-CABLE），Linux 使用 PipeWire 或 PulseAudio——同样无需 APK、FFmpeg 或 root。</span></div>
+        <div class="fact"><b>对电脑很轻</b><span>在 Windows 上，托盘中待命时只占 7 MB 内存，从托盘传输画面时 CPU 占用不到 1%。Windows 安装程序 7.4 MB，Linux 的 <code>.deb</code> 包 6.7 MB。</span></div>
         <div class="fact"><b>永久免费</b><span>没有水印、广告、时长限制、账号和遥测。视频不会离开你的电脑和局域网。</span></div>
         <div class="fact"><b>完整的摄像头控制</b><span>前置或后置摄像头及各个镜头、变焦、裁剪、16:9 / 4:3 / 1:1 / 9:16 输出比例、手电筒、旋转、镜像和色彩调节。</span></div>
         <div class="fact"><b>支持 Windows 和 Linux</b><span>Windows 10 和 11（安装程序或便携版 zip，一键完成签名更新）以及 64 位 Linux（<code>.deb</code> 或使用 <code>v4l2loopback</code> 的 AppImage）。</span></div>
@@ -296,7 +297,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <ol class="steps">
         <li><b>安装 Plugcam</b><span>从<a href="https://github.com/Qwinty/plugcam/releases/latest">最新版本</a>获取：在 Windows 上运行安装程序或便携版 zip（会请求一次管理员权限，用于添加摄像头）。在 Linux 上安装 <code>.deb</code> 或 AppImage，加上 <code>v4l2loopback</code>，然后点击“添加摄像头”（<a href="https://github.com/Qwinty/plugcam#linux">Linux 安装说明</a>）。</span></li>
         <li><b>开启 USB 调试</b><span>在手机上：设置 → 关于手机，连续点按版本号七次，然后进入开发者选项 → USB 调试。Plugcam 的初始设置向导会一步步引导你。</span></li>
-        <li><b>连接并开始传输</b><span>在手机上点按“允许”，然后点击“打开摄像头”。在视频软件中选择 Plugcam Camera。想用 Wi-Fi，就在侧边栏打开“手机和 Wi-Fi”，通过二维码或配对码配对手机，或者点击“通过数据线”。</span></li>
+        <li><b>连接并开始传输</b><span>在手机上点按“允许”，然后点击“打开摄像头”。在视频软件中选择 Plugcam Camera。想用 Wi-Fi，就在侧边栏打开“手机和 Wi-Fi”，通过二维码或配对码配对手机，或者点击“通过数据线”。想同时用手机麦克风？点击摄像头按钮旁边的麦克风按钮：Linux 上开箱即用，Windows 上 Plugcam 会使用你已有的虚拟线缆，或为你安装 VB-CABLE。</span></li>
       </ol>
     </section>
 
@@ -314,11 +315,11 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
             <tr><th>广告</th><td class="us">无</td><td>有</td><td>有</td><td>有</td><td>无</td><td>无</td></tr>
             <tr><th>连接方式</th><td class="us">USB、Wi-Fi</td><td>USB、Wi-Fi</td><td>USB、Wi-Fi</td><td>USB、Wi-Fi</td><td>USB、Wi-Fi</td><td>Wi-Fi + 蓝牙</td></tr>
             <tr><th>开源</th><td class="us">是，<span class="nb">Apache-2.0</span></td><td>仅电脑客户端</td><td>否</td><td>否</td><td>否</td><td>否</td></tr>
-            <tr><th>Windows 下载大小</th><td class="us">7.3 MB</td><td>98 MB</td><td>8.8 MB，需要 .NET Desktop Runtime</td><td>约 43 MB</td><td>约 475 MB</td><td>Windows 11 内置</td></tr>
+            <tr><th>Windows 下载大小</th><td class="us">7.4 MB</td><td>98 MB</td><td>8.8 MB，需要 .NET Desktop Runtime</td><td>约 43 MB</td><td>约 475 MB</td><td>Windows 11 内置</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note">与付费应用相比，Plugcam 目前还缺少声音。</p>
+      <p class="note">从 0.4.0 版开始，Plugcam 也能传输手机麦克风。它在 Windows 上目前还缺少 Media Foundation 摄像头，因此 Windows 相机应用等 Microsoft Store 应用暂时看不到它。</p>
 
       <h2 style="margin-top:40px">其他开源项目</h2>
       <p class="sub">在这些项目中，只有 Plugcam 能在手机上什么都不装、中间也不经过 OBS 的情况下为 Windows 提供摄像头。其他项目也有 Plugcam 没有的功能：支持更旧的 Android 版本，或者（BestCam）Microsoft Store 应用也能看到的摄像头。Plugcam 所基于的 scrcpy 是命令行工具，Plugcam 把它的摄像头模式做成了带预览和控制项的应用。信息于 2026 年 9 月依据各项目的 README 核对。</p>
@@ -331,7 +332,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
             <tr><th>手机端应用</th><td class="us">不需要</td><td>需要</td><td>需要</td><td>需要</td><td>不需要</td></tr>
             <tr><th>虚拟摄像头</th><td class="us">是：Windows 用 DirectShow，Linux 用 v4l2loopback</td><td>是，DirectShow（Windows）</td><td>是（Windows）</td><td>是，Media Foundation（Windows 11 22H2+）</td><td>在 Windows 上需借助 OBS 或其他窗口捕获工具；在 Linux 上可作为摄像头</td></tr>
             <tr><th>连接方式</th><td class="us">USB、Wi-Fi</td><td>USB、Wi-Fi</td><td>USB、Wi-Fi</td><td>USB</td><td>USB、Wi-Fi</td></tr>
-            <tr><th>Android</th><td class="us">12+</td><td>7.0+</td><td>8.0+</td><td>8.0+</td><td>摄像头需要 12+</td></tr>
+            <tr><th>Android</th><td class="us">12+（仅麦克风 11+）</td><td>7.0+</td><td>8.0+</td><td>8.0+</td><td>摄像头需要 12+</td></tr>
             <tr><th>电脑端</th><td class="us">带预览、控制项和初始设置向导的应用</td><td>应用</td><td>应用</td><td>Python 脚本（应用尚未发布）</td><td>命令行，窗口里只有画面</td></tr>
             <tr><th>安装</th><td class="us">Windows 安装程序或 zip（自动更新）；Linux .deb 或 AppImage</td><td>zip，再以管理员身份运行 install.bat</td><td>安装程序</td><td>zip，没有安装程序</td><td>zip 或 winget</td></tr>
             <tr><th>许可证</th><td class="us">Apache-2.0</td><td>MIT</td><td>GPL-3.0</td><td>GPL-2.0</td><td>Apache-2.0</td></tr>
@@ -350,7 +351,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>有没有免费开源的 DroidCam、Iriun 或 iVCam 替代品？</h3>
-          <p>Plugcam 就是一个。它以 Apache-2.0 许可开源，提供最高 4K、30 帧/秒的画面，支持的手机可达 60 帧/秒，可通过 USB 或 Wi-Fi 连接，没有水印、没有广告、没有时长限制，也无需账号。这些应用有而 Plugcam 暂时还没有的：声音。参见<a href="#compare">与同类软件对比</a>。</p>
+          <p>Plugcam 就是一个。它以 Apache-2.0 许可开源，提供最高 4K、30 帧/秒的画面，支持的手机可达 60 帧/秒，可通过 USB 或 Wi-Fi 连接，没有水印、没有广告、没有时长限制，也无需账号。从 0.4.0 版开始，它也能传输手机麦克风。参见<a href="#compare">与同类软件对比</a>。</p>
         </div>
         <div>
           <h3>哪些软件能用 Plugcam Camera？</h3>
@@ -366,11 +367,11 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>Plugcam 有声音吗？</h3>
-          <p>没有，Plugcam 只传输画面。请使用电脑的麦克风或耳机。</p>
+          <p>有，从 0.4.0 版开始可以传输手机麦克风。点击摄像头按钮旁边的麦克风按钮，或在托盘中切换，就能通过 USB 或 Wi-Fi 只传摄像头（默认）、摄像头加麦克风，或只传麦克风。默认关闭，关闭时没有任何音频开销。在 Windows 上，声音会送入虚拟线缆：Plugcam 会找到你已有的线缆，或按需安装官方 VB-CABLE（1.3 MB），然后在应用里把该线缆的输出选为麦克风（VB-CABLE 对应 <code>CABLE Output</code>）。在 Linux 上，Plugcam 通过 PipeWire 或 PulseAudio 添加 <code>Plugcam Microphone</code> 设备，无需 <code>sudo</code>。它只传输手机麦克风，不传输手机播放的声音；仅麦克风模式支持 Android 11 及以上版本（摄像头采集需要 Android 12 及以上版本）。</p>
         </div>
         <div>
           <h3>Plugcam 能在 Linux 上用吗？</h3>
-          <p>能，从 0.3.0 版开始支持 64 位 Linux，提供 <code>.deb</code> 包和 AppImage（参见 <a href="https://github.com/Qwinty/plugcam#linux">Linux 安装说明</a>）。虚拟摄像头使用 <code>v4l2loopback</code>，Plugcam 可以一键加载它，不会改动你已有的设置（比如 OBS 虚拟摄像头）。视频由 CPU 通过 OpenH264 解码。在 Linux 上，更新不会自动安装：Plugcam 会提醒你并打开发布页面。</p>
+          <p>能，从 0.3.0 版开始支持 64 位 Linux，提供 <code>.deb</code> 包和 AppImage（参见 <a href="https://github.com/Qwinty/plugcam#linux">Linux 安装说明</a>）。虚拟摄像头使用 <code>v4l2loopback</code>，Plugcam 可以一键加载它，不会改动你已有的设置（比如 OBS 虚拟摄像头）。视频由 CPU 通过 OpenH264 解码。在 Linux 上，更新不会自动安装：Plugcam 会提醒你并打开发布页面。手机麦克风会通过 PipeWire 或 PulseAudio 显示为 <code>Plugcam Microphone</code>。</p>
         </div>
         <div>
           <h3>Plugcam 支持 iPhone 或 macOS 吗？</h3>
@@ -378,11 +379,11 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>Plugcam 支持哪些安卓手机？</h3>
-          <p>Plugcam 需要 Android 12 或更高版本，因为 scrcpy 从 Android 12 起才能采集摄像头。它基于 OnePlus 11R（Android 15）和 Chrome 开发并测试，其他手机应该也能正常工作。有些手机会列出一些不向第三方应用输出画面的镜头；Plugcam 会发现这种情况，隐藏该镜头并切换到主摄。如果你的手机或软件无法正常工作，请<a href="https://github.com/Qwinty/plugcam/issues">提交 issue</a>，并注明手机型号和软件。在 Plugcam 中，设置 → 诊断 → 保存报告会生成一个可附加的文件。</p>
+          <p>摄像头采集需要 Android 12 或更高版本（因为 scrcpy 从 Android 12 起才能采集摄像头）；仅麦克风模式支持 Android 11 及以上版本。它基于 OnePlus 11R（Android 15）和 Chrome 开发并测试，其他手机应该也能正常工作。有些手机会列出一些不向第三方应用输出画面的镜头；Plugcam 会发现这种情况，隐藏该镜头并切换到主摄。如果你的手机或软件无法正常工作，请<a href="https://github.com/Qwinty/plugcam/issues">提交 issue</a>，并注明手机型号和软件。在 Plugcam 中，设置 → 诊断 → 保存报告会生成一个可附加的文件。</p>
         </div>
         <div>
           <h3>安全吗？</h3>
-          <p>Plugcam 没有服务器，也不会向任何地方发送数据：视频通过数据线或你的局域网从手机传到电脑，并留在那里。它唯一会联网获取的是 GitHub 上的发布列表，每天一次，用来检查更新，你可以把它关掉。源码在 <a href="https://github.com/Qwinty/plugcam">GitHub</a> 上。</p>
+          <p>Plugcam 没有服务器，也不会向任何地方发送数据：视频通过数据线或你的局域网从手机传到电脑，并留在那里。它从网上获取的只有每天一次用于检查更新的 GitHub 发布列表（可以关闭），以及在 Windows 上仅当你主动要求安装时才会从 VB-Audio 下载的官方 VB-CABLE 驱动包。源码在 <a href="https://github.com/Qwinty/plugcam">GitHub</a> 上。</p>
         </div>
       </div>
     </section>
@@ -397,7 +398,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 
   <footer>
     <span>Plugcam 是基于 <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a> 许可的自由软件，作者 Maxim Esipov。基于 <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>、<a href="https://github.com/tshino/softcam">Softcam</a> 和 <a href="https://github.com/cisco/openh264">OpenH264</a> 构建。</span>
-    <span>更新于 2026年12月9日 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+    <span>更新于 2026年12月10日 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
   </footer>
 </div>
 <script>

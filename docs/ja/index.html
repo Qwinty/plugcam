@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plugcam: Android スマホを Windows・Linux の Web カメラにする無料のオープンソース アプリ</title>
-<meta name="description" content="Plugcam は、Android スマートフォンを USB または Wi-Fi で Windows・Linux の Web カメラにするアプリです。スマートフォンにアプリは不要、OBS も透かしもなし。無料のオープンソース (Apache-2.0) で、scrcpy をベースにしています。DroidCam、Iriun、iVCam の代わりに使えます。">
+<title>Plugcam: Android スマホを Windows・Linux の Web カメラとマイクにする無料のオープンソース アプリ</title>
+<meta name="description" content="Plugcam は、Android スマートフォンを USB または Wi-Fi で Windows・Linux の Web カメラとマイクにするアプリです。スマートフォンにアプリは不要、OBS も透かしもなし。無料のオープンソース (Apache-2.0) で、scrcpy をベースにしています。DroidCam、Iriun、iVCam の代わりに使えます。">
 <link rel="canonical" href="https://qwinty.github.io/plugcam/ja/">
 <link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/">
 <link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/">
@@ -24,8 +24,8 @@
 <meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#131417" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Plugcam: Android スマホを Windows・Linux の Web カメラに">
-<meta property="og:description" content="USB でも Wi-Fi でも、ボタン 1 つ。スマートフォンにアプリは不要、OBS も透かしもなし。無料のオープンソースです。">
+<meta property="og:title" content="Plugcam: Android スマホを Windows・Linux の Web カメラとマイクに">
+<meta property="og:description" content="USB でも Wi-Fi でも、ボタン 1 つで Web カメラとマイクに。スマートフォンにアプリは不要、OBS も透かしもなし。無料のオープンソースです。">
 <meta property="og:url" content="https://qwinty.github.io/plugcam/ja/">
 <meta property="og:image" content="https://qwinty.github.io/plugcam/screenshots/main-light-ja.png">
 <meta property="og:locale" content="ja_JP">
@@ -45,12 +45,12 @@
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "Plugcam",
-  "description": "Android スマートフォンを USB または Wi-Fi で Windows・Linux の Web カメラにします。スマートフォンにアプリは不要で、OBS も透かしも使いません。scrcpy をベースにしています。",
+  "description": "Android スマートフォンを USB または Wi-Fi で Windows・Linux の Web カメラとマイクにします。スマートフォンにアプリは不要で、OBS も透かしも使いません。scrcpy をベースにしています。",
   "inLanguage": "ja",
   "applicationCategory": "MultimediaApplication",
   "operatingSystem": "Windows 10, Windows 11, Linux",
-  "softwareVersion": "0.3.0",
-  "fileSize": "7.3 MB",
+  "softwareVersion": "0.4.0",
+  "fileSize": "7.4 MB",
   "downloadUrl": "https://github.com/Qwinty/plugcam/releases/latest",
   "url": "https://qwinty.github.io/plugcam/ja/",
   "sameAs": "https://github.com/Qwinty/plugcam",
@@ -181,7 +181,7 @@ section { padding: 64px 0 0; }
 h2 { font-size: 28px; line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 8px; font-weight: 650; }
 .sub { color: var(--muted); margin: 0 0 28px; max-width: 44em; }
 
-.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
 .fact { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
 .fact b { display: block; font-size: 17px; margin-bottom: 4px; }
 .fact span { color: var(--muted); font-size: 15px; }
@@ -259,19 +259,19 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   <main>
     <div class="hero">
       <img class="logo" src="../assets/icon.svg" alt="" width="88" height="88">
-      <h1>Android スマホを Windows と Linux の Web カメラに</h1>
-      <p class="lede">USB ケーブルでも Wi-Fi でも、ボタン 1 つ。スマートフォンにアプリは不要、OBS も透かしもなし。Plugcam は scrcpy をベースにした、DroidCam、Iriun、iVCam の代わりに使える無料のオープンソース アプリです。</p>
+      <h1>Android スマホを Windows と Linux の Web カメラとマイクに</h1>
+      <p class="lede">USB ケーブルでも Wi-Fi でも、ボタン 1 つ。カメラだけ、マイクだけ、両方、のどれでも使えます。スマートフォンにアプリは不要、OBS も透かしもなし。Plugcam は scrcpy をベースにした、DroidCam、Iriun、iVCam の代わりに使える無料のオープンソース アプリです。</p>
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Plugcam をダウンロード</a>
         <a class="btn" href="https://github.com/Qwinty/plugcam">GitHub でソースを見る</a>
       </div>
-      <p class="meta">バージョン 0.3.0 · Windows 版 7.3 MB、Linux 向け .deb 6.6 MB · Android 12 以降 · Apache-2.0</p>
+      <p class="meta">バージョン 0.4.0 · Windows 版 7.4 MB、Linux 向け .deb 6.7 MB · Android 12 以降（マイクのみは 11 以降） · Apache-2.0</p>
     </div>
 
     <div class="shot">
       <picture>
         <source srcset="../screenshots/main-dark-ja.png" media="(prefers-color-scheme: dark)">
-        <img src="../screenshots/main-light-ja.png" width="2056" height="1432" alt="スマートフォンのカメラ映像を表示した Plugcam のウィンドウ。右側にカメラ、ズーム、色の調整コントロールがある">
+        <img src="../screenshots/main-light-ja.png" width="2056" height="1432" alt="プレビュー領域と右側のカメラ・マイク・レンズ・色の調整コントロールを備えた Plugcam のメインウィンドウ">
       </picture>
     </div>
 
@@ -282,7 +282,8 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         <div class="fact"><b>スマートフォンには何も入れません</b><span>配信中だけ USB デバッグ経由で scrcpy のカメラ部分をスマートフォンで動かし、止めると削除します。APK も root 化も不要です。</span></div>
         <div class="fact"><b>USB でも Wi-Fi でも</b><span>QR コードか 6 桁のコードで一度ペア設定するか、ケーブル接続中のスマートフォンをワンクリックで Wi-Fi に切り替えます。その後は自動で再接続し、選んだスマートフォンを使い続けます。</span></div>
         <div class="fact"><b>最大 4K、30 または 60 fps</b><span>スマートフォンのカメラが撮影できれば 4K、対応機種なら 60 fps。H.264 のエンコードはスマートフォンのハードウェアが行い、デコードは Windows では GPU、Linux では OpenH264 で行います。</span></div>
-        <div class="fact"><b>PC に軽い</b><span>Windows では、タスクトレイで待機中のメモリ使用量は 7 MB、そのまま配信しても CPU 使用率は 1% 未満。Windows 用インストーラーは 7.3 MB、Linux 用の <code>.deb</code> は 6.6 MB です。</span></div>
+        <div class="fact"><b>スマートフォンのマイクも</b><span>スマートフォンのマイクをカメラと一緒にも単独でも USB・Wi-Fi 経由で送信でき、ゲイン調整とソフト リミッターも備えます。Windows は仮想ケーブル（またはワンクリック導入の VB-CABLE）、Linux は PipeWire / PulseAudio を利用し、APK・FFmpeg・root は不要です。</span></div>
+        <div class="fact"><b>PC に軽い</b><span>Windows では、タスクトレイで待機中のメモリ使用量は 7 MB、そのまま配信しても CPU 使用率は 1% 未満。Windows 用インストーラーは 7.4 MB、Linux 用の <code>.deb</code> は 6.7 MB です。</span></div>
         <div class="fact"><b>ずっと無料</b><span>透かし、広告、時間制限、アカウント、テレメトリはありません。映像が PC とローカル ネットワークの外に出ることもありません。</span></div>
         <div class="fact"><b>カメラの操作がひととおりそろう</b><span>前面・背面カメラと各レンズの切り替え、ズーム、クロップ、16:9 / 4:3 / 1:1 / 9:16 の出力比率、ライト、回転、左右反転、色の調整。</span></div>
         <div class="fact"><b>Windows と Linux に対応</b><span>Windows 10 / 11（インストーラーまたはポータブル版 zip、署名付きアップデートはワンクリック）と、64 ビット Linux（<code>.deb</code> または AppImage、<code>v4l2loopback</code> を使用）。</span></div>
@@ -296,7 +297,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <ol class="steps">
         <li><b>Plugcam をインストール</b><span><a href="https://github.com/Qwinty/plugcam/releases/latest">最新リリース</a>から入手します。Windows ではインストーラーまたはポータブル版 zip を実行します（カメラを追加するため、一度だけ管理者権限を求めます）。Linux では <code>.deb</code> または AppImage と <code>v4l2loopback</code> をインストールし、「カメラを追加」をクリックします（<a href="https://github.com/Qwinty/plugcam#linux">Linux のセットアップ</a>）。</span></li>
         <li><b>USB デバッグをオンにする</b><span>スマートフォンで 設定 → デバイス情報 を開き、ビルド番号を 7 回タップして、開発者向けオプション → USB デバッグ をオンにします。Plugcam の初期設定ガイドが順に案内します。</span></li>
-        <li><b>つないで配信</b><span>スマートフォンで「許可」をタップし、カメラをオン を押します。ビデオ通話アプリで Plugcam Camera を選びます。Wi-Fi で使うには、サイドパネルの スマートフォンと Wi-Fi を開いて QR コードかペア設定コードでペア設定するか、ケーブルから を押します。</span></li>
+        <li><b>つないで配信</b><span>スマートフォンで「許可」をタップし、カメラをオン を押します。ビデオ通話アプリで Plugcam Camera を選びます。Wi-Fi で使うには、サイドパネルの スマートフォンと Wi-Fi を開いて QR コードかペア設定コードでペア設定するか、ケーブルから を押します。スマートフォンのマイクも使うには、カメラ ボタンの隣にあるマイク ボタンを押します。Linux ではそのまま使え、Windows では Plugcam が既存の仮想ケーブルを使うか、VB-CABLE を導入します。</span></li>
       </ol>
     </section>
 
@@ -314,11 +315,11 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
             <tr><th>広告</th><td class="us">なし</td><td>あり</td><td>あり</td><td>あり</td><td>なし</td><td>なし</td></tr>
             <tr><th>接続</th><td class="us">USB、Wi-Fi</td><td>USB、Wi-Fi</td><td>USB、Wi-Fi</td><td>USB、Wi-Fi</td><td>USB、Wi-Fi</td><td>Wi-Fi + Bluetooth</td></tr>
             <tr><th>オープンソース</th><td class="us">はい、<span class="nb">Apache-2.0</span></td><td>PC 版クライアントのみ</td><td>いいえ</td><td>いいえ</td><td>いいえ</td><td>いいえ</td></tr>
-            <tr><th>Windows 版のダウンロード</th><td class="us">7.3 MB</td><td>98 MB</td><td>8.8 MB、.NET Desktop Runtime が必要</td><td>約 43 MB</td><td>約 475 MB</td><td>Windows 11 に標準搭載</td></tr>
+            <tr><th>Windows 版のダウンロード</th><td class="us">7.4 MB</td><td>98 MB</td><td>8.8 MB、.NET Desktop Runtime が必要</td><td>約 43 MB</td><td>約 475 MB</td><td>Windows 11 に標準搭載</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note">有料アプリと比べて Plugcam にまだ足りないのは、音声です。</p>
+      <p class="note">Plugcam はバージョン 0.4.0 から、スマートフォンのマイクも送れます。Windows ではまだ Media Foundation カメラがないため、Windows のカメラ アプリのような Microsoft Store アプリには表示されません。</p>
 
       <h2 style="margin-top:40px">他のオープンソース プロジェクト</h2>
       <p class="sub">この中で、スマートフォンに何もインストールせず、間に OBS も挟まずに Windows に Web カメラを追加できるのは Plugcam だけです。ほかのプロジェクトには、古い Android への対応、（BestCam では）Microsoft Store のアプリからも見えるカメラなど、Plugcam にない機能があります。Plugcam のベースである scrcpy はコマンドラインのツールで、Plugcam はそのカメラ機能をプレビューとコントロール付きのアプリにしています。2026 年 9 月に各プロジェクトの README で確認しました。</p>
@@ -331,7 +332,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
             <tr><th>スマートフォンのアプリ</th><td class="us">不要</td><td>必要</td><td>必要</td><td>必要</td><td>不要</td></tr>
             <tr><th>仮想 Web カメラ</th><td class="us">対応: Windows は DirectShow、Linux は v4l2loopback</td><td>対応、DirectShow（Windows）</td><td>対応（Windows）</td><td>対応、Media Foundation（Windows 11 22H2 以降）</td><td>Windows では OBS などのウィンドウ キャプチャ ツール経由。Linux では Web カメラになる</td></tr>
             <tr><th>接続</th><td class="us">USB、Wi-Fi</td><td>USB、Wi-Fi</td><td>USB、Wi-Fi</td><td>USB</td><td>USB、Wi-Fi</td></tr>
-            <tr><th>Android</th><td class="us">12 以降</td><td>7.0 以降</td><td>8.0 以降</td><td>8.0 以降</td><td>カメラは 12 以降</td></tr>
+            <tr><th>Android</th><td class="us">12 以降（マイクのみは 11 以降）</td><td>7.0 以降</td><td>8.0 以降</td><td>8.0 以降</td><td>カメラは 12 以降</td></tr>
             <tr><th>PC 側</th><td class="us">プレビュー、各種コントロール、初期設定ガイド付きのアプリ</td><td>アプリ</td><td>アプリ</td><td>Python スクリプト（アプリは公開予定）</td><td>コマンドライン（ウィンドウには映像のみ）</td></tr>
             <tr><th>インストール</th><td class="us">Windows はインストーラーまたは zip（自動アップデート）、Linux は .deb または AppImage</td><td>zip を展開し、install.bat を管理者として実行</td><td>インストーラー</td><td>zip（インストーラーなし）</td><td>zip または winget</td></tr>
             <tr><th>ライセンス</th><td class="us">Apache-2.0</td><td>MIT</td><td>GPL-3.0</td><td>GPL-2.0</td><td>Apache-2.0</td></tr>
@@ -350,7 +351,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>DroidCam、Iriun、iVCam の代わりになる無料のオープンソース アプリはありますか？</h3>
-          <p>Plugcam がその 1 つです。Apache-2.0 のオープンソースで、最大 4K・30 fps（対応機種なら 60 fps）の映像を USB でも Wi-Fi でも、透かし、広告、時間制限、アカウントなしで使えます。これらのアプリにあって Plugcam にまだないのは、音声です。詳しくは<a href="#compare">他のアプリとの比較</a>をご覧ください。</p>
+          <p>Plugcam がその 1 つです。Apache-2.0 のオープンソースで、最大 4K・30 fps（対応機種なら 60 fps）の映像を USB でも Wi-Fi でも、透かし、広告、時間制限、アカウントなしで使えます。バージョン 0.4.0 からは、スマートフォンのマイクも送れます。詳しくは<a href="#compare">他のアプリとの比較</a>をご覧ください。</p>
         </div>
         <div>
           <h3>Plugcam Camera はどのアプリで使えますか？</h3>
@@ -366,11 +367,11 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>Plugcam で音声も送れますか？</h3>
-          <p>いいえ、Plugcam が送るのは映像だけです。PC のマイクやヘッドセットをお使いください。</p>
+          <p>はい、スマートフォンのマイクをバージョン 0.4.0 から送れます。カメラ ボタンの隣のマイク ボタンを押すか、トレイから切り替えると、カメラのみ（既定）、カメラとマイク、マイクのみのいずれかを USB または Wi-Fi 経由で送れます。既定ではオフで、オフの間は音声処理の負荷はありません。Windows では音声が仮想ケーブルに流れます。Plugcam はすでにあるケーブルを探すか、必要に応じて公式の VB-CABLE（1.3 MB）をインストールし、アプリ側ではそのケーブルの出力をマイクとして選びます（VB-CABLE の場合は <code>CABLE Output</code>）。Linux では PipeWire または PulseAudio 経由で <code>Plugcam Microphone</code> デバイスを追加し、<code>sudo</code> は不要です。送るのはスマートフォンのマイクだけで、スマートフォンが再生する音は送りません。マイクのみのモードは Android 11 以降で動作します（カメラは Android 12 以降が必要です）。</p>
         </div>
         <div>
           <h3>Plugcam は Linux でも使えますか？</h3>
-          <p>はい、バージョン 0.3.0 から、64 ビット Linux で <code>.deb</code> パッケージまたは AppImage として使えます（<a href="https://github.com/Qwinty/plugcam#linux">Linux のセットアップ</a>を参照）。仮想カメラには <code>v4l2loopback</code> を使い、Plugcam はワンクリックで読み込めます。OBS 仮想カメラなど、すでにある設定には手を加えません。映像のデコードは OpenH264 を使って CPU で行います。Linux ではアップデートが自動でインストールされず、通知とリリース ページの表示だけを行います。</p>
+          <p>はい、バージョン 0.3.0 から、64 ビット Linux で <code>.deb</code> パッケージまたは AppImage として使えます（<a href="https://github.com/Qwinty/plugcam#linux">Linux のセットアップ</a>を参照）。仮想カメラには <code>v4l2loopback</code> を使い、Plugcam はワンクリックで読み込めます。OBS 仮想カメラなど、すでにある設定には手を加えません。映像のデコードは OpenH264 を使って CPU で行います。Linux ではアップデートが自動でインストールされず、通知とリリース ページの表示だけを行います。スマートフォンのマイクは、PipeWire または PulseAudio 経由で <code>Plugcam Microphone</code> として表示されます。</p>
         </div>
         <div>
           <h3>Plugcam は iPhone や Mac でも使えますか？</h3>
@@ -378,11 +379,11 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>Plugcam に対応している Android スマホは？</h3>
-          <p>Plugcam には Android 12 以降が必要です。scrcpy がカメラを取り込めるのは Android 12 からだからです。OnePlus 11R（Android 15）と Chrome で開発・テストしましたが、他のスマートフォンでも同じように動くはずです。スマートフォンによっては、他社アプリには映像を出さないレンズも一覧に含めます。Plugcam はそれを検出してそのレンズを隠し、メインカメラに切り替えます。お使いのスマートフォンやアプリで動かない場合は、機種名とアプリ名を添えて <a href="https://github.com/Qwinty/plugcam/issues">issue を作成</a>してください。Plugcam の 設定 → 診断 → レポートを保存 で、添付用のファイルを作れます。</p>
+          <p>カメラを使うには Android 12 以降が必要です（scrcpy がカメラを取り込めるのは Android 12 から）。マイクのみのモードは Android 11 以降で動作します。OnePlus 11R（Android 15）と Chrome で開発・テストしましたが、他のスマートフォンでも同じように動くはずです。スマートフォンによっては、他社アプリには映像を出さないレンズも一覧に含めます。Plugcam はそれを検出してそのレンズを隠し、メインカメラに切り替えます。お使いのスマートフォンやアプリで動かない場合は、機種名とアプリ名を添えて <a href="https://github.com/Qwinty/plugcam/issues">issue を作成</a>してください。Plugcam の 設定 → 診断 → レポートを保存 で、添付用のファイルを作れます。</p>
         </div>
         <div>
           <h3>安全ですか？</h3>
-          <p>Plugcam にサーバーはなく、どこにも何も送信しません。映像はスマートフォンから PC へ、ケーブルまたはローカル ネットワーク経由で送られ、そこにとどまります。インターネットから取得するのは、アップデートを確認するための GitHub のリリース一覧だけで、1 日 1 回です。これはオフにできます。ソースコードは <a href="https://github.com/Qwinty/plugcam">GitHub</a> で公開しています。</p>
+          <p>Plugcam にサーバーはなく、どこにも何も送信しません。映像はスマートフォンから PC へ、ケーブルまたはローカル ネットワーク経由で送られ、そこにとどまります。インターネットから取得するのは、1 日 1 回のアップデート確認用の GitHub リリース一覧（オフにできます）と、Windows でユーザーがインストールを求めた場合のみ VB-Audio の公式 VB-CABLE ドライバー パッケージだけです。ソースコードは <a href="https://github.com/Qwinty/plugcam">GitHub</a> で公開しています。</p>
         </div>
       </div>
     </section>
@@ -397,7 +398,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 
   <footer>
     <span>Plugcam は <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a> のフリーソフトウェアです（作者: Maxim Esipov）。<a href="https://github.com/Genymobile/scrcpy">scrcpy</a>、<a href="https://github.com/tshino/softcam">Softcam</a>、<a href="https://github.com/cisco/openh264">OpenH264</a> をベースにしています。</span>
-    <span>更新: 2026年12月9日 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+    <span>更新: 2026年12月10日 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
   </footer>
 </div>
 <script>

@@ -1,7 +1,7 @@
 {
   "name": "plugcam",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -34,5 +34,5 @@
   },
   "packageManager": "pnpm@11.14.0",
   "license": "Apache-2.0",
-  "description": "Your Android phone as a webcam for Windows and Linux over USB or Wi-Fi"
+  "description": "Your Android phone as a webcam and microphone for Windows and Linux over USB or Wi-Fi"
 }
