@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plugcam on Linux: Android phone webcam and mic, setup guide</title>
+<meta name="description" content="Set up Plugcam on Linux: .deb or AppImage, v4l2loopback virtual camera, Secure Boot, permissions and the PipeWire or PulseAudio phone microphone.">
+<link rel="canonical" href="https://qwinty.github.io/plugcam/linux/">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/icon-256.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131417" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Plugcam on Linux: use an Android phone as a webcam and microphone">
+<meta property="og:description" content="Set up Plugcam on Linux: .deb or AppImage, v4l2loopback virtual camera, Secure Boot, permissions and the PipeWire or PulseAudio phone microphone.">
+<meta property="og:url" content="https://qwinty.github.io/plugcam/linux/">
+<meta property="og:image" content="https://qwinty.github.io/plugcam/screenshots/main-light-en.png">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Plugcam on Linux: Android phone as a webcam and microphone",
+      "description": "Set up Plugcam on Linux: .deb or AppImage, v4l2loopback virtual camera, Secure Boot, permissions and the PipeWire or PulseAudio phone microphone.",
+      "inLanguage": "en",
+      "dateModified": "2026-12-10",
+      "url": "https://qwinty.github.io/plugcam/linux/",
+      "author": {
+        "@type": "Person",
+        "name": "Maxim Esipov"
+      },
+      "publisher": {
+        "@type": "Person",
+        "name": "Maxim Esipov"
+      },
+      "about": {
+        "@id": "https://qwinty.github.io/plugcam/#app"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Plugcam",
+          "item": "https://qwinty.github.io/plugcam/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Linux setup",
+          "item": "https://qwinty.github.io/plugcam/linux/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "inLanguage": "en",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Does the phone microphone need PipeWire or PulseAudio?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "One of them. Plugcam creates Plugcam Microphone through PipeWire, and falls back to PulseAudio if PipeWire isn't there. It needs no sudo and no DKMS."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is video decoded on the GPU on Linux?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. On Linux, Plugcam decodes the phone's H.264 video on the CPU with OpenH264, not the GPU."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can Plugcam share the virtual camera with OBS Virtual Camera?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. If v4l2loopback already has a device such as OBS Virtual Camera, Plugcam reuses it once it is free. Stop OBS Virtual Camera output first if OBS is streaming to it."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<style>
+:root {
+  --bg: #f7f7f8;
+  --surface: #ffffff;
+  --text: #1b1b1f;
+  --muted: #5d5f66;
+  --line: #e3e4e8;
+  --accent: #005fb8;
+  --accent-hover: #1a6fc0;
+  --on-accent: #ffffff;
+  --accent-soft: rgb(0 95 184 / 0.08);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 40px rgb(0 0 0 / 0.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131417;
+    --surface: #1c1d21;
+    --text: #ececef;
+    --muted: #a0a2aa;
+    --line: #2d2f35;
+    --accent: #60cdff;
+    --accent-hover: #86d9ff;
+    --on-accent: #0b1a26;
+    --accent-soft: rgb(96 205 255 / 0.1);
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 40px rgb(0 0 0 / 0.45);
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+a { color: var(--accent); text-underline-offset: 2px; }
+a:hover { color: var(--accent-hover); }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+@media (min-width: 720px) { .wrap { padding: 0 32px; } }
+
+header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 0; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 600; font-size: 18px; }
+.brand img { width: 28px; height: 28px; }
+nav { display: flex; gap: 20px; font-size: 15px; }
+nav a { color: var(--muted); text-decoration: none; }
+nav a:hover { color: var(--text); }
+@media (max-width: 480px) { nav .opt { display: none; } }
+.top-end { display: flex; align-items: center; gap: 16px; min-width: 0; }
+@media (min-width: 720px) { .top-end { gap: 20px; } }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.lang-switch { position: relative; font-size: 14px; }
+.lang-switch summary {
+  display: inline-flex; align-items: center; gap: 6px; list-style: none; cursor: pointer;
+  padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--muted); font-weight: 600; line-height: 1.4;
+  user-select: none; -webkit-user-select: none;
+}
+.lang-switch summary::-webkit-details-marker { display: none; }
+.lang-switch summary:hover, .lang-switch[open] summary { color: var(--text); border-color: var(--muted); }
+.lang-switch summary:focus-visible, .lang-switch a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lang-switch svg { width: 16px; height: 16px; flex: none; }
+.lang-switch .chev { width: 12px; height: 12px; transition: transform 0.15s; }
+.lang-switch[open] .chev { transform: rotate(180deg); }
+.lang-menu {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 10;
+  list-style: none; margin: 0; padding: 6px; min-width: 176px; max-width: calc(100vw - 32px);
+  max-height: min(70vh, 520px); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
+}
+.lang-menu a {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 12px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: 15px; white-space: nowrap;
+}
+.lang-menu a:hover { background: var(--accent-soft); color: var(--text); }
+.lang-menu a[aria-current="page"] { color: var(--accent); font-weight: 600; }
+.lang-menu a[aria-current="page"]::after { content: "✓"; font-size: 13px; }
+
+.hero { text-align: center; padding: 56px 0 40px; }
+.hero img.logo { width: 88px; height: 88px; margin-bottom: 20px; }
+h1 {
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: clamp(32px, 6vw, 52px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-weight: 650;
+  margin: 0 auto 18px;
+  max-width: 16em;
+  text-wrap: balance;
+}
+.lede { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 40em; margin: 0 auto 32px; text-wrap: pretty; }
+.cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 22px; border-radius: 8px;
+  font-weight: 600; font-size: 16px; text-decoration: none;
+  border: 1px solid var(--line); color: var(--text); background: var(--surface);
+}
+.btn:hover { color: var(--text); border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
+.meta { margin-top: 16px; font-size: 14px; color: var(--muted); }
+
+.shot { margin: 16px auto 0; max-width: 960px; }
+.shot img {
+  display: block; width: 100%; height: auto;
+  border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+
+section { padding: 64px 0 0; }
+h2 { font-size: 28px; line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 8px; font-weight: 650; }
+.sub { color: var(--muted); margin: 0 0 28px; max-width: 44em; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.fact { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+.fact b { display: block; font-size: 17px; margin-bottom: 4px; }
+.fact span { color: var(--muted); font-size: 15px; }
+
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+ol.steps li { counter-increment: s; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+ol.steps li::before {
+  content: counter(s); display: inline-grid; place-items: center;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 14px; margin-bottom: 10px;
+}
+ol.steps b { display: block; margin-bottom: 4px; }
+ol.steps span { color: var(--muted); font-size: 15px; }
+
+.table { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin-bottom: 16px; }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 15px; }
+td { min-width: 120px; }
+th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child th, tr:last-child td { border-bottom: 0; }
+thead th { font-weight: 600; white-space: nowrap; }
+tbody th { font-weight: 500; color: var(--muted); white-space: nowrap; }
+td.us, th.us { background: var(--accent-soft); }
+thead th.us { color: var(--accent); }
+.note { color: var(--muted); font-size: 15px; max-width: 48em; }
+
+.faq { display: grid; gap: 0; border-top: 1px solid var(--line); }
+.faq div { padding: 22px 0; border-bottom: 1px solid var(--line); }
+.faq h3 { font-size: 18px; line-height: 1.35; margin: 0 0 6px; font-weight: 600; }
+.faq p { margin: 0; color: var(--muted); max-width: 48em; }
+code { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; font-size: 0.9em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+
+.final { text-align: center; padding: 72px 0 8px; }
+.final h2 { margin-bottom: 20px; }
+footer { padding: 48px 0 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
+footer a { color: var(--muted); }
+.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.footer-guides a { text-decoration: none; font-weight: 600; }
+.footer-guides a:hover { color: var(--text); text-decoration: underline; }
+.footer-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; flex: 1 0 100%; min-width: 0; }
+.footer-meta p { margin: 0; max-width: 48em; }
+
+.breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); padding: 8px 0 0; }
+.breadcrumb a { color: var(--muted); text-decoration: none; }
+.breadcrumb a:hover { color: var(--text); text-decoration: underline; }
+.breadcrumb [aria-current="page"] { color: var(--text); }
+.breadcrumb .sep { opacity: 0.6; }
+
+.guide-head { padding: 32px 0 8px; }
+.guide-head h1 { margin: 0 0 16px; max-width: 18em; font-size: clamp(30px, 5vw, 44px); text-align: left; }
+.guide-head .lede { margin: 0 0 24px; max-width: 44em; text-align: left; }
+.guide-head .cta { justify-content: flex-start; }
+.guide-head .meta { margin-top: 12px; }
+
+.guide-body { padding-bottom: 8px; }
+.guide-body section { padding: 40px 0 0; }
+.guide-body section[id] { scroll-margin-top: 16px; }
+.guide-body h2 { margin-bottom: 12px; }
+.guide-body h3 { font-size: 18px; line-height: 1.35; margin: 24px 0 6px; font-weight: 600; }
+.guide-body p, .guide-body ul, .guide-body ol { max-width: 48em; margin: 0 0 14px; overflow-wrap: break-word; }
+.guide-body ul, .guide-body ol { padding-left: 1.4em; }
+.guide-body li { margin: 0 0 6px; }
+.guide-body li > ul, .guide-body li > ol { margin-top: 6px; }
+.guide-body pre { max-width: 48em; margin: 0 0 16px; padding: 14px 16px; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font-size: 14px; line-height: 1.5; }
+.guide-body pre code { display: block; padding: 0; background: none; border-radius: 0; overflow-wrap: normal; white-space: pre; font-size: inherit; }
+.callout { max-width: 48em; margin: 0 0 16px; padding: 14px 18px; background: var(--accent-soft); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; }
+.callout > :last-child { margin-bottom: 0; }
+.guide-body .callout p { margin-bottom: 8px; }
+.guide-body .table { margin: 0 0 16px; }
+.table.compact table { min-width: 540px; }
+.table.compact tbody th { white-space: normal; min-width: 110px; }
+.table.compact td { min-width: 140px; }
+.guide-body .faq { max-width: 48em; }
+
+html:lang(ja) body { font-family: "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI", "Meiryo UI", "Hiragino Sans", "Noto Sans CJK JP", system-ui, sans-serif; line-break: strict; word-break: auto-phrase; }
+html:lang(zh-Hans) body { font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif; line-break: strict; }
+html:lang(ja) h1, html:lang(zh-Hans) h1 { font-family: inherit; letter-spacing: 0; line-height: 1.25; font-weight: 700; }
+html:lang(ja) h2, html:lang(zh-Hans) h2 { letter-spacing: 0; }
+html:lang(ja) .faq p, html:lang(zh-Hans) .faq p, html:lang(ja) .sub, html:lang(zh-Hans) .sub { line-height: 1.75; }
+html:lang(ja) code, html:lang(zh-Hans) code { word-break: normal; }
+html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../"><img src="../assets/icon.svg" alt="" width="28" height="28">Plugcam</a>
+    <div class="top-end">
+      <nav>
+        <a class="opt" href="../#compare">Compare</a>
+        <a class="opt" href="../#faq">FAQ</a>
+        <a href="https://github.com/Qwinty/plugcam">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../">Plugcam</a><span class="sep" aria-hidden="true">/</span><span aria-current="page">Linux setup</span></nav>
+
+    <div class="guide-head">
+      <h1>Plugcam on Linux: Android phone as a webcam and microphone</h1>
+      <p class="lede">Plugcam runs on 64-bit x86-64 Linux as a <code>.deb</code> package or an AppImage. The camera shows up as a <code>v4l2loopback</code> device and the microphone as <code>Plugcam Microphone</code>, with nothing installed on the phone.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Download Plugcam</a>
+        <a class="btn" href="../">Overview</a>
+      </div>
+    </div>
+
+    <div class="guide-body">
+      <section id="install">
+        <h2>Choose your package: .deb or AppImage</h2>
+
+<p>Download an x86-64 package from the <a href="https://github.com/Qwinty/plugcam/releases/latest">latest release</a> (<a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">verify download</a>).</p>
+<ul>
+  <li><b><code>.deb</code></b> is the light package for Debian, Ubuntu and related distros. Installing it pulls in <code>adb</code> and its udev rules:</li>
+</ul>
+<pre><code>sudo apt install ./Plugcam_*_amd64.deb</code></pre>
+<ul>
+  <li><b><code>.AppImage</code></b> bundles WebKitGTK and works on Fedora, Arch and other distros. Make it executable and open it:</li>
+</ul>
+<pre><code>chmod +x Plugcam_*.AppImage
+./Plugcam_*.AppImage</code></pre>
+<p>The AppImage doesn't bring <code>adb</code>, so install it yourself:</p>
+<pre><code>sudo apt install adb            # Debian, Ubuntu
+sudo dnf install android-tools  # Fedora
+sudo pacman -S android-tools    # Arch</code></pre>
+      </section>
+      <section id="v4l2loopback">
+        <h2>Virtual camera: v4l2loopback and Secure Boot</h2>
+
+<p>Plugcam Camera is a V4L2 device made by the <code>v4l2loopback</code> kernel module, so any app that reads V4L2 cameras can see it. Install the module for your distro:</p>
+<pre><code>sudo apt install v4l2loopback-dkms   # Debian, Ubuntu</code></pre>
+<ul>
+  <li><b>Arch:</b> install <code>v4l2loopback-dkms</code> from Extra together with the matching kernel headers, such as <code>linux-headers</code>.</li>
+  <li><b>Fedora:</b> install <code>v4l2loopback</code> from RPM Fusion.</li>
+</ul>
+<p>If no virtual camera is loaded yet, Plugcam shows a <b>Set up the virtual camera</b> card. Click <b>Add camera</b> and enter your password. To load the module by hand instead:</p>
+<pre><code>sudo modprobe v4l2loopback devices=1 card_label="Plugcam Camera" exclusive_caps=1</code></pre>
+<p><b>Sharing with OBS Virtual Camera.</b> If <code>v4l2loopback</code> already has a device such as <code>OBS Virtual Camera</code>, Plugcam reuses it once it is free. Stop OBS's output first, then pick that device in your video app.</p>
+<div class="callout">
+<p><b>Secure Boot on?</b> A DKMS module has to be signed before the kernel will load it. When <code>apt</code> installs <code>v4l2loopback-dkms</code> it offers to enroll a key (MOK). Finish the enrollment at the next reboot, or <code>v4l2loopback</code> will refuse to load.</p>
+</div>
+<p>Once the virtual camera is ready, <a href="../">turn on USB debugging</a> on the phone, plug it in, tap <b>Allow</b> and press <b>Turn camera on</b>. Wi-Fi pairing works the same as on Windows.</p>
+      </section>
+      <section id="permissions">
+        <h2>Permissions and desktop integration</h2>
+
+<ul>
+  <li><b>An app can't open <code>/dev/video*</code>.</b> Add yourself to the <code>video</code> group and log in again:</li>
+</ul>
+<pre><code>sudo usermod -aG video $USER</code></pre>
+<ul>
+  <li><b>No tray icon on GNOME.</b> GNOME shows no tray icons by default. Install the AppIndicator extension to get Plugcam's.</li>
+  <li><b>AppImage autostart.</b> The autostart entry points to where the file is now, so if you move the AppImage, switch autostart off and on again.</li>
+</ul>
+      </section>
+      <section id="microphone">
+        <h2>Phone microphone on Linux</h2>
+
+<p>Click the microphone button to turn it on, then pick <b>Plugcam Microphone</b> in your call app. It uses PipeWire or PulseAudio and needs no <code>sudo</code> or DKMS.</p>
+<p>For modes, gain and presets, see the <a href="../android-microphone/">Android microphone guide</a>.</p>
+      </section>
+      <section id="updates">
+        <h2>Updates and uninstall cleanup</h2>
+
+<p>On Linux, Plugcam only notifies you: <b>Download</b> opens the <a href="https://github.com/Qwinty/plugcam/releases/latest">release page</a>. Install the new <code>.deb</code> with <code>apt</code> or replace the AppImage yourself.</p>
+<p>After removing the AppImage, also remove the camera setup files it created:</p>
+<pre><code>sudo rm -f /etc/modprobe.d/plugcam.conf /etc/modules-load.d/plugcam.conf</code></pre>
+<p>Plugcam on Linux is newer than the Windows version. If something doesn't work, <a href="https://github.com/Qwinty/plugcam/issues">open an issue</a> with your distro and phone model; Settings → Diagnostics → Save report makes a file to attach.</p>
+      </section>
+      <section id="faq">
+        <h2>FAQ</h2>
+        <div class="faq">
+            <div>
+              <h3>Does the phone microphone need PipeWire or PulseAudio?</h3>
+              <p>One of them. Plugcam creates Plugcam Microphone through PipeWire, and falls back to PulseAudio if PipeWire isn't there. It needs no sudo and no DKMS.</p>
+            </div>
+            <div>
+              <h3>Is video decoded on the GPU on Linux?</h3>
+              <p>No. On Linux, Plugcam decodes the phone's H.264 video on the CPU with OpenH264, not the GPU.</p>
+            </div>
+            <div>
+              <h3>Can Plugcam share the virtual camera with OBS Virtual Camera?</h3>
+              <p>Yes. If v4l2loopback already has a device such as OBS Virtual Camera, Plugcam reuses it once it is free. Stop OBS Virtual Camera output first if OBS is streaming to it.</p>
+            </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="final">
+      <h2>Try it with your phone</h2>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Download Plugcam</a>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-guides">Guides: <a href="../linux/" hreflang="en" aria-current="page">Linux setup</a> · <a href="../android-microphone/" hreflang="en">Android microphone on PC</a></div>
+    <div class="footer-meta">
+      <span>Plugcam is free software under <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, by Maxim Esipov.</span>
+      <span>Updated 10 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+    </div>
+  </footer>
+</div>
+</body>
+</html>

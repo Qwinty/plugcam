@@ -1,4 +1,5 @@
-export function llmsTxt({ release: r, locales, pageUrl }) {
+export function llmsTxt({ release: r, locales, origin, pageUrl, guides }) {
+  const guideLines = guides.map(g => `- [${g.breadcrumb}](${origin}${g.slug}/): ${g.llmsSummary}`);
   const pages = locales.map(l => {
     const note = l.slug ? `the same page in ${l.english}` : 'features, comparison with other apps, FAQ';
     return `- [Website, ${l.endonym}](${pageUrl(l)}): ${note}`;
@@ -18,6 +19,27 @@ export function llmsTxt({ release: r, locales, pageUrl }) {
 - Not yet: a Media Foundation camera on Windows. iPhone and macOS are not supported.
 - Size: ${r.windowsInstallerMB} MB Windows installer (${r.portableZipMB} MB portable zip), ${r.debMB} MB Linux \`.deb\` (${r.appImageMB} MB AppImage). On Windows, about 7 MB of memory in the tray and under 1% CPU while streaming from the tray.
 - Website languages: ${languages}; every page is a full translation and the language is chosen by link, never by redirect.
+
+## Guides
+
+${guideLines.join('\n')}
+
+## Security and verification
+
+- SmartScreen and signing: the Windows installer and executable are currently unsigned (no Windows code-signing certificate), so SmartScreen warns based on reputation, not on a detected problem.
+- Checksums: every release publishes SHA-256 checksums on the matching [GitHub release](https://github.com/Qwinty/plugcam/releases) page: \`SHA256SUMS\` from v0.3.0 onward, a per-file \`.sha256\` on v0.1.0 to v0.2.3.
+- Source: the full source is on GitHub under Apache-2.0, so you can inspect it or build Plugcam from source. See [SECURITY.md](https://github.com/Qwinty/plugcam/blob/main/SECURITY.md).
+- Network: no telemetry and no Plugcam servers. Update checks fetch \`latest.json\` from GitHub Releases at startup, daily while enabled, and on demand with Check now; they can be turned off in Settings.
+- Updates on Windows: clicking Update downloads the installer or portable ZIP and verifies its Tauri updater signature before installing. On Linux, an update only notifies and opens GitHub Releases.
+- VB-CABLE installer (Windows): when no existing virtual cable is found, clicking the microphone button opens a setup card first; Plugcam downloads the official 1.3 MB VB-CABLE ZIP from VB-Audio only after the user clicks the install button on that card, extracts it, and verifies the extracted installer's Authenticode signature and the VB-Audio publisher before running it. Windows default speakers and microphone are preserved. If a cable is busy, Plugcam warns instead of falling back to the speakers.
+
+## Technical details
+
+- Audio processing (Rust, on the PC): mono downmix without comb filtering, adaptive clock-drift resampling, audio and video latency alignment when the camera is on, 0 to 200% gain (up to +18 dB) with a smooth soft limiter, and phone microphone presets (\`Auto\`, \`Main\`, \`Voice\`, \`Unprocessed\`). Only the phone's microphone is sent, not the sound the phone plays.
+- Linux camera: \`v4l2loopback\` loaded with \`devices=1 card_label="Plugcam Camera" exclusive_caps=1\`. With Secure Boot, the DKMS module needs MOK enrollment. An existing \`v4l2loopback\` device (for example OBS Virtual Camera) is reused without unloading the module.
+- Linux packaging: the \`.deb\` pulls in \`adb\`; the AppImage does not, so install \`adb\` separately. After removing an AppImage, delete \`/etc/modprobe.d/plugcam.conf\` and \`/etc/modules-load.d/plugcam.conf\` by hand.
+- Linux desktop: GNOME needs the AppIndicator extension for the tray icon; AppImage autostart points at the file's current path. Video is decoded on the CPU with OpenH264.
+- Not yet tested: Microsoft Teams with the Windows virtual cable.
 
 ## Links
 

@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { appLanguages, comparedApps, comparedProjects, locales, origin, release, repo } from './site-locales/shared.mjs';
+import { guides } from './site-locales/guides.mjs';
 import { llmsTxt } from './site-locales/llms.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -28,6 +29,28 @@ const closeMenuScript = `(function () {
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const pageUrl = loc => origin + (loc.slug ? `${loc.slug}/` : '');
+const jsonLd = obj => JSON.stringify(obj, null, 2).replace(/</g, '\\u003c');
+const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+/** Visible text of an inline HTML string: no tags, entities decoded, whitespace collapsed. */
+const plainText = html => html
+  .replace(/<[^>]*>/g, '')
+  .replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (m, dec, hex, name) => {
+    if (dec) return String.fromCodePoint(Number(dec));
+    if (hex) return String.fromCodePoint(parseInt(hex, 16));
+    return entities[name.toLowerCase()] ?? m;
+  })
+  .replace(/\s+/g, ' ')
+  .trim();
+const englishMonths = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const englishDate = iso => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${d} ${englishMonths[m - 1]} ${y}`;
+};
+const faqEntities = items => items.map(([q, a]) => ({
+  '@type': 'Question',
+  name: plainText(q),
+  acceptedAnswer: { '@type': 'Answer', text: plainText(a) },
+}));
 const screenshot = (suffix, scheme) => `screenshots/main-${scheme}-${suffix}.png`;
 
 function pngSize(path) {
@@ -58,7 +81,10 @@ function formatSize(mb, c) {
 
 async function loadContent(loc) {
   const { default: raw } = await import(`./site-locales/${loc.file}.mjs`);
+  const prefix = loc.slug ? '../' : '';
   const ctx = {
+    linuxGuide: `${prefix}linux/`,
+    micGuide: `${prefix}android-microphone/`,
     version: release.version,
     win: formatSize(release.windowsInstallerMB, raw),
     deb: formatSize(release.debMB, raw),
@@ -83,15 +109,18 @@ function renderPage(loc, c) {
   const shotDark = `${prefix}${screenshot(loc.shot, 'dark')}`;
   const ogImage = `${origin}${screenshot(loc.shot, 'light')}`;
 
-  const ld = {
-    '@context': 'https://schema.org',
+  const appNode = {
     '@type': 'SoftwareApplication',
+    '@id': `${origin}#app`,
     name: 'Plugcam',
     description: c.ldDescription,
     inLanguage: loc.hreflang,
     applicationCategory: 'MultimediaApplication',
     operatingSystem: 'Windows 10, Windows 11, Linux',
     softwareVersion: release.version,
+    releaseNotes: `${repo}/releases/tag/v${release.version}`,
+    softwareRequirements: 'Windows 10/11 (64-bit) or Linux (64-bit); Android 12+ for camera (Android 11+ for microphone only)',
+    featureList: c.why.cards.map(([heading]) => plainText(heading)),
     fileSize: `${release.windowsInstallerMB} MB`,
     downloadUrl: `${repo}/releases/latest`,
     url,
@@ -102,7 +131,16 @@ function renderPage(loc, c) {
     author: { '@type': 'Person', name: 'Maxim Esipov' },
     screenshot: ogImage,
   };
-  const ldJson = JSON.stringify(ld, null, 2).replace(/</g, '\\u003c');
+  const sourceNode = {
+    '@type': 'SoftwareSourceCode',
+    name: 'Plugcam',
+    codeRepository: repo,
+    programmingLanguage: ['Rust', 'TypeScript', 'Svelte', 'C++'],
+    license: 'https://www.apache.org/licenses/LICENSE-2.0',
+    targetProduct: { '@id': `${origin}#app` },
+  };
+  const faqNode = { '@type': 'FAQPage', inLanguage: loc.hreflang, mainEntity: faqEntities(c.faq.items) };
+  const ldJson = jsonLd({ '@context': 'https://schema.org', '@graph': [appNode, sourceNode, faqNode] });
 
   const alternates = [
     ...locales.map(l => `<link rel="alternate" hreflang="${l.hreflang}" href="${pageUrl(l)}">`),
@@ -253,13 +291,127 @@ ${faq}
   </main>
 
   <footer>
-    <span>${c.footer.license}</span>
-    <span>${c.footer.updated} · <a href="${repo}">GitHub</a></span>
+    <div class="footer-guides">${c.guides.label}: <a href="${prefix}linux/" hreflang="en">${c.guides.linux}</a> · <a href="${prefix}android-microphone/" hreflang="en">${c.guides.mic}</a>${c.guides.langNote ? ` <span class="lang-note">${c.guides.langNote}</span>` : ''}</div>
+    <div class="footer-meta">
+      <span>${c.footer.license}</span>
+      <span>${c.footer.updated} · <a href="${repo}">GitHub</a></span>
+    </div>
   </footer>
 </div>
 <script>
 ${closeMenuScript}
 </script>
+</body>
+</html>
+`;
+}
+
+function renderGuide(g) {
+  const url = `${origin}${g.slug}/`;
+  const ogImage = `${origin}${screenshot('en', 'light')}`;
+  const ldJson = jsonLd({
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'TechArticle',
+        headline: plainText(g.h1),
+        description: g.description,
+        inLanguage: 'en',
+        dateModified: g.updated,
+        url,
+        author: { '@type': 'Person', name: 'Maxim Esipov' },
+        publisher: { '@type': 'Person', name: 'Maxim Esipov' },
+        about: { '@id': `${origin}#app` },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Plugcam', item: origin },
+          { '@type': 'ListItem', position: 2, name: g.breadcrumb, item: url },
+        ],
+      },
+      ...(g.faq?.length ? [{ '@type': 'FAQPage', inLanguage: 'en', mainEntity: faqEntities(g.faq) }] : []),
+    ],
+  });
+  const sections = g.sections.map(s => `      <section id="${esc(s.id)}">\n        <h2>${s.h2}</h2>\n${s.html}\n      </section>`);
+  if (g.faq?.length) {
+    const items = g.faq.map(([q, a]) => `            <div>\n              <h3>${esc(q)}</h3>\n              <p>${esc(a)}</p>\n            </div>`).join('\n');
+    sections.push(`      <section id="faq">\n        <h2>FAQ</h2>\n        <div class="faq">\n${items}\n        </div>\n      </section>`);
+  }
+  const guideLink = (slug, label) => `<a href="../${slug}/" hreflang="en"${slug === g.slug ? ' aria-current="page"' : ''}>${label}</a>`;
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(g.title)}</title>
+<meta name="description" content="${esc(g.description)}">
+<link rel="canonical" href="${url}">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/icon-256.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131417" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="${esc(g.ogTitle)}">
+<meta property="og:description" content="${esc(g.description)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${ogImage}">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+${ldJson}
+</script>
+<style>
+${css}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../"><img src="../assets/icon.svg" alt="" width="28" height="28">Plugcam</a>
+    <div class="top-end">
+      <nav>
+        <a class="opt" href="../#compare">Compare</a>
+        <a class="opt" href="../#faq">FAQ</a>
+        <a href="${repo}">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../">Plugcam</a><span class="sep" aria-hidden="true">/</span><span aria-current="page">${esc(g.breadcrumb)}</span></nav>
+
+    <div class="guide-head">
+      <h1>${g.h1}</h1>
+      <p class="lede">${g.lead}</p>
+      <div class="cta">
+        <a class="btn primary" href="${repo}/releases/latest">Download Plugcam</a>
+        <a class="btn" href="../">Overview</a>
+      </div>
+    </div>
+
+    <div class="guide-body">
+${sections.join('\n')}
+    </div>
+
+    <div class="final">
+      <h2>Try it with your phone</h2>
+      <div class="cta">
+        <a class="btn primary" href="${repo}/releases/latest">Download Plugcam</a>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-guides">Guides: ${guideLink('linux', 'Linux setup')} · ${guideLink('android-microphone', 'Android microphone on PC')}</div>
+    <div class="footer-meta">
+      <span>Plugcam is free software under <a href="${repo}/blob/main/LICENSE">Apache-2.0</a>, by Maxim Esipov.</span>
+      <span>Updated ${englishDate(g.updated)} · <a href="${repo}">GitHub</a></span>
+    </div>
+  </footer>
+</div>
 </body>
 </html>
 `;
@@ -271,7 +423,8 @@ function renderSitemap() {
     `    <xhtml:link rel="alternate" hreflang="x-default" href="${origin}"/>`,
   ].join('\n');
   const urls = locales.map(l => `  <url>\n    <loc>${pageUrl(l)}</loc>\n    <lastmod>${release.updated}</lastmod>\n${mesh}\n  </url>`);
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`;
+  const guideUrls = guides.map(g => `  <url>\n    <loc>${origin}${g.slug}/</loc>\n    <lastmod>${g.updated}</lastmod>\n  </url>`);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...urls, ...guideUrls].join('\n')}\n</urlset>\n`;
 }
 
 /** Returns Map<path relative to docs/, file text> for everything this script owns. */
@@ -280,8 +433,9 @@ export async function buildSite() {
   for (const loc of locales) {
     files.set(loc.slug ? `${loc.slug}/index.html` : 'index.html', renderPage(loc, await loadContent(loc)));
   }
+  for (const g of guides) files.set(`${g.slug}/index.html`, renderGuide(g));
   files.set('sitemap.xml', renderSitemap());
-  files.set('llms.txt', llmsTxt({ release, locales, origin, pageUrl }));
+  files.set('llms.txt', llmsTxt({ release, locales, origin, pageUrl, guides }));
   return files;
 }
 

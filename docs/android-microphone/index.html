@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Use your Android phone as a PC microphone, no app needed</title>
+<meta name="description" content="Use an Android phone as a Windows or Linux microphone over USB or Wi-Fi with Plugcam. No app on the phone, no ads or time limits. Free, open source.">
+<link rel="canonical" href="https://qwinty.github.io/plugcam/android-microphone/">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/icon-256.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131417" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Use your Android phone as a PC microphone with no app on the phone">
+<meta property="og:description" content="Use an Android phone as a Windows or Linux microphone over USB or Wi-Fi with Plugcam. No app on the phone, no ads or time limits. Free, open source.">
+<meta property="og:url" content="https://qwinty.github.io/plugcam/android-microphone/">
+<meta property="og:image" content="https://qwinty.github.io/plugcam/screenshots/main-light-en.png">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Use your Android phone as a PC microphone, with no app on the phone",
+      "description": "Use an Android phone as a Windows or Linux microphone over USB or Wi-Fi with Plugcam. No app on the phone, no ads or time limits. Free, open source.",
+      "inLanguage": "en",
+      "dateModified": "2026-12-10",
+      "url": "https://qwinty.github.io/plugcam/android-microphone/",
+      "author": {
+        "@type": "Person",
+        "name": "Maxim Esipov"
+      },
+      "publisher": {
+        "@type": "Person",
+        "name": "Maxim Esipov"
+      },
+      "about": {
+        "@id": "https://qwinty.github.io/plugcam/#app"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Plugcam",
+          "item": "https://qwinty.github.io/plugcam/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Android microphone",
+          "item": "https://qwinty.github.io/plugcam/android-microphone/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "inLanguage": "en",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Do I need an app on my Android phone?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Plugcam runs a small server on the phone over USB debugging while you stream and removes it when you stop. No APK is installed and the phone does not need root."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need VB-CABLE if I already use Voicemeeter or Steam Streaming Microphone?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Plugcam uses an existing virtual cable and plays the voice into it; pick that cable's output as the microphone in your app. The VB-CABLE install is offered only when there is no cable yet."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it free? Are there ads or time limits?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Free and open source under Apache-2.0, with no ads, no time limits, no account and no telemetry."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<style>
+:root {
+  --bg: #f7f7f8;
+  --surface: #ffffff;
+  --text: #1b1b1f;
+  --muted: #5d5f66;
+  --line: #e3e4e8;
+  --accent: #005fb8;
+  --accent-hover: #1a6fc0;
+  --on-accent: #ffffff;
+  --accent-soft: rgb(0 95 184 / 0.08);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 40px rgb(0 0 0 / 0.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131417;
+    --surface: #1c1d21;
+    --text: #ececef;
+    --muted: #a0a2aa;
+    --line: #2d2f35;
+    --accent: #60cdff;
+    --accent-hover: #86d9ff;
+    --on-accent: #0b1a26;
+    --accent-soft: rgb(96 205 255 / 0.1);
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 40px rgb(0 0 0 / 0.45);
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+a { color: var(--accent); text-underline-offset: 2px; }
+a:hover { color: var(--accent-hover); }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+@media (min-width: 720px) { .wrap { padding: 0 32px; } }
+
+header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 0; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 600; font-size: 18px; }
+.brand img { width: 28px; height: 28px; }
+nav { display: flex; gap: 20px; font-size: 15px; }
+nav a { color: var(--muted); text-decoration: none; }
+nav a:hover { color: var(--text); }
+@media (max-width: 480px) { nav .opt { display: none; } }
+.top-end { display: flex; align-items: center; gap: 16px; min-width: 0; }
+@media (min-width: 720px) { .top-end { gap: 20px; } }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.lang-switch { position: relative; font-size: 14px; }
+.lang-switch summary {
+  display: inline-flex; align-items: center; gap: 6px; list-style: none; cursor: pointer;
+  padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--muted); font-weight: 600; line-height: 1.4;
+  user-select: none; -webkit-user-select: none;
+}
+.lang-switch summary::-webkit-details-marker { display: none; }
+.lang-switch summary:hover, .lang-switch[open] summary { color: var(--text); border-color: var(--muted); }
+.lang-switch summary:focus-visible, .lang-switch a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lang-switch svg { width: 16px; height: 16px; flex: none; }
+.lang-switch .chev { width: 12px; height: 12px; transition: transform 0.15s; }
+.lang-switch[open] .chev { transform: rotate(180deg); }
+.lang-menu {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 10;
+  list-style: none; margin: 0; padding: 6px; min-width: 176px; max-width: calc(100vw - 32px);
+  max-height: min(70vh, 520px); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
+}
+.lang-menu a {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 12px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: 15px; white-space: nowrap;
+}
+.lang-menu a:hover { background: var(--accent-soft); color: var(--text); }
+.lang-menu a[aria-current="page"] { color: var(--accent); font-weight: 600; }
+.lang-menu a[aria-current="page"]::after { content: "✓"; font-size: 13px; }
+
+.hero { text-align: center; padding: 56px 0 40px; }
+.hero img.logo { width: 88px; height: 88px; margin-bottom: 20px; }
+h1 {
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: clamp(32px, 6vw, 52px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-weight: 650;
+  margin: 0 auto 18px;
+  max-width: 16em;
+  text-wrap: balance;
+}
+.lede { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 40em; margin: 0 auto 32px; text-wrap: pretty; }
+.cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 22px; border-radius: 8px;
+  font-weight: 600; font-size: 16px; text-decoration: none;
+  border: 1px solid var(--line); color: var(--text); background: var(--surface);
+}
+.btn:hover { color: var(--text); border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
+.meta { margin-top: 16px; font-size: 14px; color: var(--muted); }
+
+.shot { margin: 16px auto 0; max-width: 960px; }
+.shot img {
+  display: block; width: 100%; height: auto;
+  border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+
+section { padding: 64px 0 0; }
+h2 { font-size: 28px; line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 8px; font-weight: 650; }
+.sub { color: var(--muted); margin: 0 0 28px; max-width: 44em; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.fact { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+.fact b { display: block; font-size: 17px; margin-bottom: 4px; }
+.fact span { color: var(--muted); font-size: 15px; }
+
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+ol.steps li { counter-increment: s; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+ol.steps li::before {
+  content: counter(s); display: inline-grid; place-items: center;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 14px; margin-bottom: 10px;
+}
+ol.steps b { display: block; margin-bottom: 4px; }
+ol.steps span { color: var(--muted); font-size: 15px; }
+
+.table { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin-bottom: 16px; }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 15px; }
+td { min-width: 120px; }
+th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child th, tr:last-child td { border-bottom: 0; }
+thead th { font-weight: 600; white-space: nowrap; }
+tbody th { font-weight: 500; color: var(--muted); white-space: nowrap; }
+td.us, th.us { background: var(--accent-soft); }
+thead th.us { color: var(--accent); }
+.note { color: var(--muted); font-size: 15px; max-width: 48em; }
+
+.faq { display: grid; gap: 0; border-top: 1px solid var(--line); }
+.faq div { padding: 22px 0; border-bottom: 1px solid var(--line); }
+.faq h3 { font-size: 18px; line-height: 1.35; margin: 0 0 6px; font-weight: 600; }
+.faq p { margin: 0; color: var(--muted); max-width: 48em; }
+code { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; font-size: 0.9em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+
+.final { text-align: center; padding: 72px 0 8px; }
+.final h2 { margin-bottom: 20px; }
+footer { padding: 48px 0 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
+footer a { color: var(--muted); }
+.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.footer-guides a { text-decoration: none; font-weight: 600; }
+.footer-guides a:hover { color: var(--text); text-decoration: underline; }
+.footer-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; flex: 1 0 100%; min-width: 0; }
+.footer-meta p { margin: 0; max-width: 48em; }
+
+.breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); padding: 8px 0 0; }
+.breadcrumb a { color: var(--muted); text-decoration: none; }
+.breadcrumb a:hover { color: var(--text); text-decoration: underline; }
+.breadcrumb [aria-current="page"] { color: var(--text); }
+.breadcrumb .sep { opacity: 0.6; }
+
+.guide-head { padding: 32px 0 8px; }
+.guide-head h1 { margin: 0 0 16px; max-width: 18em; font-size: clamp(30px, 5vw, 44px); text-align: left; }
+.guide-head .lede { margin: 0 0 24px; max-width: 44em; text-align: left; }
+.guide-head .cta { justify-content: flex-start; }
+.guide-head .meta { margin-top: 12px; }
+
+.guide-body { padding-bottom: 8px; }
+.guide-body section { padding: 40px 0 0; }
+.guide-body section[id] { scroll-margin-top: 16px; }
+.guide-body h2 { margin-bottom: 12px; }
+.guide-body h3 { font-size: 18px; line-height: 1.35; margin: 24px 0 6px; font-weight: 600; }
+.guide-body p, .guide-body ul, .guide-body ol { max-width: 48em; margin: 0 0 14px; overflow-wrap: break-word; }
+.guide-body ul, .guide-body ol { padding-left: 1.4em; }
+.guide-body li { margin: 0 0 6px; }
+.guide-body li > ul, .guide-body li > ol { margin-top: 6px; }
+.guide-body pre { max-width: 48em; margin: 0 0 16px; padding: 14px 16px; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font-size: 14px; line-height: 1.5; }
+.guide-body pre code { display: block; padding: 0; background: none; border-radius: 0; overflow-wrap: normal; white-space: pre; font-size: inherit; }
+.callout { max-width: 48em; margin: 0 0 16px; padding: 14px 18px; background: var(--accent-soft); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; }
+.callout > :last-child { margin-bottom: 0; }
+.guide-body .callout p { margin-bottom: 8px; }
+.guide-body .table { margin: 0 0 16px; }
+.table.compact table { min-width: 540px; }
+.table.compact tbody th { white-space: normal; min-width: 110px; }
+.table.compact td { min-width: 140px; }
+.guide-body .faq { max-width: 48em; }
+
+html:lang(ja) body { font-family: "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI", "Meiryo UI", "Hiragino Sans", "Noto Sans CJK JP", system-ui, sans-serif; line-break: strict; word-break: auto-phrase; }
+html:lang(zh-Hans) body { font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif; line-break: strict; }
+html:lang(ja) h1, html:lang(zh-Hans) h1 { font-family: inherit; letter-spacing: 0; line-height: 1.25; font-weight: 700; }
+html:lang(ja) h2, html:lang(zh-Hans) h2 { letter-spacing: 0; }
+html:lang(ja) .faq p, html:lang(zh-Hans) .faq p, html:lang(ja) .sub, html:lang(zh-Hans) .sub { line-height: 1.75; }
+html:lang(ja) code, html:lang(zh-Hans) code { word-break: normal; }
+html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../"><img src="../assets/icon.svg" alt="" width="28" height="28">Plugcam</a>
+    <div class="top-end">
+      <nav>
+        <a class="opt" href="../#compare">Compare</a>
+        <a class="opt" href="../#faq">FAQ</a>
+        <a href="https://github.com/Qwinty/plugcam">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../">Plugcam</a><span class="sep" aria-hidden="true">/</span><span aria-current="page">Android microphone</span></nav>
+
+    <div class="guide-head">
+      <h1>Use your Android phone as a PC microphone, with no app on the phone</h1>
+      <p class="lede">Plugcam sends your phone's microphone to Windows or Linux over USB or Wi-Fi, alone or together with the camera. Nothing is installed on the phone. Microphone-only mode needs Android 11 or newer; with the camera, Android 12 or newer.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Download Plugcam</a>
+        <a class="btn" href="../">Overview</a>
+      </div>
+    </div>
+
+    <div class="guide-body">
+      <section id="how-it-works">
+        <h2>How it works</h2>
+
+<p>Plugcam has separate camera and microphone buttons, in the window and in the tray. Use either or both; with the microphone off there is no audio overhead. You get a gain slider with a limiter so loud peaks don't clip, and a choice of phone mic preset. Plugcam sends the phone's microphone only, not sounds the phone plays.</p>
+      </section>
+      <section id="windows">
+        <h2>Windows setup</h2>
+
+<p>Windows has no built-in virtual microphone, so Plugcam sends your voice into a virtual audio cable.</p>
+<ol>
+  <li><a href="https://github.com/Qwinty/plugcam/releases/latest">Install Plugcam</a> (<a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">verify download</a>) and connect the phone by USB or Wi-Fi.</li>
+  <li>Click the microphone button. If you have VB-CABLE, Voicemeeter or Steam Streaming Microphone, Plugcam uses it. If not, it offers to install the free VB-CABLE driver. Your speakers and default mic stay as they are; Windows may ask for a restart.</li>
+  <li>Leave the camera off for microphone only, or turn it on for both.</li>
+  <li>In Zoom, Discord, OBS or your browser, pick <b>CABLE Output</b> (or your own cable) as the microphone.</li>
+  <li>Speak and watch the level in Settings → Microphone. Adjust the gain if needed.</li>
+</ol>
+<p>If another app is using the cable, Plugcam warns you instead of playing your voice through your speakers. Microsoft Teams hasn't been checked yet.</p>
+      </section>
+      <section id="linux">
+        <h2>Linux setup</h2>
+
+<p>On Linux the microphone needs no <code>sudo</code> or DKMS: it appears as <code>Plugcam Microphone</code> through PipeWire or PulseAudio. Click the microphone button, then pick it in your call app.</p>
+<p>For the <code>.deb</code> or AppImage setup, see the <a href="../linux/">Linux setup guide</a>.</p>
+      </section>
+      <section id="connection">
+        <h2>USB or Wi-Fi</h2>
+
+<ul>
+  <li><b>USB cable.</b> Turn on Developer options → USB debugging on the phone, plug in a data cable and tap <b>Allow</b>.</li>
+  <li><b>Wi-Fi.</b> With the phone on the same network, open <b>Phones and Wi-Fi</b> in Plugcam and pair once by QR code or six-digit code (Developer options → Wireless debugging). Paired phones reconnect on their own.</li>
+</ul>
+<p>USB is steadier for long recordings; Wi-Fi saves a cable for a quick call.</p>
+      </section>
+      <section id="compare">
+        <h2>How Plugcam compares to WO Mic and AudioRelay</h2>
+
+<p>The two apps people usually try first for a phone microphone, checked in December 2026. Each name links to the vendor's page because free tiers and platforms change.</p>
+<div class="table compact">
+<table>
+  <thead>
+    <tr><th></th><th class="us">Plugcam</th><th><a href="https://wolicheng.com/womic/">WO Mic</a></th><th><a href="https://audiorelay.net/">AudioRelay</a></th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">App on the phone</th><td class="us">none</td><td>yes (Android or iOS)</td><td>yes (Android 5+)</td></tr>
+    <tr><th scope="row">PC</th><td class="us">Windows 10/11, Linux (x64)</td><td>Windows only (Linux dropped)</td><td>Windows, Linux, macOS</td></tr>
+    <tr><th scope="row">Connection</th><td class="us">USB, Wi-Fi</td><td>USB, Wi-Fi, Wi-Fi Direct, Bluetooth</td><td>Wi-Fi, USB tethering</td></tr>
+    <tr><th scope="row">Virtual mic on the PC</th><td class="us">uses your cable or installs VB-CABLE; Linux: built in, no <code>sudo</code></td><td>own kernel driver</td><td>bundled on Windows; manual PulseAudio setup on Linux</td></tr>
+    <tr><th scope="row">Limits and ads</th><td class="us">no ads, no time limits</td><td>freeware</td><td>ads and mic time limits on free tier</td></tr>
+    <tr><th scope="row">Also sends</th><td class="us">optional phone camera as a webcam</td><td>microphone</td><td>PC audio to the phone as well</td></tr>
+    <tr><th scope="row">Android</th><td class="us">11+ for microphone only, 12+ with camera</td><td>older Android supported</td><td>5+</td></tr>
+    <tr><th scope="row">Source</th><td class="us">open, Apache-2.0</td><td>closed, freeware</td><td>closed</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note">Where the others are stronger: WO Mic works over Bluetooth and on older phones, and AudioRelay also plays your PC's sound on the phone and runs on macOS and Android 5+. Choose Plugcam if you want nothing installed on the phone, a microphone on Linux that needs no root, or the camera and microphone in one app.</p>
+      </section>
+      <section id="faq">
+        <h2>FAQ</h2>
+        <div class="faq">
+            <div>
+              <h3>Do I need an app on my Android phone?</h3>
+              <p>No. Plugcam runs a small server on the phone over USB debugging while you stream and removes it when you stop. No APK is installed and the phone does not need root.</p>
+            </div>
+            <div>
+              <h3>Do I need VB-CABLE if I already use Voicemeeter or Steam Streaming Microphone?</h3>
+              <p>No. Plugcam uses an existing virtual cable and plays the voice into it; pick that cable's output as the microphone in your app. The VB-CABLE install is offered only when there is no cable yet.</p>
+            </div>
+            <div>
+              <h3>Is it free? Are there ads or time limits?</h3>
+              <p>Free and open source under Apache-2.0, with no ads, no time limits, no account and no telemetry.</p>
+            </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="final">
+      <h2>Try it with your phone</h2>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Download Plugcam</a>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-guides">Guides: <a href="../linux/" hreflang="en">Linux setup</a> · <a href="../android-microphone/" hreflang="en" aria-current="page">Android microphone on PC</a></div>
+    <div class="footer-meta">
+      <span>Plugcam is free software under <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, by Maxim Esipov.</span>
+      <span>Updated 10 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+    </div>
+  </footer>
+</div>
+</body>
+</html>

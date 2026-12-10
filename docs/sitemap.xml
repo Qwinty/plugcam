@@ -176,4 +176,12 @@
     <xhtml:link rel="alternate" hreflang="pl" href="https://qwinty.github.io/plugcam/pl/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://qwinty.github.io/plugcam/"/>
   </url>
+  <url>
+    <loc>https://qwinty.github.io/plugcam/android-microphone/</loc>
+    <lastmod>2026-12-10</lastmod>
+  </url>
+  <url>
+    <loc>https://qwinty.github.io/plugcam/linux/</loc>
+    <lastmod>2026-12-10</lastmod>
+  </url>
 </urlset>

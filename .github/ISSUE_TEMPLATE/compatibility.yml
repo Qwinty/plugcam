@@ -1,0 +1,81 @@
+name: Phone or app compatibility
+description: Report how Plugcam works (or fails) with a specific Android phone, lens, or desktop/video app.
+labels: [compatibility]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping map what works! Please attach a diagnostic report from Plugcam:
+        **Settings → Diagnostics → Save report**. It saves a `.txt` to Downloads. If you are
+        reproducing a problem, turn on **Detailed log** first, repeat it, then save the report.
+  - type: input
+    id: phone
+    attributes:
+      label: Phone
+      description: Model.
+      placeholder: OnePlus 11R
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android version
+      placeholder: Android 15
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Plugcam version
+      placeholder: 0.4.0
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Windows or Linux distro
+      placeholder: Windows 11 24H2 or Ubuntu 24.04
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      description: What you tested.
+      multiple: true
+      options:
+        - Camera only
+        - Camera + microphone
+        - Microphone only
+        - USB
+        - Wi-Fi
+  - type: input
+    id: app
+    attributes:
+      label: Video or call app, or browser
+      placeholder: Zoom, Teams, Discord, OBS, Chrome/Meet…
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Works
+        - Partial — minor issue
+        - Does not work
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Which lenses, resolution and fps, and for audio any virtual cable (Windows) or PipeWire/PulseAudio notes (Linux).
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report file
+      description: |
+        Drag the `plugcam-report-….txt` from Downloads here. It stays on your PC until you attach it;
+        phone serials and your user folder are already hidden in it.
+      placeholder: Drop the report file here

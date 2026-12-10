@@ -1,4 +1,4 @@
-// Strings may hold trusted inline HTML. Placeholders: {version} {win} {deb} {date} {langs}.
+// Strings may hold trusted inline HTML. Placeholders: {version} {win} {deb} {date} {langs} {linuxGuide} {micGuide}.
 export default {
   size: { unit: 'MB', decimal: '.', sep: ' ' },
   months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
@@ -40,7 +40,7 @@ export default {
     h2: '使い方',
     sub: '初回は 3 ステップです。2 回目以降は、スマートフォンをつなぐか同じ Wi-Fi に入って、ボタンを 1 つ押すだけです。',
     steps: [
-      ['Plugcam をインストール', '<a href="https://github.com/Qwinty/plugcam/releases/latest">最新リリース</a>から入手します。Windows ではインストーラーまたはポータブル版 zip を実行します（カメラを追加するため、一度だけ管理者権限を求めます）。Linux では <code>.deb</code> または AppImage と <code>v4l2loopback</code> をインストールし、「カメラを追加」をクリックします（<a href="https://github.com/Qwinty/plugcam#linux">Linux のセットアップ</a>）。'],
+      ['Plugcam をインストール', '<a href="https://github.com/Qwinty/plugcam/releases/latest">最新リリース</a>から入手します。Windows ではインストーラーまたはポータブル版 zip を実行します（カメラを追加するため、一度だけ管理者権限を求めます）。Linux では <code>.deb</code> または AppImage と <code>v4l2loopback</code> をインストールし、「カメラを追加」をクリックします（<a href="{linuxGuide}">Linux のセットアップ</a>）。'],
       ['USB デバッグをオンにする', 'スマートフォンで 設定 → デバイス情報 を開き、ビルド番号を 7 回タップして、開発者向けオプション → USB デバッグ をオンにします。Plugcam の初期設定ガイドが順に案内します。'],
       ['つないで配信', 'スマートフォンで「許可」をタップし、カメラをオン を押します。ビデオ通話アプリで Plugcam Camera を選びます。Wi-Fi で使うには、サイドパネルの スマートフォンと Wi-Fi を開いて QR コードかペア設定コードでペア設定するか、ケーブルから を押します。スマートフォンのマイクも使うには、カメラ ボタンの隣にあるマイク ボタンを押します。Linux ではそのまま使え、Windows では Plugcam が既存の仮想ケーブルを使うか、VB-CABLE を導入します。'],
     ],
@@ -49,12 +49,13 @@ export default {
   alpha: 'アルファ版',
   compare: {
     h2: '他のアプリとの比較',
-    sub: '多くの人が最初に試すアプリです（2026 年 9 月時点）。無料プランはよく変わるため、各名前は開発元のページにリンクしています。',
+    sub: '多くの人が最初に試すアプリです（2026 年 9 月時点。マイクの行のみ 2026 年 12 月に確認）。無料プランはよく変わるため、各名前は開発元のページにリンクしています。',
     apps: [
       ['スマートフォンのアプリ', '不要', '必要', '必要', '必要', '必要', 'Link to Windows'],
       ['無料版の映像', '最大 4K、30 または 60 fps', '640×480、HD は透かし入り', '最大 4K、透かし入り', '透かし入り、試用期間後は 640×480', '最大 720p', '720p'],
       ['広告', 'なし', 'あり', 'あり', 'あり', 'なし', 'なし'],
       ['接続', 'USB、Wi-Fi', 'USB、Wi-Fi', 'USB、Wi-Fi', 'USB、Wi-Fi', 'USB、Wi-Fi', 'Wi-Fi + Bluetooth'],
+      ['スマートフォンのマイク', 'はい（USB または Wi-Fi、広告・時間制限なし）', 'はい', 'はい', 'はい（試用版の制限あり）', 'はい（音声コントロールは macOS のみ）', 'いいえ'],
       ['オープンソース', 'はい、<span class="nb">Apache-2.0</span>', 'PC 版クライアントのみ', 'いいえ', 'いいえ', 'いいえ', 'いいえ'],
       ['Windows 版のダウンロード', '{win}', '98 MB', '8.8 MB、.NET Desktop Runtime が必要', '約 43 MB', '約 475 MB', 'Windows 11 に標準搭載'],
     ],
@@ -81,13 +82,15 @@ export default {
       ['Plugcam Camera はどのアプリで使えますか？', 'Windows では、DirectShow カメラを使うデスクトップ アプリとブラウザで使えます。Zoom、Discord、Telegram Desktop、OBS、Chrome、Edge、Firefox が対象で、Google Meet などのブラウザ通話でも使えます。Microsoft Store のアプリ（Windows のカメラ アプリなど）からはまだ見えません。これらのアプリ向けの Media Foundation カメラを予定しています。Microsoft Teams での動作はまだ確認していません。Linux では Plugcam Camera は V4L2 デバイス（<code>v4l2loopback</code>）なので、V4L2 カメラを読み取るアプリから見えます。'],
       ['OBS は必要ですか？', 'いいえ。Plugcam は独自のカメラを登録するので、デスクトップのビデオ アプリから直接見えます。Windows で scrcpy だけを使う場合は、そのウィンドウを OBS でキャプチャし、OBS の仮想カメラを起動する必要があります。'],
       ['Plugcam は Wi-Fi でも使えますか？', 'はい、バージョン 0.2.0 から使えます。スマートフォンと Wi-Fi を開き、開発者向けオプション → ワイヤレス デバッグ に表示される QR コードか 6 桁のコードで一度ペア設定するか、ケーブルから を押してケーブル接続中のスマートフォンを Wi-Fi に切り替えます。ペア設定済みのスマートフォンは、ネットワーク上に現れると自動で接続されます。Wi-Fi 経由でも映像の遅れは約 0.5 秒を超えません。Plugcam は遅延をためずに最新の映像まで一気に進め、ネットワークが追いつかないときはビットレートを下げます。'],
-      ['Plugcam で音声も送れますか？', 'はい、スマートフォンのマイクをバージョン 0.4.0 から送れます。カメラ ボタンの隣のマイク ボタンを押すか、トレイから切り替えると、カメラのみ（既定）、カメラとマイク、マイクのみのいずれかを USB または Wi-Fi 経由で送れます。既定ではオフで、オフの間は音声処理の負荷はありません。Windows では音声が仮想ケーブルに流れます。Plugcam はすでにあるケーブルを探すか、必要に応じて公式の VB-CABLE（1.3 MB）をインストールし、アプリ側ではそのケーブルの出力をマイクとして選びます（VB-CABLE の場合は <code>CABLE Output</code>）。Linux では PipeWire または PulseAudio 経由で <code>Plugcam Microphone</code> デバイスを追加し、<code>sudo</code> は不要です。送るのはスマートフォンのマイクだけで、スマートフォンが再生する音は送りません。マイクのみのモードは Android 11 以降で動作します（カメラは Android 12 以降が必要です）。'],
-      ['Plugcam は Linux でも使えますか？', 'はい、バージョン 0.3.0 から、64 ビット Linux で <code>.deb</code> パッケージまたは AppImage として使えます（<a href="https://github.com/Qwinty/plugcam#linux">Linux のセットアップ</a>を参照）。仮想カメラには <code>v4l2loopback</code> を使い、Plugcam はワンクリックで読み込めます。OBS 仮想カメラなど、すでにある設定には手を加えません。映像のデコードは OpenH264 を使って CPU で行います。Linux ではアップデートが自動でインストールされず、通知とリリース ページの表示だけを行います。スマートフォンのマイクは、PipeWire または PulseAudio 経由で <code>Plugcam Microphone</code> として表示されます。'],
+      ['Plugcam で音声も送れますか？', 'はい、スマートフォンのマイクをバージョン 0.4.0 から送れます。カメラ ボタンの隣のマイク ボタンを押すか、トレイから切り替えると、カメラのみ（既定）、カメラとマイク、マイクのみのいずれかを USB または Wi-Fi 経由で送れます。既定ではオフで、オフの間は音声処理の負荷はありません。Windows では音声が仮想ケーブルに流れます。Plugcam はすでにあるケーブルを探すか、必要に応じて公式の VB-CABLE（1.3 MB）をインストールし、アプリ側ではそのケーブルの出力をマイクとして選びます（VB-CABLE の場合は <code>CABLE Output</code>）。Linux では PipeWire または PulseAudio 経由で <code>Plugcam Microphone</code> デバイスを追加し、<code>sudo</code> は不要です。送るのはスマートフォンのマイクだけで、スマートフォンが再生する音は送りません。マイクのみのモードは Android 11 以降で動作します（カメラは Android 12 以降が必要です）。 詳しくは <a href="{micGuide}">PC で使う Android スマートフォンのマイク（英語）</a>のガイドをご覧ください。'],
+      ['Plugcam は Linux でも使えますか？', 'はい、バージョン 0.3.0 から、64 ビット Linux で <code>.deb</code> パッケージまたは AppImage として使えます（<a href="{linuxGuide}">Linux のセットアップ</a>を参照）。仮想カメラには <code>v4l2loopback</code> を使い、Plugcam はワンクリックで読み込めます。OBS 仮想カメラなど、すでにある設定には手を加えません。映像のデコードは OpenH264 を使って CPU で行います。Linux ではアップデートが自動でインストールされず、通知とリリース ページの表示だけを行います。スマートフォンのマイクは、PipeWire または PulseAudio 経由で <code>Plugcam Microphone</code> として表示されます。'],
       ['Plugcam は iPhone や Mac でも使えますか？', 'いいえ、Plugcam には Android スマートフォンと、Windows または Linux の PC が必要です。Mac と iPhone の組み合わせなら、連係カメラが標準で使えます。'],
       ['Plugcam に対応している Android スマホは？', 'カメラを使うには Android 12 以降が必要です（scrcpy がカメラを取り込めるのは Android 12 から）。マイクのみのモードは Android 11 以降で動作します。OnePlus 11R（Android 15）と Chrome で開発・テストしましたが、他のスマートフォンでも同じように動くはずです。スマートフォンによっては、他社アプリには映像を出さないレンズも一覧に含めます。Plugcam はそれを検出してそのレンズを隠し、メインカメラに切り替えます。お使いのスマートフォンやアプリで動かない場合は、機種名とアプリ名を添えて <a href="https://github.com/Qwinty/plugcam/issues">issue を作成</a>してください。Plugcam の 設定 → 診断 → レポートを保存 で、添付用のファイルを作れます。'],
-      ['安全ですか？', 'Plugcam にサーバーはなく、どこにも何も送信しません。映像はスマートフォンから PC へ、ケーブルまたはローカル ネットワーク経由で送られ、そこにとどまります。インターネットから取得するのは、1 日 1 回のアップデート確認用の GitHub リリース一覧（オフにできます）と、Windows でユーザーがインストールを求めた場合のみ VB-Audio の公式 VB-CABLE ドライバー パッケージだけです。ソースコードは <a href="https://github.com/Qwinty/plugcam">GitHub</a> で公開しています。'],
+      ['安全ですか？', 'はい。Plugcam にサーバーもテレメトリもなく、映像と音声はスマートフォンから PC へ直接送られるだけです。インターネットに接続するのは、GitHub でアップデートを確認するとき（オフにできます）と、ご希望の場合に VB-Audio から VB-CABLE をダウンロードするときだけです。Plugcam はまだコード署名されていないため、Windows に「Windows によって PC が保護されました」と表示されることがあります。その場合は <b>詳細情報 → 実行</b> をクリックしてください。コードは <a href="https://github.com/Qwinty/plugcam">GitHub</a> で公開されており、ダウンロードの確認方法は<a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">セキュリティ ポリシー</a>で説明しています。'],
     ],
   },
+
+  guides: { label: 'ガイド', linux: 'Linux のセットアップ', mic: 'PC で使う Android スマートフォンのマイク', langNote: '（英語）' },
 
   final: 'お手持ちのスマートフォンで試してみてください',
   footer: {

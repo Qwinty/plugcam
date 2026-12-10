@@ -44,29 +44,148 @@
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "Plugcam",
-  "description": "Turns an Android phone into a Windows or Linux webcam and microphone over USB or Wi-Fi, with no app on the phone, no OBS and no watermarks. Built on scrcpy.",
-  "inLanguage": "en",
-  "applicationCategory": "MultimediaApplication",
-  "operatingSystem": "Windows 10, Windows 11, Linux",
-  "softwareVersion": "0.4.0",
-  "fileSize": "7.4 MB",
-  "downloadUrl": "https://github.com/Qwinty/plugcam/releases/latest",
-  "url": "https://qwinty.github.io/plugcam/",
-  "sameAs": "https://github.com/Qwinty/plugcam",
-  "license": "https://www.apache.org/licenses/LICENSE-2.0",
-  "isAccessibleForFree": true,
-  "offers": {
-    "@type": "Offer",
-    "price": "0",
-    "priceCurrency": "USD"
-  },
-  "author": {
-    "@type": "Person",
-    "name": "Maxim Esipov"
-  },
-  "screenshot": "https://qwinty.github.io/plugcam/screenshots/main-light-en.png"
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://qwinty.github.io/plugcam/#app",
+      "name": "Plugcam",
+      "description": "Turns an Android phone into a Windows or Linux webcam and microphone over USB or Wi-Fi, with no app on the phone, no OBS and no watermarks. Built on scrcpy.",
+      "inLanguage": "en",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Windows 10, Windows 11, Linux",
+      "softwareVersion": "0.4.0",
+      "releaseNotes": "https://github.com/Qwinty/plugcam/releases/tag/v0.4.0",
+      "softwareRequirements": "Windows 10/11 (64-bit) or Linux (64-bit); Android 12+ for camera (Android 11+ for microphone only)",
+      "featureList": [
+        "Nothing on the phone",
+        "USB or Wi-Fi",
+        "Up to 4K, 30 or 60 fps",
+        "Phone microphone too",
+        "Light on your PC",
+        "Free for good",
+        "Full camera controls",
+        "Windows and Linux",
+        "13 languages"
+      ],
+      "fileSize": "7.4 MB",
+      "downloadUrl": "https://github.com/Qwinty/plugcam/releases/latest",
+      "url": "https://qwinty.github.io/plugcam/",
+      "sameAs": "https://github.com/Qwinty/plugcam",
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "Maxim Esipov"
+      },
+      "screenshot": "https://qwinty.github.io/plugcam/screenshots/main-light-en.png"
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "name": "Plugcam",
+      "codeRepository": "https://github.com/Qwinty/plugcam",
+      "programmingLanguage": [
+        "Rust",
+        "TypeScript",
+        "Svelte",
+        "C++"
+      ],
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "targetProduct": {
+        "@id": "https://qwinty.github.io/plugcam/#app"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "inLanguage": "en",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Can I use my Android phone as a webcam on Windows or Linux without installing an app on the phone?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, that is what Plugcam does. It starts the camera part of scrcpy on the phone over USB debugging while you stream, and removes it when you stop. No APK is installed, and the phone doesn't need root, only Android 12 or newer. Phones with Android 14 or newer may also have a built-in USB webcam mode, if the maker turned it on (Pixels do)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is there a free, open-source alternative to DroidCam, Iriun or iVCam?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Plugcam is one. It is open source under Apache-2.0 and gives up to 4K at 30 fps, or 60 fps on phones that support it, over USB or Wi-Fi, with no watermark, ads, time limit or account. Since version 0.4.0 it also sends the phone's microphone. See How it compares."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which apps can use Plugcam Camera?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "On Windows, desktop apps and browsers that use DirectShow cameras: Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge and Firefox, so browser calls such as Google Meet work too. Apps from the Microsoft Store, like the Windows Camera app, don't see it yet; a Media Foundation camera for them is planned. Microsoft Teams hasn't been checked yet. On Linux, Plugcam Camera is a V4L2 device (v4l2loopback), so apps that read V4L2 cameras see it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need OBS?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Plugcam registers its own camera, so desktop video apps see it directly. With plain scrcpy on Windows you would capture its window in OBS and start OBS's virtual camera."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Plugcam work over Wi-Fi?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, since version 0.2.0. Open Phones and Wi-Fi and pair the phone once by QR code or a six-digit code from Developer options → Wireless debugging, or press From cable to move a phone that is on the cable to Wi-Fi. Paired phones connect by themselves when they show up on the network. Over Wi-Fi the picture never falls more than about half a second behind: Plugcam skips ahead instead of letting the delay pile up, and lowers the bit rate if the network can't keep up."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Plugcam send sound?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, the phone's microphone, since version 0.4.0. Press the microphone button next to the camera button, or switch it in the tray, to send the camera only (the default), the camera and the microphone, or the microphone alone, over USB or Wi-Fi. It is off by default, and while it is off there is no audio overhead. On Windows the sound goes into a virtual cable: Plugcam finds one you already have, or installs the official VB-CABLE (1.3 MB) on request, and in your apps you pick that cable's output as the microphone (for VB-CABLE, CABLE Output). On Linux Plugcam adds a Plugcam Microphone device through PipeWire or PulseAudio, with no sudo. It sends the phone's microphone only, not the sound the phone plays; microphone-only mode works from Android 11 (camera capture requires Android 12 or newer). See the Android microphone setup guide."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Plugcam work on Linux?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, since version 0.3.0, on 64-bit Linux as a .deb package or an AppImage (see Linux setup). The virtual camera uses v4l2loopback and Plugcam can load it with one click, leaving any existing setup (such as OBS Virtual Camera) intact. Video is decoded on the CPU with OpenH264. The phone microphone appears as Plugcam Microphone through PipeWire or PulseAudio. Updates on Linux notify you and open the release page instead of installing themselves."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Plugcam work with an iPhone, or on macOS?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No, Plugcam needs an Android phone and a PC with Windows or Linux. On a Mac with an iPhone, Continuity Camera is built in."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which Android phones work with Plugcam?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Camera capture needs Android 12 or newer, because scrcpy can capture the camera only from Android 12 on; microphone-only mode works from Android 11. It was built and tested with a OnePlus 11R (Android 15) and Chrome; other phones should work the same way. Some phones list lenses they won't stream from a third-party app; Plugcam notices, hides that lens and switches to the main camera. If your phone or app doesn't work, please open an issue with the phone model and the app. In Plugcam, Settings → Diagnostics → Save report makes a file to attach to it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it safe?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Plugcam has no servers and no telemetry: video and sound go only from your phone to your PC. It goes online only to check GitHub for updates (you can turn this off) and, if you ask, to download VB-CABLE from VB-Audio. Windows may show \"Windows protected your PC\" because Plugcam isn't code-signed yet: click More info → Run anyway. The code is open on GitHub, and the security policy explains how to verify a download."
+          }
+        }
+      ]
+    }
+  ]
 }
 </script>
 <style>
@@ -218,6 +337,43 @@ code { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; font-siz
 .final h2 { margin-bottom: 20px; }
 footer { padding: 48px 0 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
 footer a { color: var(--muted); }
+.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.footer-guides a { text-decoration: none; font-weight: 600; }
+.footer-guides a:hover { color: var(--text); text-decoration: underline; }
+.footer-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; flex: 1 0 100%; min-width: 0; }
+.footer-meta p { margin: 0; max-width: 48em; }
+
+.breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); padding: 8px 0 0; }
+.breadcrumb a { color: var(--muted); text-decoration: none; }
+.breadcrumb a:hover { color: var(--text); text-decoration: underline; }
+.breadcrumb [aria-current="page"] { color: var(--text); }
+.breadcrumb .sep { opacity: 0.6; }
+
+.guide-head { padding: 32px 0 8px; }
+.guide-head h1 { margin: 0 0 16px; max-width: 18em; font-size: clamp(30px, 5vw, 44px); text-align: left; }
+.guide-head .lede { margin: 0 0 24px; max-width: 44em; text-align: left; }
+.guide-head .cta { justify-content: flex-start; }
+.guide-head .meta { margin-top: 12px; }
+
+.guide-body { padding-bottom: 8px; }
+.guide-body section { padding: 40px 0 0; }
+.guide-body section[id] { scroll-margin-top: 16px; }
+.guide-body h2 { margin-bottom: 12px; }
+.guide-body h3 { font-size: 18px; line-height: 1.35; margin: 24px 0 6px; font-weight: 600; }
+.guide-body p, .guide-body ul, .guide-body ol { max-width: 48em; margin: 0 0 14px; overflow-wrap: break-word; }
+.guide-body ul, .guide-body ol { padding-left: 1.4em; }
+.guide-body li { margin: 0 0 6px; }
+.guide-body li > ul, .guide-body li > ol { margin-top: 6px; }
+.guide-body pre { max-width: 48em; margin: 0 0 16px; padding: 14px 16px; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font-size: 14px; line-height: 1.5; }
+.guide-body pre code { display: block; padding: 0; background: none; border-radius: 0; overflow-wrap: normal; white-space: pre; font-size: inherit; }
+.callout { max-width: 48em; margin: 0 0 16px; padding: 14px 18px; background: var(--accent-soft); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; }
+.callout > :last-child { margin-bottom: 0; }
+.guide-body .callout p { margin-bottom: 8px; }
+.guide-body .table { margin: 0 0 16px; }
+.table.compact table { min-width: 540px; }
+.table.compact tbody th { white-space: normal; min-width: 110px; }
+.table.compact td { min-width: 140px; }
+.guide-body .faq { max-width: 48em; }
 
 html:lang(ja) body { font-family: "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI", "Meiryo UI", "Hiragino Sans", "Noto Sans CJK JP", system-ui, sans-serif; line-break: strict; word-break: auto-phrase; }
 html:lang(zh-Hans) body { font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif; line-break: strict; }
@@ -296,7 +452,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <h2>Get started</h2>
       <p class="sub">The first time takes three steps. After that, plug in, or just be on the same Wi-Fi, and press one button.</p>
       <ol class="steps">
-        <li><b>Install Plugcam</b><span>From the <a href="https://github.com/Qwinty/plugcam/releases/latest">latest release</a>: on Windows, run the installer or portable zip (asks for admin rights once to add the camera). On Linux, install the <code>.deb</code> or AppImage plus <code>v4l2loopback</code>, then click Add camera (<a href="https://github.com/Qwinty/plugcam#linux">Linux setup</a>).</span></li>
+        <li><b>Install Plugcam</b><span>From the <a href="https://github.com/Qwinty/plugcam/releases/latest">latest release</a>: on Windows, run the installer or portable zip (asks for admin rights once to add the camera). On Linux, install the <code>.deb</code> or AppImage plus <code>v4l2loopback</code>, then click Add camera (<a href="linux/">Linux setup</a>).</span></li>
         <li><b>Turn on USB debugging</b><span>On the phone: Settings → About phone, tap Build number seven times, then Developer options → USB debugging. Plugcam's first-run guide shows the way.</span></li>
         <li><b>Plug in and stream</b><span>Tap Allow on the phone and press Turn camera on. In your video app, pick Plugcam Camera. Want the phone's microphone too? Press the microphone button next to the camera button: on Linux it works as is, on Windows Plugcam uses a virtual cable you have or installs VB-CABLE for you. For Wi-Fi, open Phones and Wi-Fi in the side panel and pair the phone by QR code or pairing code, or press From cable.</span></li>
       </ol>
@@ -304,7 +460,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 
     <section id="compare">
       <h2>How it compares</h2>
-      <p class="sub">The apps people usually try first, as of September 2026. Free tiers change often, so each name links to the vendor's own page.</p>
+      <p class="sub">The apps people usually try first, as of September 2026 (microphone row checked December 2026). Free tiers change often, so each name links to the vendor's own page.</p>
       <div class="table">
         <table>
           <thead>
@@ -315,6 +471,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
             <tr><th>Free picture</th><td class="us">up to 4K, 30 or 60 fps</td><td>640×480; HD has a watermark</td><td>up to 4K, with a watermark</td><td>watermark; 640×480 after the trial</td><td>up to 720p</td><td>720p</td></tr>
             <tr><th>Ads</th><td class="us">none</td><td>yes</td><td>yes</td><td>yes</td><td>none</td><td>none</td></tr>
             <tr><th>Connection</th><td class="us">USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>Wi-Fi + Bluetooth</td></tr>
+            <tr><th>Phone microphone</th><td class="us">yes (USB or Wi-Fi, no ads or time limit)</td><td>yes</td><td>yes</td><td>yes (trial limits apply)</td><td>yes (audio controls: macOS only)</td><td>no</td></tr>
             <tr><th>Open source</th><td class="us">yes, Apache-2.0</td><td>PC client only</td><td>no</td><td>no</td><td>no</td><td>no</td></tr>
             <tr><th>Windows download</th><td class="us">7.4 MB</td><td>98 MB</td><td>8.8 MB, needs .NET Desktop Runtime</td><td>about 43 MB</td><td>about 475 MB</td><td>built into Windows 11</td></tr>
           </tbody>
@@ -368,11 +525,11 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>Does Plugcam send sound?</h3>
-          <p>Yes, the phone's microphone, since version 0.4.0. Press the microphone button next to the camera button, or switch it in the tray, to send the camera only (the default), the camera and the microphone, or the microphone alone, over USB or Wi-Fi. It is off by default, and while it is off there is no audio overhead. On Windows the sound goes into a virtual cable: Plugcam finds one you already have, or installs the official VB-CABLE (1.3 MB) on request, and in your apps you pick that cable's output as the microphone (for VB-CABLE, <code>CABLE Output</code>). On Linux Plugcam adds a <code>Plugcam Microphone</code> device through PipeWire or PulseAudio, with no <code>sudo</code>. It sends the phone's microphone only, not the sound the phone plays; microphone-only mode works from Android 11 (camera capture requires Android 12 or newer).</p>
+          <p>Yes, the phone's microphone, since version 0.4.0. Press the microphone button next to the camera button, or switch it in the tray, to send the camera only (the default), the camera and the microphone, or the microphone alone, over USB or Wi-Fi. It is off by default, and while it is off there is no audio overhead. On Windows the sound goes into a virtual cable: Plugcam finds one you already have, or installs the official VB-CABLE (1.3 MB) on request, and in your apps you pick that cable's output as the microphone (for VB-CABLE, <code>CABLE Output</code>). On Linux Plugcam adds a <code>Plugcam Microphone</code> device through PipeWire or PulseAudio, with no <code>sudo</code>. It sends the phone's microphone only, not the sound the phone plays; microphone-only mode works from Android 11 (camera capture requires Android 12 or newer). See the <a href="android-microphone/">Android microphone setup guide</a>.</p>
         </div>
         <div>
           <h3>Does Plugcam work on Linux?</h3>
-          <p>Yes, since version 0.3.0, on 64-bit Linux as a <code>.deb</code> package or an AppImage (see <a href="https://github.com/Qwinty/plugcam#linux">Linux setup</a>). The virtual camera uses <code>v4l2loopback</code> and Plugcam can load it with one click, leaving any existing setup (such as OBS Virtual Camera) intact. Video is decoded on the CPU with OpenH264. The phone microphone appears as <code>Plugcam Microphone</code> through PipeWire or PulseAudio. Updates on Linux notify you and open the release page instead of installing themselves.</p>
+          <p>Yes, since version 0.3.0, on 64-bit Linux as a <code>.deb</code> package or an AppImage (see <a href="linux/">Linux setup</a>). The virtual camera uses <code>v4l2loopback</code> and Plugcam can load it with one click, leaving any existing setup (such as OBS Virtual Camera) intact. Video is decoded on the CPU with OpenH264. The phone microphone appears as <code>Plugcam Microphone</code> through PipeWire or PulseAudio. Updates on Linux notify you and open the release page instead of installing themselves.</p>
         </div>
         <div>
           <h3>Does Plugcam work with an iPhone, or on macOS?</h3>
@@ -384,7 +541,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>Is it safe?</h3>
-          <p>Plugcam has no servers and sends nothing anywhere: the video goes from the phone to your PC over the cable or your local network and stays there. The only things it fetches are the list of releases on GitHub, once a day, to check for updates (which you can turn off), and — on Windows, only when you ask Plugcam to install it — the official VB-CABLE driver package from VB-Audio. The source is on <a href="https://github.com/Qwinty/plugcam">GitHub</a>.</p>
+          <p>Yes. Plugcam has no servers and no telemetry: video and sound go only from your phone to your PC. It goes online only to check GitHub for updates (you can turn this off) and, if you ask, to download VB-CABLE from VB-Audio. Windows may show "Windows protected your PC" because Plugcam isn't code-signed yet: click <b>More info → Run anyway</b>. The code is open on <a href="https://github.com/Qwinty/plugcam">GitHub</a>, and the <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">security policy</a> explains how to verify a download.</p>
         </div>
       </div>
     </section>
@@ -398,8 +555,11 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   </main>
 
   <footer>
-    <span>Plugcam is free software under <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, by Maxim Esipov. Built on <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a> and <a href="https://github.com/cisco/openh264">OpenH264</a>.</span>
-    <span>Updated 10 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+    <div class="footer-guides">Guides: <a href="linux/" hreflang="en">Linux setup</a> · <a href="android-microphone/" hreflang="en">Android microphone on PC</a></div>
+    <div class="footer-meta">
+      <span>Plugcam is free software under <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, by Maxim Esipov. Built on <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a> and <a href="https://github.com/cisco/openh264">OpenH264</a>.</span>
+      <span>Updated 10 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+    </div>
   </footer>
 </div>
 <script>

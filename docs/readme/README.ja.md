@@ -39,7 +39,7 @@
 
 ## 他のアプリとの比較
 
-多くの人が最初に試すアプリです（2026 年 9 月時点）。無料プランはよく変わるため、各名前は開発元のページにリンクしています。
+多くの人が最初に試すアプリです（2026 年 9 月時点。マイクの行は 2026 年 12 月に確認）。無料プランはよく変わるため、各名前は開発元のページにリンクしています。
 
 | | Plugcam | [DroidCam](https://droidcam.app/) | [Iriun](https://iriun.com/) | [iVCam](https://www.e2esoft.com/ivcam/) | [Camo](https://camo.com/pricing) | [Phone Link](https://support.microsoft.com/en-us/windows/apps/phonelink/use-your-mobile-device-s-camera) |
 |---|---|---|---|---|---|---|
@@ -47,6 +47,7 @@
 | 無料版の映像 | **最大 4K、30 または 60 fps** | 640×480、HD は透かし入り | 最大 4K、透かし入り | 透かし入り、試用期間後は 640×480 | 最大 720p | 720p |
 | 広告 | **なし** | あり | あり | あり | なし | なし |
 | 接続 | **USB、Wi-Fi** | USB、Wi-Fi | USB、Wi-Fi | USB、Wi-Fi | USB、Wi-Fi | Wi-Fi + Bluetooth |
+| スマホのマイク | **はい（USB または Wi-Fi、広告・時間制限なし）** | はい | はい | はい（試用版の制限あり） | はい（音声コントロールは macOS のみ） | いいえ |
 | オープンソース | **はい、Apache-2.0** | PC 版クライアントのみ | いいえ | いいえ | いいえ | いいえ |
 | Windows 版のダウンロード | **7.4 MB** | 98 MB | 8.8 MB、.NET Desktop Runtime が必要 | 約 43 MB | 約 475 MB | Windows 11 に標準搭載 |
 
@@ -172,6 +173,10 @@ Windows では、DirectShow カメラを使うデスクトップ アプリとブ
 ### Plugcam に対応している Android スマホは？
 
 カメラを使うには Android 12 以降が必要です（scrcpy がカメラを取り込めるのは Android 12 から）。マイクのみのモードは Android 11 以降で動作します。OnePlus 11R（Android 15）と Chrome で開発・テストしましたが、他のスマートフォンでも同じように動くはずです。スマートフォンによっては、他社アプリには映像を出さないレンズも一覧に含めます。Plugcam はそれを検出してそのレンズを隠し、メインカメラに切り替えます。お使いのスマートフォンやアプリで動かない場合は、機種名とアプリ名を添えて [issue を作成](https://github.com/Qwinty/plugcam/issues)してください。Plugcam の **設定 → 診断 → レポートを保存** で、添付用のファイルを作れます。
+
+### Plugcam は安全ですか？
+
+はい。Plugcam にサーバーもテレメトリーもなく、映像と音声はスマートフォンから PC へだけ送られます。インターネットに接続するのは、GitHub で更新を確認するとき（オフにできます）と、ご自身で操作したときに VB-Audio から VB-CABLE をダウンロードするときだけです。Plugcam はまだコード署名されていないため、Windows が「Windows によって PC が保護されました」と表示することがあります。その場合は **詳細情報 → 実行** をクリックしてください。コードは [GitHub](https://github.com/Qwinty/plugcam) で公開されており、ダウンロードの確認方法は[セキュリティポリシー](../../SECURITY.md)に書かれています。
 
 仕組み、ソースからのビルド、ライセンスについては[英語の README](../../README.md) をご覧ください。
 

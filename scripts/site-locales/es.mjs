@@ -1,4 +1,4 @@
-// Strings may hold trusted inline HTML. Placeholders: {version} {win} {deb} {date} {langs}.
+// Strings may hold trusted inline HTML. Placeholders: {version} {win} {deb} {date} {langs} {linuxGuide} {micGuide}.
 export default {
   size: { unit: 'MB', decimal: ',', sep: ' ' },
   months: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
@@ -12,6 +12,12 @@ export default {
 
   langLabel: 'Idioma',
   nav: { compare: 'Comparación', faq: 'Preguntas' },
+  guides: {
+    label: 'Guías',
+    linux: 'Configuración en Linux',
+    mic: 'Micrófono de Android en el PC',
+    langNote: '(en inglés)',
+  },
 
   h1: 'Tu móvil Android como webcam y micrófono para Windows y Linux',
   lede: 'Cámara, micrófono o ambos, por cable USB o Wi-Fi, un botón. Sin app en el teléfono, sin OBS, sin marcas de agua. Plugcam es una alternativa gratis y de código abierto a DroidCam, Iriun e iVCam, basada en scrcpy.',
@@ -40,7 +46,7 @@ export default {
     h2: 'Primeros pasos',
     sub: 'La primera vez son tres pasos. Después, basta con conectar el teléfono, o estar en la misma red Wi-Fi, y pulsar un botón.',
     steps: [
-      ['Instala Plugcam', 'Desde la <a href="https://github.com/Qwinty/plugcam/releases/latest">última versión</a>: en Windows, ejecuta el instalador o el zip portátil (pide permisos de administrador una vez, para añadir la cámara). En Linux, instala el <code>.deb</code> o el AppImage junto con <code>v4l2loopback</code> y pulsa «Añadir cámara» (<a href="https://github.com/Qwinty/plugcam#linux">configuración en Linux</a>).'],
+      ['Instala Plugcam', 'Desde la <a href="https://github.com/Qwinty/plugcam/releases/latest">última versión</a>: en Windows, ejecuta el instalador o el zip portátil (pide permisos de administrador una vez, para añadir la cámara). En Linux, instala el <code>.deb</code> o el AppImage junto con <code>v4l2loopback</code> y pulsa «Añadir cámara» (<a href="{linuxGuide}">configuración en Linux</a>).'],
       ['Activa la depuración USB', 'En el teléfono: Ajustes → Información del teléfono, toca siete veces Número de compilación y luego Opciones para desarrolladores → Depuración USB. La guía inicial de Plugcam te acompaña.'],
       ['Conecta y transmite', 'Toca Permitir en el teléfono y pulsa Encender cámara. En tu app de vídeo, elige Plugcam Camera. Para Wi-Fi, abre Teléfonos y Wi-Fi en el panel lateral y vincula el teléfono con código QR o código de sincronización, o pulsa Desde el cable. ¿Quieres también el micrófono del teléfono? Pulsa el botón del micrófono junto al de la cámara: en Linux funciona tal cual, y en Windows Plugcam usa un cable virtual que ya tengas o instala VB-CABLE por ti.'],
     ],
@@ -49,12 +55,13 @@ export default {
   alpha: 'alfa',
   compare: {
     h2: 'Comparación con otras apps',
-    sub: 'Las apps que la gente suele probar primero, a septiembre de 2026. Los planes gratuitos cambian a menudo, así que cada nombre enlaza a la página del propio fabricante.',
+    sub: 'Las apps que la gente suele probar primero, a septiembre de 2026 (la fila del micrófono se comprobó en diciembre de 2026). Los planes gratuitos cambian a menudo, así que cada nombre enlaza a la página del propio fabricante.',
     apps: [
       ['App en el teléfono', 'ninguna', 'sí', 'sí', 'sí', 'sí', 'Link to Windows'],
       ['Imagen gratis', 'hasta 4K, 30 o 60 fps', '640×480; HD con marca de agua', 'hasta 4K, con marca de agua', 'marca de agua; 640×480 tras la prueba', 'hasta 720p', '720p'],
       ['Anuncios', 'no', 'sí', 'sí', 'sí', 'no', 'no'],
       ['Conexión', 'USB, Wi-Fi', 'USB, Wi-Fi', 'USB, Wi-Fi', 'USB, Wi-Fi', 'USB, Wi-Fi', 'Wi-Fi + Bluetooth'],
+      ['Micrófono del teléfono', 'sí (USB o Wi-Fi, sin anuncios ni límite de tiempo)', 'sí', 'sí', 'sí (se aplican los límites de la prueba)', 'sí (controles de audio: solo macOS)', 'no'],
       ['Código abierto', 'sí, Apache-2.0', 'solo el cliente de PC', 'no', 'no', 'no', 'no'],
       ['Descarga para Windows', '{win}', '98 MB', '8,8 MB, necesita .NET Desktop Runtime', 'unos 43 MB', 'unos 475 MB', 'incluido en Windows 11'],
     ],
@@ -81,11 +88,11 @@ export default {
       ['¿Qué apps pueden usar Plugcam Camera?', 'En Windows, los programas de escritorio y navegadores que usan cámaras DirectShow: Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge y Firefox, así que también funcionan las llamadas desde el navegador, como Google Meet. Las apps de Microsoft Store, como la app Cámara de Windows, aún no la ven; está prevista una cámara Media Foundation para ellas. Microsoft Teams aún no se ha probado. En Linux, Plugcam Camera es un dispositivo V4L2 (<code>v4l2loopback</code>), así que la ven las apps que leen cámaras V4L2.'],
       ['¿Hace falta OBS?', 'No. Plugcam registra su propia cámara, así que los programas de vídeo de escritorio la ven directamente. Con scrcpy a secas en Windows tendrías que capturar su ventana en OBS e iniciar la cámara virtual de OBS.'],
       ['¿Plugcam funciona por Wi-Fi?', 'Sí, desde la versión 0.2.0. Abre Teléfonos y Wi-Fi y vincula el teléfono una vez con un código QR o un código de seis dígitos de Opciones para desarrolladores → Depuración inalámbrica, o pulsa Desde el cable para pasar a Wi-Fi un teléfono conectado por cable. Los teléfonos vinculados se conectan solos cuando aparecen en la red. Por Wi-Fi, la imagen nunca se queda más de medio segundo atrás, aproximadamente: Plugcam salta hacia delante en lugar de dejar que el retraso se acumule, y baja la tasa de bits si la red no da abasto.'],
-      ['¿Plugcam transmite el sonido?', 'Sí, el micrófono del teléfono, desde la versión 0.4.0. Pulsa el botón del micrófono junto al de la cámara, o actívalo en la bandeja, para enviar solo la cámara (lo predeterminado), la cámara y el micrófono, o solo el micrófono, por USB o Wi-Fi. Está desactivado por defecto y entonces no supone ninguna carga de audio. En Windows el sonido va a un cable virtual: Plugcam encuentra uno que ya tengas o instala a petición el VB-CABLE oficial (1,3 MB), y en tus apps eliges la salida de ese cable como micrófono (con VB-CABLE, <code>CABLE Output</code>). En Linux Plugcam añade un dispositivo <code>Plugcam Microphone</code> mediante PipeWire o PulseAudio, sin <code>sudo</code>. Solo envía el micrófono del teléfono, no el sonido que reproduce; el modo solo micrófono funciona desde Android 11 (la cámara requiere Android 12 o posterior).'],
-      ['¿Plugcam funciona en Linux?', 'Sí, desde la versión 0.3.0, en Linux de 64 bits como paquete <code>.deb</code> o AppImage (consulta la <a href="https://github.com/Qwinty/plugcam#linux">configuración en Linux</a>). La cámara virtual usa <code>v4l2loopback</code> y Plugcam puede cargarlo con un clic, sin tocar lo que ya tengas configurado (por ejemplo, la cámara virtual de OBS). El vídeo se decodifica en la CPU con OpenH264. En Linux las actualizaciones no se instalan solas: Plugcam te avisa y abre la página de la versión. El micrófono del teléfono aparece como <code>Plugcam Microphone</code> mediante PipeWire o PulseAudio.'],
+      ['¿Plugcam transmite el sonido?', 'Sí, el micrófono del teléfono, desde la versión 0.4.0. Pulsa el botón del micrófono junto al de la cámara, o actívalo en la bandeja, para enviar solo la cámara (lo predeterminado), la cámara y el micrófono, o solo el micrófono, por USB o Wi-Fi. Está desactivado por defecto y entonces no supone ninguna carga de audio. En Windows el sonido va a un cable virtual: Plugcam encuentra uno que ya tengas o instala a petición el VB-CABLE oficial (1,3 MB), y en tus apps eliges la salida de ese cable como micrófono (con VB-CABLE, <code>CABLE Output</code>). En Linux Plugcam añade un dispositivo <code>Plugcam Microphone</code> mediante PipeWire o PulseAudio, sin <code>sudo</code>. Solo envía el micrófono del teléfono, no el sonido que reproduce; el modo solo micrófono funciona desde Android 11 (la cámara requiere Android 12 o posterior). Consulta la <a href="{micGuide}">guía de configuración del micrófono de Android</a>.'],
+      ['¿Plugcam funciona en Linux?', 'Sí, desde la versión 0.3.0, en Linux de 64 bits como paquete <code>.deb</code> o AppImage (consulta la <a href="{linuxGuide}">configuración en Linux</a>). La cámara virtual usa <code>v4l2loopback</code> y Plugcam puede cargarlo con un clic, sin tocar lo que ya tengas configurado (por ejemplo, la cámara virtual de OBS). El vídeo se decodifica en la CPU con OpenH264. En Linux las actualizaciones no se instalan solas: Plugcam te avisa y abre la página de la versión. El micrófono del teléfono aparece como <code>Plugcam Microphone</code> mediante PipeWire o PulseAudio.'],
       ['¿Plugcam funciona con iPhone o en macOS?', 'No, Plugcam necesita un teléfono Android y un PC con Windows o Linux. En un Mac con iPhone, la Cámara de Continuidad viene incluida.'],
       ['¿Con qué móviles Android funciona Plugcam?', 'Para la cámara se necesita Android 12 o posterior, porque scrcpy solo puede capturar la cámara a partir de Android 12; el modo solo micrófono funciona desde Android 11. Se hizo y se probó con un OnePlus 11R (Android 15) y Chrome; otros teléfonos deberían funcionar igual. Algunos teléfonos listan lentes que no transmiten a apps de terceros; Plugcam lo detecta, oculta esa lente y cambia a la cámara principal. Si tu teléfono o tu app no funciona, <a href="https://github.com/Qwinty/plugcam/issues">abre un issue</a> con el modelo del teléfono y la app. En Plugcam, Ajustes → Diagnóstico → Guardar informe crea un archivo para adjuntarlo.'],
-      ['¿Es seguro?', 'Plugcam no tiene servidores y no envía nada a ninguna parte: el vídeo va del teléfono al PC por el cable o por tu red local y se queda ahí. Lo único que descarga es la lista de versiones de GitHub, una vez al día, para buscar actualizaciones (puedes desactivarlo) y, en Windows y solo si tú le pides instalarlo, el paquete oficial del controlador VB-CABLE desde VB-Audio. El código fuente está en <a href="https://github.com/Qwinty/plugcam">GitHub</a>.'],
+      ['¿Es seguro?', 'Sí. Plugcam no tiene servidores ni telemetría: el vídeo y el sonido van solo de tu teléfono a tu PC. Solo se conecta a internet para buscar actualizaciones en GitHub (puedes desactivarlo) y, si tú lo pides, para descargar VB-CABLE desde VB-Audio. Windows puede mostrar «Windows protegió su PC» porque Plugcam aún no está firmado: haz clic en <b>Más información → Ejecutar de todas formas</b>. El código es abierto en <a href="https://github.com/Qwinty/plugcam">GitHub</a>, y la <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">política de seguridad</a> explica cómo verificar una descarga.'],
     ],
   },
 

@@ -43,29 +43,148 @@
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "Plugcam",
-  "description": "Bir Android telefonu USB veya Wi-Fi üzerinden Windows ya da Linux için web kamerasına ve mikrofona dönüştürür; telefona uygulama kurmaya, OBS'ye ve filigrana gerek yoktur. scrcpy tabanlıdır.",
-  "inLanguage": "tr",
-  "applicationCategory": "MultimediaApplication",
-  "operatingSystem": "Windows 10, Windows 11, Linux",
-  "softwareVersion": "0.4.0",
-  "fileSize": "7.4 MB",
-  "downloadUrl": "https://github.com/Qwinty/plugcam/releases/latest",
-  "url": "https://qwinty.github.io/plugcam/tr/",
-  "sameAs": "https://github.com/Qwinty/plugcam",
-  "license": "https://www.apache.org/licenses/LICENSE-2.0",
-  "isAccessibleForFree": true,
-  "offers": {
-    "@type": "Offer",
-    "price": "0",
-    "priceCurrency": "USD"
-  },
-  "author": {
-    "@type": "Person",
-    "name": "Maxim Esipov"
-  },
-  "screenshot": "https://qwinty.github.io/plugcam/screenshots/main-light-en.png"
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://qwinty.github.io/plugcam/#app",
+      "name": "Plugcam",
+      "description": "Bir Android telefonu USB veya Wi-Fi üzerinden Windows ya da Linux için web kamerasına ve mikrofona dönüştürür; telefona uygulama kurmaya, OBS'ye ve filigrana gerek yoktur. scrcpy tabanlıdır.",
+      "inLanguage": "tr",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Windows 10, Windows 11, Linux",
+      "softwareVersion": "0.4.0",
+      "releaseNotes": "https://github.com/Qwinty/plugcam/releases/tag/v0.4.0",
+      "softwareRequirements": "Windows 10/11 (64-bit) or Linux (64-bit); Android 12+ for camera (Android 11+ for microphone only)",
+      "featureList": [
+        "Telefona hiçbir şey kurulmaz",
+        "USB veya Wi-Fi",
+        "4K’ya kadar, 30 veya 60 fps",
+        "Telefon mikrofonu da",
+        "Bilgisayarınızı yormaz",
+        "Sonsuza dek ücretsiz",
+        "Tam kamera denetimi",
+        "Windows ve Linux",
+        "13 dil"
+      ],
+      "fileSize": "7.4 MB",
+      "downloadUrl": "https://github.com/Qwinty/plugcam/releases/latest",
+      "url": "https://qwinty.github.io/plugcam/tr/",
+      "sameAs": "https://github.com/Qwinty/plugcam",
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "Maxim Esipov"
+      },
+      "screenshot": "https://qwinty.github.io/plugcam/screenshots/main-light-en.png"
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "name": "Plugcam",
+      "codeRepository": "https://github.com/Qwinty/plugcam",
+      "programmingLanguage": [
+        "Rust",
+        "TypeScript",
+        "Svelte",
+        "C++"
+      ],
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "targetProduct": {
+        "@id": "https://qwinty.github.io/plugcam/#app"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "inLanguage": "tr",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Android telefonu, telefona uygulama kurmadan Windows veya Linux’ta web kamerası olarak kullanabilir miyim?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Evet, Plugcam tam olarak bunu yapar. Siz yayın yaparken scrcpy’nin kamera kısmını telefonda USB hata ayıklama üzerinden başlatır, durduğunuzda kaldırır. Hiçbir APK kurulmaz; telefonun root olması gerekmez, yalnızca Android 12 veya daha yenisi yeterlidir. Android 14 veya daha yeni telefonlarda, üretici açtıysa yerleşik bir USB web kamerası kipi de olabilir (Pixel’lerde var)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "DroidCam, Iriun veya iVCam için ücretsiz, açık kaynaklı bir alternatif var mı?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Plugcam böyle bir alternatif. Apache-2.0 altında açık kaynaktır ve USB ya da Wi-Fi üzerinden 30 fps’te 4K’ya, destekleyen telefonlarda 60 fps’ye kadar görüntü verir; filigran, reklam, süre sınırı ve hesap yoktur. 0.4.0 sürümünden beri telefonun mikrofonunu da gönderir. Karşılaştırmaya bakın."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Plugcam Camera’yı hangi uygulamalar kullanabilir?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Windows’ta DirectShow kameralarını kullanan masaüstü uygulamaları ve tarayıcılar: Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge ve Firefox; dolayısıyla Google Meet gibi tarayıcı görüşmeleri de çalışır. Windows Kamera uygulaması gibi Microsoft Store uygulamaları kamerayı henüz görmez; onlar için bir Media Foundation kamerası planlanıyor. Microsoft Teams henüz denenmedi. Linux’ta Plugcam Camera bir V4L2 aygıtıdır (v4l2loopback), bu yüzden V4L2 kameralarını okuyan uygulamalar onu görür."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "OBS’ye ihtiyacım var mı?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Hayır. Plugcam kendi kamerasını kaydeder; masaüstü video uygulamaları onu doğrudan görür. Windows’ta yalın scrcpy ile penceresini OBS’de yakalayıp OBS’nin sanal kamerasını başlatmanız gerekirdi."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Plugcam Wi-Fi üzerinden çalışır mı?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Evet, 0.2.0 sürümünden beri. “Telefonlar ve Wi-Fi”yi açın ve telefonu bir kez Geliştirici seçenekleri → Kablosuz hata ayıklama’daki QR koduyla veya altı haneli kodla eşleyin; ya da kabloya takılı bir telefonu Wi-Fi’ye geçirmek için “Kablodan”a basın. Eşlenen telefonlar ağda göründüklerinde kendiliğinden bağlanır. Wi-Fi üzerinde görüntü yarım saniyeden fazla geride kalmaz: Plugcam gecikmenin birikmesine izin vermek yerine öne atlar, ağ yetişemezse bit hızını düşürür."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Plugcam ses gönderir mi?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Evet, telefonun mikrofonunu, 0.4.0 sürümünden beri. Kamera düğmesinin yanındaki mikrofon düğmesine basın ya da tepsiden değiştirin; USB veya Wi-Fi üzerinden yalnızca kamera (varsayılan), kamera ve mikrofon ya da yalnızca mikrofon gönderebilirsiniz. Varsayılan olarak kapalıdır ve kapalıyken ses işleme yükü yoktur. Windows’ta ses bir sanal kabloya gider: Plugcam sahip olduğunuz bir kabloyu bulur ya da istek üzerine resmi VB-CABLE’ı (1,3 MB) kurar; uygulamalarınızda mikrofon olarak bu kablonun çıkışını seçersiniz (VB-CABLE için CABLE Output). Linux’ta Plugcam, PipeWire veya PulseAudio üzerinden Plugcam Microphone aygıtını ekler, sudo gerekmez. Yalnızca telefonun mikrofonunu gönderir, telefonun çaldığı sesi göndermez; yalnızca mikrofon modu Android 11’den itibaren çalışır (kamera için Android 12 veya daha yenisi gerekir). Ayrıntılar için bilgisayarda Android mikrofonu (İngilizce) rehberine bakın."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Plugcam Linux’ta çalışır mı?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Evet, 0.3.0 sürümünden beri, 64 bit Linux’ta .deb paketi veya AppImage olarak (bkz. Linux kurulumu). Sanal kamera v4l2loopback kullanır; Plugcam onu tek tıkla yükleyebilir ve mevcut düzene (örneğin OBS Virtual Camera) dokunmaz. Video, OpenH264 ile işlemcide çözülür. Linux’ta güncellemeler kendiliğinden kurulmaz: Plugcam sizi uyarır ve sürüm sayfasını açar. Telefon mikrofonu, PipeWire veya PulseAudio üzerinden Plugcam Microphone olarak görünür."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Plugcam iPhone ile veya macOS’ta çalışır mı?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Hayır, Plugcam için Android telefon ve Windows ya da Linux’lu bir bilgisayar gerekir. iPhone’lu bir Mac’te Sürekli Kamera zaten yerleşik."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Plugcam hangi Android telefonlarla çalışır?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Kamera için Android 12 veya daha yenisi gerekir (scrcpy kamerayı ancak Android 12’den itibaren yakalayabilir); yalnızca mikrofon modu Android 11’den itibaren çalışır. OnePlus 11R (Android 15) ve Chrome ile geliştirilip denendi; diğer telefonlar da aynı şekilde çalışmalı. Bazı telefonlar üçüncü taraf uygulamalara görüntü vermeyen lensleri listeler; Plugcam bunu fark eder, o lensi gizler ve ana kameraya geçer. Telefonunuz ya da uygulamanız çalışmazsa telefon modeli ve uygulamayla birlikte bir issue açın. Plugcam’de Ayarlar → Tanılama → Raporu kaydet, ekleyebileceğiniz bir dosya oluşturur."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Güvenli mi?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Evet. Plugcam’in sunucusu ve telemetrisi yoktur: video ve ses yalnızca telefonunuzdan bilgisayarınıza gider. Yalnızca GitHub’da güncellemeleri denetlemek için (kapatabilirsiniz) ve siz isterseniz VB-Audio’dan VB-CABLE indirmek için internete bağlanır. Plugcam henüz kod imzalı olmadığından Windows “Windows bilgisayarınızı korudu” uyarısı gösterebilir: Daha fazla bilgi → Yine de çalıştır seçeneğine tıklayın. Kod GitHub’da açıktır; güvenlik politikası indirmeyi nasıl doğrulayacağınızı açıklar."
+          }
+        }
+      ]
+    }
+  ]
 }
 </script>
 <style>
@@ -217,6 +336,43 @@ code { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; font-siz
 .final h2 { margin-bottom: 20px; }
 footer { padding: 48px 0 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
 footer a { color: var(--muted); }
+.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.footer-guides a { text-decoration: none; font-weight: 600; }
+.footer-guides a:hover { color: var(--text); text-decoration: underline; }
+.footer-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; flex: 1 0 100%; min-width: 0; }
+.footer-meta p { margin: 0; max-width: 48em; }
+
+.breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); padding: 8px 0 0; }
+.breadcrumb a { color: var(--muted); text-decoration: none; }
+.breadcrumb a:hover { color: var(--text); text-decoration: underline; }
+.breadcrumb [aria-current="page"] { color: var(--text); }
+.breadcrumb .sep { opacity: 0.6; }
+
+.guide-head { padding: 32px 0 8px; }
+.guide-head h1 { margin: 0 0 16px; max-width: 18em; font-size: clamp(30px, 5vw, 44px); text-align: left; }
+.guide-head .lede { margin: 0 0 24px; max-width: 44em; text-align: left; }
+.guide-head .cta { justify-content: flex-start; }
+.guide-head .meta { margin-top: 12px; }
+
+.guide-body { padding-bottom: 8px; }
+.guide-body section { padding: 40px 0 0; }
+.guide-body section[id] { scroll-margin-top: 16px; }
+.guide-body h2 { margin-bottom: 12px; }
+.guide-body h3 { font-size: 18px; line-height: 1.35; margin: 24px 0 6px; font-weight: 600; }
+.guide-body p, .guide-body ul, .guide-body ol { max-width: 48em; margin: 0 0 14px; overflow-wrap: break-word; }
+.guide-body ul, .guide-body ol { padding-left: 1.4em; }
+.guide-body li { margin: 0 0 6px; }
+.guide-body li > ul, .guide-body li > ol { margin-top: 6px; }
+.guide-body pre { max-width: 48em; margin: 0 0 16px; padding: 14px 16px; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font-size: 14px; line-height: 1.5; }
+.guide-body pre code { display: block; padding: 0; background: none; border-radius: 0; overflow-wrap: normal; white-space: pre; font-size: inherit; }
+.callout { max-width: 48em; margin: 0 0 16px; padding: 14px 18px; background: var(--accent-soft); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; }
+.callout > :last-child { margin-bottom: 0; }
+.guide-body .callout p { margin-bottom: 8px; }
+.guide-body .table { margin: 0 0 16px; }
+.table.compact table { min-width: 540px; }
+.table.compact tbody th { white-space: normal; min-width: 110px; }
+.table.compact td { min-width: 140px; }
+.guide-body .faq { max-width: 48em; }
 
 html:lang(ja) body { font-family: "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI", "Meiryo UI", "Hiragino Sans", "Noto Sans CJK JP", system-ui, sans-serif; line-break: strict; word-break: auto-phrase; }
 html:lang(zh-Hans) body { font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif; line-break: strict; }
@@ -295,7 +451,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <h2>Başlarken</h2>
       <p class="sub">İlk seferde üç adım var. Sonrasında telefonu takın ya da aynı Wi-Fi’de olun ve tek düğmeye basın.</p>
       <ol class="steps">
-        <li><b>Plugcam’i kurun</b><span><a href="https://github.com/Qwinty/plugcam/releases/latest">Son sürümden</a>: Windows’ta yükleyiciyi veya taşınabilir zip’i çalıştırın (kamerayı eklemek için bir kez yönetici izni ister). Linux’ta <code>.deb</code> veya AppImage ile birlikte <code>v4l2loopback</code> kurun, sonra “Kamerayı ekle”ye tıklayın (<a href="https://github.com/Qwinty/plugcam#linux">Linux kurulumu</a>).</span></li>
+        <li><b>Plugcam’i kurun</b><span><a href="https://github.com/Qwinty/plugcam/releases/latest">Son sürümden</a>: Windows’ta yükleyiciyi veya taşınabilir zip’i çalıştırın (kamerayı eklemek için bir kez yönetici izni ister). Linux’ta <code>.deb</code> veya AppImage ile birlikte <code>v4l2loopback</code> kurun, sonra “Kamerayı ekle”ye tıklayın (<a href="../linux/">Linux kurulumu</a>).</span></li>
         <li><b>USB hata ayıklamayı açın</b><span>Telefonda: Ayarlar → Telefon hakkında, “Yapım numarası”na yedi kez dokunun, sonra Geliştirici seçenekleri → USB hata ayıklama. Plugcam’in ilk kurulum rehberi yolu gösterir.</span></li>
         <li><b>Takın ve yayın yapın</b><span>Telefonda “İzin ver”e dokunun ve “Kamerayı aç”a basın. Görüntülü görüşme uygulamanızda Plugcam Camera’yı seçin. Wi-Fi için yan paneldeki “Telefonlar ve Wi-Fi”yi açıp telefonu QR kodu veya eşleme koduyla eşleyin ya da “Kablodan”a basın. Telefonun mikrofonunu da mı istiyorsunuz? Kamera düğmesinin yanındaki mikrofon düğmesine basın: Linux’ta olduğu gibi çalışır, Windows’ta Plugcam mevcut bir sanal kabloyu kullanır ya da sizin için VB-CABLE’ı kurar.</span></li>
       </ol>
@@ -303,7 +459,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 
     <section id="compare">
       <h2>Diğer uygulamalarla karşılaştırma</h2>
-      <p class="sub">İnsanların genellikle ilk denediği uygulamalar, Eylül 2026 itibarıyla. Ücretsiz planlar sık değişir; bu yüzden her ad üreticinin kendi sayfasına bağlanır.</p>
+      <p class="sub">İnsanların genellikle ilk denediği uygulamalar, Eylül 2026 itibarıyla (mikrofon satırı Aralık 2026’da denetlendi). Ücretsiz planlar sık değişir; bu yüzden her ad üreticinin kendi sayfasına bağlanır.</p>
       <div class="table">
         <table>
           <thead>
@@ -314,6 +470,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
             <tr><th>Ücretsiz görüntü</th><td class="us">4K’ya kadar, 30 veya 60 fps</td><td>640×480; HD’de filigran var</td><td>4K’ya kadar, filigranlı</td><td>filigran; deneme sonrası 640×480</td><td>720p’ye kadar</td><td>720p</td></tr>
             <tr><th>Reklam</th><td class="us">yok</td><td>var</td><td>var</td><td>var</td><td>yok</td><td>yok</td></tr>
             <tr><th>Bağlantı</th><td class="us">USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>Wi-Fi + Bluetooth</td></tr>
+            <tr><th>Telefon mikrofonu</th><td class="us">evet (USB veya Wi-Fi, reklamsız ve süre sınırsız)</td><td>evet</td><td>evet</td><td>evet (deneme sınırları geçerli)</td><td>evet (ses denetimleri: yalnızca macOS)</td><td>hayır</td></tr>
             <tr><th>Açık kaynak</th><td class="us">evet, Apache-2.0</td><td>yalnızca PC istemcisi</td><td>hayır</td><td>hayır</td><td>hayır</td><td>hayır</td></tr>
             <tr><th>Windows için indirme</th><td class="us">7,4 MB</td><td>98 MB</td><td>8,8 MB, .NET Desktop Runtime gerekir</td><td>yaklaşık 43 MB</td><td>yaklaşık 475 MB</td><td>Windows 11’de yerleşik</td></tr>
           </tbody>
@@ -367,11 +524,11 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>Plugcam ses gönderir mi?</h3>
-          <p>Evet, telefonun mikrofonunu, 0.4.0 sürümünden beri. Kamera düğmesinin yanındaki mikrofon düğmesine basın ya da tepsiden değiştirin; USB veya Wi-Fi üzerinden yalnızca kamera (varsayılan), kamera ve mikrofon ya da yalnızca mikrofon gönderebilirsiniz. Varsayılan olarak kapalıdır ve kapalıyken ses işleme yükü yoktur. Windows’ta ses bir sanal kabloya gider: Plugcam sahip olduğunuz bir kabloyu bulur ya da istek üzerine resmi VB-CABLE’ı (1,3 MB) kurar; uygulamalarınızda mikrofon olarak bu kablonun çıkışını seçersiniz (VB-CABLE için <code>CABLE Output</code>). Linux’ta Plugcam, PipeWire veya PulseAudio üzerinden <code>Plugcam Microphone</code> aygıtını ekler, <code>sudo</code> gerekmez. Yalnızca telefonun mikrofonunu gönderir, telefonun çaldığı sesi göndermez; yalnızca mikrofon modu Android 11’den itibaren çalışır (kamera için Android 12 veya daha yenisi gerekir).</p>
+          <p>Evet, telefonun mikrofonunu, 0.4.0 sürümünden beri. Kamera düğmesinin yanındaki mikrofon düğmesine basın ya da tepsiden değiştirin; USB veya Wi-Fi üzerinden yalnızca kamera (varsayılan), kamera ve mikrofon ya da yalnızca mikrofon gönderebilirsiniz. Varsayılan olarak kapalıdır ve kapalıyken ses işleme yükü yoktur. Windows’ta ses bir sanal kabloya gider: Plugcam sahip olduğunuz bir kabloyu bulur ya da istek üzerine resmi VB-CABLE’ı (1,3 MB) kurar; uygulamalarınızda mikrofon olarak bu kablonun çıkışını seçersiniz (VB-CABLE için <code>CABLE Output</code>). Linux’ta Plugcam, PipeWire veya PulseAudio üzerinden <code>Plugcam Microphone</code> aygıtını ekler, <code>sudo</code> gerekmez. Yalnızca telefonun mikrofonunu gönderir, telefonun çaldığı sesi göndermez; yalnızca mikrofon modu Android 11’den itibaren çalışır (kamera için Android 12 veya daha yenisi gerekir). Ayrıntılar için <a href="../android-microphone/">bilgisayarda Android mikrofonu (İngilizce)</a> rehberine bakın.</p>
         </div>
         <div>
           <h3>Plugcam Linux’ta çalışır mı?</h3>
-          <p>Evet, 0.3.0 sürümünden beri, 64 bit Linux’ta <code>.deb</code> paketi veya AppImage olarak (bkz. <a href="https://github.com/Qwinty/plugcam#linux">Linux kurulumu</a>). Sanal kamera <code>v4l2loopback</code> kullanır; Plugcam onu tek tıkla yükleyebilir ve mevcut düzene (örneğin OBS Virtual Camera) dokunmaz. Video, OpenH264 ile işlemcide çözülür. Linux’ta güncellemeler kendiliğinden kurulmaz: Plugcam sizi uyarır ve sürüm sayfasını açar. Telefon mikrofonu, PipeWire veya PulseAudio üzerinden <code>Plugcam Microphone</code> olarak görünür.</p>
+          <p>Evet, 0.3.0 sürümünden beri, 64 bit Linux’ta <code>.deb</code> paketi veya AppImage olarak (bkz. <a href="../linux/">Linux kurulumu</a>). Sanal kamera <code>v4l2loopback</code> kullanır; Plugcam onu tek tıkla yükleyebilir ve mevcut düzene (örneğin OBS Virtual Camera) dokunmaz. Video, OpenH264 ile işlemcide çözülür. Linux’ta güncellemeler kendiliğinden kurulmaz: Plugcam sizi uyarır ve sürüm sayfasını açar. Telefon mikrofonu, PipeWire veya PulseAudio üzerinden <code>Plugcam Microphone</code> olarak görünür.</p>
         </div>
         <div>
           <h3>Plugcam iPhone ile veya macOS’ta çalışır mı?</h3>
@@ -383,7 +540,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>Güvenli mi?</h3>
-          <p>Plugcam’in sunucusu yoktur ve hiçbir yere bir şey göndermez: video telefondan bilgisayarınıza kablo veya yerel ağınız üzerinden gider ve orada kalır. İnternetten indirdiği tek şeyler, güncellemeleri denetlemek için günde bir kez GitHub’daki sürüm listesi (kapatabilirsiniz) ve Windows’ta yalnızca siz kurmasını istediğinizde VB-Audio’dan alınan resmi VB-CABLE sürücü paketidir. Kaynak kodu <a href="https://github.com/Qwinty/plugcam">GitHub</a>’da.</p>
+          <p>Evet. Plugcam’in sunucusu ve telemetrisi yoktur: video ve ses yalnızca telefonunuzdan bilgisayarınıza gider. Yalnızca GitHub’da güncellemeleri denetlemek için (kapatabilirsiniz) ve siz isterseniz VB-Audio’dan VB-CABLE indirmek için internete bağlanır. Plugcam henüz kod imzalı olmadığından Windows “Windows bilgisayarınızı korudu” uyarısı gösterebilir: <b>Daha fazla bilgi → Yine de çalıştır</b> seçeneğine tıklayın. Kod <a href="https://github.com/Qwinty/plugcam">GitHub</a>’da açıktır; <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">güvenlik politikası</a> indirmeyi nasıl doğrulayacağınızı açıklar.</p>
         </div>
       </div>
     </section>
@@ -397,8 +554,11 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   </main>
 
   <footer>
-    <span>Plugcam, Maxim Esipov tarafından geliştirilen <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a> lisanslı özgür bir yazılımdır. <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a> ve <a href="https://github.com/cisco/openh264">OpenH264</a> üzerine kurulmuştur.</span>
-    <span>Güncelleme: 10 Aralık 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+    <div class="footer-guides">Rehberler: <a href="../linux/" hreflang="en">Linux kurulumu</a> · <a href="../android-microphone/" hreflang="en">Bilgisayarda Android mikrofonu</a> <span class="lang-note">(İngilizce)</span></div>
+    <div class="footer-meta">
+      <span>Plugcam, Maxim Esipov tarafından geliştirilen <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a> lisanslı özgür bir yazılımdır. <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a> ve <a href="https://github.com/cisco/openh264">OpenH264</a> üzerine kurulmuştur.</span>
+      <span>Güncelleme: 10 Aralık 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+    </div>
   </footer>
 </div>
 <script>

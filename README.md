@@ -65,7 +65,7 @@
 
 ## How it compares
 
-The apps people usually try first, as of September 2026. Free tiers change often, so each name
+The apps people usually try first, as of September 2026 (microphone row checked December 2026). Free tiers change often, so each name
 links to the vendor's own page.
 
 | | Plugcam | [DroidCam](https://droidcam.app/) | [Iriun](https://iriun.com/) | [iVCam](https://www.e2esoft.com/ivcam/) | [Camo](https://camo.com/pricing) | [Phone Link](https://support.microsoft.com/en-us/windows/apps/phonelink/use-your-mobile-device-s-camera) |
@@ -74,6 +74,7 @@ links to the vendor's own page.
 | Free picture | **up to 4K, 30 or 60 fps** | 640×480; HD has a watermark | up to 4K, with a watermark | watermark; 640×480 after the trial | up to 720p | 720p |
 | Ads | **none** | yes | yes | yes | none | none |
 | Connection | **USB, Wi-Fi** | USB, Wi-Fi | USB, Wi-Fi | USB, Wi-Fi | USB, Wi-Fi | Wi-Fi + Bluetooth |
+| Phone microphone | **yes (USB or Wi-Fi, no ads or time limit)** | yes | yes | yes (trial limits apply) | yes (audio controls: macOS only) | no |
 | Open source | **yes, Apache-2.0** | PC client only | no | no | no | no |
 | Windows download | **7.4 MB** | 98 MB | 8.8 MB, needs .NET Desktop Runtime | about 43 MB | about 475 MB | built into Windows 11 |
 
@@ -284,6 +285,7 @@ already have, or installs the official VB-CABLE (1.3 MB) on request, and in your
 cable's output as the microphone (for VB-CABLE, **CABLE Output**). On Linux Plugcam adds a **"Plugcam Microphone"** device through
 PipeWire or PulseAudio, with no `sudo`. It sends the phone's microphone only, not the sound your
 phone plays; microphone-only mode works from Android 11 (camera capture requires Android 12 or newer).
+A step-by-step guide is at [qwinty.github.io/plugcam/android-microphone](https://qwinty.github.io/plugcam/android-microphone/).
 
 ### Does Plugcam work with an iPhone, or on macOS?
 
@@ -296,7 +298,8 @@ Yes, on 64-bit x86-64 Linux, as a `.deb` or an AppImage; see [Get started](#linu
 camera is a `v4l2loopback` device, so apps that read V4L2 cameras see it. On Linux Plugcam decodes
 the video on the processor (OpenH264) instead of the graphics chip. Updates on Linux notify you:
 *Update* opens the update dialog, where *Download* opens the release page on GitHub. The Linux
-version is new and has had less testing than the Windows one.
+version is new and has had less testing than the Windows one. A standalone Linux guide is at
+[qwinty.github.io/plugcam/linux](https://qwinty.github.io/plugcam/linux/).
 
 ### Which Android phones work with Plugcam?
 
@@ -306,6 +309,10 @@ same way. Some phones list lenses they won't stream from a third-party app; Plug
 lens and switches to the main camera. If your phone or app doesn't work, please
 [open an issue](https://github.com/Qwinty/plugcam/issues) with the phone model and the app.
 In Plugcam, **Settings → Diagnostics → Save report** makes a file to attach to it.
+
+### Is Plugcam safe?
+
+Yes. Plugcam has no servers and no telemetry: video and sound go only from your phone to your PC. It goes online only to check GitHub for updates (you can turn this off) and, if you ask, to download VB-CABLE from VB-Audio. Windows may show "Windows protected your PC" because Plugcam isn't code-signed yet: click **More info → Run anyway**. The code is open on [GitHub](https://github.com/Qwinty/plugcam), and the [security policy](SECURITY.md) explains how to verify a download.
 
 ## How it works
 

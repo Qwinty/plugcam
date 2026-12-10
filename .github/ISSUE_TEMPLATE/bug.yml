@@ -1,5 +1,5 @@
 name: Bug report
-description: Something doesn't work: the camera, the phone connection, the app itself.
+description: "Something doesn't work: the camera, the microphone, the phone connection, or the app itself."
 labels: [bug]
 body:
   - type: markdown
@@ -19,7 +19,7 @@ body:
   - type: input
     id: app
     attributes:
-      label: Where you use the camera
+      label: Where you use the camera or microphone
       description: Zoom, Teams, Discord, OBS, Chrome/Meet, the Windows Camera app…
   - type: input
     id: phone
@@ -33,14 +33,14 @@ body:
     id: version
     attributes:
       label: Plugcam version
-      placeholder: 0.1.1
+      placeholder: 0.4.0
     validations:
       required: true
   - type: input
     id: windows
     attributes:
-      label: Windows
-      placeholder: Windows 11 24H2 (build 26100)
+      label: OS (Windows or Linux)
+      placeholder: Windows 11 24H2 (build 26100) or Ubuntu 24.04
   - type: textarea
     id: report
     attributes:

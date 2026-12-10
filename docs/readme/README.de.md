@@ -39,7 +39,7 @@
 
 ## Im Vergleich
 
-Die Apps, die man meist zuerst ausprobiert, Stand September 2026. Kostenlose Varianten ändern sich oft, deshalb führt jeder Name zur Seite des Anbieters.
+Die Apps, die man meist zuerst ausprobiert, Stand September 2026 (Mikrofonzeile im Dezember 2026 geprüft). Kostenlose Varianten ändern sich oft, deshalb führt jeder Name zur Seite des Anbieters.
 
 | | Plugcam | [DroidCam](https://droidcam.app/) | [Iriun](https://iriun.com/) | [iVCam](https://www.e2esoft.com/ivcam/) | [Camo](https://camo.com/pricing) | [Phone Link](https://support.microsoft.com/en-us/windows/apps/phonelink/use-your-mobile-device-s-camera) |
 |---|---|---|---|---|---|---|
@@ -47,6 +47,7 @@ Die Apps, die man meist zuerst ausprobiert, Stand September 2026. Kostenlose Var
 | Kostenloses Bild | **bis 4K, 30 oder 60 fps** | 640×480; HD mit Wasserzeichen | bis 4K, mit Wasserzeichen | Wasserzeichen; 640×480 nach der Testphase | bis 720p | 720p |
 | Werbung | **keine** | ja | ja | ja | keine | keine |
 | Verbindung | **USB, WLAN** | USB, WLAN | USB, WLAN | USB, WLAN | USB, WLAN | WLAN + Bluetooth |
+| Handy-Mikrofon | **ja (USB oder WLAN, ohne Werbung oder Zeitlimit)** | ja | ja | ja (Testlimits gelten) | ja (Audio-Einstellungen: nur macOS) | nein |
 | Open Source | **ja, Apache-2.0** | nur der PC-Client | nein | nein | nein | nein |
 | Download für Windows | **7,4 MB** | 98 MB | 8,8 MB, braucht .NET Desktop Runtime | etwa 43 MB | etwa 475 MB | in Windows 11 enthalten |
 
@@ -172,6 +173,10 @@ Ja, seit Version 0.3.0, unter 64-Bit-Linux (x86-64) als `.deb`-Paket oder AppIma
 ### Welche Android-Handys funktionieren mit Plugcam?
 
 Für die Kamera braucht Plugcam Android 12 oder neuer, weil scrcpy die Kamera erst ab Android 12 aufnehmen kann; der reine Mikrofonmodus funktioniert ab Android 11. Entwickelt und getestet wurde es mit einem OnePlus 11R (Android 15) und Chrome; andere Smartphones sollten genauso funktionieren. Manche Smartphones listen Objektive, die sie an Drittprogramme nicht streamen; Plugcam merkt das, blendet das Objektiv aus und wechselt zur Hauptkamera. Wenn dein Smartphone oder deine App nicht funktioniert, [eröffne bitte ein Issue](https://github.com/Qwinty/plugcam/issues) mit Smartphone-Modell und App. In Plugcam erstellt **Einstellungen → Diagnose → Bericht speichern** eine Datei, die du anhängen kannst.
+
+### Ist Plugcam sicher?
+
+Ja. Plugcam hat keine Server und keine Telemetrie: Video und Ton gehen nur von deinem Handy an deinen PC. Es geht nur online, um GitHub nach Updates zu fragen (das lässt sich abschalten) und, auf Wunsch, um VB-CABLE von VB-Audio herunterzuladen. Windows zeigt eventuell „Der Computer wurde durch Windows geschützt“, weil Plugcam noch nicht signiert ist: Klicke auf **Weitere Informationen → Trotzdem ausführen**. Der Code ist auf [GitHub](https://github.com/Qwinty/plugcam) offen, und die [Sicherheitsrichtlinie](../../SECURITY.md) erklärt, wie du einen Download prüfst.
 
 Funktionsweise, Bauen aus dem Quellcode und Lizenzen: siehe [englisches README](../../README.md).
 

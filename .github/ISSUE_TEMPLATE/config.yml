@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions & Discussions
+    url: https://github.com/Qwinty/plugcam/discussions
+    about: Ask a question or share an idea.
+  - name: Security policy
+    url: https://github.com/Qwinty/plugcam/blob/main/SECURITY.md
+    about: How to report a security problem privately. Please don't post exploit details in a public issue.

@@ -39,7 +39,7 @@
 
 ## 与同类软件对比
 
-以下是大家通常最先尝试的几款应用，信息截至 2026 年 9 月。免费版的限制经常变化，所以每个名称都链接到厂商自己的页面。
+以下是大家通常最先尝试的几款应用，信息截至 2026 年 9 月（麦克风一行于 2026 年 12 月核对）。免费版的限制经常变化，所以每个名称都链接到厂商自己的页面。
 
 | | Plugcam | [DroidCam](https://droidcam.app/) | [Iriun](https://iriun.com/) | [iVCam](https://www.e2esoft.com/ivcam/) | [Camo](https://camo.com/pricing) | [Phone Link](https://support.microsoft.com/en-us/windows/apps/phonelink/use-your-mobile-device-s-camera) |
 |---|---|---|---|---|---|---|
@@ -47,6 +47,7 @@
 | 免费版画质 | **最高 4K，30 或 60 帧/秒** | 640×480；HD 有水印 | 最高 4K，有水印 | 有水印；试用期后 640×480 | 最高 720p | 720p |
 | 广告 | **无** | 有 | 有 | 有 | 无 | 无 |
 | 连接方式 | **USB、Wi-Fi** | USB、Wi-Fi | USB、Wi-Fi | USB、Wi-Fi | USB、Wi-Fi | Wi-Fi + 蓝牙 |
+| 手机麦克风 | **有（USB 或 Wi-Fi，无广告、无时间限制）** | 有 | 有 | 有（受试用限制） | 有（音频控制：仅 macOS） | 无 |
 | 开源 | **是，Apache-2.0** | 仅电脑客户端 | 否 | 否 | 否 | 否 |
 | Windows 下载大小 | **7.4 MB** | 98 MB | 8.8 MB，需要 .NET Desktop Runtime | 约 43 MB | 约 475 MB | Windows 11 内置 |
 
@@ -172,6 +173,10 @@ Plugcam 就是一个。它以 Apache-2.0 许可开源，提供最高 4K、30 帧
 ### Plugcam 支持哪些安卓手机？
 
 摄像头采集需要 Android 12 或更高版本（因为 scrcpy 从 Android 12 起才能采集摄像头）；仅麦克风模式支持 Android 11 及以上版本。它基于 OnePlus 11R（Android 15）和 Chrome 开发并测试，其他手机应该也能正常工作。有些手机会列出一些不向第三方应用输出画面的镜头；Plugcam 会发现这种情况，隐藏该镜头并切换到主摄。如果你的手机或软件无法正常工作，请[提交 issue](https://github.com/Qwinty/plugcam/issues)，并注明手机型号和软件。在 Plugcam 中，**设置 → 诊断 → 保存报告** 会生成一个可附加的文件。
+
+### Plugcam 安全吗？
+
+安全。Plugcam 没有服务器，也没有遥测：视频和声音只从手机传到电脑。它只会在检查 GitHub 更新时联网（可以关闭），以及在你要求时从 VB-Audio 下载 VB-CABLE。Windows 可能会提示“Windows 已保护你的电脑”，因为 Plugcam 暂未签名：点击 **更多信息 → 仍要运行**。代码在 [GitHub](https://github.com/Qwinty/plugcam) 上公开，[安全政策](../../SECURITY.md)说明了如何验证下载文件。
 
 工作原理、从源码构建和许可证信息，请参阅[英文 README](../../README.md)。
 
