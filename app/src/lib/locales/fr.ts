@@ -116,7 +116,29 @@ const fr: Messages = {
   "set.video": "Vidéo",
   "set.bitrate": "Débit",
   "set.bitrate.auto": "Auto",
-  "set.bitrate.hint": "Plus élevé, c’est plus net, mais il faut un bon câble ou un bon Wi-Fi",
+  "set.bitrate.hint": "Plus haut = plus net, mais il faut un bon câble ou Wi-Fi ; en Wi-Fi, le débit baisse de lui-même quand le réseau suit moins",
+
+  "set.buffer": "Tampon",
+
+  "set.buffer.low": "Faible latence",
+
+  "set.buffer.standard": "Standard",
+
+  "set.buffer.smooth": "Plus fluide",
+
+  "set.buffer.hint": "Un tampon plus grand absorbe les saccades Wi-Fi (moins d'images sautées et de coupures audio) au prix de la latence ; choisissez Faible pour la latence minimale",
+  "set.codec": "Codec vidéo",
+  "set.codec.h264": "H.264 (le plus compatible)",
+  "set.codec.h265": "H.265 / HEVC (même qualité, débit plus bas)",
+  "set.codec.hint": "H.265 nécessite les extensions vidéo HEVC sur le PC ; sans elles, Plugcam diffuse en H.264",
+  "set.colorRange": "Plage de couleurs",
+  "set.colorRange.auto": "Automatique (recommandé)",
+  "set.colorRange.full": "0–255 (full)",
+  "set.colorRange.limited": "16–235 (limited)",
+  "set.colorMatrix": "Matrice de couleurs",
+  "set.colorMatrix.auto": "Automatique",
+  "set.colorMatrix.bt601": "BT.601 (SD)",
+  "set.colorMatrix.bt709": "BT.709 (HD)",
   "set.highSpeed": "60 i/s via le mode ralenti",
   "set.highSpeed.hint": "Pour les téléphones sans 60 i/s classique. Plus fluide, mais couleurs plus simples, plus de bruit en faible lumière et scintillement possible sous les lampes",
   "set.mbps": "{v} Mbit/s",
@@ -144,6 +166,10 @@ const fr: Messages = {
   "set.removeCamera": "Retirer Plugcam Camera de Windows",
   "set.removeCamera.hint": "À faire avant de supprimer le dossier portable",
   "set.diag": "Diagnostic",
+
+  "set.console": "Fenêtre de journal",
+
+  "set.console.hint": "Affiche une fenêtre de console avec le journal ; désactivée, le programme démarre sans",
   "set.detailedLog": "Journal détaillé",
   "set.detailedLog.hint": "Tient un journal plus complet dans un fichier sur ce PC. Activez-le si un problème revient.",
   "set.report": "Signaler un problème",

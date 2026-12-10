@@ -11,7 +11,7 @@ use std::fs::File;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{Shutdown, TcpStream};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU32, AtomicU64, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -20,10 +20,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::adb::{self, Adb, Device};
 use crate::audio::AudioBus;
-use crate::decode::H264Decoder;
-use crate::frame::{ColorAdjust, Crop, FrameConverter, FrameError, Nv12Frame};
+use crate::decode::VideoDecoder;
+use crate::frame::{ColorAdjust, ColorOverride, Crop, FrameConverter, FrameError, Nv12Frame};
 use crate::preview::{PreviewSlot, preview_size};
-use crate::scrcpy::protocol::{self, AudioHeader, ControlMessage, Packet};
+use crate::scrcpy::protocol::{self, AudioHeader, Codec, ControlMessage, Packet};
 use crate::scrcpy::server::{self, CameraParams, MicSource, ServerError, Session, SessionConfig};
 use crate::vcam::VirtualCamera;
 use crate::wifi;
@@ -42,7 +42,7 @@ const STATS_PERIOD: Duration = Duration::from_secs(5);
 
 /// Seconds between key frames over Wi-Fi, so skipping ahead after a hiccup takes under a second.
 const WIFI_KEY_FRAME_INTERVAL: u32 = 1;
-/// Starting bit rate over Wi-Fi (the "Economy" one), unless the user's is lower.
+/// Bit rate over Wi-Fi when the user's settings leave it automatic.
 const WIFI_START_BITRATE: u32 = 6_000_000;
 /// Each time the stream stalls or keeps falling behind, the next session gets this share of
 /// the bit rate, down to the floor.
@@ -88,6 +88,40 @@ pub struct PipelineMic {
     pub on_audio: Arc<dyn Fn(AudioStatus) + Send + Sync>,
 }
 
+/// How much network jitter to absorb before giving up on it: more buffering means fewer
+/// hiccups and more delay. Scales how far behind the picture may fall before a skip.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BufferLevel {
+    /// As little buffering as possible.
+    Low,
+    #[default]
+    Standard,
+    /// Absorbs more jitter at the cost of delay.
+    Smooth,
+}
+
+impl BufferLevel {
+    pub fn video_max_lag(self) -> Duration {
+        match self {
+            BufferLevel::Low => Duration::from_millis(250),
+            BufferLevel::Standard => MAX_LAG,
+            BufferLevel::Smooth => Duration::from_secs(1),
+        }
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for BufferLevel {
+    /// Anything but `low`/`smooth` reads as `standard`, so an edited settings file never breaks.
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(match serde_json::Value::deserialize(d)?.as_str() {
+            Some("low") => BufferLevel::Low,
+            Some("smooth") => BufferLevel::Smooth,
+            _ => BufferLevel::Standard,
+        })
+    }
+}
+
 pub struct PipelineConfig {
     pub adb: Adb,
     pub server_file: PathBuf,
@@ -106,6 +140,11 @@ pub struct PipelineConfig {
     pub color: ColorAdjust,
     /// Sides cut off the picture as shown; can change while streaming.
     pub crop: Crop,
+    /// How to read the phone's YUV values where the user overruled the decoder; can change
+    /// while streaming.
+    pub color_override: ColorOverride,
+    /// How much jitter to absorb before skipping or dropping; the next stream honors a change.
+    pub buffer: BufferLevel,
     /// Record the raw video stream (packets after the codec id) for test fixtures.
     pub dump: Option<PathBuf>,
     /// Where to offer frames for the app window's preview.
@@ -172,6 +211,8 @@ struct Shared {
     color: AtomicU32,
     /// `Crop::to_bits`.
     crop: AtomicU64,
+    /// `ColorOverride::to_bits`.
+    color_override: AtomicU8,
     /// The phone to use when it is ready (and its plain-TCP hardware-serial guard); can change
     /// without restarting the stream.
     target: Mutex<(Option<String>, ExpectedHw)>,
@@ -195,6 +236,7 @@ impl Pipeline {
             rotation: AtomicU16::new(config.rotation),
             color: AtomicU32::new(config.color.to_bits()),
             crop: AtomicU64::new(config.crop.to_bits()),
+            color_override: AtomicU8::new(config.color_override.to_bits()),
             target: Mutex::new((config.serial.clone(), config.expected_hw.clone())),
             video: Mutex::new(None),
             audio: Mutex::new(None),
@@ -231,6 +273,11 @@ impl Pipeline {
 
     pub fn set_crop(&self, crop: Crop) {
         self.shared.crop.store(crop.to_bits(), Ordering::Relaxed);
+    }
+
+    /// How to read the phone's YUV values where the user overruled the decoder.
+    pub fn set_color_override(&self, over: ColorOverride) {
+        self.shared.color_override.store(over.to_bits(), Ordering::Relaxed);
     }
 
     /// The phone to go back to after the stream breaks; the running stream is left alone.
@@ -298,6 +345,14 @@ fn run(config: PipelineConfig, vcam: Option<VirtualCamera>, shared: &Shared, on_
     let mut last_serial: Option<String> = None;
     // Phones the server refused as older than Android 12: starting it again will not help.
     let mut too_old: HashSet<String> = HashSet::new();
+    // H.265 only where this PC can decode it; the phone would happily stream it anyway.
+    let requested = config.params.as_ref().map_or(Codec::H264, |c| c.codec);
+    let codec = if requested == Codec::H265 && !VideoDecoder::supports(Codec::H265) {
+        log::warn!("no HEVC decoder on this PC (HEVC video extensions), streaming H.264 instead");
+        Codec::H264
+    } else {
+        requested
+    };
 
     while !stopped() {
         let (preferred, expected_hw) = shared.target.lock().unwrap().clone();
@@ -339,7 +394,12 @@ fn run(config: PipelineConfig, vcam: Option<VirtualCamera>, shared: &Shared, on_
             last_serial = Some(serial.clone());
         }
         let mut camera = config.params.clone();
-        if wifi && let Some(camera) = &mut camera {
+        if let Some(camera) = &mut camera {
+            camera.codec = codec;
+        }
+        if wifi
+            && let Some(camera) = &mut camera
+        {
             camera.key_frame_interval = Some(WIFI_KEY_FRAME_INTERVAL);
             camera.bit_rate = Some(wifi_rate.current);
         }
@@ -587,11 +647,11 @@ fn follow_serial(target: &mut (Option<String>, ExpectedHw), old: &str, new: &str
     }
 }
 
-/// The bit rate Wi-Fi sessions ask for: a step down whenever the network cannot carry it, a step
-/// back up after `WIFI_SPEEDUP_AFTER` of streaming without trouble.
+/// The bit rate Wi-Fi sessions ask for: the user's choice as the top, a step down whenever the
+/// network cannot carry it, a step back up after `WIFI_SPEEDUP_AFTER` of streaming without trouble.
 struct WifiRate {
     current: u32,
-    /// The user's bit rate or `WIFI_START_BITRATE`, whichever is lower.
+    /// The user's bit rate, or `WIFI_START_BITRATE` when the settings leave it automatic.
     top: u32,
     /// Streaming time since the last change.
     clean: Duration,
@@ -599,7 +659,7 @@ struct WifiRate {
 
 impl WifiRate {
     fn new(user: Option<u32>) -> Self {
-        let top = user.unwrap_or(WIFI_START_BITRATE).min(WIFI_START_BITRATE);
+        let top = user.unwrap_or(WIFI_START_BITRATE);
         Self { current: top, top, clean: Duration::ZERO }
     }
 
@@ -861,13 +921,13 @@ fn stream_video(
     };
     let mut reader = BufReader::with_capacity(1 << 20, Tee { inner: socket, copy: dump });
 
-    let mut decoder: Option<H264Decoder> = None;
+    let mut decoder: Option<VideoDecoder> = None;
     let mut period_start = Instant::now();
     let mut period_frames = 0u32;
     let mut period_busy = Duration::ZERO;
     let mut frame_error = None;
     let mut stall_timeout_set = false;
-    let mut catch_up = link.wifi.then(CatchUp::default);
+    let mut catch_up = link.wifi.then(|| CatchUp::new(config.buffer.video_max_lag()));
     let mut audio_sync = config.mic.as_ref().filter(|_| session.audio.is_some()).map(|mic| (&mic.bus, LagMeter::default()));
     let VideoOutput { vcam, converter } = output;
     let mut preview = PreviewDelivery {
@@ -896,8 +956,8 @@ fn stream_video(
         let started = Instant::now();
         match packet {
             Packet::Session { width, height } => {
-                log::info!("session {width}x{height}");
-                decoder = Some(H264Decoder::new(width, height).map_err(|e| e.to_string())?);
+                log::info!("session {width}x{height} ({})", session.codec.as_str());
+                decoder = Some(VideoDecoder::new(session.codec, width, height).map_err(|e| e.to_string())?);
                 if let Some(c) = catch_up.as_mut() {
                     c.lag.reset();
                 }
@@ -925,6 +985,7 @@ fn stream_video(
                 converter.set_rotation(shared.rotation.load(Ordering::Relaxed));
                 converter.set_color(ColorAdjust::from_bits(shared.color.load(Ordering::Relaxed)));
                 converter.set_crop(Crop::from_bits(shared.crop.load(Ordering::Relaxed)));
+                converter.set_color_override(ColorOverride::from_bits(shared.color_override.load(Ordering::Relaxed)));
                 let uncropped = preview.slot.is_some_and(PreviewSlot::wants_uncropped);
                 let prescale = if uncropped { None } else { d.picture_size().and_then(|(w, h)| converter.prescale(w, h)) };
                 d.set_prescale(prescale);
@@ -1001,21 +1062,31 @@ enum Verdict {
     Congested,
 }
 
-/// Skips frames up to the next key frame once the picture is `MAX_LAG` behind.
-#[derive(Default)]
+/// Skips frames up to the next key frame once the picture is `max_lag` behind.
 struct CatchUp {
     lag: LagMeter,
     skipping_since: Option<Instant>,
     skipped: u32,
     /// When each recent catch-up started.
     recent: VecDeque<Instant>,
+    max_lag: Duration,
+}
+
+impl Default for CatchUp {
+    fn default() -> Self {
+        Self::new(MAX_LAG)
+    }
 }
 
 impl CatchUp {
+    fn new(max_lag: Duration) -> Self {
+        Self { lag: LagMeter::default(), skipping_since: None, skipped: 0, recent: VecDeque::new(), max_lag }
+    }
+
     fn check(&mut self, pts_us: u64, key_frame: bool, now: Instant) -> Verdict {
         let behind = self.lag.lag(pts_us, now);
         let Some(since) = self.skipping_since else {
-            if behind <= MAX_LAG {
+            if behind <= self.max_lag {
                 return Verdict::Show;
             }
             log::info!("{} ms behind, skipping to the next key frame", behind.as_millis());
@@ -1029,7 +1100,7 @@ impl CatchUp {
             }
             return Verdict::Skip;
         };
-        let caught_up = behind <= MAX_LAG / 2;
+        let caught_up = behind <= self.max_lag / 2;
         if key_frame && (caught_up || now.duration_since(since) > MAX_SKIP) {
             log::info!("skipped {} frames, {} ms behind now", self.skipped, behind.as_millis());
             if !caught_up {
@@ -1230,6 +1301,18 @@ mod tests {
     }
 
     #[test]
+    fn buffer_level_scales_the_lag_tolerance() {
+        let at = clock();
+        let mut tight = CatchUp::new(Duration::from_millis(100));
+        let mut loose = CatchUp::new(Duration::from_millis(600));
+        assert!(matches!(tight.check(0, true, at(0)), Verdict::Show));
+        assert!(matches!(loose.check(0, true, at(0)), Verdict::Show));
+        // 300 ms of lag: past the tight tolerance, within the loose one.
+        assert!(matches!(tight.check(33 * MS, false, at(333)), Verdict::Skip));
+        assert!(matches!(loose.check(33 * MS, false, at(333)), Verdict::Show));
+    }
+
+    #[test]
     fn gives_up_skipping_when_the_pc_is_too_slow() {
         let at = clock();
         let mut c = CatchUp::default();
@@ -1260,16 +1343,25 @@ mod tests {
     }
 
     #[test]
+    fn wifi_bit_rate_starts_where_the_user_asked() {
+        assert_eq!(WifiRate::new(Some(25_000_000)).current, 25_000_000);
+        assert_eq!(WifiRate::new(Some(4_000_000)).current, 4_000_000);
+        assert_eq!(WifiRate::new(None).current, WIFI_START_BITRATE);
+    }
+
+    #[test]
     fn wifi_bit_rate_steps_down_and_back_up() {
         let min = Duration::from_secs(60);
         let mut r = WifiRate::new(Some(12_000_000));
-        assert_eq!(r.current, WIFI_START_BITRATE);
+        assert_eq!(r.current, 12_000_000);
         r.session_ended(min, true);
-        assert_eq!(r.current, 4_200_000);
+        assert_eq!(r.current, 8_400_000);
         r.session_ended(min, true);
         r.session_ended(min, true);
-        assert_eq!(r.current, 2_058_000);
-        r.session_ended(min, true);
+        assert_eq!(r.current, 4_116_000);
+        for _ in 0..4 {
+            r.session_ended(min, true);
+        }
         assert_eq!(r.current, WIFI_MIN_BITRATE);
         assert!(!r.can_slow_down());
         r.session_ended(min, true);
@@ -1279,17 +1371,17 @@ mod tests {
         assert_eq!(r.current, WIFI_MIN_BITRATE);
         r.session_ended(min, false);
         assert_eq!(r.current, 2_857_143);
-        for _ in 0..3 {
+        for _ in 0..6 {
             r.session_ended(5 * min, false);
         }
-        assert_eq!(r.current, WIFI_START_BITRATE);
+        assert_eq!(r.current, 12_000_000);
         r.session_ended(60 * min, false);
-        assert_eq!(r.current, WIFI_START_BITRATE);
+        assert_eq!(r.current, 12_000_000);
         // Trouble starts the clean time over.
         r.session_ended(4 * min, false);
         r.session_ended(Duration::ZERO, true);
         r.session_ended(4 * min, false);
-        assert_eq!(r.current, 4_200_000);
+        assert_eq!(r.current, 8_400_000);
     }
 
     #[test]

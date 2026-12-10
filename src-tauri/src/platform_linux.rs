@@ -171,6 +171,22 @@ fn describe_gpu(vendor: &str, device: &str, driver: Option<&str>) -> Option<Stri
     Some(name)
 }
 
+/// No console window on Linux: the "Log window" setting changes nothing here.
+pub fn set_console_visible(_visible: bool) {}
+
+/// Where the logger writes while the "Log window" is open; there is none here, so nothing.
+pub struct ConsoleSink;
+
+impl std::io::Write for ConsoleSink {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

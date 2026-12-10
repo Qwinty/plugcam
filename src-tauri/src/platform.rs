@@ -3,17 +3,119 @@
 //! `platform_linux.rs`; both export the same helpers.
 
 #[cfg(windows)]
-use windows::Win32::Foundation::ERROR_SUCCESS;
+use std::ffi::c_void;
+#[cfg(windows)]
+use std::sync::atomic::{AtomicIsize, Ordering};
+
+#[cfg(windows)]
+use windows::Win32::Foundation::{CloseHandle, ERROR_SUCCESS, GENERIC_READ, GENERIC_WRITE, HANDLE};
+#[cfg(windows)]
+use windows::Win32::Storage::FileSystem::{
+    CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING, WriteFile,
+};
+#[cfg(windows)]
+use windows::Win32::System::Console::{AllocConsole, AttachConsole, FreeConsole, SetConsoleTitleW, ATTACH_PARENT_PROCESS};
 #[cfg(windows)]
 use windows::Win32::System::Registry::{HKEY, HKEY_CLASSES_ROOT, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW};
 #[cfg(windows)]
-use windows::core::{HSTRING, PCWSTR};
+use windows::core::{HSTRING, PCWSTR, w};
+
+/// The console output the log lines go to while the "Log window" is open; null when closed.
+#[cfg(windows)]
+static CONSOLE_OUT: AtomicIsize = AtomicIsize::new(0);
+
+/// Opens the console window for the live log, or closes it. The app is a GUI process and never
+/// starts with a console, so nothing pops up unless this opens one: creating is the only way a
+/// window can appear (hiding one is not enough when Windows Terminal hosts it).
+#[cfg(windows)]
+pub fn set_console_visible(visible: bool) {
+    if visible {
+        open_console();
+    } else {
+        close_console();
+    }
+}
+
+#[cfg(windows)]
+fn open_console() {
+    if CONSOLE_OUT.load(Ordering::Relaxed) != 0 {
+        return; // already open
+    }
+    // Started from a terminal? The log goes there instead of opening a second window.
+    let own = unsafe { AttachConsole(ATTACH_PARENT_PROCESS) }.is_err();
+    if own && unsafe { AllocConsole() }.is_err() {
+        return;
+    }
+    let out = unsafe {
+        CreateFileW(
+            w!("CONOUT$"),
+            (GENERIC_READ | GENERIC_WRITE).0,
+            FILE_SHARE_READ | FILE_SHARE_WRITE,
+            None,
+            OPEN_EXISTING,
+            FILE_ATTRIBUTE_NORMAL,
+            None,
+        )
+    };
+    match out {
+        Ok(handle) => {
+            CONSOLE_OUT.store(handle.0 as isize, Ordering::Relaxed);
+            if own {
+                unsafe {
+                    let _ = SetConsoleTitleW(w!("Plugcam log"));
+                }
+            }
+        }
+        Err(e) => {
+            log::warn!("log window: {e}");
+            if own {
+                unsafe {
+                    let _ = FreeConsole();
+                }
+            }
+        }
+    }
+}
+
+#[cfg(windows)]
+fn close_console() {
+    let handle = CONSOLE_OUT.swap(0, Ordering::Relaxed);
+    if handle != 0 {
+        unsafe {
+            let _ = CloseHandle(HANDLE(handle as *mut c_void));
+        }
+    }
+    // Destroys the console this app created; when it was attached to a terminal, this only
+    // detaches and the terminal stays.
+    unsafe {
+        let _ = FreeConsole();
+    }
+}
+
+/// Where the logger writes while the "Log window" is open; lines go nowhere when it is closed.
+#[cfg(windows)]
+pub struct ConsoleSink;
+
+#[cfg(windows)]
+impl std::io::Write for ConsoleSink {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        let handle = CONSOLE_OUT.load(Ordering::Relaxed);
+        if handle != 0 {
+            let _ = unsafe { WriteFile(HANDLE(handle as *mut c_void), Some(buf), None, None) };
+        }
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
 
 #[cfg(target_os = "linux")]
 #[path = "platform_linux.rs"]
 mod linux;
 #[cfg(target_os = "linux")]
-pub use linux::{downloads_dir, gpu_names, mica_supported, no_window, open, os_name, reveal};
+pub use linux::{ConsoleSink, downloads_dir, gpu_names, mica_supported, no_window, open, os_name, reveal, set_console_visible};
 
 /// The OS the app is running on, as the window sees it (`"windows"` / `"linux"`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]

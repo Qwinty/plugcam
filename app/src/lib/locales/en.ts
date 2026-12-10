@@ -116,7 +116,29 @@ const en = {
   "set.video": "Video",
   "set.bitrate": "Bit rate",
   "set.bitrate.auto": "Auto",
-  "set.bitrate.hint": "Higher is sharper but needs a good cable or Wi-Fi",
+  "set.bitrate.hint": "Higher is sharper but needs a good cable or Wi-Fi; over Wi-Fi the bit rate drops by itself when the network cannot keep up",
+
+  "set.buffer": "Buffer",
+
+  "set.buffer.low": "Low latency",
+
+  "set.buffer.standard": "Standard",
+
+  "set.buffer.smooth": "Smoother",
+
+  "set.buffer.hint": "More buffering absorbs Wi-Fi jitter (fewer skipped frames and audio dropouts) at the cost of delay; choose Low for the least delay",
+  "set.codec": "Video codec",
+  "set.codec.h264": "H.264 (most compatible)",
+  "set.codec.h265": "H.265 / HEVC (same quality, lower bit rate)",
+  "set.codec.hint": "H.265 needs the HEVC video extensions on the PC; without them Plugcam streams H.264",
+  "set.colorRange": "Color range",
+  "set.colorRange.auto": "Auto (recommended)",
+  "set.colorRange.full": "0–255 (full)",
+  "set.colorRange.limited": "16–235 (limited)",
+  "set.colorMatrix": "Color matrix",
+  "set.colorMatrix.auto": "Auto",
+  "set.colorMatrix.bt601": "BT.601 (SD)",
+  "set.colorMatrix.bt709": "BT.709 (HD)",
   "set.highSpeed": "60 fps through slow-motion mode",
   "set.highSpeed.hint": "For phones without regular 60 fps. Smoother, but colors are simpler, low light is noisier and lamps may flicker",
   "set.mbps": "{v} Mbit/s",
@@ -144,6 +166,10 @@ const en = {
   "set.removeCamera": "Remove Plugcam Camera from Windows",
   "set.removeCamera.hint": "Do this before you delete the portable folder",
   "set.diag": "Diagnostics",
+
+  "set.console": "Log window",
+
+  "set.console.hint": "Shows a console window with the running log; leave off to start without one",
   "set.detailedLog": "Detailed log",
   "set.detailedLog.hint": "Keeps a longer log in a file on this PC. Turn it on if a problem keeps coming back.",
   "set.report": "Report a problem",

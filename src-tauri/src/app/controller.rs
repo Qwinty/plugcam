@@ -364,6 +364,7 @@ pub struct Controller {
 impl Controller {
     pub fn new(app: AppHandle, settings_path: PathBuf) -> Arc<Self> {
         let settings = Settings::load(&settings_path);
+        platform::set_console_visible(settings.show_console);
         let forgotten = Forgotten { ids: settings.forgotten_wifi.iter().cloned().collect(), serials: HashSet::new() };
         let adb = Adb::locate().map_err(|e| log::error!("{e}")).ok();
         let server_file = server::server_file().map_err(|e| e.to_string());
@@ -845,6 +846,8 @@ impl Controller {
             rotation: st.settings.rotation,
             color: st.settings.color,
             crop: st.settings.crop,
+            color_override: st.settings.color_override(),
+            buffer: st.settings.buffer,
             dump: None,
             preview: st.camera_on.then(|| self.preview.clone()),
             on_zoom: Some(Arc::new(move |z| {
@@ -982,6 +985,8 @@ impl Controller {
             || old.camera_id != new.camera_id
             || mode(old) != new_mode
             || old.bitrate() != new.bitrate()
+            || old.codec != new.codec
+            || old.buffer != new.buffer
             || (old.vcam_width, old.vcam_height) != (new.vcam_width, new.vcam_height);
         let reopen_mic = st.mic_on && old.mic_device != new.mic_device;
         let restart = (st.camera_on && camera_changed)
@@ -997,12 +1002,16 @@ impl Controller {
             p.set_rotation(new.rotation);
             p.set_color(new.color);
             p.set_crop(new.crop);
+            p.set_color_override(new.color_override());
         }
         if old.launch_at_login != new.launch_at_login {
             super::set_launch_at_login(&self.app, new.launch_at_login);
         }
         if old.detailed_log != new.detailed_log {
             crate::diag::set_detailed(new.detailed_log);
+        }
+        if old.show_console != new.show_console {
+            platform::set_console_visible(new.show_console);
         }
         st.notice = None;
         if restart {
@@ -1095,6 +1104,10 @@ impl Controller {
         let mic = self.state.lock().unwrap().vmic.take();
         if let Some(mic) = mic {
             mic.close();
+        }
+        // The adb server stays up by default; no adb.exe should outlive the app.
+        if let Some(adb) = &self.adb {
+            adb.kill_server();
         }
     }
 

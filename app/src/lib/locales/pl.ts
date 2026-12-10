@@ -116,7 +116,29 @@ const pl: Messages = {
   "set.video": "Wideo",
   "set.bitrate": "Przepływność",
   "set.bitrate.auto": "Automatyczna",
-  "set.bitrate.hint": "Wyższa daje ostrzejszy obraz, ale wymaga dobrego kabla lub Wi-Fi",
+  "set.bitrate.hint": "Wyższy = ostrzejszy, ale wymaga dobrego kabla lub Wi-Fi; po Wi-Fi bitrate sam się obniża, gdy sieć nie nadąża",
+
+  "set.buffer": "Bufor",
+
+  "set.buffer.low": "Niskie opóźnienie",
+
+  "set.buffer.standard": "Standardowy",
+
+  "set.buffer.smooth": "Płynniejszy",
+
+  "set.buffer.hint": "Większy bufor pochłania drgania Wi-Fi (mniej pominiętych klatek i przerw w dźwięku) kosztem opóźnienia; dla najmniejszego opóźnienia wybierz Niskie",
+  "set.codec": "Kodek wideo",
+  "set.codec.h264": "H.264 (najlepsza zgodność)",
+  "set.codec.h265": "H.265 / HEVC (ta sama jakość, niższy bitrate)",
+  "set.codec.hint": "H.265 wymaga rozszerzeń wideo HEVC na komputerze; bez nich Plugcam nadaje w H.264",
+  "set.colorRange": "Zakres kolorów",
+  "set.colorRange.auto": "Automatyczny (zalecany)",
+  "set.colorRange.full": "0–255 (full)",
+  "set.colorRange.limited": "16–235 (limited)",
+  "set.colorMatrix": "Macierz kolorów",
+  "set.colorMatrix.auto": "Automatyczna",
+  "set.colorMatrix.bt601": "BT.601 (SD)",
+  "set.colorMatrix.bt709": "BT.709 (HD)",
   "set.highSpeed": "60 kl./s przez tryb zwolnionego tempa",
   "set.highSpeed.hint": "Dla telefonów bez zwykłych 60 kl./s. Płynniej, ale kolory są prostsze, przy słabym świetle jest więcej szumu, a lampy mogą migotać",
   "set.mbps": "{v} Mb/s",
@@ -144,6 +166,10 @@ const pl: Messages = {
   "set.removeCamera": "Usuń Plugcam Camera z Windows",
   "set.removeCamera.hint": "Zrób to przed usunięciem folderu wersji przenośnej",
   "set.diag": "Diagnostyka",
+
+  "set.console": "Okno logu",
+
+  "set.console.hint": "Pokazuje okno konsoli z dziennikiem; po wyłączeniu program startuje bez niego",
   "set.detailedLog": "Szczegółowy dziennik",
   "set.detailedLog.hint": "Zapisuje dokładniejszy dziennik w pliku na tym komputerze. Włącz, jeśli problem się powtarza.",
   "set.report": "Zgłoś problem",

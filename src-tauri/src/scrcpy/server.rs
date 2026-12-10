@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use super::protocol::{self, AudioHeader};
+use super::protocol::{self, AudioHeader, Codec};
 use super::zoom;
 use crate::adb::{Adb, AdbError};
 use crate::resources;
@@ -92,6 +92,8 @@ pub struct CameraParams {
     /// Seconds between key frames; `None` keeps scrcpy's 10. Over Wi-Fi a short interval lets
     /// the PC skip ahead to real time quickly after a hiccup.
     pub key_frame_interval: Option<u32>,
+    /// The codec the phone's encoder uses: H.264 everywhere, H.265 where both ends have it.
+    pub codec: Codec,
 }
 
 impl Default for CameraParams {
@@ -107,13 +109,14 @@ impl Default for CameraParams {
             torch: false,
             zoom: None,
             key_frame_interval: None,
+            codec: Codec::default(),
         }
     }
 }
 
 impl CameraParams {
     fn server_args(&self) -> Vec<String> {
-        let mut args = vec!["video_source=camera".to_string(), "video_codec=h264".to_string()];
+        let mut args = vec!["video_source=camera".to_string(), format!("video_codec={}", self.codec.as_str())];
         match (&self.camera_id, self.facing) {
             (Some(id), _) => args.push(format!("camera_id={id}")),
             (None, Some(facing)) => args.push(format!("camera_facing={}", facing.as_str())),
@@ -262,6 +265,8 @@ impl ServerLog {
 /// A running server with its sockets. Dropping it closes the sockets and stops the server.
 pub struct Session {
     pub device_name: String,
+    /// The codec the video socket negotiated.
+    pub codec: Codec,
     pub video: Option<TcpStream>,
     pub audio: Option<TcpStream>,
     pub audio_header: Option<AudioHeader>,
@@ -357,7 +362,16 @@ pub fn start(adb: &Adb, serial: &str, server: &Path, config: &SessionConfig) -> 
             return Err(e);
         }
     };
-    Ok(Session { device_name, video, audio, audio_header, control, log, child })
+    Ok(Session {
+        device_name,
+        codec: config.camera.as_ref().map_or(Codec::default(), |c| c.codec),
+        video,
+        audio,
+        audio_header,
+        control,
+        log,
+        child,
+    })
 }
 
 struct ConnectedSockets {
@@ -381,7 +395,7 @@ fn read_handshake(sockets: Vec<TcpStream>, config: &SessionConfig, log: &ServerL
     })?;
     first.set_read_timeout(None)?;
     if let Some(codec) = video_codec
-        && codec != protocol::CODEC_H264
+        && config.camera.as_ref().is_some_and(|c| Codec::from_id(codec) != Some(c.codec))
     {
         return Err(ServerError::Codec(codec));
     }
@@ -573,12 +587,13 @@ mod tests {
             torch: true,
             zoom: Some(2.0),
             key_frame_interval: Some(1),
+            codec: Codec::H265,
         };
         assert_eq!(
             p.server_args(),
             [
                 "video_source=camera",
-                "video_codec=h264",
+                "video_codec=h265",
                 "camera_id=2",
                 "camera_fps=120",
                 "camera_high_speed=true",

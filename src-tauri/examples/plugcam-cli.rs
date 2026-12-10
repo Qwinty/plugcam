@@ -23,6 +23,8 @@ usage: plugcam-cli [options]
   --fps N                capture fps (default: 30)
   --high-speed           constrained high-speed mode (use with --fps 120)
   --bitrate MBPS         video bit rate in Mbit/s (default: scrcpy's 8)
+  --codec h264|h265      video codec (default: h264)
+  --mic                  also forward the phone's microphone to the default output
   --orientation DEG      0, 90, 180 or 270, rotated on the phone
   --zoom X               initial zoom
   --mirror               mirror the picture
@@ -71,6 +73,13 @@ fn parse_args() -> Result<Args, String> {
             "--bitrate" => {
                 let mbps: f32 = value()?.parse().map_err(|_| "bad --bitrate")?;
                 a.camera.bit_rate = Some((mbps * 1_000_000.0) as u32);
+            }
+            "--codec" => {
+                a.camera.codec = match value()?.as_str() {
+                    "h264" => plugcam::scrcpy::protocol::Codec::H264,
+                    "h265" => plugcam::scrcpy::protocol::Codec::H265,
+                    _ => return Err("--codec must be h264 or h265".into()),
+                }
             }
             "--orientation" => {
                 a.camera.orientation = match value()?.as_str() {
@@ -158,6 +167,8 @@ fn run(args: Args) -> Result<(), String> {
                 let p: Vec<f64> = v.split(',').map(|n| n.trim().parse().unwrap_or(0.0)).chain([0.0; 4]).collect();
                 plugcam::frame::Crop::percent(p[0], p[1], p[2], p[3])
             }),
+            color_override: Default::default(),
+            buffer: Default::default(),
             dump: args.dump,
             preview: None,
             on_zoom: None,

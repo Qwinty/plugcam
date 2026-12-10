@@ -6,7 +6,9 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::frame::{ColorAdjust, Crop, shown_picture};
+use crate::frame::{ColorAdjust, ColorOverride, Crop, MatrixMode, RangeMode, shown_picture};
+use crate::pipeline::BufferLevel;
+use crate::scrcpy::protocol::Codec;
 use crate::scrcpy::server::{CameraParams, Facing, MicSource};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -86,9 +88,18 @@ pub struct Settings {
     pub crop: Crop,
     #[serde(default, deserialize_with = "lenient_crop_aspect")]
     pub crop_aspect: Option<CropAspect>,
+    /// How to read the phone's YUV values; `auto` trusts the decoder's report.
+    pub color_range: RangeMode,
+    /// Which YUV→RGB matrix to use; `auto` trusts the decoder's report.
+    pub color_matrix: MatrixMode,
     /// `None` = automatic, by resolution and fps.
     pub bitrate_mbps: Option<u32>,
-    /// The virtual camera's size, which also determines the capture target.
+    /// The codec the phone's encoder uses: `h264` (default) or `h265`.
+    pub codec: Codec,
+    /// How much jitter to absorb before skipping or dropping: `low`, `standard` or `smooth`.
+    pub buffer: BufferLevel,
+    /// The resolution picked in the window: the virtual camera's size, and the size the phone
+    /// captures in when its lens offers it.
     pub vcam_width: u32,
     pub vcam_height: u32,
     pub launch_at_login: bool,
@@ -130,6 +141,8 @@ pub struct Settings {
     pub forgotten_wifi: Vec<String>,
     /// Write a detailed log to a file for bug reports (see `crate::diag`).
     pub detailed_log: bool,
+    /// Show the console window with the live log. Hidden by default so the app starts quiet.
+    pub show_console: bool,
 }
 
 fn default_mic_gain() -> u16 {
@@ -184,7 +197,11 @@ impl Default for Settings {
             color: ColorAdjust::default(),
             crop: Crop::default(),
             crop_aspect: Some(CropAspect::Frame),
+            color_range: RangeMode::default(),
+            color_matrix: MatrixMode::default(),
             bitrate_mbps: None,
+            codec: Codec::default(),
+            buffer: BufferLevel::default(),
             vcam_width: 1920,
             vcam_height: 1080,
             launch_at_login: false,
@@ -204,6 +221,7 @@ impl Default for Settings {
             wifi_phones: Vec::new(),
             forgotten_wifi: Vec::new(),
             detailed_log: false,
+            show_console: false,
         }
     }
 }
@@ -334,6 +352,11 @@ impl Settings {
         self.bitrate_mbps.unwrap_or_else(auto) * 1_000_000
     }
 
+    /// The user's color interpretation choices, for the frame converter.
+    pub fn color_override(&self) -> ColorOverride {
+        ColorOverride { range: self.color_range, matrix: self.color_matrix }
+    }
+
     /// Server parameters without the capture mode (size, fps), which depends on the camera.
     pub fn camera_params(&self) -> CameraParams {
         CameraParams {
@@ -347,6 +370,7 @@ impl Settings {
             torch: false,
             zoom: None,
             key_frame_interval: None,
+            codec: self.codec,
         }
     }
 
@@ -485,6 +509,7 @@ mod tests {
             allow_high_speed: true,
             crop,
             crop_aspect: Some(CropAspect::Frame),
+            show_console: true,
             ..Settings::default()
         };
         s.mark_broken("PHK110", "4");
@@ -502,6 +527,7 @@ mod tests {
         assert_eq!(s.rotation, 0);
         assert_eq!((s.vcam_width, s.vcam_height), (1920, 1080));
         assert_eq!(s.crop, crate::frame::Crop::default());
+        assert!(!s.show_console, "a settings file without the field starts with the window hidden");
 
         // Crop comes back clamped: opposite sides keep a tenth of the picture.
         std::fs::write(&path, r#"{"crop": {"left": 70, "right": 50, "top": 3}}"#).unwrap();
@@ -569,6 +595,78 @@ mod tests {
         assert_eq!(s.sanitized().forgotten_wifi, ["adb-1-x", "10.0.0.2:5555"]);
         let s: Settings = serde_json::from_str(r#"{"mirror": true, "forgottenWifi": "adb-1-x"}"#).unwrap();
         assert!(s.mirror && s.forgotten_wifi.is_empty());
+    }
+
+    #[test]
+    fn codec_settings() {
+        let dir = std::env::temp_dir().join(format!("plugcam-codec-{}", std::process::id()));
+        let path = dir.join("settings.json");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&path, r#"{"codec": "h265"}"#).unwrap();
+        let s = Settings::load(&path);
+        assert_eq!(s.codec, Codec::H265);
+        let p = s.camera_params();
+        assert_eq!(p.codec, Codec::H265);
+        // An unknown codec falls back to H.264 instead of losing the settings file.
+        std::fs::write(&path, r#"{"codec": "vp9"}"#).unwrap();
+        assert_eq!(Settings::load(&path).codec, Codec::H264);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn buffer_level_round_trips_and_stays_lenient() {
+        use std::time::Duration;
+        let dir = std::env::temp_dir().join(format!("plugcam-buffer-{}", std::process::id()));
+        let path = dir.join("settings.json");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&path, r#"{"buffer": "smooth"}"#).unwrap();
+        let s = Settings::load(&path);
+        assert_eq!(s.buffer, BufferLevel::Smooth);
+        assert_eq!(s.buffer.video_max_lag(), Duration::from_secs(1));
+        std::fs::write(&path, r#"{"buffer": "huge"}"#).unwrap();
+        assert_eq!(Settings::load(&path).buffer, BufferLevel::Standard);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn color_range_choice_controls_expansion_end_to_end() {
+        use crate::frame::{ColorInfo, FrameConverter, Nv12Frame};
+        // Solid limited-range white (Y=235): only expanding turns it into full white.
+        let y = vec![235u8; 32];
+        let uv = vec![128u8; 16];
+        let frame = ColorInfo { full_range: false, bt709: true };
+        let f = Nv12Frame { width: 8, height: 4, y: &y, y_stride: 8, uv: &uv, uv_stride: 8, color: frame, prescaled: false };
+        let pick = |json: &str| serde_json::from_str::<Settings>(json).unwrap().color_override();
+        let mut conv = FrameConverter::new(8, 4);
+
+        // The same JSON the window sends: "limited" declares 16-235 content and must expand it.
+        conv.set_color_override(pick(r#"{"colorRange": "limited"}"#));
+        let expanded = conv.convert(&f).unwrap().to_vec();
+        assert!(expanded[0] >= 250, "16-235 content read as 16-235 expands to white, got {}", expanded[0]);
+
+        // "full" declares 0-255 content: 235 stays well below white.
+        conv.set_color_override(pick(r#"{"colorRange": "full"}"#));
+        let kept = conv.convert(&f).unwrap().to_vec();
+        assert!(kept[0] <= 240, "16-235 content read as 0-255 stays gray, got {}", kept[0]);
+
+        // The two choices must differ on the same input.
+        assert_ne!(expanded[0], kept[0]);
+    }
+
+    #[test]
+    fn color_range_and_matrix_round_trip_and_stay_lenient() {
+        let dir = std::env::temp_dir().join(format!("plugcam-colorinfo-{}", std::process::id()));
+        let path = dir.join("settings.json");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&path, r#"{"colorRange": "limited", "colorMatrix": "bt709"}"#).unwrap();
+        let s = Settings::load(&path);
+        assert_eq!(s.color_range, RangeMode::Limited);
+        assert_eq!(s.color_matrix, MatrixMode::Bt709);
+        assert_eq!(s.color_override(), ColorOverride { range: RangeMode::Limited, matrix: MatrixMode::Bt709 });
+        std::fs::write(&path, r#"{"colorRange": "wide", "colorMatrix": 5}"#).unwrap();
+        let s = Settings::load(&path);
+        assert_eq!((s.color_range, s.color_matrix), (RangeMode::Auto, MatrixMode::Auto));
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

@@ -116,7 +116,29 @@ const tr: Messages = {
   "set.video": "Video",
   "set.bitrate": "Bit hızı",
   "set.bitrate.auto": "Otomatik",
-  "set.bitrate.hint": "Yüksek değer daha net görüntü verir ama iyi bir kablo veya Wi-Fi ister",
+  "set.bitrate.hint": "Yüksek = daha net, ancak iyi bir kablo veya Wi-Fi gerekir; Wi-Fi'de ağ yetişemezse bit hızı kendiliğinden düşer",
+
+  "set.buffer": "Arabellek",
+
+  "set.buffer.low": "Düşük gecikme",
+
+  "set.buffer.standard": "Standart",
+
+  "set.buffer.smooth": "Daha akıcı",
+
+  "set.buffer.hint": "Daha büyük arabellek Wi-Fi titremesini emer (daha az atlanan kare ve ses kesintisi) ama gecikme artar; en düşük gecikme için Düşük'ü seçin",
+  "set.codec": "Video kodeği",
+  "set.codec.h264": "H.264 (en uyumlu)",
+  "set.codec.h265": "H.265 / HEVC (aynı kalite, daha düşük bit hızı)",
+  "set.codec.hint": "H.265 için PC'de HEVC video uzantıları gerekir; yoksa Plugcam H.264 ile yayınlar",
+  "set.colorRange": "Renk aralığı",
+  "set.colorRange.auto": "Otomatik (önerilen)",
+  "set.colorRange.full": "0–255 (full)",
+  "set.colorRange.limited": "16–235 (limited)",
+  "set.colorMatrix": "Renk matrisi",
+  "set.colorMatrix.auto": "Otomatik",
+  "set.colorMatrix.bt601": "BT.601 (SD)",
+  "set.colorMatrix.bt709": "BT.709 (HD)",
   "set.highSpeed": "Ağır çekim moduyla 60 fps",
   "set.highSpeed.hint": "Normal 60 fps'si olmayan telefonlar için. Daha akıcı, ama renkler daha sade, az ışıkta parazit daha fazla ve lambalar altında titreme olabilir",
   "set.mbps": "{v} Mbit/s",
@@ -144,6 +166,10 @@ const tr: Messages = {
   "set.removeCamera": "Plugcam Camera’yı Windows’tan kaldır",
   "set.removeCamera.hint": "Taşınabilir klasörü silmeden önce bunu yapın",
   "set.diag": "Tanılama",
+
+  "set.console": "Günlük penceresi",
+
+  "set.console.hint": "Çalışma günlüğünü gösteren bir konsol penceresi açar; kapalıysa bu penceresiz başlar",
   "set.detailedLog": "Ayrıntılı günlük",
   "set.detailedLog.hint": "Bu bilgisayarda bir dosyaya daha ayrıntılı bir günlük yazar. Bir sorun tekrarlıyorsa açın.",
   "set.report": "Sorun bildir",

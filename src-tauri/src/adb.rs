@@ -107,6 +107,14 @@ impl Adb {
         }
     }
 
+    /// Stops the adb server this PC keeps running, so no `adb.exe` outlives the app.
+    pub fn kill_server(&self) {
+        log::info!("stopping the adb server");
+        if let Err(e) = self.run_within(None, &["kill-server"], RUN_TIMEOUT) {
+            log::warn!("adb kill-server: {e}");
+        }
+    }
+
     /// Runs adb and collects its output, killing it after `timeout`: a command for a Wi-Fi
     /// phone that has just left the network can otherwise wait for minutes.
     pub fn output(&self, serial: Option<&str>, args: &[&str], timeout: Duration) -> Result<Output, AdbError> {

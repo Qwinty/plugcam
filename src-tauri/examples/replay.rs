@@ -9,9 +9,9 @@
 use std::io::Write;
 use std::time::{Duration, Instant};
 
-use plugcam::decode::H264Decoder;
+use plugcam::decode::VideoDecoder;
 use plugcam::frame::FrameConverter;
-use plugcam::scrcpy::protocol::{self, Packet};
+use plugcam::scrcpy::protocol::{self, Codec, Packet};
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -47,7 +47,7 @@ fn main() {
         match packet {
             Packet::Session { width, height } => {
                 println!("session {width}x{height}");
-                decoder = Some(H264Decoder::new(width, height).expect("decoder"));
+                decoder = Some(VideoDecoder::new(Codec::H264, width, height).expect("decoder"));
             }
             Packet::Config(c) => decoder.as_mut().unwrap().decode(&c, 0, &mut |_| {}).expect("config"),
             Packet::Frame { pts_us, data, .. } => {

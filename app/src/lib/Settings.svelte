@@ -200,6 +200,47 @@
           <span class="value">{t("set.mbps", { v: bitrate })}</span>
         </div>
       {/if}
+      <Select
+        label={t("set.buffer")}
+        value={s.buffer}
+        onchange={(v) => api.updateSettings({ buffer: v as "low" | "standard" | "smooth" })}
+        options={[
+          { value: "low", label: t("set.buffer.low") },
+          { value: "standard", label: t("set.buffer.standard") },
+          { value: "smooth", label: t("set.buffer.smooth") },
+        ]} />
+      <div class="row">
+        <span class="row-hint">{t("set.buffer.hint")}</span>
+      </div>
+      <Select
+        label={t("set.codec")}
+        value={s.codec}
+        onchange={(v) => api.updateSettings({ codec: v as "h264" | "h265" })}
+        options={[
+          { value: "h264", label: t("set.codec.h264") },
+          { value: "h265", label: t("set.codec.h265") },
+        ]} />
+      <div class="row">
+        <span class="row-hint">{t("set.codec.hint")}</span>
+      </div>
+      <Select
+        label={t("set.colorRange")}
+        value={s.colorRange}
+        onchange={(v) => api.updateSettings({ colorRange: v as "auto" | "full" | "limited" })}
+        options={[
+          { value: "auto", label: t("set.colorRange.auto") },
+          { value: "full", label: t("set.colorRange.full") },
+          { value: "limited", label: t("set.colorRange.limited") },
+        ]} />
+      <Select
+        label={t("set.colorMatrix")}
+        value={s.colorMatrix}
+        onchange={(v) => api.updateSettings({ colorMatrix: v as "auto" | "bt601" | "bt709" })}
+        options={[
+          { value: "auto", label: t("set.colorMatrix.auto") },
+          { value: "bt601", label: t("set.colorMatrix.bt601") },
+          { value: "bt709", label: t("set.colorMatrix.bt709") },
+        ]} />
       {#if snap.highSpeedOffered || s.allowHighSpeed}
         <Toggle
           id="set-high-speed"
@@ -366,6 +407,11 @@
   <section class="section">
     <h2>{t("set.diag")}</h2>
     <div class="card">
+      <Toggle
+        label={t("set.console")}
+        hint={t("set.console.hint")}
+        checked={s.showConsole}
+        onchange={(v) => api.updateSettings({ showConsole: v })} />
       <Toggle
         label={t("set.detailedLog")}
         hint={t("set.detailedLog.hint")}

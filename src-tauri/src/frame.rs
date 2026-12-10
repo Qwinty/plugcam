@@ -19,6 +19,123 @@ impl Default for ColorInfo {
     }
 }
 
+/// What the phone's values mean, chosen by the user: `auto` trusts the decoder's report.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RangeMode {
+    #[default]
+    Auto,
+    /// 0–255.
+    Full,
+    /// 16–235.
+    Limited,
+}
+
+impl<'de> serde::Deserialize<'de> for RangeMode {
+    /// Anything but `full`/`limited` reads as `auto`, so one odd value in settings.json
+    /// does not throw all the other settings away.
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(match serde_json::Value::deserialize(d)?.as_str() {
+            Some("full") => RangeMode::Full,
+            Some("limited") => RangeMode::Limited,
+            _ => RangeMode::Auto,
+        })
+    }
+}
+
+/// The YUV→RGB matrix to use; `auto` trusts the decoder's report.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MatrixMode {
+    #[default]
+    Auto,
+    /// The standard definition matrix.
+    Bt601,
+    /// The high definition matrix (720p and up).
+    Bt709,
+}
+
+impl<'de> serde::Deserialize<'de> for MatrixMode {
+    /// Anything but `bt601`/`bt709` reads as `auto`, so one odd value in settings.json
+    /// does not throw all the other settings away.
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(match serde_json::Value::deserialize(d)?.as_str() {
+            Some("bt601") => MatrixMode::Bt601,
+            Some("bt709") => MatrixMode::Bt709,
+            _ => MatrixMode::Auto,
+        })
+    }
+}
+
+impl RangeMode {
+    fn code(self) -> u8 {
+        match self {
+            RangeMode::Auto => 0,
+            RangeMode::Full => 1,
+            RangeMode::Limited => 2,
+        }
+    }
+
+    fn from_code(code: u8) -> Self {
+        match code {
+            1 => RangeMode::Full,
+            2 => RangeMode::Limited,
+            _ => RangeMode::Auto,
+        }
+    }
+}
+
+impl MatrixMode {
+    fn code(self) -> u8 {
+        match self {
+            MatrixMode::Auto => 0,
+            MatrixMode::Bt601 => 1,
+            MatrixMode::Bt709 => 2,
+        }
+    }
+
+    fn from_code(code: u8) -> Self {
+        match code {
+            1 => MatrixMode::Bt601,
+            2 => MatrixMode::Bt709,
+            _ => MatrixMode::Auto,
+        }
+    }
+}
+
+/// The user's answer to "what do these YUV values mean", overruling the decoder where set.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ColorOverride {
+    pub range: RangeMode,
+    pub matrix: MatrixMode,
+}
+
+impl ColorOverride {
+    /// Six bits in one byte, for handing to the pipeline thread without a lock.
+    pub fn to_bits(self) -> u8 {
+        self.range.code() | (self.matrix.code() << 2)
+    }
+
+    pub fn from_bits(bits: u8) -> Self {
+        Self { range: RangeMode::from_code(bits & 3), matrix: MatrixMode::from_code((bits >> 2) & 3) }
+    }
+
+    /// The decoder's report with the user's choices applied.
+    pub fn apply(self, mut info: ColorInfo) -> ColorInfo {
+        match self.range {
+            RangeMode::Auto => {}
+            RangeMode::Full => info.full_range = true,
+            RangeMode::Limited => info.full_range = false,
+        }
+        match self.matrix {
+            MatrixMode::Auto => {}
+            MatrixMode::Bt601 => info.bt709 = false,
+            MatrixMode::Bt709 => info.bt709 = true,
+        }
+        info
+    }
+}
+
 /// Simple picture adjustments, each from -100 to 100. All zero leaves the picture untouched
 /// and costs nothing.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -312,6 +429,7 @@ pub struct FrameConverter {
     placement: Option<Placement>,
     color: ColorAdjust,
     crop: Crop,
+    color_override: ColorOverride,
     luts: Option<ColorLuts>,
     adjusted_y: Vec<u8>,
     adjusted_uv: Vec<u8>,
@@ -336,6 +454,7 @@ impl FrameConverter {
             placement: None,
             color: ColorAdjust::default(),
             crop: Crop::default(),
+            color_override: ColorOverride::default(),
             luts: None,
             adjusted_y: Vec::new(),
             adjusted_uv: Vec::new(),
@@ -407,6 +526,11 @@ impl FrameConverter {
         Some(Prescale { x, y, width: w, height: h, out_width, out_height })
     }
 
+    /// How to read the YUV values, overruling the decoder where the user chose so.
+    pub fn set_color_override(&mut self, over: ColorOverride) {
+        self.color_override = over;
+    }
+
     /// The last output frame (black until the first `convert`).
     pub fn output(&self) -> &[u8] {
         &self.out
@@ -419,6 +543,8 @@ impl FrameConverter {
     }
 
     pub fn convert(&mut self, frame: &Nv12Frame) -> Result<&[u8], FrameError> {
+        // The user may overrule how the YUV values are to be read.
+        let color = self.color_override.apply(frame.color);
         // The part of the picture that is kept; all of it unless cropped (or it already was).
         let (cx, cy, w, h) = if frame.prescaled {
             (0, 0, frame.width, frame.height)
@@ -486,7 +612,7 @@ impl FrameConverter {
         let (y_plane, uv_plane) = if self.color.is_neutral() {
             (y_plane, uv_plane)
         } else {
-            let key = (self.color, frame.color.full_range);
+            let key = (self.color, color.full_range);
             if self.luts.as_ref().is_none_or(|l| l.key != key) {
                 self.luts = Some(ColorLuts::new(key.0, key.1));
             }
@@ -525,8 +651,8 @@ impl FrameConverter {
             width: sw,
             height: sh,
         };
-        let range = if frame.color.full_range { YuvRange::Full } else { YuvRange::Limited };
-        let matrix = if frame.color.bt709 { YuvStandardMatrix::Bt709 } else { YuvStandardMatrix::Bt601 };
+        let range = if color.full_range { YuvRange::Full } else { YuvRange::Limited };
+        let matrix = if color.bt709 { YuvStandardMatrix::Bt709 } else { YuvStandardMatrix::Bt601 };
         yuvutils_rs::yuv_nv12_to_bgr(&yuv, &mut self.src_bgr, sw * 3, range, matrix, YuvConversionMode::Balanced)?;
 
         let picture: &[u8] = if self.rotation == 0 {
@@ -663,6 +789,46 @@ mod tests {
         f.color.full_range = false;
         let mut conv = FrameConverter::new(8, 4);
         assert!(close(pixel(conv.convert(&f).unwrap(), 8, 0, 0), [255, 255, 255]));
+    }
+
+    #[test]
+    fn color_override_replaces_what_the_decoder_reported() {
+        // Limited-range gray (128 is middle gray) forced to "full" stays gray; forced to
+        // "limited" from a full-range report is read as a darker gray.
+        let (y, uv) = solid(8, 4, [128, 128, 128]);
+        let mut f = frame(8, 4, &y, &uv);
+        f.color.full_range = false; // the decoder says limited
+        let mut conv = FrameConverter::new(8, 4);
+        let limited = pixel(conv.convert(&f).unwrap(), 8, 0, 0);
+        conv.set_color_override(ColorOverride { range: RangeMode::Full, ..Default::default() });
+        let full = pixel(conv.convert(&f).unwrap(), 8, 0, 0);
+        assert_ne!(limited, full, "the range override must change the picture");
+        // And the override wins even when the decoder says the opposite.
+        conv.set_color_override(ColorOverride { range: RangeMode::Limited, ..Default::default() });
+        f.color.full_range = true;
+        assert_eq!(pixel(conv.convert(&f).unwrap(), 8, 0, 0), limited);
+    }
+
+    #[test]
+    fn matrix_override_replaces_what_the_decoder_reported() {
+        // A saturated red converts differently under BT.601 and BT.709.
+        let (y, uv) = solid(8, 4, [76, 85, 255]);
+        let mut f = frame(8, 4, &y, &uv);
+        f.color.bt709 = true;
+        let mut conv = FrameConverter::new(8, 4);
+        let m709 = pixel(conv.convert(&f).unwrap(), 8, 0, 0);
+        conv.set_color_override(ColorOverride { matrix: MatrixMode::Bt601, ..Default::default() });
+        let forced601 = pixel(conv.convert(&f).unwrap(), 8, 0, 0);
+        assert_ne!(m709, forced601, "the matrix override must change the picture");
+        f.color.bt709 = false;
+        assert_eq!(pixel(conv.convert(&f).unwrap(), 8, 0, 0), forced601);
+    }
+
+    #[test]
+    fn color_override_round_trips_through_bits() {
+        let o = ColorOverride { range: RangeMode::Limited, matrix: MatrixMode::Bt709 };
+        assert_eq!(ColorOverride::from_bits(o.to_bits()), o);
+        assert_eq!(ColorOverride::from_bits(0), ColorOverride::default());
     }
 
     #[test]

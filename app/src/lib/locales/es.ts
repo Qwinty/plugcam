@@ -116,7 +116,29 @@ const es: Messages = {
   "set.video": "Vídeo",
   "set.bitrate": "Tasa de bits",
   "set.bitrate.auto": "Automática",
-  "set.bitrate.hint": "Más alta es más nítida, pero necesita un buen cable o Wi-Fi",
+  "set.bitrate.hint": "Cuanto más alto, más nítido, pero necesita un buen cable o Wi-Fi; por Wi-Fi el bitrate baja solo cuando la red no da abasto",
+
+  "set.buffer": "Búfer",
+
+  "set.buffer.low": "Baja latencia",
+
+  "set.buffer.standard": "Estándar",
+
+  "set.buffer.smooth": "Más fluido",
+
+  "set.buffer.hint": "Más búfer absorbe el jitter del Wi-Fi (menos fotogramas saltados y cortes de audio) a costa de latencia; elige Baja para la menor latencia",
+  "set.codec": "Códec de vídeo",
+  "set.codec.h264": "H.264 (el más compatible)",
+  "set.codec.h265": "H.265 / HEVC (misma calidad, menor bitrate)",
+  "set.codec.hint": "H.265 necesita las extensiones de vídeo HEVC en el PC; sin ellas Plugcam emite en H.264",
+  "set.colorRange": "Rango de color",
+  "set.colorRange.auto": "Automático (recomendado)",
+  "set.colorRange.full": "0–255 (full)",
+  "set.colorRange.limited": "16–235 (limited)",
+  "set.colorMatrix": "Matriz de color",
+  "set.colorMatrix.auto": "Automática",
+  "set.colorMatrix.bt601": "BT.601 (SD)",
+  "set.colorMatrix.bt709": "BT.709 (HD)",
   "set.highSpeed": "60 fps con el modo cámara lenta",
   "set.highSpeed.hint": "Para teléfonos sin 60 fps normales. Más fluido, pero con colores más simples, más ruido con poca luz y posible parpadeo bajo las lámparas",
   "set.mbps": "{v} Mbit/s",
@@ -144,6 +166,10 @@ const es: Messages = {
   "set.removeCamera": "Quitar Plugcam Camera de Windows",
   "set.removeCamera.hint": "Hazlo antes de borrar la carpeta portable",
   "set.diag": "Diagnóstico",
+
+  "set.console": "Ventana de registro",
+
+  "set.console.hint": "Muestra una ventana de consola con el registro; desactivado, el programa inicia sin ella",
   "set.detailedLog": "Registro detallado",
   "set.detailedLog.hint": "Guarda un registro más completo en un archivo de este PC. Actívalo si un problema se repite.",
   "set.report": "Informar de un problema",
