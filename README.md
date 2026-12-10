@@ -33,6 +33,8 @@
   <img src="docs/screenshots/main-light-en.png" width="860" alt="Plugcam main window with preview area and camera, microphone, lens, and picture controls on the right">
 </p>
 
+https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
+
 ## Why Plugcam
 
 - **Nothing to install on the phone.** Plugcam talks to the phone over USB debugging and runs the
