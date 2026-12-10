@@ -363,4 +363,49 @@ TEST(FrameBuffer, SenderDetectsReceiversDisconnection) {
     EXPECT_FALSE( sender.connected() );
 }
 
+TEST(FrameBuffer, PeekReadsHeaderWithoutConnectingOrBlockingRecreate) {
+    int width = 0, height = 0;
+    float framerate = 0.0f;
+    bool active = false;
+    EXPECT_FALSE( sc::FrameBuffer::peek(&width, &height, &framerate, &active) );
+
+    {
+        auto sender = sc::FrameBuffer::create(320, 240, 60);
+        EXPECT_TRUE( sc::FrameBuffer::peek(&width, &height, &framerate, &active) );
+        EXPECT_EQ( width, 320 );
+        EXPECT_EQ( height, 240 );
+        EXPECT_EQ( framerate, 60.0f );
+        EXPECT_TRUE( active );
+        EXPECT_FALSE( sender.connected() );
+
+        sender.deactivate();
+        EXPECT_TRUE( sc::FrameBuffer::peek(&width, &height, &framerate, &active) );
+        EXPECT_FALSE( active );
+    }
+
+    auto recreated = sc::FrameBuffer::create(640, 480, 30);
+    EXPECT_TRUE( recreated );
+}
+
+TEST(FrameBuffer, OpenMatchingRejectsMismatchAndInactive) {
+    {
+        auto sender = sc::FrameBuffer::create(640, 480, 60);
+        auto mismatched = sc::FrameBuffer::openMatching(320, 240);
+        EXPECT_FALSE( mismatched );
+        EXPECT_FALSE( sender.connected() );
+
+        // Control: plain open() without dimension check marks the sender connected.
+        auto plain = sc::FrameBuffer::open();
+        EXPECT_TRUE( plain );
+        EXPECT_TRUE( sender.connected() );
+    }
+    {
+        auto sender = sc::FrameBuffer::create(320, 240, 60);
+        sender.deactivate();
+        auto inactive = sc::FrameBuffer::openMatching(320, 240);
+        EXPECT_FALSE( inactive );
+        EXPECT_FALSE( sender.connected() );
+    }
+}
+
 } //namespace FrameBufferTest

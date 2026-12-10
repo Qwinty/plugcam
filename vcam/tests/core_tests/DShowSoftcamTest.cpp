@@ -139,7 +139,8 @@ TEST_F(Softcam, AttributesDeactivatedServer)
     ASSERT_NE( m_softcam, nullptr );
     m_softcam->AddRef();
 
-    EXPECT_NE( m_softcam->getFrameBuffer(), nullptr );
+    // Inactive server still exposes its format via peek without opening the mapping.
+    EXPECT_EQ( m_softcam->getFrameBuffer(), nullptr );
     EXPECT_EQ( m_softcam->valid(), true );
     EXPECT_EQ( m_softcam->width(), 320 );
     EXPECT_EQ( m_softcam->height(), 240 );
@@ -270,10 +271,92 @@ TEST_F(Softcam, AttributesIncompatibleSender)
     fb = createFrameBufer(640, 480, 60);                // <<<
 
     EXPECT_EQ( m_softcam->getFrameBuffer(), nullptr );    // <<<
+    EXPECT_FALSE( fb->connected() );
     EXPECT_EQ( m_softcam->valid(), true );
     EXPECT_EQ( m_softcam->width(), 320 );
     EXPECT_EQ( m_softcam->height(), 240 );
     EXPECT_EQ( m_softcam->framerate(), 60.0f );
+}
+
+TEST_F(Softcam, IdleFilterDoesNotBlockResize)
+{
+    auto fb = createFrameBufer(320, 240, 60);
+
+    HRESULT hr = 555;
+    m_softcam = (sc::Softcam*)sc::Softcam::CreateInstance(nullptr, SOME_GUID, &hr);
+    ASSERT_NE( m_softcam, nullptr );
+    m_softcam->AddRef();
+
+    EXPECT_EQ( m_softcam->valid(), true );
+    EXPECT_FALSE( fb->connected() );
+
+    fb->deactivate();
+    fb.reset();
+
+    fb = createFrameBufer(640, 480, 60);
+    EXPECT_TRUE( *fb );
+    EXPECT_EQ( m_softcam->getFrameBuffer(), nullptr );
+    EXPECT_FALSE( fb->connected() );
+}
+
+TEST_F(Softcam, PausedFilterReleasesBufferAndKeepsOriginalFormat)
+{
+    auto fb = createFrameBufer(320, 240, 60);
+
+    HRESULT hr = 555;
+    m_softcam = (sc::Softcam*)sc::Softcam::CreateInstance(nullptr, SOME_GUID, &hr);
+    ASSERT_NE( m_softcam, nullptr );
+    m_softcam->AddRef();
+
+    EXPECT_EQ( m_softcam->Run(0), S_OK );
+    EXPECT_TRUE( static_cast<bool>(m_softcam->acquireFrameBuffer()) );
+    EXPECT_TRUE( fb->connected() );
+
+    EXPECT_EQ( m_softcam->Pause(), S_OK );
+    fb->deactivate();
+    fb.reset();
+
+    fb = createFrameBufer(640, 480, 60);
+    EXPECT_TRUE( *fb );
+    EXPECT_EQ( m_softcam->width(), 320 );
+    EXPECT_EQ( m_softcam->height(), 240 );
+    EXPECT_FALSE( fb->connected() );
+}
+
+TEST_F(Softcam, ConcurrentRunPauseThenPauseReleasesMapping)
+{
+    auto fb = createFrameBufer(320, 240, 60);
+
+    HRESULT hr = 555;
+    m_softcam = (sc::Softcam*)sc::Softcam::CreateInstance(nullptr, SOME_GUID, &hr);
+    ASSERT_NE( m_softcam, nullptr );
+    m_softcam->AddRef();
+
+    for (int i = 0; i < 200; i++)
+    {
+        std::thread t_run([&] { (void)m_softcam->Run(0); });
+        std::thread t_pause([&] { (void)m_softcam->Pause(); });
+        t_run.join();
+        t_pause.join();
+
+        EXPECT_EQ( m_softcam->Pause(), S_OK );
+        {
+            auto transient = m_softcam->acquireFrameBuffer();
+            EXPECT_TRUE( static_cast<bool>(transient) );
+        }
+
+        fb->deactivate();
+        fb.reset();
+
+        fb = createFrameBufer(640, 480, 60);
+        ASSERT_TRUE( *fb ) << "iteration " << i << ": paused filter still held mapping";
+        EXPECT_FALSE( fb->connected() ) << "iteration " << i;
+
+        fb->deactivate();
+        fb.reset();
+        fb = createFrameBufer(320, 240, 60);
+        ASSERT_TRUE( *fb );
+    }
 }
 
 TEST_F(Softcam, IAMStreamConfigNoServer)
@@ -932,6 +1015,25 @@ TEST_F(SoftcamStream, getFrameBuffer_must_not_lock_the_filter_state)
     {
         // A deadlock occurs if this code attempts to get lock.
         m_softcam->getFrameBuffer();
+        done = true;
+    });
+
+    for (int i = 0; !done && i < 20; i++) { sc::Timer::sleep(0.050f); }
+    ASSERT_TRUE( done );
+    th.join();
+}
+
+TEST_F(SoftcamStream, acquireFrameBuffer_must_not_lock_the_filter_state)
+{
+    auto fb = createFrameBufer(320, 240, 60);
+    SetUpSoftcamStream();
+
+    CAutoLock lock(m_softcam->pStateLock()); // 1st lock
+    std::atomic<int> done{false};
+    std::thread th([&]
+    {
+        // A deadlock occurs if this code attempts to get lock.
+        (void)m_softcam->acquireFrameBuffer();
         done = true;
     });
 

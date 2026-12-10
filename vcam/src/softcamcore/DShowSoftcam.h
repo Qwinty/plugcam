@@ -20,13 +20,20 @@ public:
     DECLARE_IUNKNOWN
     STDMETHODIMP NonDelegatingQueryInterface(REFIID riid, __deref_out void **ppv) override;
 
+    // CBaseFilter
+    STDMETHODIMP Stop() override;
+    STDMETHODIMP Pause() override;
+    STDMETHODIMP Run(REFERENCE_TIME tStart) override;
+
     // IAMStreamConfig
     HRESULT STDMETHODCALLTYPE SetFormat(AM_MEDIA_TYPE *mt) override;
     HRESULT STDMETHODCALLTYPE GetFormat(AM_MEDIA_TYPE **out_pmt) override;
     HRESULT STDMETHODCALLTYPE GetNumberOfCapabilities(int *out_count, int *out_size) override;
     HRESULT STDMETHODCALLTYPE GetStreamCaps(int index, AM_MEDIA_TYPE **out_pmt, BYTE *out_scc) override;
 
+    // Kept for upstream unit tests; FillBuffer uses acquireFrameBuffer().
     FrameBuffer*    getFrameBuffer();
+    FrameBuffer     acquireFrameBuffer();
     bool            valid() const { return m_valid; }
     int             width() const { return m_width; }
     int             height() const { return m_height; }
@@ -34,13 +41,25 @@ public:
     void            releaseFrameBuffer();
 
 private:
+    struct FormatInfo
+    {
+        bool  valid = false;
+        int   width = 0;
+        int   height = 0;
+        float framerate = 0.0f;
+    };
+
     CCritSec    m_critsec;
     FrameBuffer m_frame_buffer;
+    bool        m_running = false;
     const bool  m_valid;
     const int   m_width;
     const int   m_height;
     const float m_framerate;
 
+    static FormatInfo peekFormat();
+    FrameBuffer openMatchingFrameBuffer() const;
+    Softcam(LPUNKNOWN lpunk, const GUID& clsid, HRESULT *phr, FormatInfo fmt);
     Softcam(LPUNKNOWN lpunk, const GUID& clsid, HRESULT *phr);
 };
 
@@ -67,6 +86,7 @@ class SoftcamStream : public CSourceStream, public IKsPropertySet, public IAMStr
     HRESULT FillBuffer(IMediaSample *pms) override;
     HRESULT GetMediaType(CMediaType *pMediaType) override;
     HRESULT OnThreadCreate(void) override;
+    HRESULT OnThreadDestroy(void) override;
 
     //  IKsPropertySet
     HRESULT STDMETHODCALLTYPE Set(REFGUID guidPropSet, DWORD dwPropID,

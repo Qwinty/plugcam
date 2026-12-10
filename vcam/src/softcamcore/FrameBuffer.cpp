@@ -88,7 +88,53 @@ FrameBuffer FrameBuffer::create(
     return fb;
 }
 
+FrameBuffer FrameBuffer::empty()
+{
+    return FrameBuffer(NamedMutexName);
+}
+
+bool FrameBuffer::peek(
+                    int*            out_width,
+                    int*            out_height,
+                    float*          out_framerate,
+                    bool*           out_active)
+{
+    auto shmem = SharedMemory::open(SharedMemoryName);
+    if (!shmem)
+    {
+        return false;
+    }
+    NamedMutex mutex(NamedMutexName);
+    std::lock_guard<NamedMutex> lock(mutex);
+
+    auto frame = validHeader(shmem);
+    if (!frame)
+    {
+        return false;
+    }
+    if (out_width) *out_width = frame->m_width;
+    if (out_height) *out_height = frame->m_height;
+    if (out_framerate) *out_framerate = frame->m_framerate;
+    if (out_active) *out_active = frame->m_is_active != 0;
+    return true;
+}
+
 FrameBuffer FrameBuffer::open()
+{
+    return openImpl(false, 0, 0);
+}
+
+FrameBuffer FrameBuffer::openMatching(
+                    int             expected_width,
+                    int             expected_height)
+{
+    return openImpl(true, expected_width, expected_height);
+}
+
+FrameBuffer FrameBuffer::openImpl(
+                    bool            require_match,
+                    int             expected_width,
+                    int             expected_height)
 {
     FrameBuffer fb(NamedMutexName);
 
@@ -97,26 +143,17 @@ FrameBuffer FrameBuffer::open()
     {
         std::lock_guard<NamedMutex> lock(fb.m_mutex);
 
-        auto size = fb.m_shmem.size();
-        if (size < sizeof(Header))
+        auto valid = validHeader(fb.m_shmem);
+        if (!valid ||
+            (require_match &&
+             (!valid->m_is_active ||
+              valid->m_width != expected_width ||
+              valid->m_height != expected_height)))
         {
             fb.m_shmem = {};
             return fb;
         }
         auto frame = fb.header();
-        if (!checkDimensions(frame->m_width, frame->m_height) ||
-            frame->m_framerate < 0.0f)
-        {
-            fb.m_shmem = {};
-            return fb;
-        }
-        uint32_t image_size = (uint32_t)frame->m_width * (uint32_t)frame->m_height * 3;
-        if (size <= frame->m_image_offset ||
-            size - frame->m_image_offset < image_size)
-        {
-            fb.m_shmem = {};
-            return fb;
-        }
 
         auto mutex = fb.m_mutex;
         fb.m_sender_watchdog = Watchdog::createMonitor(
@@ -294,6 +331,28 @@ FrameBuffer::Header* FrameBuffer::header()
 const FrameBuffer::Header* FrameBuffer::header() const
 {
     return static_cast<const Header*>(m_shmem.get());
+}
+
+const FrameBuffer::Header* FrameBuffer::validHeader(const SharedMemory& shmem)
+{
+    auto size = shmem.size();
+    if (size < sizeof(Header))
+    {
+        return nullptr;
+    }
+    auto frame = static_cast<const Header*>(shmem.get());
+    if (!checkDimensions(frame->m_width, frame->m_height) ||
+        frame->m_framerate < 0.0f)
+    {
+        return nullptr;
+    }
+    uint32_t image_size = (uint32_t)frame->m_width * (uint32_t)frame->m_height * 3;
+    if (size <= frame->m_image_offset ||
+        size - frame->m_image_offset < image_size)
+    {
+        return nullptr;
+    }
+    return frame;
 }
 
 bool FrameBuffer::checkDimensions(

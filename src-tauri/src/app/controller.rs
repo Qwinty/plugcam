@@ -778,65 +778,42 @@ impl Controller {
     }
 
     /// The caller holds `lifecycle` while the old pipeline gives back its virtual camera.
-    fn rebuild_pipeline(&self, mut st: MutexGuard<'_, State>) {
-        st.generation += 1;
-        let old = st.pipeline.take();
-        drop(st);
-        let mut vcam = old.and_then(Pipeline::stop);
-        let mut st = self.state.lock().unwrap();
-        if !st.camera_on {
-            // Dropping the camera makes it disappear from the apps; that is what "off" means.
-            drop(vcam.take());
-            st.running_camera = None;
-            st.zoom = 1.0;
-            st.zoom_sent = None;
-            st.zoom_range = None;
-            self.preview.set_uncropped(false);
-            self.preview_clear();
+    fn rebuild_pipeline(&self, st: MutexGuard<'_, State>) {
+        struct ControllerRebuild<'a>(&'a Controller);
+        impl RebuildHost for ControllerRebuild<'_> {
+            type Vcam = VirtualCamera;
+            fn stop_old(&mut self, old: Option<Pipeline>) -> Option<VirtualCamera> {
+                old.and_then(Pipeline::stop)
+            }
+            fn vcam_dims(&self, vcam: &VirtualCamera) -> (u32, u32) {
+                (vcam.width(), vcam.height())
+            }
+            fn vcam_connected(&self, vcam: &VirtualCamera) -> bool {
+                vcam.is_connected()
+            }
+            fn create_vcam(&mut self, w: u32, h: u32) -> Result<VirtualCamera, String> {
+                vcam::locate().and_then(|dll| VirtualCamera::create(&dll, w, h)).map_err(|e| e.to_string())
+            }
+            fn clear_preview(&mut self) {
+                self.0.preview.set_uncropped(false);
+                self.0.preview_clear();
+            }
+            fn mark_audio_gap(&mut self) {
+                self.0.audio_bus.mark_gap();
+            }
+            fn start(&mut self, st: &mut State, vcam: Option<VirtualCamera>, keep_last_frame: bool) {
+                self.0.start_pipeline(st, vcam, keep_last_frame);
+            }
+            fn publish(&mut self, st: &mut State) {
+                self.0.publish(st);
+            }
         }
-        st.torch = false;
-        st.fps = 0.0;
-        st.bitrate = 0;
-        self.audio_bus.mark_gap();
-        if st.wants_stream() {
-            self.start_pipeline(&mut st, vcam);
-        } else {
-            st.status = None;
-            st.last_stream_serial = None;
-            st.last_stream_hw = None;
-        }
-        self.publish(&mut st);
+        let can_start = self.adb.is_some() && self.server_file.is_ok();
+        run_rebuild(&self.state, st, can_start, &mut ControllerRebuild(self));
     }
 
-    fn start_pipeline(&self, st: &mut State, mut vcam: Option<VirtualCamera>) {
+    fn start_pipeline(&self, st: &mut State, vcam: Option<VirtualCamera>, keep_last_frame: bool) {
         let (Some(adb), Ok(server_file)) = (self.adb.clone(), self.server_file.clone()) else { return };
-
-        let size = (st.settings.vcam_width, st.settings.vcam_height);
-        if let Some(old_vcam) = vcam.as_ref().filter(|v| (v.width(), v.height()) != size) {
-            if old_vcam.is_connected() {
-                st.notice = Some(Notice::SizeChanged { width: size.0, height: size.1 });
-                self.publish(st);
-            }
-            vcam = None; // size changed: apps will reopen the device
-        }
-        let keep_last_frame = vcam.is_some();
-        if st.camera_on && vcam.is_none() {
-            let created = vcam::locate()
-                .and_then(|dll| VirtualCamera::create(&dll, size.0, size.1))
-                .map_err(|e| e.to_string());
-            match created {
-                Ok(v) => vcam = Some(v),
-                Err(message) => {
-                    log::error!("creating the camera: {message}");
-                    st.notice = Some(Notice::StartFailed { message });
-                    st.camera_on = false;
-                    if !st.mic_on {
-                        st.status = None;
-                        return;
-                    }
-                }
-            }
-        }
 
         let params = st.camera_on.then(|| self.camera_params(st));
         let generation = st.generation;
@@ -1707,6 +1684,106 @@ fn settings_with_patch(
         bus.set_gain(new.mic_gain);
     }
     Ok(new)
+}
+
+/// Result of preparing the virtual camera outside `state` (while holding `lifecycle`).
+enum PreparedVcam<V> {
+    None,
+    Reused(V),
+    Created { vcam: V, size_changed: Option<(u32, u32)> },
+    Failed(String),
+}
+
+fn apply_prepared_vcam<V>(st: &mut State, prepared: PreparedVcam<V>) -> (Option<V>, bool) {
+    match prepared {
+        PreparedVcam::None => (None, false),
+        PreparedVcam::Reused(vcam) => (Some(vcam), true),
+        PreparedVcam::Created { vcam, size_changed } => {
+            if let Some((width, height)) = size_changed {
+                st.notice = Some(Notice::SizeChanged { width, height });
+            }
+            (Some(vcam), false)
+        }
+        PreparedVcam::Failed(message) => {
+            log::error!("creating the camera: {message}");
+            st.notice = Some(Notice::StartFailed { message });
+            st.camera_on = false;
+            (None, false)
+        }
+    }
+}
+
+trait RebuildHost {
+    type Vcam;
+    fn stop_old(&mut self, old: Option<Pipeline>) -> Option<Self::Vcam>;
+    fn vcam_dims(&self, vcam: &Self::Vcam) -> (u32, u32);
+    fn vcam_connected(&self, vcam: &Self::Vcam) -> bool;
+    fn create_vcam(&mut self, width: u32, height: u32) -> Result<Self::Vcam, String>;
+    fn clear_preview(&mut self);
+    fn mark_audio_gap(&mut self);
+    fn start(&mut self, st: &mut State, vcam: Option<Self::Vcam>, keep_last_frame: bool);
+    fn publish(&mut self, st: &mut State);
+}
+
+fn run_rebuild<H: RebuildHost>(
+    state: &Mutex<State>,
+    mut st: MutexGuard<'_, State>,
+    can_start: bool,
+    host: &mut H,
+) {
+    st.generation += 1;
+    let old = st.pipeline.take();
+    let camera_on = st.camera_on;
+    let target_size = (st.settings.vcam_width, st.settings.vcam_height);
+    drop(st);
+
+    let vcam = host.stop_old(old);
+    let prepared = if !camera_on || !can_start {
+        drop(vcam);
+        PreparedVcam::None
+    } else {
+        let mut size_changed = None;
+        let reused = match vcam {
+            Some(v) if host.vcam_dims(&v) == target_size => Some(v),
+            Some(v) => {
+                if host.vcam_connected(&v) {
+                    size_changed = Some(target_size);
+                }
+                drop(v);
+                None
+            }
+            None => None,
+        };
+        match reused {
+            Some(v) => PreparedVcam::Reused(v),
+            None => match host.create_vcam(target_size.0, target_size.1) {
+                Ok(vcam) => PreparedVcam::Created { vcam, size_changed },
+                Err(message) => PreparedVcam::Failed(message),
+            },
+        }
+    };
+
+    let mut st = state.lock().unwrap();
+    let (vcam, keep_last_frame) = apply_prepared_vcam(&mut st, prepared);
+    if !st.camera_on {
+        st.running_camera = None;
+        st.zoom = 1.0;
+        st.zoom_sent = None;
+        st.zoom_range = None;
+        host.clear_preview();
+    }
+    st.torch = false;
+    st.fps = 0.0;
+    st.bitrate = 0;
+    host.mark_audio_gap();
+    if st.wants_stream() {
+        host.start(&mut st, vcam, keep_last_frame);
+    } else {
+        st.status = None;
+        st.last_stream_serial = None;
+        st.last_stream_hw = None;
+    }
+    host.publish(&mut st);
 }
 
 impl State {
@@ -3540,5 +3617,153 @@ mod tests {
         assert_eq!(json["portable"], false);
         assert_eq!(json["cameraMissing"], true);
         assert!(json["problem"].is_null());
+    }
+
+    #[test]
+    fn size_changed_notice_waits_for_new_camera_and_failure_reports_only_start_failed() {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        #[derive(Debug)]
+        struct FakeVcam {
+            size: (u32, u32),
+            connected: bool,
+            dropped: Option<Rc<RefCell<bool>>>,
+        }
+
+        impl Drop for FakeVcam {
+            fn drop(&mut self) {
+                if let Some(flag) = &self.dropped {
+                    *flag.borrow_mut() = true;
+                }
+            }
+        }
+
+        struct TestRebuild<'a> {
+            state: &'a Mutex<State>,
+            old_vcam: Option<FakeVcam>,
+            old_dropped: Option<Rc<RefCell<bool>>>,
+            create_result: Option<Result<(), String>>,
+            published: Vec<Option<Notice>>,
+            started: Option<(Option<(u32, u32)>, bool)>,
+            preview_cleared: bool,
+        }
+
+        impl RebuildHost for TestRebuild<'_> {
+            type Vcam = FakeVcam;
+            fn stop_old(&mut self, _old: Option<Pipeline>) -> Option<FakeVcam> {
+                self.old_vcam.take()
+            }
+            fn vcam_dims(&self, vcam: &FakeVcam) -> (u32, u32) {
+                vcam.size
+            }
+            fn vcam_connected(&self, vcam: &FakeVcam) -> bool {
+                vcam.connected
+            }
+            fn create_vcam(&mut self, w: u32, h: u32) -> Result<FakeVcam, String> {
+                assert!(self.state.try_lock().is_ok(), "state mutex must be released while creating vcam");
+                if let Some(flag) = &self.old_dropped {
+                    assert!(*flag.borrow(), "old vcam must be dropped before creating new size");
+                }
+                assert!(self.published.is_empty(), "must not publish before create completes");
+                match self.create_result.take().expect("unexpected create_vcam call") {
+                    Ok(()) => Ok(FakeVcam { size: (w, h), connected: false, dropped: None }),
+                    Err(msg) => Err(msg),
+                }
+            }
+            fn clear_preview(&mut self) {
+                self.preview_cleared = true;
+            }
+            fn mark_audio_gap(&mut self) {}
+            fn start(&mut self, _st: &mut State, vcam: Option<FakeVcam>, keep_last_frame: bool) {
+                self.started = Some((vcam.map(|v| v.size), keep_last_frame));
+            }
+            fn publish(&mut self, st: &mut State) {
+                self.published.push(st.notice.clone());
+            }
+        }
+
+        // Connected resize succeeds: state is unlocked during create, old camera is dropped first,
+        // and SizeChanged is published only after creation succeeds.
+        let mut settings = Settings::default();
+        (settings.vcam_width, settings.vcam_height) = (1080, 1920);
+        let mut st = test_state(settings.clone());
+        st.camera_on = true;
+        let state = Mutex::new(st);
+        let dropped = Rc::new(RefCell::new(false));
+        let mut host = TestRebuild {
+            state: &state,
+            old_vcam: Some(FakeVcam { size: (1920, 1080), connected: true, dropped: Some(dropped.clone()) }),
+            old_dropped: Some(dropped),
+            create_result: Some(Ok(())),
+            published: Vec::new(),
+            started: None,
+            preview_cleared: false,
+        };
+        run_rebuild(&state, state.lock().unwrap(), true, &mut host);
+        assert_eq!(host.started, Some((Some((1080, 1920)), false)));
+        assert!(!host.preview_cleared);
+        assert_eq!(host.published, vec![Some(Notice::SizeChanged { width: 1080, height: 1920 })]);
+        assert!(state.lock().unwrap().camera_on);
+
+        // Connected resize fails with Busy: SizeChanged is never published; only StartFailed is published.
+        let mut st = test_state(settings.clone());
+        st.camera_on = true;
+        st.status = Some(Status::WaitingForDevice);
+        let state = Mutex::new(st);
+        let mut host = TestRebuild {
+            state: &state,
+            old_vcam: Some(FakeVcam { size: (1920, 1080), connected: true, dropped: None }),
+            old_dropped: None,
+            create_result: Some(Err("camera busy".into())),
+            published: Vec::new(),
+            started: None,
+            preview_cleared: false,
+        };
+        run_rebuild(&state, state.lock().unwrap(), true, &mut host);
+        assert!(host.started.is_none());
+        assert!(host.preview_cleared);
+        assert_eq!(host.published, vec![Some(Notice::StartFailed { message: "camera busy".into() })]);
+        let st = state.lock().unwrap();
+        assert!(!st.camera_on);
+        assert!(st.status.is_none());
+
+        // Connected resize fails while mic is on: mic-only pipeline still starts and only StartFailed is published.
+        let mut st = test_state(settings);
+        st.camera_on = true;
+        st.mic_on = true;
+        let state = Mutex::new(st);
+        let mut host = TestRebuild {
+            state: &state,
+            old_vcam: Some(FakeVcam { size: (1920, 1080), connected: true, dropped: None }),
+            old_dropped: None,
+            create_result: Some(Err("camera busy".into())),
+            published: Vec::new(),
+            started: None,
+            preview_cleared: false,
+        };
+        run_rebuild(&state, state.lock().unwrap(), true, &mut host);
+        assert_eq!(host.started, Some((None, false)));
+        assert_eq!(host.published, vec![Some(Notice::StartFailed { message: "camera busy".into() })]);
+        assert!(!state.lock().unwrap().camera_on);
+
+        // Same-size reuse keeps last frame and preserves any prior notice (e.g. LensHidden).
+        let mut st = test_state(Settings::default());
+        st.camera_on = true;
+        st.notice = Some(Notice::LensHidden { id: "4".into() });
+        let state = Mutex::new(st);
+        let mut host = TestRebuild {
+            state: &state,
+            old_vcam: Some(FakeVcam { size: (1920, 1080), connected: true, dropped: None }),
+            old_dropped: None,
+            create_result: None,
+            published: Vec::new(),
+            started: None,
+            preview_cleared: false,
+        };
+        run_rebuild(&state, state.lock().unwrap(), true, &mut host);
+        assert_eq!(host.started, Some((Some((1920, 1080)), true)));
+        assert!(!host.preview_cleared);
+        assert_eq!(host.published, vec![Some(Notice::LensHidden { id: "4".into() })]);
     }
 }

@@ -23,6 +23,15 @@ class FrameBuffer
                         int             height,
                         float           framerate = 0.0f);
     static FrameBuffer open();
+    static FrameBuffer openMatching(
+                        int             expected_width,
+                        int             expected_height);
+    static FrameBuffer empty();
+    static bool     peek(
+                        int*            out_width,
+                        int*            out_height,
+                        float*          out_framerate,
+                        bool*           out_active);
 
     FrameBuffer& operator =(const FrameBuffer&);
     explicit operator bool() const { return handle() != nullptr; }
@@ -59,6 +68,11 @@ class FrameBuffer
     Header*         header();
     const Header*   header() const;
 
+    static FrameBuffer openImpl(
+                        bool            require_match,
+                        int             expected_width,
+                        int             expected_height);
+    static const Header* validHeader(const SharedMemory& shmem);
     static bool     checkDimensions(
                         int width,
                         int height);

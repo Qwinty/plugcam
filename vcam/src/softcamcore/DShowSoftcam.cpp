@@ -163,13 +163,28 @@ CUnknown * Softcam::CreateInstance(
     return new Softcam(lpunk, clsid, phr);
 }
 
+Softcam::FormatInfo Softcam::peekFormat()
+{
+    FormatInfo fmt;
+    bool active = false;
+    fmt.valid = FrameBuffer::peek(&fmt.width, &fmt.height, &fmt.framerate, &active);
+    return fmt;
+}
+
 Softcam::Softcam(LPUNKNOWN lpunk, const GUID& clsid, HRESULT *phr) :
+    Softcam(lpunk, clsid, phr, peekFormat())
+{
+}
+
+// Plugcam: peek the format without keeping the shared memory handle open while idle,
+// so a stopped/paused filter never blocks resizing or recreating the camera.
+Softcam::Softcam(LPUNKNOWN lpunk, const GUID& clsid, HRESULT *phr, FormatInfo fmt) :
     CSource(NAME("Plugcam Camera"), lpunk, clsid),
-    m_frame_buffer(FrameBuffer::open()),
-    m_valid(m_frame_buffer ? true : false),
-    m_width(m_frame_buffer.width()),
-    m_height(m_frame_buffer.height()),
-    m_framerate(m_frame_buffer.framerate())
+    m_frame_buffer(FrameBuffer::empty()),
+    m_valid(fmt.valid),
+    m_width(fmt.width),
+    m_height(fmt.height),
+    m_framerate(fmt.framerate)
 {
     // This code is okay though it may look strange as the return value is ignored.
     // Calling the SoftcamStream constructor results in calling the CBaseOutputPin
@@ -178,6 +193,40 @@ Softcam::Softcam(LPUNKNOWN lpunk, const GUID& clsid, HRESULT *phr) :
     (void)new SoftcamStream(phr, this, L"Plugcam Camera Stream");
 }
 
+
+STDMETHODIMP Softcam::Stop()
+{
+    CAutoLock state_lock(pStateLock());
+    {
+        CAutoLock lock(&m_critsec);
+        m_running = false;
+        m_frame_buffer.release();
+    }
+    return CSource::Stop();
+}
+
+STDMETHODIMP Softcam::Pause()
+{
+    CAutoLock state_lock(pStateLock());
+    {
+        CAutoLock lock(&m_critsec);
+        m_running = false;
+        m_frame_buffer.release();
+    }
+    return CSource::Pause();
+}
+
+STDMETHODIMP Softcam::Run(REFERENCE_TIME tStart)
+{
+    CAutoLock state_lock(pStateLock());
+    HRESULT hr = CSource::Run(tStart);
+    if (SUCCEEDED(hr))
+    {
+        CAutoLock lock(&m_critsec);
+        m_running = true;
+    }
+    return hr;
+}
 
 STDMETHODIMP Softcam::NonDelegatingQueryInterface(REFIID riid, __deref_out void **ppv)
 {
@@ -329,6 +378,13 @@ Softcam::GetStreamCaps(int index, AM_MEDIA_TYPE **out_pmt, BYTE *out_scc)
 }
 
 
+FrameBuffer Softcam::openMatchingFrameBuffer() const
+{
+    // Plugcam: validate activity and dimensions atomically under the shared-memory mutex
+    // before starting watchdogs or marking a resized camera connected.
+    return FrameBuffer::openMatching(m_width, m_height);
+}
+
 FrameBuffer* Softcam::getFrameBuffer()
 {
     if (!m_valid)
@@ -339,14 +395,7 @@ FrameBuffer* Softcam::getFrameBuffer()
     CAutoLock lock(&m_critsec);
     if (!m_frame_buffer)
     {
-        auto fb = FrameBuffer::open();
-        if (fb &&
-            fb.active() &&
-            fb.width() == m_width &&
-            fb.height() == m_height)
-        {
-            m_frame_buffer = fb;
-        }
+        m_frame_buffer = openMatchingFrameBuffer();
     }
     if (m_frame_buffer)
     {
@@ -356,6 +405,29 @@ FrameBuffer* Softcam::getFrameBuffer()
     {
         return nullptr;
     }
+}
+
+FrameBuffer Softcam::acquireFrameBuffer()
+{
+    if (!m_valid)
+    {
+        return FrameBuffer::empty();
+    }
+
+    CAutoLock lock(&m_critsec);
+    if (m_running)
+    {
+        if (!m_frame_buffer)
+        {
+            m_frame_buffer = openMatchingFrameBuffer();
+        }
+        return m_frame_buffer;
+    }
+
+    // Plugcam: while paused or stopped (preroll), open transiently without caching in
+    // m_frame_buffer so a downstream renderer blocking Deliver() in State_Paused never
+    // pins the shared memory handle across a camera resize.
+    return openMatchingFrameBuffer();
 }
 
 void
@@ -413,10 +485,10 @@ HRESULT SoftcamStream::FillBuffer(IMediaSample *pms)
     long lDataLen = pms->GetSize();
     ZeroMemory(pData, (std::size_t)lDataLen);
     {
-        if (auto fb = getParent()->getFrameBuffer())
+        if (auto fb = getParent()->acquireFrameBuffer())
         {
-            bool active = fb->waitForNewFrame(m_frame_counter);
-            fb->transferToDIB(pData, &m_frame_counter);
+            bool active = fb.waitForNewFrame(m_frame_counter);
+            fb.transferToDIB(pData, &m_frame_counter);
 
             if (!active)
             {
@@ -447,7 +519,10 @@ HRESULT SoftcamStream::FillBuffer(IMediaSample *pms)
             Timer::sleep(0.100f);
 
             const std::size_t size = calcDIBSize(m_width, m_height);
-            std::memcpy(pData, m_screenshot.get(), size);
+            if (m_screenshot)
+            {
+                std::memcpy(pData, m_screenshot.get(), size);
+            }
         }
 
         CAutoLock lock(&m_critsec);
@@ -547,6 +622,13 @@ HRESULT SoftcamStream::OnThreadCreate()
     framerate = (std::min)((std::max)(framerate, 1.0f), 1000.0f);
     m_interval_time_msec = (long)std::round(1000.0f / framerate);
 
+    LOG("-> NOERROR\n");
+    return NOERROR;
+}
+
+HRESULT SoftcamStream::OnThreadDestroy()
+{
+    getParent()->releaseFrameBuffer();
     LOG("-> NOERROR\n");
     return NOERROR;
 }
