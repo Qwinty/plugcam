@@ -138,6 +138,8 @@ const it: Messages = {
   "set.checkUpdates.hint.linux": "Una volta al giorno, da GitHub. Niente viene scaricato o installato da solo.",
   "set.portable": "portatile",
   "set.whatsNew": "Novità",
+  "set.github": "Plugcam su GitHub",
+  "set.github.hint": "Codice sorgente e segnalazioni di bug. Una stella aiuta altri a trovare Plugcam.",
   "set.removeCamera": "Rimuovi Plugcam Camera da Windows",
   "set.removeCamera.hint": "Fallo prima di eliminare la cartella portatile",
   "set.diag": "Diagnostica",

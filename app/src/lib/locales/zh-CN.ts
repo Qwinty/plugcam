@@ -138,6 +138,8 @@ const zhCN: Messages = {
   "set.checkUpdates.hint.linux": "每天一次，从 GitHub 检查。不会自动下载或安装任何内容。",
   "set.portable": "便携版",
   "set.whatsNew": "新功能",
+  "set.github": "GitHub 上的 Plugcam",
+  "set.github.hint": "源代码与问题反馈。点一颗星，能帮助更多人发现 Plugcam。",
   "set.removeCamera": "从 Windows 中移除 Plugcam Camera",
   "set.removeCamera.hint": "删除便携版文件夹前请先执行此操作",
   "set.diag": "诊断",

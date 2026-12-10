@@ -17,7 +17,8 @@ const SCREENS = [
     shots: [{ name: "main-color", selector: ".color", width: 980 }] },
   { name: "crop", click: ".stage .crop-btn", ready: ".crop-overlay .frame" },
   { name: "settings", click: [".crop-overlay .actions .btn:nth-child(2)", "aside header .icon-btn"], ready: "aside .panel:has(header h1) select",
-    shots: [{ name: "settings-diagnostics", selector: "aside .section:has(button.link):has(.row button.btn)", width: 980 }] },
+    shots: [{ name: "settings-diagnostics", selector: "aside .section:has(button.link):has(.row button.btn)", width: 980 },
+      { name: "settings-about", selector: "aside .section:has(button.link.first)", width: 980 }] },
   { name: "phones-qr", click: ["aside header .icon-btn", "aside header .phone"], ready: ".qr svg", scroll: "aside .section:has(.seg)",
     shots: [{ name: "phones-list", selector: "aside header", width: 980 }] },
   { name: "phones-code", click: ".seg button:nth-child(2)", ready: "input.code", scroll: "aside .section:has(.seg)" },
@@ -67,6 +68,7 @@ function createSnapshot(language, version) {
       autoStartCamera: false, language: null, checkUpdates: true, lastSeenVersion: version,
       phone: null, phoneName: null, detailedLog: false,
     },
+    micOn: false, mic: { supported: false, status: { kind: "unsupported" }, device: null, devices: [], backend: null, install: { kind: "idle" } },
     cameraOn: true, status: { kind: "streaming", serial: device.serial, device: device.name, width: 1920, height: 1080 },
     device, devices: [device], wifiPhones: [{ id: "wifi-galaxy", name: "Galaxy S24 Ultra", serial: null, plain: false, picked: false }],
     cameras: [

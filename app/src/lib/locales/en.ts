@@ -138,6 +138,8 @@ const en = {
   "set.checkUpdates.hint.linux": "Once a day, from GitHub. Nothing is downloaded or installed by itself.",
   "set.portable": "portable",
   "set.whatsNew": "What’s new",
+  "set.github": "Plugcam on GitHub",
+  "set.github.hint": "Source code and bug reports. A star helps others find Plugcam.",
   "set.removeCamera": "Remove Plugcam Camera from Windows",
   "set.removeCamera.hint": "Do this before you delete the portable folder",
   "set.diag": "Diagnostics",

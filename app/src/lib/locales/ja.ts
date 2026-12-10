@@ -138,6 +138,8 @@ const ja: Messages = {
   "set.checkUpdates.hint.linux": "1 日に 1 回、GitHub から確認します。自動でダウンロードやインストールはされません。",
   "set.portable": "ポータブル版",
   "set.whatsNew": "新機能",
+  "set.github": "GitHub の Plugcam",
+  "set.github.hint": "ソースコードと不具合報告。スターを付けると、他の人が Plugcam を見つけやすくなります。",
   "set.removeCamera": "Windows から Plugcam Camera を削除",
   "set.removeCamera.hint": "ポータブル版のフォルダーを削除する前に行ってください",
   "set.diag": "診断",

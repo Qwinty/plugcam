@@ -138,6 +138,8 @@ const ko: Messages = {
   "set.checkUpdates.hint.linux": "하루에 한 번 GitHub에서 확인합니다. 저절로 내려받거나 설치되는 것은 없습니다.",
   "set.portable": "포터블",
   "set.whatsNew": "새로운 기능",
+  "set.github": "GitHub의 Plugcam",
+  "set.github.hint": "소스 코드와 버그 신고. 별을 누르면 다른 사람들이 Plugcam을 찾는 데 도움이 됩니다.",
   "set.removeCamera": "Windows에서 Plugcam Camera 제거",
   "set.removeCamera.hint": "포터블 폴더를 삭제하기 전에 하세요",
   "set.diag": "진단",

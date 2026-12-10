@@ -138,6 +138,8 @@ const ptBR: Messages = {
   "set.checkUpdates.hint.linux": "Uma vez por dia, pelo GitHub. Nada é baixado nem instalado sozinho.",
   "set.portable": "portátil",
   "set.whatsNew": "Novidades",
+  "set.github": "Plugcam no GitHub",
+  "set.github.hint": "Código-fonte e relatos de bugs. Uma estrela ajuda outras pessoas a encontrarem o Plugcam.",
   "set.removeCamera": "Remover a Plugcam Camera do Windows",
   "set.removeCamera.hint": "Faça isso antes de apagar a pasta portátil",
   "set.diag": "Diagnóstico",

@@ -251,6 +251,7 @@ export const zoom = (zoomIn: boolean) => invoke<void>("zoom", { zoomIn });
 export const setZoom = (value: number) => invoke<void>("set_zoom", { value });
 export const dismissNotice = () => invoke<void>("dismiss_notice");
 export const showHiddenLenses = () => invoke<void>("show_hidden_lenses");
+export const REPO_URL = "https://github.com/Qwinty/plugcam";
 export const openUrl = (url: string) => invoke<void>("open_url", { url });
 export const setPreviewActive = (active: boolean) => invoke<void>("set_preview_active", { active });
 /** How wide the picture is shown, in physical pixels, so no wider JPEGs are made. */

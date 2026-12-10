@@ -385,6 +385,13 @@
         <span>{t("set.whatsNew")}</span>
         <ChevronRight size={16} />
       </button>
+      <button class="row link middle" onclick={() => api.openUrl(api.REPO_URL).catch(() => {})}>
+        <span class="row-text">
+          <span>{t("set.github")}</span>
+          <span class="row-hint">{t("set.github.hint")}</span>
+        </span>
+        <ExternalLink size={16} />
+      </button>
       {#if snap.os === "windows" && snap.portable && !snap.cameraMissing}
         <button class="row link middle" disabled={removing} onclick={removeCamera}>
           <span class="row-text">

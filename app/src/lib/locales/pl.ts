@@ -138,6 +138,8 @@ const pl: Messages = {
   "set.checkUpdates.hint.linux": "Raz dziennie, z GitHuba. Nic nie pobiera się ani nie instaluje samo.",
   "set.portable": "przenośna",
   "set.whatsNew": "Co nowego",
+  "set.github": "Plugcam na GitHubie",
+  "set.github.hint": "Kod źródłowy i zgłoszenia błędów. Gwiazdka pomaga innym znaleźć Plugcam.",
   "set.removeCamera": "Usuń Plugcam Camera z Windows",
   "set.removeCamera.hint": "Zrób to przed usunięciem folderu wersji przenośnej",
   "set.diag": "Diagnostyka",

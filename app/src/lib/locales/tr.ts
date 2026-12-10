@@ -138,6 +138,8 @@ const tr: Messages = {
   "set.checkUpdates.hint.linux": "Günde bir kez, GitHub’dan. Kendiliğinden hiçbir şey indirilmez veya kurulmaz.",
   "set.portable": "taşınabilir",
   "set.whatsNew": "Yenilikler",
+  "set.github": "GitHub’da Plugcam",
+  "set.github.hint": "Kaynak kod ve hata bildirimleri. Bir yıldız, başkalarının Plugcam’i bulmasına yardımcı olur.",
   "set.removeCamera": "Plugcam Camera’yı Windows’tan kaldır",
   "set.removeCamera.hint": "Taşınabilir klasörü silmeden önce bunu yapın",
   "set.diag": "Tanılama",

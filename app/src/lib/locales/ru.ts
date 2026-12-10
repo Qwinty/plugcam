@@ -138,6 +138,8 @@ const ru: Messages = {
   "set.checkUpdates.hint.linux": "Раз в день, с GitHub. Ничего не скачивается и не устанавливается само.",
   "set.portable": "портативная",
   "set.whatsNew": "Что нового",
+  "set.github": "Plugcam на GitHub",
+  "set.github.hint": "Исходный код и сообщения об ошибках. Звезда помогает другим найти Plugcam.",
   "set.removeCamera": "Удалить Plugcam Camera из Windows",
   "set.removeCamera.hint": "Сделайте это до того, как удалите папку портативной версии",
   "set.diag": "Диагностика",
