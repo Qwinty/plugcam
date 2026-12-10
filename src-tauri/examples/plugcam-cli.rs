@@ -147,7 +147,9 @@ fn run(args: Args) -> Result<(), String> {
             server_file,
             serial: args.serial,
             expected_hw: Default::default(),
-            camera: args.camera.clone(),
+            params: Some(args.camera.clone()),
+            mic: None,
+            keep_last_frame: false,
             mirror,
             rotation: 0,
             color: Default::default(),
@@ -162,7 +164,7 @@ fn run(args: Args) -> Result<(), String> {
             on_serial: None,
             wanted: None,
         },
-        vcam,
+        Some(vcam),
         |_| {},
     );
 

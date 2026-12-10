@@ -1,15 +1,19 @@
 <script lang="ts">
   // Settings in the side panel; the video stays visible next to it.
-  import { ArrowLeft, ChevronRight, Languages, LoaderCircle } from "@lucide/svelte";
+  import { onMount } from "svelte";
+  import { ArrowLeft, ChevronRight, ExternalLink, Languages, LoaderCircle, RotateCcw } from "@lucide/svelte";
   import * as api from "./api";
-  import type { Snapshot, UpdateView } from "./api";
+  import type { MicSource, Snapshot, UpdateView } from "./api";
   import { t, LANGUAGES } from "./i18n";
+  import type { Key } from "./locales/en";
+  import { gainDb, LOUD_GAIN_DB, micAppName, type MicMeter } from "./status";
   import Select from "./Select.svelte";
   import Toggle from "./Toggle.svelte";
 
   let {
     snap,
     update,
+    meter,
     onback,
     onwizard,
     onupdate,
@@ -17,6 +21,8 @@
   }: {
     snap: Snapshot;
     update: UpdateView;
+    /** The live voice level; all zero while the phone microphone is off. */
+    meter: MicMeter;
     onback: () => void;
     onwizard: () => void;
     onupdate: () => void;
@@ -78,6 +84,64 @@
   let bitrateDraft = $state<number | null>(null);
   const bitrate = $derived(bitrateDraft ?? s.bitrateMbps ?? 12);
 
+  const micName = $derived(micAppName(snap));
+  const needsCable = $derived(snap.os === "windows" && snap.mic.devices.length === 0);
+  const install = $derived(snap.mic.install);
+
+  // A cable installed since the window opened should show up without a restart.
+  onMount(() => {
+    if (snap.os === "windows" && snap.mic.supported) api.refreshMicDevices();
+  });
+
+  async function installCable() {
+    // A failed install shows through `snap.mic.install`.
+    const outcome = await api.installVbCable().catch(() => null);
+    if (outcome === "installed") await api.refreshMicDevices();
+  }
+
+  const SOURCES = {
+    auto: ["set.mic.source.auto", "set.mic.source.auto.hint"],
+    mic: ["set.mic.source.mic", "set.mic.source.mic.hint"],
+    "voice-recognition": ["set.mic.source.voice", "set.mic.source.voice.hint"],
+    unprocessed: ["set.mic.source.raw", "set.mic.source.raw.hint"],
+  } as const satisfies Record<MicSource, readonly [Key, Key]>;
+  const sourceOptions = $derived((Object.keys(SOURCES) as MicSource[]).map((v) => ({ value: v, label: t(SOURCES[v][0]) })));
+
+  // The gain goes to the backend while dragging (at most every 100 ms) so the voice changes under the finger.
+  let gainDraft = $state<number | null>(null);
+  let gainSentAt = 0;
+  const gain = $derived(gainDraft ?? s.micGain);
+  const loud = $derived(gainDb(gain) > LOUD_GAIN_DB);
+
+  function dragGain(input: HTMLInputElement) {
+    // The middle is "unchanged": the thumb sticks to it.
+    const v = Math.abs(Number(input.value) - 100) <= 4 ? 100 : Number(input.value);
+    input.value = String(v);
+    gainDraft = v;
+    const now = performance.now();
+    if (now - gainSentAt >= 100) {
+      gainSentAt = now;
+      api.updateSettings({ micGain: v });
+    }
+  }
+  function setGain(v: number) {
+    api.updateSettings({ micGain: v });
+    gainDraft = null;
+  }
+
+  const dbText = (db: number) => {
+    const rounded = Math.round(db);
+    return t("set.mic.db", { v: `${rounded > 0 ? "+" : rounded < 0 ? "−" : ""}${Math.abs(rounded)}` });
+  };
+  const gainHint = $derived.by(() => {
+    const db = gainDb(gain);
+    if (gain <= 0) return t("set.mic.gain.silent");
+    if (gain === 100) return t("set.mic.gain.unity");
+    if (db < 0) return t("set.mic.gain.quieter", { db: dbText(db) });
+    if (db <= LOUD_GAIN_DB) return t("set.mic.gain.louder", { db: dbText(db) });
+    return t("set.mic.gain.limited", { db: dbText(db) });
+  });
+
   const systemName = $derived(LANGUAGES.find((l) => l.code === snap.systemLanguage)?.name ?? "English");
   const languageOptions = $derived([
     { value: "", label: `${t("set.language.system")} · ${systemName}` },
@@ -136,6 +200,120 @@
       {/if}
     </div>
   </section>
+
+  {#if snap.mic.supported}
+    <section class="section">
+      <h2>{t("set.mic")}</h2>
+      <div class="card">
+        <div class="row stack" data-testid="mic-device">
+          {#if needsCable}
+            <div class="mic-install" data-testid="mic-install">
+              <span class="mic-setup-hint">
+                {#if install.kind === "rebootRequired"}
+                  {t("mic.reboot")}
+                {:else if install.kind === "failed"}
+                  {t("mic.install.failed", { message: install.message })}
+                {:else}
+                  {t("mic.setup.body")}
+                {/if}
+              </span>
+              {#if install.kind !== "rebootRequired"}
+                <div class="mic-setup-actions">
+                  <button class="btn accent" disabled={install.kind === "installing"} onclick={installCable}>
+                    {#if install.kind === "installing"}
+                      <LoaderCircle size={16} class="mic-spin" />{t("mic.installing")}
+                    {:else}
+                      {t(install.kind === "failed" ? "upd.retry" : "mic.install")}
+                    {/if}
+                  </button>
+                  {#if install.kind === "failed"}
+                    <button class="text-btn" onclick={() => api.openUrl("https://vb-cable.com")}>
+                      vb-cable.com <ExternalLink size={14} />
+                    </button>
+                  {/if}
+                </div>
+              {/if}
+            </div>
+          {:else}
+            <span class="row-text">
+              <span>{t("set.mic.cable")}</span>
+              <span class="row-hint">{t("set.mic.cable.hint", { name: micName })}</span>
+            </span>
+            {#if snap.os === "windows"}
+              <Select
+                label={t("set.mic.cable")}
+                value={snap.mic.device?.id ?? snap.mic.devices[0].id}
+                onchange={(id) => api.updateSettings({ micDevice: id })}
+                options={snap.mic.devices.map((d) => ({ value: d.id, label: d.appName }))} />
+            {:else}
+              <span class="readonly">{micName}</span>
+            {/if}
+          {/if}
+        </div>
+
+        <div class="row stack" data-testid="mic-gain">
+          <div class="gain-box">
+            <div class="gain-top">
+              <span>{t("set.mic.gain")}</span>
+              <span class="gain-val">
+                <output>{gain}%</output>
+                <button
+                  class="icon-btn small reset"
+                  disabled={gain === 100}
+                  title={t("set.mic.gain.reset")}
+                  aria-label={t("set.mic.gain.reset")}
+                  onclick={() => setGain(100)}>
+                  <RotateCcw size={16} />
+                </button>
+              </span>
+            </div>
+            <div
+              class="lvl"
+              class:hot={meter.hot || loud}
+              class:idle={!snap.micOn}
+              role="meter"
+              aria-label={t("set.mic.level")}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(meter.level * 100)}>
+              <i style:width="{meter.level * 100}%"></i>
+            </div>
+            <span class="range">
+              <input
+                type="range"
+                min="0"
+                max="200"
+                step="1"
+                value={gain}
+                aria-label={t("set.mic.gain")}
+                oninput={(e) => dragGain(e.currentTarget)}
+                onchange={(e) => setGain(Number(e.currentTarget.value))}
+                ondblclick={() => setGain(100)} />
+            </span>
+            <span class="gain-hint" class:warn={loud}>{gainHint}</span>
+          </div>
+        </div>
+
+        <div class="row stack">
+          <span class="row-text">
+            <span>{t("set.mic.source")}</span>
+            <span class="row-hint">{t(SOURCES[s.micSource][1])}</span>
+          </span>
+          <Select
+            label={t("set.mic.source")}
+            value={s.micSource}
+            onchange={(v) => api.updateSettings({ micSource: v as MicSource })}
+            options={sourceOptions} />
+        </div>
+
+        <button class="row link" onclick={() => api.openSoundSettings()}>
+          <span>{t("set.mic.soundSettings")}</span>
+          <ExternalLink size={16} />
+        </button>
+      </div>
+      <p class="note">{t("set.mic.note")}</p>
+    </section>
+  {/if}
 
   <section class="section">
     <h2>{t("set.startup")}</h2>
@@ -304,6 +482,105 @@
   }
   .link :global(svg) {
     color: var(--text-2);
+  }
+  .row.stack {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .mic-install {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .readonly {
+    display: flex;
+    align-items: center;
+    height: 32px;
+    padding-inline: 12px;
+    border-radius: 6px;
+    border: 1px solid var(--stroke);
+    background: var(--control);
+  }
+  .gain-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .gain-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .gain-val {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .icon-btn.small {
+    width: 28px;
+    height: 28px;
+  }
+  .reset {
+    margin-inline-end: -4px;
+  }
+  /* The voice level, a thin bar above the slider so the two never read as one control. */
+  .lvl {
+    position: relative;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--control-hover);
+    box-shadow: inset 0 0 0 1px var(--stroke);
+    overflow: hidden;
+  }
+  .lvl i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 2px;
+    background: var(--accent);
+    transition-property: background-color;
+    transition-duration: 120ms;
+  }
+  .lvl.hot i {
+    background: var(--warn);
+  }
+  .lvl.idle {
+    opacity: 0.5;
+  }
+  /* A tick under the middle marks 100%, where the gain leaves the voice unchanged. */
+  .range {
+    position: relative;
+  }
+  .range::after {
+    content: "";
+    position: absolute;
+    inset-inline-start: 50%;
+    bottom: -3px;
+    width: 1px;
+    height: 4px;
+    background: var(--text-3);
+    pointer-events: none;
+  }
+  .range input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .gain-hint {
+    font-size: 12px;
+    color: var(--text-2);
+    text-wrap: pretty;
+    font-variant-numeric: tabular-nums;
+  }
+  .gain-hint.warn {
+    color: var(--warn);
   }
   .note {
     margin: 0 2px;

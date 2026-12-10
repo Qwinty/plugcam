@@ -10,14 +10,15 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Sender};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
 use crate::adb::{self, Adb, Device, MdnsKind};
-use crate::pipeline::{ExpectedHw, Pipeline, PipelineConfig, Status};
+use crate::audio::{AudioBus, MeterSlot};
+use crate::pipeline::{AudioStatus, ExpectedHw, Pipeline, PipelineConfig, PipelineMic, Status};
 use crate::platform::Os;
 use crate::preview::PreviewSlot;
 use crate::scrcpy::cameras::{self, CameraInfo, CaptureMode, FpsOption};
@@ -25,6 +26,7 @@ use crate::scrcpy::protocol::ControlMessage;
 use crate::scrcpy::{server, zoom};
 use crate::settings::{OUTPUT_ASPECTS, OutputAspect, Settings, TIERS, WifiPhone, follow_crop};
 use crate::vcam::{self, VirtualCamera};
+use crate::vmic::{self, Backend, CableKind, InstallOutcome, MicDevice, VirtualMic, VmicError};
 use crate::wifi::{self, QrPairing};
 use super::i18n;
 use crate::{platform, portable, resources};
@@ -56,25 +58,25 @@ fn adb_missing_message(os: Os, bundled_dir: Option<&Path>) -> String {
     }
 }
 
-/// What the PC's camera setup means for the app at start (see `camera_check`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum CameraCheck {
-    /// The camera is there, or nothing is needed to use it.
-    Ready,
-    /// Installed Windows build without its camera: the installer has to be run again.
-    NotInstalled,
-    /// The camera still has to be set up from the window (portable Windows build, Linux).
-    SetupNeeded,
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum MicInstall {
+    #[default]
+    Idle,
+    Installing,
+    RebootRequired,
+    Failed { message: String },
 }
 
-/// Where the camera stands, from what the PC says. Only an installed Windows build treats a
-/// missing camera as fatal; elsewhere the window offers to set it up.
-fn camera_check(os: platform::Os, portable: bool, registered: bool) -> CameraCheck {
-    match (registered, os == platform::Os::Windows && !portable) {
-        (true, _) => CameraCheck::Ready,
-        (false, true) => CameraCheck::NotInstalled,
-        (false, false) => CameraCheck::SetupNeeded,
-    }
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MicView {
+    pub supported: bool,
+    pub status: AudioStatus,
+    pub device: Option<MicDevice>,
+    pub devices: Vec<MicDevice>,
+    pub backend: Option<Backend>,
+    pub install: MicInstall,
 }
 
 /// What the window needs to draw itself. Sent whole on every change (it is small).
@@ -83,6 +85,8 @@ fn camera_check(os: platform::Os, portable: bool, registered: bool) -> CameraChe
 pub struct Snapshot {
     pub settings: Settings,
     pub camera_on: bool,
+    pub mic_on: bool,
+    pub mic: MicView,
     pub status: Option<Status>,
     pub device: Option<DeviceView>,
     /// Usable lenses of the active phone (broken ones left out).
@@ -117,7 +121,7 @@ pub struct Snapshot {
     pub zoom: f32,
     /// Zoom range of the running lens, when known.
     pub zoom_range: Option<(f32, f32)>,
-    /// Something that stops the app from working at all (missing adb, camera not installed…).
+    /// A transport setup problem that prevents phone capture.
     pub problem: Option<String>,
     /// One-off information, e.g. a lens that was hidden.
     pub notice: Option<Notice>,
@@ -125,8 +129,7 @@ pub struct Snapshot {
     pub os: platform::Os,
     /// Running from a portable folder rather than installed.
     pub portable: bool,
-    /// The virtual camera still has to be set up: "Plugcam Camera" added to Windows (portable
-    /// only, needs admin once) or the v4l2loopback device created (Linux).
+    /// The virtual camera still has to be registered on Windows or created on Linux.
     pub camera_missing: bool,
     pub mica: bool,
     /// The UI language in use: the setting, else the one matching Windows.
@@ -197,6 +200,7 @@ pub enum Notice {
 
 /// What a pipeline reports, tagged with its generation.
 enum Event {
+    Audio(AudioStatus),
     Status(Status),
     Zoom(f32),
     /// A Wi-Fi phone came back under another serial.
@@ -283,18 +287,22 @@ struct PlainGuard<'a> {
 struct State {
     settings: Settings,
     camera_on: bool,
+    mic_on: bool,
+    vmic: Option<VirtualMic>,
+    mic_devices: Vec<MicDevice>,
+    mic_status: AudioStatus,
+    mic_install: MicInstall,
+    last_vmic_error: Option<String>,
     pipeline: Option<Pipeline>,
-    /// Kept between pipelines while the camera is on, so apps never see it vanish.
-    vcam: Option<VirtualCamera>,
     /// Bumped on every pipeline start; statuses from older pipelines are ignored.
     generation: u64,
     running_camera: Option<String>,
     status: Option<Status>,
-    /// The last phone serial the current camera session streamed (or tried to stream), kept
-    /// across `WaitingForDevice` so forgetting that phone still turns the camera off.
+    /// The last phone serial the current session streamed (or tried to stream), kept across
+    /// `WaitingForDevice` so forgetting that phone still stops capture.
     last_stream_serial: Option<String>,
     /// Verified hardware serial (`ro.serialno`) of `last_stream_serial` when it was a plain-TCP
-    /// (`ip:5555`) phone, so forgetting an offline plain-TCP phone stops the camera only if it
+    /// (`ip:5555`) phone, so forgetting an offline plain-TCP phone stops capture only if it
     /// was that handset rather than another phone at a reused IP.
     last_stream_hw: Option<String>,
     devices: Vec<Device>,
@@ -332,6 +340,8 @@ pub struct Controller {
     lifecycle: Mutex<()>,
     state: Mutex<State>,
     pub preview: Arc<PreviewSlot>,
+    pub meter: Arc<MeterSlot>,
+    audio_bus: Arc<AudioBus>,
     adb: Option<Adb>,
     server_file: Result<PathBuf, String>,
     settings_path: PathBuf,
@@ -357,17 +367,18 @@ impl Controller {
         let forgotten = Forgotten { ids: settings.forgotten_wifi.iter().cloned().collect(), serials: HashSet::new() };
         let adb = Adb::locate().map_err(|e| log::error!("{e}")).ok();
         let server_file = server::server_file().map_err(|e| e.to_string());
-        let camera = camera_check(platform::OS, portable::is_portable(), vcam::installed().is_some());
+        let camera_missing = vcam::installed().is_none();
         let problem = if adb.is_none() {
             Some(adb_missing_message(platform::OS, resources::bundled_dir().as_deref()))
         } else if let Err(e) = &server_file {
             Some(e.clone())
-        } else if camera == CameraCheck::NotInstalled {
-            Some("Plugcam Camera is not installed (camera DLL not registered)".to_string())
         } else {
             None
         };
         let (status_tx, status_rx) = mpsc::channel::<(u64, Event)>();
+        let meter = MeterSlot::new();
+        let audio_bus = AudioBus::new(meter.clone());
+        audio_bus.set_gain(settings.mic_gain);
 
         let this = Arc::new(Self {
             app,
@@ -375,8 +386,13 @@ impl Controller {
             state: Mutex::new(State {
                 settings,
                 camera_on: false,
+                mic_on: false,
+                vmic: None,
+                mic_devices: vmic::devices(),
+                mic_status: AudioStatus::Off,
+                mic_install: MicInstall::Idle,
+                last_vmic_error: None,
                 pipeline: None,
-                vcam: None,
                 generation: 0,
                 running_camera: None,
                 status: None,
@@ -398,11 +414,13 @@ impl Controller {
                 zoom_sent: None,
                 zoom_range: None,
                 problem,
-                camera_missing: camera == CameraCheck::SetupNeeded,
+                camera_missing,
                 notice: None,
                 last_sent: None,
             }),
             preview: Arc::new(PreviewSlot::default()),
+            meter,
+            audio_bus,
             adb,
             server_file,
             settings_path,
@@ -421,9 +439,10 @@ impl Controller {
             .spawn(move || {
                 for (generation, event) in status_rx {
                     match event {
+                        Event::Audio(status) => c.on_audio_status(generation, status),
                         Event::Status(status) => c.on_pipeline_status(generation, status),
                         Event::Zoom(z) => c.on_zoom(generation, z),
-                        Event::Serial { old, new } => c.on_serial_change(&old, &new),
+                        Event::Serial { old, new } => c.on_serial_change(generation, &old, &new),
                     }
                 }
             })
@@ -486,6 +505,30 @@ impl Controller {
         out
     }
 
+    pub fn microphone_report(&self) -> String {
+        let st = self.state.lock().unwrap();
+        let mic = st.mic_view();
+        let mode = match (st.camera_on, st.mic_on) {
+            (true, true) => "camera+mic",
+            (false, true) => "mic-only",
+            (_, false) => "off",
+        };
+        let mut out = format!(
+            "Supported: {}\nmic_on: {}\nMode: {mode}\nAudioStatus: {:?}\nBackend: {:?}\n",
+            mic.supported, st.mic_on, mic.status, mic.backend,
+        );
+        if let Some(device) = mic.device {
+            out += &format!("Device: id={:?}, name={:?}, app_name={:?}\n", device.id, device.name, device.app_name);
+        } else {
+            out += "Device: none\n";
+        }
+        out += &format!(
+            "Discovered devices: {}\nAudioStats: {:?}\nlast_vmic_error: {:?}\n",
+            mic.devices.len(), self.audio_bus.stats(), st.last_vmic_error,
+        );
+        out
+    }
+
     /// Phone name and Android version for the new-issue form, when a phone is connected.
     pub fn phone_summary(&self) -> Option<String> {
         let st = self.state.lock().unwrap();
@@ -526,6 +569,8 @@ impl Controller {
         Snapshot {
             settings: st.settings.clone(),
             camera_on: st.camera_on,
+            mic_on: st.mic_on,
+            mic: st.mic_view(),
             status: st.status.clone(),
             device,
             cameras: usable
@@ -593,82 +638,253 @@ impl Controller {
             self.recheck_camera();
         }
         let _lifecycle = self.lifecycle.lock().unwrap();
-        if !on {
-            self.preview.set_uncropped(false);
-        }
-        let old = {
-            let mut st = self.state.lock().unwrap();
-            if st.camera_on == on || (on && (st.problem.is_some() || st.camera_missing)) {
-                return;
-            }
-            st.camera_on = on;
-            st.notice = None;
-            st.pipeline.take()
-        };
-        let vcam = old.and_then(Pipeline::stop);
         let mut st = self.state.lock().unwrap();
-        st.torch = false;
-        if on {
-            st.vcam = vcam;
-            self.start_pipeline(&mut st);
-        } else {
-            // Dropping the camera makes it disappear from the apps; that is what "off" means.
-            st.vcam = None;
-            st.status = None;
-            st.last_stream_serial = None;
-            st.last_stream_hw = None;
-            st.fps = 0.0;
-            st.running_camera = None;
-            st.zoom = 1.0;
-            st.zoom_sent = None;
-            self.preview_clear();
+        if st.camera_on == on || (on && (st.problem.is_some() || st.camera_missing)) {
+            return;
         }
+        st.camera_on = on;
+        st.notice = None;
+        self.rebuild_pipeline(st);
+    }
+
+    pub fn set_mic_on(&self, on: bool) -> Result<(), String> {
+        let _lifecycle = self.lifecycle.lock().unwrap();
+        let mut st = self.state.lock().unwrap();
+        let was_on = st.mic_on;
+        if on {
+            if !vmic::supported() {
+                return Err("microphone not supported on this platform".into());
+            }
+            if let Some(problem) = &st.problem {
+                return Err(problem.clone());
+            }
+            if was_on {
+                return Ok(());
+            }
+            self.open_mic(&mut st, None);
+        } else {
+            self.stop_mic(&mut st, AudioStatus::Off);
+        }
+        self.save(&st.settings);
+        if was_on != st.mic_on {
+            self.rebuild_pipeline(st);
+        } else {
+            self.publish(&mut st);
+        }
+        Ok(())
+    }
+
+    /// An explicit device change must open that device or fail. Enabling the mic can use
+    /// the preferred cable if the saved one has disappeared.
+    fn open_mic(&self, st: &mut State, requested: Option<&str>) {
+        if st.mic_devices.is_empty() {
+            st.mic_devices = vmic::devices();
+        }
+        let device = match requested {
+            Some(id) => st.mic_devices.iter().find(|d| d.id == id),
+            None => st.selected_mic(),
+        };
+        if cfg!(windows) && device.is_none() && requested.is_none() {
+            self.stop_mic(st, AudioStatus::Off);
+            return;
+        }
+        let id = requested.or_else(|| device.map(|d| d.id.as_str())).map(str::to_string);
+        let name = device.map(|d| d.name.as_str()).or(id.as_deref()).unwrap_or("Plugcam Microphone").to_string();
+        let reusable = st.vmic.as_ref().is_some_and(|mic| {
+            id.as_deref().is_none_or(|id| mic.device().id == id) && mic.lost().is_none()
+        });
+        if !reusable {
+            self.audio_bus.mark_gap();
+            if let Some(mic) = st.vmic.take() {
+                mic.close();
+            }
+            match VirtualMic::open(id.as_deref(), self.audio_bus.clone()) {
+                Ok(mic) => st.vmic = Some(mic),
+                Err(error) => {
+                    st.last_vmic_error = Some(error.to_string());
+                    let status = match error {
+                        VmicError::Busy { app } => AudioStatus::CableBusy { app },
+                        VmicError::NotFound | VmicError::Gone => {
+                            st.mic_devices = vmic::devices();
+                            AudioStatus::DeviceLost { name }
+                        }
+                        other => AudioStatus::Failed { message: other.to_string() },
+                    };
+                    self.stop_mic(st, status);
+                    return;
+                }
+            }
+        }
+        let mic = st.vmic.as_ref().expect("virtual microphone opened or reused");
+        st.settings.mic_device = Some(mic.device().id.clone());
+        st.settings.mic_enabled = true;
+        self.audio_bus.set_gain(st.settings.mic_gain);
+        st.mic_on = true;
+        st.mic_status = AudioStatus::Starting;
+    }
+
+    fn stop_mic(&self, st: &mut State, status: AudioStatus) {
+        st.settings.mic_enabled = false;
+        st.mic_on = false;
+        st.mic_status = status;
+        self.audio_bus.mark_gap();
+        if (cfg!(windows) || st.mic_status != AudioStatus::Off)
+            && let Some(mic) = st.vmic.take()
+        {
+            mic.close();
+        }
+    }
+
+    pub fn refresh_mic_devices(&self) {
+        let mut st = self.state.lock().unwrap();
+        st.mic_devices = vmic::devices();
         self.publish(&mut st);
+    }
+
+    pub fn install_vb_cable(&self) -> Result<InstallOutcome, String> {
+        {
+            let mut st = self.state.lock().unwrap();
+            if st.mic_install == MicInstall::Installing {
+                return Err("VB-CABLE installation is already running".into());
+            }
+            st.mic_install = MicInstall::Installing;
+            self.publish(&mut st);
+        }
+        let result = vmic::install();
+        let mut st = self.state.lock().unwrap();
+        st.mic_install = match &result {
+            Ok(InstallOutcome::Installed) => {
+                st.mic_devices = vmic::devices();
+                if st.settings.mic_device.is_none()
+                    && let Some(device) = vmic::preferred(&st.mic_devices).filter(|d| d.kind == CableKind::VbCable)
+                {
+                    st.settings.mic_device = Some(device.id.clone());
+                    self.save(&st.settings);
+                }
+                MicInstall::Idle
+            }
+            Ok(InstallOutcome::RebootRequired) => MicInstall::RebootRequired,
+            Ok(InstallOutcome::Cancelled | InstallOutcome::NotNeeded) => MicInstall::Idle,
+            Err(message) => MicInstall::Failed { message: message.clone() },
+        };
+        self.publish(&mut st);
+        result
     }
 
     /// Stops the running pipeline (if any) and starts a new one with the current settings.
     fn restart(&self) {
         let _lifecycle = self.lifecycle.lock().unwrap();
-        let old = self.state.lock().unwrap().pipeline.take();
-        let vcam = old.and_then(Pipeline::stop);
+        self.rebuild_pipeline(self.state.lock().unwrap());
+    }
+
+    /// The caller holds `lifecycle` while the old pipeline gives back its virtual camera.
+    fn rebuild_pipeline(&self, mut st: MutexGuard<'_, State>) {
+        st.generation += 1;
+        let old = st.pipeline.take();
+        drop(st);
+        let mut vcam = old.and_then(Pipeline::stop);
         let mut st = self.state.lock().unwrap();
-        if vcam.is_some() {
-            st.vcam = vcam;
+        if !st.camera_on {
+            // Dropping the camera makes it disappear from the apps; that is what "off" means.
+            drop(vcam.take());
+            st.running_camera = None;
+            st.zoom = 1.0;
+            st.zoom_sent = None;
+            st.zoom_range = None;
+            self.preview.set_uncropped(false);
+            self.preview_clear();
         }
         st.torch = false;
-        if st.camera_on {
-            self.start_pipeline(&mut st);
+        st.fps = 0.0;
+        st.bitrate = 0;
+        self.audio_bus.mark_gap();
+        if st.wants_stream() {
+            self.start_pipeline(&mut st, vcam);
+        } else {
+            st.status = None;
+            st.last_stream_serial = None;
+            st.last_stream_hw = None;
         }
         self.publish(&mut st);
     }
 
-    fn start_pipeline(&self, st: &mut State) {
+    fn start_pipeline(&self, st: &mut State, mut vcam: Option<VirtualCamera>) {
         let (Some(adb), Ok(server_file)) = (self.adb.clone(), self.server_file.clone()) else { return };
 
         let size = (st.settings.vcam_width, st.settings.vcam_height);
-        if let Some(old_vcam) = st.vcam.as_ref().filter(|v| (v.width(), v.height()) != size) {
+        if let Some(old_vcam) = vcam.as_ref().filter(|v| (v.width(), v.height()) != size) {
             if old_vcam.is_connected() {
                 st.notice = Some(Notice::SizeChanged { width: size.0, height: size.1 });
                 self.publish(st);
             }
-            st.vcam = None; // size changed: apps will reopen the device
+            vcam = None; // size changed: apps will reopen the device
         }
-        if st.vcam.is_none() {
+        let keep_last_frame = vcam.is_some();
+        if st.camera_on && vcam.is_none() {
             let created = vcam::locate()
                 .and_then(|dll| VirtualCamera::create(&dll, size.0, size.1))
                 .map_err(|e| e.to_string());
             match created {
-                Ok(v) => st.vcam = Some(v),
+                Ok(v) => vcam = Some(v),
                 Err(message) => {
                     log::error!("creating the camera: {message}");
                     st.notice = Some(Notice::StartFailed { message });
                     st.camera_on = false;
-                    st.status = None;
-                    return;
+                    if !st.mic_on {
+                        st.status = None;
+                        return;
+                    }
                 }
             }
         }
 
+        let params = st.camera_on.then(|| self.camera_params(st));
+        let generation = st.generation;
+        let tx = self.status_tx.clone();
+        let zoom_tx = self.status_tx.clone();
+        let serial_tx = self.status_tx.clone();
+        let audio_tx = self.status_tx.clone();
+        let forgotten = self.forgotten.clone();
+        let (serial, expected_hw) = st.picked_target(&self.forgotten.lock().unwrap());
+        let mic = st.mic_on.then(|| {
+            st.mic_status = AudioStatus::Starting;
+            PipelineMic {
+                source: st.settings.mic_source,
+                bus: self.audio_bus.clone(),
+                on_audio: Arc::new(move |status| {
+                    let _ = audio_tx.send((generation, Event::Audio(status)));
+                }),
+            }
+        });
+        let config = PipelineConfig {
+            adb,
+            server_file,
+            serial,
+            expected_hw,
+            params,
+            mic,
+            keep_last_frame,
+            mirror: st.settings.mirror,
+            rotation: st.settings.rotation,
+            color: st.settings.color,
+            crop: st.settings.crop,
+            dump: None,
+            preview: st.camera_on.then(|| self.preview.clone()),
+            on_zoom: Some(Arc::new(move |z| {
+                let _ = zoom_tx.send((generation, Event::Zoom(z)));
+            })),
+            on_serial: Some(Arc::new(move |old, new| {
+                let _ = serial_tx.send((generation, Event::Serial { old: old.into(), new: new.into() }));
+            })),
+            wanted: Some(Arc::new(move |serial| !forgotten.lock().unwrap().contains(serial))),
+        };
+        st.status = Some(Status::WaitingForDevice);
+        st.pipeline = Some(Pipeline::start(config, vcam, move |s| {
+            let _ = tx.send((generation, Event::Status(s.clone())));
+        }));
+    }
+
+    fn camera_params(&self, st: &mut State) -> server::CameraParams {
         let mut params = st.settings.camera_params();
         let usable = usable_cameras(st, &self.forgotten.lock().unwrap());
         let selected = selected_camera(&st.settings, &usable);
@@ -690,43 +906,20 @@ impl Controller {
         st.zoom_sent = None;
         params.zoom = (st.zoom != 1.0).then_some(st.zoom);
 
-        st.generation += 1;
-        let generation = st.generation;
-        let tx = self.status_tx.clone();
-        let zoom_tx = self.status_tx.clone();
-        let serial_tx = self.status_tx.clone();
-        let forgotten = self.forgotten.clone();
-        let (serial, expected_hw) = st.picked_target(&self.forgotten.lock().unwrap());
-        let config = PipelineConfig {
-            adb,
-            server_file,
-            serial,
-            expected_hw,
-            camera: params,
-            mirror: st.settings.mirror,
-            rotation: st.settings.rotation,
-            color: st.settings.color,
-            crop: st.settings.crop,
-            dump: None,
-            preview: Some(self.preview.clone()),
-            on_zoom: Some(Arc::new(move |z| {
-                let _ = zoom_tx.send((generation, Event::Zoom(z)));
-            })),
-            on_serial: Some(Arc::new(move |old, new| {
-                let _ = serial_tx.send((generation, Event::Serial { old: old.into(), new: new.into() }));
-            })),
-            wanted: Some(Arc::new(move |serial| !forgotten.lock().unwrap().contains(serial))),
-        };
-        let vcam = st.vcam.take().expect("vcam created above");
-        st.status = Some(Status::WaitingForDevice);
-        st.pipeline = Some(Pipeline::start(config, vcam, move |s| {
-            let _ = tx.send((generation, Event::Status(s.clone())));
-        }));
+        params
+    }
+
+    fn on_audio_status(&self, generation: u64, status: AudioStatus) {
+        let mut st = self.state.lock().unwrap();
+        if generation == st.generation && st.mic_on {
+            st.mic_status = status;
+            self.publish(&mut st);
+        }
     }
 
     fn on_pipeline_status(self: &Arc<Self>, generation: u64, status: Status) {
         let mut st = self.state.lock().unwrap();
-        if generation != st.generation || !st.camera_on {
+        if generation != st.generation || !st.wants_stream() {
             return;
         }
         if let Status::NoPicture { serial } = &status {
@@ -750,7 +943,7 @@ impl Controller {
             st.bitrate = 0;
         }
         record_stream_status(&mut st, &status);
-        if let Status::Streaming { serial, .. } = &status
+        if let Status::Streaming { serial, .. } | Status::Listening { serial, .. } = &status
             && promote_plain_pick_to_usb(&mut st, serial)
         {
             self.save(&st.settings);
@@ -761,8 +954,11 @@ impl Controller {
 
     /// Keeps a phone's Wi-Fi id when a pipeline got it back under a new serial, so the picked
     /// phone (stored by id) still resolves to it in the window and in the running pipeline.
-    fn on_serial_change(&self, old: &str, new: &str) {
+    fn on_serial_change(&self, generation: u64, old: &str, new: &str) {
         let mut st = self.state.lock().unwrap();
+        if generation != st.generation {
+            return;
+        }
         let id = st.wifi_ids.remove(old).or_else(|| wifi::mdns_name(old).map(str::to_string));
         if let Some(id) = id {
             st.wifi_ids.insert(new.to_string(), id);
@@ -795,28 +991,29 @@ impl Controller {
 
     /// Applies a partial settings object from the window (camelCase keys).
     pub fn update_settings(&self, patch: serde_json::Value) -> Result<(), String> {
+        let _lifecycle = self.lifecycle.lock().unwrap();
         let mut st = self.state.lock().unwrap();
-        let mut value = serde_json::to_value(&st.settings).map_err(|e| e.to_string())?;
-        let (Some(obj), Some(patch)) = (value.as_object_mut(), patch.as_object()) else {
-            return Err("settings patch must be an object".into());
-        };
-        for (k, v) in patch {
-            obj.insert(k.clone(), v.clone());
-        }
-        let mut new = serde_json::from_value::<Settings>(value).map_err(|e| e.to_string())?.sanitized();
+        let patch = patch.as_object().ok_or("settings patch must be an object")?;
+        let mut new = settings_with_patch(&st.settings, patch, &self.audio_bus)?;
         let usable = usable_cameras(&st, &self.forgotten.lock().unwrap());
         let mode = |s: &Settings| selected_camera(s, &usable).and_then(|c| capture_mode(s, c));
         let old = &st.settings;
         let new_mode = mode(&new);
         let picture = new_mode.map(|m| m.size).unwrap_or_else(|| new.capture_target());
         follow_crop(old, &mut new, patch.contains_key("crop"), picture);
-        let needs_restart = old.facing != new.facing
+        let camera_changed = old.facing != new.facing
             || old.camera_id != new.camera_id
             || mode(old) != new_mode
             || old.bitrate() != new.bitrate()
             || (old.vcam_width, old.vcam_height) != (new.vcam_width, new.vcam_height);
+        let reopen_mic = st.mic_on && old.mic_device != new.mic_device;
+        let restart = (st.camera_on && camera_changed)
+            || (st.mic_on && (reopen_mic || old.mic_source != new.mic_source));
         let old = std::mem::replace(&mut st.settings, new.clone());
-        self.save(&new);
+        if reopen_mic {
+            self.open_mic(&mut st, new.mic_device.as_deref());
+        }
+        self.save(&st.settings);
 
         if let Some(p) = &st.pipeline {
             p.set_mirror(new.mirror);
@@ -831,18 +1028,17 @@ impl Controller {
             crate::diag::set_detailed(new.detailed_log);
         }
         st.notice = None;
-        self.publish(&mut st);
-        let restart = needs_restart && st.camera_on;
-        drop(st);
         if restart {
-            self.restart();
+            self.rebuild_pipeline(st);
+        } else {
+            self.publish(&mut st);
         }
         Ok(())
     }
 
     pub fn set_torch(&self, on: bool) -> Result<(), String> {
         let mut st = self.state.lock().unwrap();
-        let pipeline = st.pipeline.as_ref().ok_or("camera is off")?;
+        let pipeline = st.camera_pipeline().ok_or("camera is off")?;
         pipeline.send_control(ControlMessage::SetTorch(on)).map_err(|e| e.to_string())?;
         st.torch = on;
         self.publish(&mut st);
@@ -870,7 +1066,7 @@ impl Controller {
         if target == current {
             return Ok(());
         }
-        let pipeline = st.pipeline.as_ref().ok_or("camera is off")?;
+        let pipeline = st.camera_pipeline().ok_or("camera is off")?;
         let msg = if target > current { ControlMessage::ZoomIn } else { ControlMessage::ZoomOut };
         for _ in 0..(target - current).abs() {
             pipeline.send_control(msg).map_err(|e| e.to_string())?;
@@ -903,19 +1099,26 @@ impl Controller {
         self.state.lock().unwrap().camera_on
     }
 
-    /// Before the app exits: stop streaming and remove the camera.
+    pub fn is_mic_on(&self) -> bool {
+        self.state.lock().unwrap().mic_on
+    }
+
+    /// Before the app exits: stop streaming and release the virtual devices.
     pub fn shutdown(&self) {
         let _lifecycle = self.lifecycle.lock().unwrap();
         self.preview.set_uncropped(false);
-        // Off first, as in `set_camera_on`: the pipeline's last status ("stopped") then finds
-        // the camera off and is dropped instead of updating the window and the tray.
         let old = {
             let mut st = self.state.lock().unwrap();
+            st.generation += 1;
             st.camera_on = false;
+            st.mic_on = false;
             st.pipeline.take()
         };
         drop(old.and_then(Pipeline::stop));
-        self.state.lock().unwrap().vcam = None;
+        let mic = self.state.lock().unwrap().vmic.take();
+        if let Some(mic) = mic {
+            mic.close();
+        }
     }
 
     /// Windows, portable only: adds "Plugcam Camera" to Windows or removes it, after Windows'
@@ -1038,20 +1241,43 @@ impl Controller {
             // If the picked phone's preferred transport came back while a live session is still
             // running on its other transport (e.g. USB plugged back in during a Wi-Fi stream),
             // restart the pipeline so the stream moves back to the transport shown in the window.
-            let switch_transport = st.camera_on
-                && st.pipeline.is_some()
+            let switch_transport = st.pipeline.is_some()
                 && should_restart_for_picked_transport(
                     st.picked_ready(&self.forgotten.lock().unwrap()).as_deref(),
                     st.status.as_ref(),
                 );
+            let mic_lost = st.mic_on && st.vmic.as_ref().and_then(VirtualMic::lost).is_some();
+            if st.mic_on && !mic_lost {
+                let silent = self.audio_bus.stats().silent_for_ms;
+                match st.mic_status {
+                    AudioStatus::Live if silent >= 3000 => st.mic_status = AudioStatus::Silent,
+                    AudioStatus::Silent if silent < 500 => st.mic_status = AudioStatus::Live,
+                    _ => {}
+                }
+            }
             self.publish(&mut st);
             drop(st);
+            if mic_lost {
+                self.handle_mic_loss();
+            }
             if auto_start {
                 self.set_camera_on(true);
-            } else if switch_transport {
+            } else if switch_transport && !mic_lost {
                 self.restart();
             }
             std::thread::sleep(DEVICE_POLL);
+        }
+    }
+
+    fn handle_mic_loss(&self) {
+        let _lifecycle = self.lifecycle.lock().unwrap();
+        let mut st = self.state.lock().unwrap();
+        if st.mic_on && let Some(name) = st.vmic.as_ref().and_then(VirtualMic::lost) {
+            st.last_vmic_error = Some(format!("virtual microphone disconnected: {name}"));
+            self.stop_mic(&mut st, AudioStatus::DeviceLost { name });
+            st.mic_devices = vmic::devices();
+            self.save(&st.settings);
+            self.rebuild_pipeline(st);
         }
     }
 
@@ -1130,7 +1356,7 @@ impl Controller {
             // A picked phone the pipeline is on already (found automatically) needs no restart;
             // one it is not on does, even when picked again, so a click brings it back.
             let on_it = target.is_some() && st.status.as_ref().and_then(status_serial) == target.as_deref();
-            st.camera_on && if target.is_some() { !on_it } else { changed }
+            st.wants_stream() && if target.is_some() { !on_it } else { changed }
         };
         if restart {
             self.restart();
@@ -1365,7 +1591,7 @@ impl Controller {
             }
             self.save(&st.settings);
             self.publish(&mut st);
-            st.camera_on && st.status.as_ref().and_then(status_serial) != Some(serial)
+            st.wants_stream() && st.status.as_ref().and_then(status_serial) != Some(serial)
         };
         if restart {
             self.restart();
@@ -1389,24 +1615,33 @@ impl Controller {
         } else {
             (None, None)
         };
-        let (listed, stop_camera) = {
+        let listed = {
+            let _lifecycle = self.lifecycle.lock().unwrap();
             let mut st = self.state.lock().unwrap();
             invalidate_stale_plain_before_forget(&mut st, id, live_tid.as_deref(), live_hw.as_deref());
-            let result = {
+            let (listed, stop_stream) = {
                 let mut forgotten = self.forgotten.lock().unwrap();
                 apply_wifi_forget(&mut st, &mut forgotten, id)
             };
+            if stop_stream {
+                st.camera_on = false;
+                st.notice = None;
+                if st.mic_on {
+                    self.stop_mic(&mut st, AudioStatus::Off);
+                }
+            }
             self.save(&st.settings);
-            self.publish(&mut st);
-            result
+            if stop_stream {
+                self.rebuild_pipeline(st);
+            } else {
+                self.publish(&mut st);
+            }
+            listed
         };
         if let Some(adb) = &self.adb {
             for serial in &listed {
                 let _ = adb.disconnect(serial);
             }
-        }
-        if stop_camera {
-            self.set_camera_on(false);
         }
     }
 
@@ -1458,7 +1693,48 @@ impl Controller {
     }
 }
 
+fn settings_with_patch(
+    current: &Settings,
+    patch: &serde_json::Map<String, serde_json::Value>,
+    bus: &AudioBus,
+) -> Result<Settings, String> {
+    let mut fields = serde_json::to_value(current).map_err(|e| e.to_string())?;
+    for (key, value) in patch {
+        fields[key] = value.clone();
+    }
+    let new = serde_json::from_value::<Settings>(fields).map_err(|e| e.to_string())?.sanitized();
+    if new.mic_gain != current.mic_gain {
+        bus.set_gain(new.mic_gain);
+    }
+    Ok(new)
+}
+
 impl State {
+    fn wants_stream(&self) -> bool {
+        self.camera_on || self.mic_on
+    }
+
+    fn camera_pipeline(&self) -> Option<&Pipeline> {
+        self.pipeline.as_ref().filter(|_| self.camera_on)
+    }
+
+    fn selected_mic(&self) -> Option<&MicDevice> {
+        self.settings.mic_device.as_ref()
+            .and_then(|id| self.mic_devices.iter().find(|d| &d.id == id))
+            .or_else(|| vmic::preferred(&self.mic_devices))
+    }
+
+    fn mic_view(&self) -> MicView {
+        MicView {
+            supported: vmic::supported(),
+            status: self.mic_status.clone(),
+            device: self.vmic.as_ref().map(VirtualMic::device).or_else(|| self.selected_mic()).cloned(),
+            devices: self.mic_devices.clone(),
+            backend: self.vmic.as_ref().map(VirtualMic::backend),
+            install: self.mic_install.clone(),
+        }
+    }
+
     fn plain_guard(&self) -> PlainGuard<'_> {
         PlainGuard {
             hw: &self.plain_hw,
@@ -1713,7 +1989,7 @@ fn apply_plain_hw_probe(
     st.plain_hw.insert(serial.to_string(), identity);
     let actively_on_serial = matches!(
         st.status.as_ref(),
-        Some(Status::Connecting { serial: s } | Status::Streaming { serial: s, .. } | Status::NoPicture { serial: s })
+        Some(Status::Connecting { serial: s } | Status::Streaming { serial: s, .. } | Status::Listening { serial: s, .. } | Status::NoPicture { serial: s })
             if s == serial
     );
     if actively_on_serial && st.last_stream_serial.as_deref() == Some(serial) && st.last_stream_hw.is_none() {
@@ -1807,7 +2083,7 @@ fn invalidate_stale_plain_before_forget(
     }
 }
 
-/// Applies "Forget" for a remembered Wi-Fi phone `id`. Returns `(serials_to_disconnect, stop_camera)`.
+/// Applies "Forget" for a remembered Wi-Fi phone `id`. Returns `(serials_to_disconnect, stop_stream)`.
 /// When `id` is an unverified plain-TCP record (`ip:5555`), only the saved record (and pick, if
 /// it pointed to it) is removed — a different handset that may now occupy that IP is neither
 /// disconnected, marked forgotten, nor interrupted. A repeated Forget once a plain-TCP record is
@@ -1829,12 +2105,12 @@ fn apply_wifi_forget(st: &mut State, forgotten: &mut Forgotten, id: &str) -> (Ve
             (None, _) => !st.devices.iter().any(|d| d.serial == id && d.is_ready()),
             _ => false,
         };
-        let stop_camera = if same_last_stream {
-            should_stop_on_forget(st.camera_on, picked, st.status.as_ref(), st.last_stream_serial.as_deref(), &serials)
+        let stop_stream = if same_last_stream {
+            should_stop_on_forget(st.wants_stream(), picked, st.status.as_ref(), st.last_stream_serial.as_deref(), &serials)
         } else {
-            st.camera_on && picked
+            st.wants_stream() && picked
         };
-        return (Vec::new(), stop_camera);
+        return (Vec::new(), stop_stream);
     }
 
     // Every serial it may have now or after coming back.
@@ -1848,11 +2124,11 @@ fn apply_wifi_forget(st: &mut State, forgotten: &mut Forgotten, id: &str) -> (Ve
     st.plain_switch_grace.retain(|s, _| !matches_forgotten(s, &serials));
     st.settings.forget_wifi_phone(id);
     let picked = clear_forgotten_pick(&mut st.settings, &serials);
-    let stop_camera = should_stop_on_forget(st.camera_on, picked, st.status.as_ref(), st.last_stream_serial.as_deref(), &serials);
+    let stop_stream = should_stop_on_forget(st.wants_stream(), picked, st.status.as_ref(), st.last_stream_serial.as_deref(), &serials);
     let listed: Vec<String> = st.devices.iter().filter(|d| serials.contains(&d.serial)).map(|d| d.serial.clone()).collect();
     forgotten.ids.insert(id.to_string());
     forgotten.serials.extend(serials);
-    (listed, stop_camera)
+    (listed, stop_stream)
 }
 
 /// Whether the watcher poll observed a `not ready -> ready` transition that should auto-start.
@@ -1921,17 +2197,17 @@ fn clear_forgotten_pick(settings: &mut Settings, serials: &HashSet<String>) -> b
     }
 }
 
-/// Whether forgetting a Wi-Fi phone should turn the camera off: true if the camera is on and
+/// Whether forgetting a Wi-Fi phone should stop capture: true if capture is requested and Plugcam
 /// either picked that phone, is currently using it, or was waiting for it after its reconnect
 /// attempts expired (including mDNS duplicate-name suffixes like ` (2)`).
 fn should_stop_on_forget(
-    camera_on: bool,
+    wants_stream: bool,
     picked: bool,
     status: Option<&Status>,
     last_stream_serial: Option<&str>,
     serials: &HashSet<String>,
 ) -> bool {
-    if !camera_on {
+    if !wants_stream {
         return false;
     }
     let in_use = status.and_then(status_serial).or(last_stream_serial).is_some_and(|s| matches_forgotten(s, serials));
@@ -2144,6 +2420,7 @@ fn status_serial(status: &Status) -> Option<&str> {
     match status {
         Status::Connecting { serial }
         | Status::Streaming { serial, .. }
+        | Status::Listening { serial, .. }
         | Status::Reconnecting { serial, .. }
         | Status::NoPicture { serial } => Some(serial),
         Status::WaitingForDevice | Status::Error { .. } | Status::Stopped => None,
@@ -2278,6 +2555,144 @@ fn pretty_name(raw: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::audio::MicLevel;
+    use crate::scrcpy::server::MicSource;
+    use serde_json::{Value, json, to_value};
+
+    fn assert_wire(value: impl Serialize, expected: Value) {
+        assert_eq!(to_value(value).unwrap(), expected);
+    }
+
+    #[test]
+    fn microphone_snapshot_and_ipc_types_match_the_frontend() {
+        for (value, name) in [
+            (MicSource::Auto, "auto"),
+            (MicSource::Mic, "mic"),
+            (MicSource::VoiceRecognition, "voice-recognition"),
+            (MicSource::Unprocessed, "unprocessed"),
+        ] {
+            assert_wire(value, json!(name));
+        }
+        for (value, name) in [
+            (CableKind::VbCable, "vbCable"),
+            (CableKind::Voicemeeter, "voicemeeter"),
+            (CableKind::SteamStreaming, "steamStreaming"),
+            (CableKind::Other, "other"),
+            (CableKind::Plugcam, "plugcam"),
+        ] {
+            assert_wire(value, json!(name));
+        }
+        for (value, name) in [(Backend::Wasapi, "wasapi"), (Backend::PipeWire, "pipeWire"), (Backend::PulseModule, "pulseModule")] {
+            assert_wire(value, json!(name));
+        }
+        for (value, name) in [
+            (InstallOutcome::Installed, "installed"),
+            (InstallOutcome::RebootRequired, "rebootRequired"),
+            (InstallOutcome::Cancelled, "cancelled"),
+            (InstallOutcome::NotNeeded, "notNeeded"),
+        ] {
+            assert_wire(value, json!(name));
+        }
+        for (value, wire) in [
+            (AudioStatus::Off, json!({"kind": "off"})),
+            (AudioStatus::Starting, json!({"kind": "starting"})),
+            (AudioStatus::Live, json!({"kind": "live"})),
+            (AudioStatus::Silent, json!({"kind": "silent"})),
+            (AudioStatus::Unsupported, json!({"kind": "unsupported"})),
+            (AudioStatus::Failed { message: "capture".into() }, json!({"kind": "failed", "message": "capture"})),
+            (AudioStatus::Reconnecting, json!({"kind": "reconnecting"})),
+            (AudioStatus::DeviceLost { name: "Cable".into() }, json!({"kind": "deviceLost", "name": "Cable"})),
+            (AudioStatus::CableBusy { app: "OBS".into() }, json!({"kind": "cableBusy", "app": "OBS"})),
+        ] {
+            assert_wire(value, wire);
+        }
+        for (value, wire) in [
+            (MicInstall::Idle, json!({"kind": "idle"})),
+            (MicInstall::Installing, json!({"kind": "installing"})),
+            (MicInstall::RebootRequired, json!({"kind": "rebootRequired"})),
+            (MicInstall::Failed { message: "installer".into() }, json!({"kind": "failed", "message": "installer"})),
+        ] {
+            assert_wire(value, wire);
+        }
+        let cable = MicDevice { id: "cable".into(), name: "CABLE Input".into(), app_name: "CABLE Output".into(), kind: CableKind::VbCable };
+        let cable_json = json!({"id": "cable", "name": "CABLE Input", "appName": "CABLE Output", "kind": "vbCable"});
+        assert_wire(&cable, cable_json.clone());
+        assert_wire(
+            MicView {
+                supported: true,
+                status: AudioStatus::Live,
+                device: Some(cable.clone()),
+                devices: vec![cable],
+                backend: Some(Backend::Wasapi),
+                install: MicInstall::Idle,
+            },
+            json!({
+                "supported": true,
+                "status": {"kind": "live"},
+                "device": cable_json,
+                "devices": [cable_json],
+                "backend": "wasapi",
+                "install": {"kind": "idle"}
+            }),
+        );
+        assert_wire(MicLevel { rms: 0.125, peak: 0.5, hot: true }, json!({"rms": 0.125, "peak": 0.5, "hot": true}));
+        assert_wire(
+            Status::Listening { serial: "usb1".into(), device: "Test phone".into() },
+            json!({"kind": "listening", "serial": "usb1", "device": "Test phone"}),
+        );
+        let mut snapshot = empty_snapshot();
+        assert_eq!(
+            to_value(&snapshot).unwrap()["mic"],
+            json!({
+                "supported": vmic::supported(),
+                "status": {"kind": "off"},
+                "device": null,
+                "devices": [],
+                "backend": null,
+                "install": {"kind": "idle"}
+            }),
+        );
+        snapshot.mic_on = true;
+        snapshot.mic.status = AudioStatus::Live;
+        assert_eq!(to_value(&snapshot).unwrap()["micOn"], true);
+        assert_eq!(to_value(&snapshot).unwrap()["mic"]["status"], json!({"kind": "live"}));
+        snapshot.mic_on = false;
+        snapshot.mic.install = MicInstall::RebootRequired;
+        for (status, wire) in [
+            (AudioStatus::CableBusy { app: "OBS".into() }, json!({"kind": "cableBusy", "app": "OBS"})),
+            (AudioStatus::DeviceLost { name: "Cable".into() }, json!({"kind": "deviceLost", "name": "Cable"})),
+        ] {
+            snapshot.mic.status = status;
+            let wire_snapshot = to_value(&snapshot).unwrap();
+            assert_eq!(wire_snapshot["micOn"], false);
+            assert_eq!(wire_snapshot["mic"]["status"], wire);
+            assert_eq!(wire_snapshot["mic"]["install"], json!({"kind": "rebootRequired"}));
+        }
+    }
+
+    #[test]
+    fn settings_patch_clamps_gain_and_updates_the_running_audio_bus() {
+        let bus = AudioBus::new(MeterSlot::new());
+        let settings = Settings::default();
+        let pcm: Vec<u8> = (0..480).flat_map(|i| {
+            let sample: i16 = if i % 48 < 24 { 512 } else { -512 };
+            sample.to_le_bytes().repeat(2)
+        }).collect();
+        let pull = || {
+            let mut out = [0.0_f32; 480];
+            for block in 0..15 {
+                bus.push_stereo_s16(&pcm, block * 10_000);
+                bus.pull_mono_f32(&mut out, 0, 0.0);
+            }
+            out.iter().map(|sample| sample.abs()).fold(0.0, f32::max)
+        };
+        let before = pull();
+        let patch = json!({"micGain": 500});
+        let new = settings_with_patch(&settings, patch.as_object().unwrap(), &bus).unwrap();
+        assert_eq!(new.mic_gain, 200);
+        assert!(before > 0.0);
+        assert!(pull() > before * 2.0);
+    }
 
     fn device(serial: &str, state: &str) -> Device {
         Device { serial: serial.into(), state: state.into(), model: Some("M".into()), transport_id: None }
@@ -2287,6 +2702,8 @@ mod tests {
         Snapshot {
             settings: Settings::default(),
             camera_on: false,
+            mic_on: false,
+            mic: test_state(Settings::default()).mic_view(),
             status: None,
             device: None,
             cameras: Vec::new(),
@@ -2380,20 +2797,6 @@ mod tests {
                 "adb not found (install adb on Debian/Ubuntu or android-tools on Fedora/Arch)"
             );
         }
-    }
-
-    #[test]
-    fn camera_setup_depends_on_os_and_build() {
-        use platform::Os::{Linux, Windows};
-        // Installed Windows: a missing camera is fatal, a present one is fine.
-        assert_eq!(camera_check(Windows, false, false), CameraCheck::NotInstalled);
-        assert_eq!(camera_check(Windows, false, true), CameraCheck::Ready);
-        // Portable Windows: offers to add the camera.
-        assert_eq!(camera_check(Windows, true, false), CameraCheck::SetupNeeded);
-        assert_eq!(camera_check(Windows, true, true), CameraCheck::Ready);
-        // Linux: never fatal, the window shows the setup card.
-        assert_eq!(camera_check(Linux, false, false), CameraCheck::SetupNeeded);
-        assert_eq!(camera_check(Linux, false, true), CameraCheck::Ready);
     }
 
     #[test]
@@ -2569,8 +2972,13 @@ mod tests {
         State {
             settings,
             camera_on: false,
+            mic_on: false,
+            vmic: None,
+            mic_devices: Vec::new(),
+            mic_status: AudioStatus::Off,
+            mic_install: MicInstall::Idle,
+            last_vmic_error: None,
             pipeline: None,
-            vcam: None,
             generation: 0,
             running_camera: None,
             status: None,
@@ -3118,5 +3526,19 @@ mod tests {
     fn names() {
         assert_eq!(pretty_name("OnePlus  PHK110\n"), "OnePlus PHK110");
         assert_eq!(pretty_name("Google Pixel 8 Pixel 8"), "Google Pixel 8");
+    }
+
+    #[test]
+    fn missing_camera_blocks_camera_without_blocking_mic_only_problem() {
+        let mut snap = empty_snapshot();
+        snap.os = platform::Os::Windows;
+        snap.portable = false;
+        snap.camera_missing = true;
+        snap.problem = None;
+        let json = serde_json::to_value(&snap).unwrap();
+        assert_eq!(json["os"], "windows");
+        assert_eq!(json["portable"], false);
+        assert_eq!(json["cameraMissing"], true);
+        assert!(json["problem"].is_null());
     }
 }

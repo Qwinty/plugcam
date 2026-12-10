@@ -1,5 +1,5 @@
-//! Phone → "Plugcam Camera": waits for a phone, starts the server, decodes, converts and pushes
-//! frames, and starts over whenever something breaks, until stopped.
+//! Waits for a phone, starts one scrcpy session for the requested streams, and reconnects
+//! when it ends. Video goes to the virtual camera and phone PCM goes to the audio bus.
 //!
 //! Over Wi-Fi the link is adb over TCP: a hiccup does not lose frames, it queues them, and the
 //! picture falls further and further behind. So a Wi-Fi phone gets frequent key frames and a
@@ -8,7 +8,7 @@
 
 use std::collections::{HashSet, VecDeque};
 use std::fs::File;
-use std::io::{self, BufReader, Read, Write};
+use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{Shutdown, TcpStream};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU32, AtomicU64, Ordering};
@@ -16,12 +16,15 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+use serde::{Deserialize, Serialize};
+
 use crate::adb::{self, Adb, Device};
+use crate::audio::AudioBus;
 use crate::decode::H264Decoder;
 use crate::frame::{ColorAdjust, Crop, FrameConverter, FrameError, Nv12Frame};
 use crate::preview::{PreviewSlot, preview_size};
-use crate::scrcpy::protocol::{self, ControlMessage, Packet};
-use crate::scrcpy::server::{self, CameraParams, Session};
+use crate::scrcpy::protocol::{self, AudioHeader, ControlMessage, Packet};
+use crate::scrcpy::server::{self, CameraParams, MicSource, ServerError, Session, SessionConfig};
 use crate::vcam::VirtualCamera;
 use crate::wifi;
 
@@ -79,6 +82,12 @@ pub enum ExpectedHw {
     Unverified,
 }
 
+pub struct PipelineMic {
+    pub source: MicSource,
+    pub bus: Arc<AudioBus>,
+    pub on_audio: Arc<dyn Fn(AudioStatus) + Send + Sync>,
+}
+
 pub struct PipelineConfig {
     pub adb: Adb,
     pub server_file: PathBuf,
@@ -87,7 +96,9 @@ pub struct PipelineConfig {
     pub serial: Option<String>,
     /// Hardware-serial guard applied when streaming or reconnecting a plain-TCP (`ip:5555`) serial.
     pub expected_hw: ExpectedHw,
-    pub camera: CameraParams,
+    pub params: Option<CameraParams>,
+    pub mic: Option<PipelineMic>,
+    pub keep_last_frame: bool,
     pub mirror: bool,
     /// Clockwise degrees, turned on the PC so it can change without restarting the stream.
     pub rotation: u16,
@@ -112,12 +123,28 @@ pub struct PipelineConfig {
 pub type OnSerial = Arc<dyn Fn(&str, &str) + Send + Sync>;
 pub type Wanted = Arc<dyn Fn(&str) -> bool + Send + Sync>;
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum AudioStatus {
+    #[default]
+    Off,
+    Starting,
+    Live,
+    Silent,
+    Unsupported,
+    Failed { message: String },
+    Reconnecting,
+    DeviceLost { name: String },
+    CableBusy { app: String },
+}
+
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Status {
     WaitingForDevice,
     Connecting { serial: String },
     Streaming { serial: String, device: String, width: u32, height: u32 },
+    Listening { serial: String, device: String },
     /// A Wi-Fi phone stopped answering; the camera keeps the last picture while it is
     /// connected again.
     Reconnecting { serial: String, attempt: u32, tries: u32 },
@@ -149,17 +176,19 @@ struct Shared {
     /// without restarting the stream.
     target: Mutex<(Option<String>, ExpectedHw)>,
     video: Mutex<Option<TcpStream>>,
+    audio: Mutex<Option<TcpStream>>,
     control: Mutex<Option<TcpStream>>,
     stats: Mutex<Stats>,
 }
 
 pub struct Pipeline {
     shared: Arc<Shared>,
-    thread: Option<JoinHandle<VirtualCamera>>,
+    thread: Option<JoinHandle<Option<VirtualCamera>>>,
 }
 
 impl Pipeline {
-    pub fn start(config: PipelineConfig, vcam: VirtualCamera, on_status: impl Fn(&Status) + Send + 'static) -> Self {
+    pub fn start(config: PipelineConfig, vcam: Option<VirtualCamera>, on_status: impl Fn(&Status) + Send + 'static) -> Self {
+        assert_eq!(config.params.is_some(), vcam.is_some(), "video needs both camera parameters and a virtual camera");
         let shared = Arc::new(Shared {
             stop: AtomicBool::new(false),
             mirror: AtomicBool::new(config.mirror),
@@ -168,6 +197,7 @@ impl Pipeline {
             crop: AtomicU64::new(config.crop.to_bits()),
             target: Mutex::new((config.serial.clone(), config.expected_hw.clone())),
             video: Mutex::new(None),
+            audio: Mutex::new(None),
             control: Mutex::new(None),
             stats: Mutex::new(Stats::default()),
         });
@@ -222,10 +252,12 @@ impl Pipeline {
         self.shared.stop.store(true, Ordering::SeqCst);
         // Unblocks the read the pipeline thread may be sitting in. While the server is still
         // starting there is no socket yet; the thread sees the flag at its first packet instead.
-        if let Some(s) = self.shared.video.lock().unwrap().as_ref() {
-            let _ = s.shutdown(Shutdown::Both);
+        for socket in [&self.shared.video, &self.shared.audio, &self.shared.control] {
+            if let Some(socket) = socket.lock().unwrap().as_ref() {
+                let _ = socket.shutdown(Shutdown::Both);
+            }
         }
-        self.thread.take().and_then(|t| t.join().ok())
+        self.thread.take().and_then(|t| t.join().ok()).flatten()
     }
 }
 
@@ -235,7 +267,7 @@ impl Drop for Pipeline {
     }
 }
 
-fn run(config: PipelineConfig, vcam: VirtualCamera, shared: &Shared, on_status: impl Fn(&Status)) -> VirtualCamera {
+fn run(config: PipelineConfig, vcam: Option<VirtualCamera>, shared: &Shared, on_status: impl Fn(&Status)) -> Option<VirtualCamera> {
     let mut last_status = None;
     let mut status = |s: Status| {
         if last_status.as_ref() != Some(&s) {
@@ -252,11 +284,14 @@ fn run(config: PipelineConfig, vcam: VirtualCamera, shared: &Shared, on_status: 
         }
     };
 
-    let mut converter = FrameConverter::new(vcam.width(), vcam.height());
-    vcam.send_frame(converter.output()); // black until the phone is there
+    let mut video = vcam.as_ref().map(|vcam| VideoOutput::new(vcam, config.keep_last_frame));
+    if let Some(mic) = &config.mic {
+        (mic.on_audio)(AudioStatus::Starting);
+    }
 
     let wanted = |serial: &str| config.wanted.as_ref().is_none_or(|w| w(serial));
-    let mut wifi_rate = WifiRate::new(config.camera.bit_rate);
+    let user_rate = config.params.as_ref().and_then(|camera| camera.bit_rate);
+    let mut wifi_rate = WifiRate::new(user_rate);
     // Wi-Fi sessions in a row that ended before `SHORT_SESSION`.
     let mut wifi_failures = 0u32;
     // The phone the two above are about; another phone starts both over.
@@ -299,34 +334,41 @@ fn run(config: PipelineConfig, vcam: VirtualCamera, shared: &Shared, on_status: 
         }
         let wifi = device.is_wifi();
         if last_serial.as_deref() != Some(serial.as_str()) {
-            wifi_rate = WifiRate::new(config.camera.bit_rate);
+            wifi_rate = WifiRate::new(user_rate);
             wifi_failures = 0;
             last_serial = Some(serial.clone());
         }
-        let mut camera = config.camera.clone();
-        if wifi {
+        let mut camera = config.params.clone();
+        if wifi && let Some(camera) = &mut camera {
             camera.key_frame_interval = Some(WIFI_KEY_FRAME_INTERVAL);
             camera.bit_rate = Some(wifi_rate.current);
         }
+        let bitrate = camera.as_ref().and_then(|camera| camera.bit_rate).unwrap_or_default();
+        let capture = SessionConfig { camera, mic: config.mic.as_ref().map(|mic| mic.source) };
 
         status(Status::Connecting { serial: serial.clone() });
         let started = Instant::now();
-        let mut frames = 0;
-        let result = match server::start(&config.adb, &serial, &config.server_file, &camera) {
+        let mut progress = SessionProgress { serial: &serial, delivered: false };
+        let result = match server::start(&config.adb, &serial, &config.server_file, &capture) {
             Ok(session) => {
-                *shared.video.lock().unwrap() = session.video.try_clone().ok();
-                *shared.control.lock().unwrap() = session.control.try_clone().ok();
                 if let Some(on_zoom) = &config.on_zoom {
                     let on_zoom = on_zoom.clone();
                     session.log.on_zoom(move |z| on_zoom(z));
                 }
-                shared.stats.lock().unwrap().bitrate = camera.bit_rate.unwrap_or_default();
+                shared.stats.lock().unwrap().bitrate = bitrate;
 
                 let link = Link { wifi, can_slow_down: wifi && wifi_rate.can_slow_down() };
-                let result = stream(&session, &serial, link, &config, &vcam, &mut converter, shared, &mut status, &mut frames);
+                let result = stream_session(&session, video.as_mut(), link, &config, shared, &mut status, &mut progress);
 
-                *shared.video.lock().unwrap() = None;
-                *shared.control.lock().unwrap() = None;
+                for socket in [&shared.video, &shared.audio, &shared.control] {
+                    *socket.lock().unwrap() = None;
+                }
+                if let Some(mic) = &config.mic {
+                    mic.bus.mark_gap();
+                    if !stopped() {
+                        (mic.on_audio)(AudioStatus::Reconnecting);
+                    }
+                }
                 let problems = session.log.problems();
                 session.close();
                 *shared.stats.lock().unwrap() = Stats::default();
@@ -335,7 +377,12 @@ fn run(config: PipelineConfig, vcam: VirtualCamera, shared: &Shared, on_status: 
                     e => e,
                 })
             }
-            Err(e) => Err(StreamEnd::Broken(e.to_string())),
+            Err(e) => {
+                if let (ServerError::Audio(header), Some(mic)) = (&e, &config.mic) {
+                    (mic.on_audio)(unavailable_audio(*header));
+                }
+                Err(StreamEnd::Broken(e.to_string()))
+            }
         };
 
         if stopped() {
@@ -346,11 +393,15 @@ fn run(config: PipelineConfig, vcam: VirtualCamera, shared: &Shared, on_status: 
         {
             log::warn!("{serial} is older than Android 12, not trying it again: {e}");
             too_old.insert(serial);
-            vcam.send_frame(converter.dim());
+            if let Some(video) = &mut video {
+                video.dim();
+            }
             continue;
         }
         if !wifi {
-            vcam.send_frame(converter.dim()); // make the frozen picture look disconnected
+            if let Some(video) = &mut video {
+                video.dim();
+            }
             match result {
                 Ok(()) | Err(StreamEnd::Congested) => pause(RETRY_DELAY),
                 Err(StreamEnd::NoPicture) => {
@@ -366,21 +417,25 @@ fn run(config: PipelineConfig, vcam: VirtualCamera, shared: &Shared, on_status: 
         }
 
         // Wi-Fi: keep the last picture while trying to get the stream back.
-        let streamed = if frames > 0 { started.elapsed() } else { Duration::ZERO };
+        let streamed = if progress.delivered { started.elapsed() } else { Duration::ZERO };
         wifi_failures = if streamed >= SHORT_SESSION { 0 } else { wifi_failures + 1 };
         // A phone that left the network says nothing about what the network can carry. A phone
         // that is no longer wanted is not asked.
         let alive = !matches!(result, Err(StreamEnd::Broken(_))) || (wanted(&serial) && wifi::is_alive(&config.adb, &serial));
-        let congested = match &result {
-            Err(StreamEnd::Congested) => true,
-            Err(StreamEnd::Broken(_)) => frames > 0 && alive, // it stalled after streaming
-            _ => false,
-        };
-        wifi_rate.session_ended(streamed, congested);
+        if video.is_some() {
+            let congested = match &result {
+                Err(StreamEnd::Congested) => true,
+                Err(StreamEnd::Broken(_)) => progress.delivered && alive,
+                _ => false,
+            };
+            wifi_rate.session_ended(streamed, congested);
+        }
         match result {
             Ok(()) | Err(StreamEnd::Congested) => {}
             Err(StreamEnd::NoPicture) => {
-                vcam.send_frame(converter.dim());
+                if let Some(video) = &mut video {
+                    video.dim();
+                }
                 status(Status::NoPicture { serial });
                 pause(NO_PICTURE_RETRY_DELAY);
             }
@@ -403,14 +458,18 @@ fn run(config: PipelineConfig, vcam: VirtualCamera, shared: &Shared, on_status: 
                         // Wait for it like for any phone; the app keeps looking for it.
                         // A temporary Transport-bound pick ends when its live transport dies.
                         invalidate_transport_guard(&mut shared.target.lock().unwrap(), &serial, &expected_hw);
-                        vcam.send_frame(converter.dim());
+                        if let Some(video) = &mut video {
+                            video.dim();
+                        }
                         status(Status::WaitingForDevice);
                     }
                 }
             }
             Err(StreamEnd::Broken(e)) => {
                 if wifi_failures >= 2 {
-                    vcam.send_frame(converter.dim());
+                    if let Some(video) = &mut video {
+                        video.dim();
+                    }
                     status(Status::Error { message: e });
                 } else {
                     log::info!("Wi-Fi stream ended, starting again: {e}");
@@ -607,6 +666,124 @@ struct Link {
     can_slow_down: bool,
 }
 
+struct SessionProgress<'a> {
+    serial: &'a str,
+    delivered: bool,
+}
+
+fn unavailable_audio(header: AudioHeader) -> AudioStatus {
+    match header {
+        AudioHeader::Disabled => AudioStatus::Unsupported,
+        _ => AudioStatus::Failed { message: ServerError::Audio(header).to_string() },
+    }
+}
+
+fn stream_session(
+    session: &Session,
+    video: Option<&mut VideoOutput<'_>>,
+    link: Link,
+    config: &PipelineConfig,
+    shared: &Shared,
+    status: &mut impl FnMut(Status),
+    progress: &mut SessionProgress<'_>,
+) -> Result<(), StreamEnd> {
+    for (slot, socket) in [
+        (&shared.video, &session.video),
+        (&shared.audio, &session.audio),
+        (&shared.control, &session.control),
+    ] {
+        *slot.lock().unwrap() = socket.as_ref().map(TcpStream::try_clone).transpose().map_err(|e| e.to_string())?;
+    }
+    let mic = config.mic.as_ref();
+    let audio = mic.zip(session.audio.as_ref());
+    let Some(video) = video else {
+        let (mic, socket) = audio.expect("an audio-only session has a raw PCM socket");
+        return read_audio_socket(socket, mic, link, &shared.stop, || {
+            progress.delivered = true;
+            status(Status::Listening { serial: progress.serial.to_string(), device: session.device_name.clone() });
+            (mic.on_audio)(AudioStatus::Live);
+        })
+        .map_err(|e| format!("audio stream ended: {e}").into());
+    };
+
+    let Some((mic, socket)) = audio else {
+        if let Some((mic, header)) = mic.zip(session.audio_header) {
+            (mic.on_audio)(unavailable_audio(header));
+        }
+        return stream_video(video, session, link, config, shared, status, progress);
+    };
+
+    let stop_audio = AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        let reader = std::thread::Builder::new().name("audio-reader".into()).spawn_scoped(scope, || {
+            let result = read_audio_socket(socket, mic, link, &stop_audio, || (mic.on_audio)(AudioStatus::Live));
+            if let Err(e) = result
+                && !stop_audio.load(Ordering::SeqCst)
+                && !shared.stop.load(Ordering::SeqCst)
+            {
+                let _ = socket.shutdown(Shutdown::Both);
+                let message = format!("audio stream ended: {e}");
+                log::warn!("{message}");
+                mic.bus.mark_gap();
+                (mic.on_audio)(AudioStatus::Failed { message });
+            }
+        });
+        if let Err(e) = &reader {
+            let _ = socket.shutdown(Shutdown::Both);
+            (mic.on_audio)(AudioStatus::Failed { message: format!("start audio reader: {e}") });
+        }
+        let result = stream_video(video, session, link, config, shared, status, progress);
+        stop_audio.store(true, Ordering::SeqCst);
+        let _ = socket.shutdown(Shutdown::Both);
+        if let Ok(reader) = reader {
+            reader.join().expect("audio reader panicked");
+        }
+        result
+    })
+}
+
+fn read_audio_socket(
+    socket: &TcpStream,
+    mic: &PipelineMic,
+    link: Link,
+    stop: &AtomicBool,
+    on_first_packet: impl FnOnce(),
+) -> io::Result<()> {
+    let timeout = if link.wifi { STALL_TIMEOUT_WIFI } else { STALL_TIMEOUT };
+    socket.set_read_timeout(Some(timeout))?;
+    run_audio(socket, &mic.bus, stop, on_first_packet)?;
+    if stop.load(Ordering::SeqCst) {
+        Ok(())
+    } else {
+        Err(io::Error::new(io::ErrorKind::UnexpectedEof, "phone closed the audio socket"))
+    }
+}
+
+pub(crate) fn run_audio<R: Read>(
+    reader: R,
+    bus: &AudioBus,
+    stop: &AtomicBool,
+    on_first_packet: impl FnOnce(),
+) -> io::Result<()> {
+    let mut reader = BufReader::new(reader);
+    let mut first = Some(on_first_packet);
+    // EOF between packets is normal. Once a packet starts, read_packet reports a truncated one.
+    while !stop.load(Ordering::SeqCst) && !reader.fill_buf()?.is_empty() {
+        if let Packet::Frame { data, pts_us, .. } = protocol::read_packet(&mut reader)? {
+            if !data.len().is_multiple_of(4) {
+                return Err(io::Error::new(io::ErrorKind::InvalidData, "unaligned stereo PCM packet"));
+            }
+            if !data.is_empty() {
+                bus.push_stereo_s16(&data, pts_us);
+                if let Some(on_first_packet) = first.take() {
+                    on_first_packet();
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 struct PreviewDelivery<'a> {
     slot: Option<&'a PreviewSlot>,
     output_size: (u32, u32),
@@ -645,28 +822,44 @@ fn deliver(
     Ok(())
 }
 
-/// Reads the whole stream of one session. Returns `Ok` when stopped on request.
-#[allow(clippy::too_many_arguments)]
-fn stream(
+struct VideoOutput<'a> {
+    vcam: &'a VirtualCamera,
+    converter: FrameConverter,
+}
+
+impl<'a> VideoOutput<'a> {
+    fn new(vcam: &'a VirtualCamera, keep_last_frame: bool) -> Self {
+        let converter = FrameConverter::new(vcam.width(), vcam.height());
+        if !keep_last_frame {
+            vcam.send_frame(converter.output());
+        }
+        Self { vcam, converter }
+    }
+
+    fn dim(&mut self) {
+        self.vcam.send_frame(self.converter.dim());
+    }
+}
+
+/// Reads the video stream of one session. Returns `Ok` when stopped on request.
+fn stream_video(
+    output: &mut VideoOutput<'_>,
     session: &Session,
-    serial: &str,
     link: Link,
     config: &PipelineConfig,
-    vcam: &VirtualCamera,
-    converter: &mut FrameConverter,
     shared: &Shared,
     status: &mut impl FnMut(Status),
-    frames: &mut u64,
+    progress: &mut SessionProgress<'_>,
 ) -> Result<(), StreamEnd> {
     let (first_timeout, stall_timeout) =
         if link.wifi { (FIRST_FRAME_TIMEOUT_WIFI, STALL_TIMEOUT_WIFI) } else { (FIRST_FRAME_TIMEOUT, STALL_TIMEOUT) };
-    let socket = session.video.try_clone().map_err(|e| e.to_string())?;
+    let socket = session.video.as_ref().expect("camera session has a video socket");
     socket.set_read_timeout(Some(first_timeout)).map_err(|e| e.to_string())?;
     let dump = match &config.dump {
         Some(path) => Some(File::create(path).map_err(|e| format!("{}: {e}", path.display()))?),
         None => None,
     };
-    let mut reader = BufReader::with_capacity(1 << 20, Tee { inner: &socket, copy: dump });
+    let mut reader = BufReader::with_capacity(1 << 20, Tee { inner: socket, copy: dump });
 
     let mut decoder: Option<H264Decoder> = None;
     let mut period_start = Instant::now();
@@ -675,6 +868,8 @@ fn stream(
     let mut frame_error = None;
     let mut stall_timeout_set = false;
     let mut catch_up = link.wifi.then(CatchUp::default);
+    let mut audio_sync = config.mic.as_ref().filter(|_| session.audio.is_some()).map(|mic| (&mic.bus, LagMeter::default()));
+    let VideoOutput { vcam, converter } = output;
     let mut preview = PreviewDelivery {
         slot: config.preview.as_deref(),
         output_size: (vcam.width(), vcam.height()),
@@ -693,8 +888,8 @@ fn stream(
             Err(_) if shared.stop.load(Ordering::SeqCst) => return Ok(()),
             // Over USB, no first frame means the lens gives no picture (some listed lenses
             // never do). Over Wi-Fi it may just be the network, unless the server says so.
-            Err(_) if *frames == 0 && (!link.wifi || session.log.camera_failed()) => return Err(StreamEnd::NoPicture),
-            Err(e) if *frames == 0 => return Err(format!("no video from the phone: {e}").into()),
+            Err(_) if !progress.delivered && (!link.wifi || session.log.camera_failed()) => return Err(StreamEnd::NoPicture),
+            Err(e) if !progress.delivered => return Err(format!("no video from the phone: {e}").into()),
             Err(e) => return Err(format!("video stream ended: {e}").into()),
         };
 
@@ -706,7 +901,10 @@ fn stream(
                 if let Some(c) = catch_up.as_mut() {
                     c.lag.reset();
                 }
-                status(Status::Streaming { serial: serial.to_string(), device: session.device_name.clone(), width, height });
+                if let Some((_, lag)) = &mut audio_sync {
+                    lag.reset();
+                }
+                status(Status::Streaming { serial: progress.serial.to_string(), device: session.device_name.clone(), width, height });
             }
             Packet::Config(data) => {
                 if let Some(d) = decoder.as_mut() {
@@ -731,9 +929,15 @@ fn stream(
                 let prescale = if uncropped { None } else { d.picture_size().and_then(|(w, h)| converter.prescale(w, h)) };
                 d.set_prescale(prescale);
                 d.decode(&data, pts_us, &mut |picture| {
-                    match deliver(picture, converter, &mut preview, uncropped, |bgr| vcam.send_frame(bgr)) {
+                    match deliver(picture, converter, &mut preview, uncropped, |bgr| {
+                        vcam.send_frame(bgr);
+                        if let Some((bus, lag)) = &mut audio_sync {
+                            let latency = lag.lag(pts_us, started) + started.elapsed();
+                            bus.set_video_latency_ms(latency.as_secs_f32() * 1000.0);
+                        }
+                    }) {
                         Ok(()) => {
-                            *frames += 1;
+                            progress.delivered = true;
                             period_frames += 1;
                         }
                         Err(e) => frame_error = Some(e.to_string()),
@@ -743,7 +947,7 @@ fn stream(
                 if let Some(e) = frame_error.take() {
                     return Err(e.into());
                 }
-                if *frames > 0 && !stall_timeout_set {
+                if progress.delivered && !stall_timeout_set {
                     socket.set_read_timeout(Some(stall_timeout)).map_err(|e| e.to_string())?;
                     stall_timeout_set = true;
                 }
@@ -860,6 +1064,60 @@ impl Read for Tee<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::audio::MeterSlot;
+    use std::io::Cursor;
+
+    fn audio_packet(pts_and_flags: u64, pcm: &[u8]) -> Vec<u8> {
+        let mut bytes = pts_and_flags.to_be_bytes().to_vec();
+        bytes.extend((pcm.len() as u32).to_be_bytes());
+        bytes.extend(pcm);
+        bytes
+    }
+
+    #[test]
+    fn audio_reader_delivers_pcm_and_calls_back_once() {
+        let bus = AudioBus::new(MeterSlot::new());
+        let mut input = audio_packet(1 << 62, &[0xff]);
+        input.extend([0x80, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1]);
+        input.extend(audio_packet(10_000, &[]));
+        // Feed >40 ms of PCM so AudioBus clears its startup jitter buffer and fade-in.
+        let pos = [0u8, 0x40, 0, 0x40].repeat(2_200);
+        let neg = [0u8, 0xc0, 0, 0xc0].repeat(2_200);
+        input.extend(audio_packet(20_000, &pos));
+        input.extend(audio_packet(65_833, &neg));
+        let mut first_packets = 0;
+        run_audio(Cursor::new(input), &bus, &AtomicBool::new(false), || {
+            assert_eq!(bus.stats().packets_received, 1);
+            first_packets += 1;
+        }).unwrap();
+        assert_eq!(first_packets, 1);
+        assert_eq!(bus.stats().packets_received, 2);
+        let mut pulled = Vec::new();
+        for _ in 0..8 {
+            let mut block = [0.0_f32; 480];
+            bus.pull_mono_f32(&mut block, 0, 0.0);
+            pulled.extend_from_slice(&block);
+        }
+        assert!(pulled.iter().any(|&s| s > 0.25), "expected positive post-warmup PCM");
+        assert!(pulled.iter().any(|&s| s < -0.25), "expected negative post-warmup PCM");
+    }
+
+    #[test]
+    fn audio_reader_distinguishes_eof_and_invalid_pcm() {
+        let bus = AudioBus::new(MeterSlot::new());
+        let stop = AtomicBool::new(false);
+        let no_audio = || panic!("no PCM delivered");
+        run_audio(Cursor::new([]), &bus, &stop, no_audio).unwrap();
+        let unaligned = audio_packet(10_000, &[1, 2, 3]);
+        let truncated = audio_packet(10_000, &[1, 2, 3, 4]);
+        for (input, error) in [
+            (unaligned.as_slice(), io::ErrorKind::InvalidData),
+            (&truncated[..truncated.len() - 1], io::ErrorKind::UnexpectedEof),
+        ] {
+            assert_eq!(run_audio(Cursor::new(input), &bus, &stop, no_audio).unwrap_err().kind(), error);
+        }
+        assert_eq!(bus.stats().packets_received, 0);
+    }
 
     #[test]
     fn delivery_keeps_the_committed_crop_on_the_virtual_camera() {

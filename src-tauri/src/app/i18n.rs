@@ -28,25 +28,80 @@ pub struct TrayTexts {
     pub quit: &'static str,
     pub tooltip_on: &'static str,
     pub tooltip_off: &'static str,
+    pub mic_on: &'static str,
+    pub mic_off: &'static str,
+    pub status_mic_only: &'static str,
 }
 
 pub fn tray(language: &str) -> TrayTexts {
-    let [on, off, open, quit, tooltip_on, tooltip_off] = match language {
-        "ru" => ["Включить камеру", "Выключить камеру", "Открыть Plugcam", "Выход", "Plugcam — камера включена", "Plugcam — камера выключена"],
-        "uk" => ["Увімкнути камеру", "Вимкнути камеру", "Відкрити Plugcam", "Вихід", "Plugcam — камеру увімкнено", "Plugcam — камеру вимкнено"],
-        "de" => ["Kamera einschalten", "Kamera ausschalten", "Plugcam öffnen", "Beenden", "Plugcam – Kamera an", "Plugcam – Kamera aus"],
-        "fr" => ["Allumer la caméra", "Éteindre la caméra", "Ouvrir Plugcam", "Quitter", "Plugcam — caméra allumée", "Plugcam — caméra éteinte"],
-        "es" => ["Encender cámara", "Apagar cámara", "Abrir Plugcam", "Salir", "Plugcam: cámara encendida", "Plugcam: cámara apagada"],
-        "pt-BR" => ["Ligar câmera", "Desligar câmera", "Abrir o Plugcam", "Sair", "Plugcam — câmera ligada", "Plugcam — câmera desligada"],
-        "it" => ["Accendi fotocamera", "Spegni fotocamera", "Apri Plugcam", "Esci", "Plugcam — fotocamera accesa", "Plugcam — fotocamera spenta"],
-        "pl" => ["Włącz kamerę", "Wyłącz kamerę", "Otwórz Plugcam", "Zakończ", "Plugcam — kamera włączona", "Plugcam — kamera wyłączona"],
-        "tr" => ["Kamerayı aç", "Kamerayı kapat", "Plugcam’i aç", "Çıkış", "Plugcam — kamera açık", "Plugcam — kamera kapalı"],
-        "zh-CN" => ["打开摄像头", "关闭摄像头", "打开 Plugcam", "退出", "Plugcam — 摄像头已打开", "Plugcam — 摄像头已关闭"],
-        "ja" => ["カメラをオン", "カメラをオフ", "Plugcam を開く", "終了", "Plugcam — カメラ オン", "Plugcam — カメラ オフ"],
-        "ko" => ["카메라 켜기", "카메라 끄기", "Plugcam 열기", "종료", "Plugcam — 카메라 켜짐", "Plugcam — 카메라 꺼짐"],
-        _ => ["Turn camera on", "Turn camera off", "Open Plugcam", "Quit", "Plugcam — camera on", "Plugcam — camera off"],
+    let [on, off, open, quit, tooltip_on, tooltip_off, mic_on, mic_off, status_mic_only] = match language {
+        "ru" => [
+            "Включить камеру", "Выключить камеру", "Открыть Plugcam", "Выход",
+            "Plugcam — камера включена", "Plugcam — камера выключена",
+            "Включить микрофон", "Выключить микрофон", "Микрофон включён",
+        ],
+        "uk" => [
+            "Увімкнути камеру", "Вимкнути камеру", "Відкрити Plugcam", "Вихід",
+            "Plugcam — камеру увімкнено", "Plugcam — камеру вимкнено",
+            "Увімкнути мікрофон", "Вимкнути мікрофон", "Мікрофон увімкнено",
+        ],
+        "de" => [
+            "Kamera einschalten", "Kamera ausschalten", "Plugcam öffnen", "Beenden",
+            "Plugcam – Kamera an", "Plugcam – Kamera aus",
+            "Mikrofon einschalten", "Mikrofon ausschalten", "Mikrofon an",
+        ],
+        "fr" => [
+            "Allumer la caméra", "Éteindre la caméra", "Ouvrir Plugcam", "Quitter",
+            "Plugcam — caméra allumée", "Plugcam — caméra éteinte",
+            "Activer le micro", "Désactiver le micro", "Micro activé",
+        ],
+        "es" => [
+            "Encender cámara", "Apagar cámara", "Abrir Plugcam", "Salir",
+            "Plugcam: cámara encendida", "Plugcam: cámara apagada",
+            "Activar micrófono", "Desactivar micrófono", "Micrófono activado",
+        ],
+        "pt-BR" => [
+            "Ligar câmera", "Desligar câmera", "Abrir o Plugcam", "Sair",
+            "Plugcam — câmera ligada", "Plugcam — câmera desligada",
+            "Ligar microfone", "Desligar microfone", "Microfone ligado",
+        ],
+        "it" => [
+            "Accendi fotocamera", "Spegni fotocamera", "Apri Plugcam", "Esci",
+            "Plugcam — fotocamera accesa", "Plugcam — fotocamera spenta",
+            "Attiva microfono", "Disattiva microfono", "Microfono attivo",
+        ],
+        "pl" => [
+            "Włącz kamerę", "Wyłącz kamerę", "Otwórz Plugcam", "Zakończ",
+            "Plugcam — kamera włączona", "Plugcam — kamera wyłączona",
+            "Włącz mikrofon", "Wyłącz mikrofon", "Mikrofon włączony",
+        ],
+        "tr" => [
+            "Kamerayı aç", "Kamerayı kapat", "Plugcam’i aç", "Çıkış",
+            "Plugcam — kamera açık", "Plugcam — kamera kapalı",
+            "Mikrofonu aç", "Mikrofonu kapat", "Mikrofon açık",
+        ],
+        "zh-CN" => [
+            "打开摄像头", "关闭摄像头", "打开 Plugcam", "退出",
+            "Plugcam — 摄像头已打开", "Plugcam — 摄像头已关闭",
+            "打开麦克风", "关闭麦克风", "麦克风已打开",
+        ],
+        "ja" => [
+            "カメラをオン", "カメラをオフ", "Plugcam を開く", "終了",
+            "Plugcam — カメラ オン", "Plugcam — カメラ オフ",
+            "マイクをオン", "マイクをオフ", "マイク オン",
+        ],
+        "ko" => [
+            "카메라 켜기", "카메라 끄기", "Plugcam 열기", "종료",
+            "Plugcam — 카메라 켜짐", "Plugcam — 카메라 꺼짐",
+            "마이크 켜기", "마이크 끄기", "마이크 켜짐",
+        ],
+        _ => [
+            "Turn camera on", "Turn camera off", "Open Plugcam", "Quit",
+            "Plugcam — camera on", "Plugcam — camera off",
+            "Turn microphone on", "Turn microphone off", "Microphone on",
+        ],
     };
-    TrayTexts { on, off, open, quit, tooltip_on, tooltip_off }
+    TrayTexts { on, off, open, quit, tooltip_on, tooltip_off, mic_on, mic_off, status_mic_only }
 }
 
 #[cfg(test)]
@@ -67,8 +122,16 @@ mod tests {
 
     #[test]
     fn every_language_has_tray_texts() {
-        for code in SUPPORTED_LANGUAGES.iter().filter(|c| **c != "en") {
-            assert_ne!(tray(code).quit, "Quit", "{code}");
+        let en = tray("en");
+        for &code in SUPPORTED_LANGUAGES {
+            let t = tray(code);
+            assert!(!t.mic_on.is_empty() && !t.mic_off.is_empty() && !t.status_mic_only.is_empty(), "{code}");
+            if code != "en" {
+                assert_ne!(t.quit, en.quit, "{code}");
+                assert_ne!(t.mic_on, en.mic_on, "{code}");
+                assert_ne!(t.mic_off, en.mic_off, "{code}");
+                assert_ne!(t.status_mic_only, en.status_mic_only, "{code}");
+            }
         }
     }
 }

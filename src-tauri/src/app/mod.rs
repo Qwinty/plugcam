@@ -6,17 +6,19 @@ mod report;
 mod tray;
 mod updates;
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tauri::ipc::{Channel, InvokeResponseBody};
-use tauri::{AppHandle, Manager, RunEvent, State, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Manager, RunEvent, State, WebviewWindowBuilder, Window, WindowEvent};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
 pub use controller::{Controller, Snapshot};
 
+use crate::audio::MicLevel;
 use crate::preview::{self, PreviewEncoder};
+use crate::vmic::{self, InstallOutcome};
 
 /// Passed by the autostart entry so the app starts in the tray.
 const MINIMIZED_ARG: &str = "--minimized";
@@ -25,6 +27,74 @@ const MINIMIZED_ARG: &str = "--minimized";
 #[derive(Default)]
 struct PreviewChannel(Mutex<Option<Channel<InvokeResponseBody>>>);
 
+#[derive(Default)]
+struct MicChannel {
+    channel: Mutex<Option<Channel<MicLevel>>>,
+    generation: AtomicU64,
+}
+
+impl MicChannel {
+    fn set_active(&self, app: &AppHandle, controller: &Controller, active: bool) {
+        let channel = self.channel.lock().unwrap();
+        let Some(channel) = channel.as_ref().filter(|_| active) else {
+            self.generation.fetch_add(1, Ordering::SeqCst);
+            controller.meter.set_enabled(false);
+            return;
+        };
+        if controller.meter.is_enabled() {
+            return;
+        }
+
+        let generation = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
+        let (app, meter, channel) = (app.clone(), controller.meter.clone(), channel.clone());
+        controller.meter.set_enabled(true);
+        let thread = std::thread::Builder::new().name("mic-meter".into()).spawn(move || {
+            let subscription = app.state::<Self>();
+            let current = || meter.is_enabled() && subscription.generation.load(Ordering::SeqCst) == generation;
+            let interval = Duration::from_millis(34);
+            let mut next = Instant::now();
+            while current() {
+                let Some(level) = meter.take(Duration::from_millis(100)) else { continue };
+                if !current() {
+                    break;
+                }
+                let now = Instant::now();
+                if now < next {
+                    continue;
+                }
+                if channel.send(level).is_err() {
+                    let mut channel = subscription.channel.lock().unwrap();
+                    if current() {
+                        *channel = None;
+                        meter.set_enabled(false);
+                    }
+                    break;
+                }
+                next = now + interval;
+            }
+        });
+        if let Err(e) = thread {
+            controller.meter.set_enabled(false);
+            log::error!("starting mic meter: {e}");
+        }
+    }
+
+    fn clear(&self, app: &AppHandle, controller: &Controller) {
+        self.set_active(app, controller, false);
+        *self.channel.lock().unwrap() = None;
+    }
+}
+
+fn window_active(window: &Window) -> bool {
+    window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(true)
+}
+
+fn set_window_active(app: &AppHandle, active: bool) {
+    let c = app.state::<Arc<Controller>>();
+    c.preview.set_enabled(active);
+    app.state::<MicChannel>().set_active(app, &c, active);
+}
+
 pub fn run() {
     tauri::Builder::default()
         // Must be first: a second launch only brings the running window forward.
@@ -32,6 +102,7 @@ pub fn run() {
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![MINIMIZED_ARG])))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(PreviewChannel::default())
+        .manage(MicChannel::default())
         .manage(updates::Updates::default())
         .setup(|app| {
             let portable = crate::portable::is_portable();
@@ -64,6 +135,7 @@ pub fn run() {
                 let app = window.app_handle();
                 let controller = app.state::<Arc<Controller>>();
                 controller.preview.set_uncropped(false);
+                app.state::<MicChannel>().clear(app, &controller);
                 if controller.snapshot().settings.close_to_tray {
                     controller.preview.set_enabled(false);
                 } else {
@@ -73,15 +145,24 @@ pub fn run() {
             }
             // The web view does not report minimizing to the page (WebView2 and WebKitGTK alike),
             // so stop the preview from here.
-            WindowEvent::Resized(_) => {
-                let visible = window.is_visible().unwrap_or(true) && !window.is_minimized().unwrap_or(false);
-                window.app_handle().state::<Arc<Controller>>().preview.set_enabled(visible);
+            WindowEvent::Resized(_) | WindowEvent::Focused(_) => {
+                set_window_active(window.app_handle(), window_active(window));
+            }
+            WindowEvent::Destroyed => {
+                let app = window.app_handle();
+                let controller = app.state::<Arc<Controller>>();
+                app.state::<MicChannel>().clear(app, &controller);
             }
             _ => {}
         })
         .invoke_handler(tauri::generate_handler![
             get_state,
             set_camera,
+            set_mic,
+            refresh_mic_devices,
+            install_vb_cable,
+            open_sound_settings,
+            subscribe_mic_level,
             update_settings,
             set_torch,
             zoom,
@@ -131,7 +212,9 @@ pub fn show_window(app: &AppHandle) {
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
-        app.state::<Arc<Controller>>().preview.set_enabled(true);
+        set_window_active(app, w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(true));
+        let c = app.state::<Arc<Controller>>().inner().clone();
+        tauri::async_runtime::spawn_blocking(move || c.refresh_mic_devices());
     }
 }
 
@@ -144,6 +227,7 @@ pub fn quit(app: &AppHandle) {
         return;
     }
     if let Some(window) = app.get_webview_window("main") {
+        set_window_active(app, false);
         let _ = window.hide();
     }
     let app = app.clone();
@@ -204,6 +288,37 @@ async fn set_camera(c: Ctl<'_>, on: bool) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn set_mic(c: Ctl<'_>, on: bool) -> Result<(), String> {
+    let c = c.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || c.set_mic_on(on)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn refresh_mic_devices(c: Ctl<'_>) -> Result<(), String> {
+    let c = c.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || c.refresh_mic_devices()).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn install_vb_cable(c: Ctl<'_>) -> Result<InstallOutcome, String> {
+    let c = c.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || c.install_vb_cable()).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn open_sound_settings() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(vmic::open_sound_settings).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn subscribe_mic_level(window: Window, channel: Channel<MicLevel>, holder: State<MicChannel>, c: Ctl) {
+    let app = window.app_handle();
+    holder.set_active(app, &c, false);
+    *holder.channel.lock().unwrap() = Some(channel);
+    holder.set_active(app, &c, window_active(&window));
+}
+
+#[tauri::command]
 async fn update_settings(c: Ctl<'_>, patch: serde_json::Value) -> Result<(), String> {
     let c = c.inner().clone();
     tauri::async_runtime::spawn_blocking(move || c.update_settings(patch)).await.map_err(|e| e.to_string())?
@@ -248,8 +363,8 @@ fn set_crop_preview(c: Ctl, active: bool) {
 
 /// The window reports when it is hidden or minimized, so no preview is made for nobody.
 #[tauri::command]
-fn set_preview_active(c: Ctl, active: bool) {
-    c.preview.set_enabled(active);
+fn set_preview_active(window: Window, active: bool) {
+    set_window_active(window.app_handle(), active && window_active(&window));
 }
 
 /// How wide the window shows the preview, in physical pixels.

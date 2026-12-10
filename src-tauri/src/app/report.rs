@@ -51,6 +51,8 @@ fn build(c: &Controller) -> String {
     out += &camera_line(platform::OS, crate::vcam::installed());
     out += &format!("Detailed log: {}\n", if diag::is_detailed() { "on" } else { "off" });
     out += &c.report_facts();
+    out += "\n## Microphone\n";
+    out += &c.microphone_report();
 
     if let Some(crash) = diag::crash_log() {
         out += "\n===== last-crash.log =====\n";

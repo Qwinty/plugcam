@@ -3,6 +3,7 @@ compile_error!("Plugcam supports Windows and Linux only");
 
 pub mod adb;
 pub mod app;
+pub mod audio;
 #[cfg(windows)]
 pub mod decode;
 #[cfg(target_os = "linux")]
@@ -26,4 +27,9 @@ pub mod vcam;
 #[cfg(target_os = "linux")]
 #[path = "vcam_linux.rs"]
 pub mod vcam;
+#[cfg(windows)]
+pub mod vmic;
+#[cfg(target_os = "linux")]
+#[path = "vmic_linux.rs"]
+pub mod vmic;
 pub mod wifi;

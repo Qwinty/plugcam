@@ -25,6 +25,10 @@ export interface Settings {
   launchAtLogin: boolean;
   closeToTray: boolean;
   autoStartCamera: boolean;
+  micEnabled: boolean;
+  micDevice: string | null;
+  micGain: number;
+  micSource: MicSource;
   /** `null` = same as Windows. */
   language: string | null;
   checkUpdates: boolean;
@@ -79,10 +83,55 @@ export type Status =
   | { kind: "waitingForDevice" }
   | { kind: "connecting"; serial: string }
   | { kind: "streaming"; serial: string; device: string; width: number; height: number }
+  | { kind: "listening"; serial: string; device: string }
   | { kind: "reconnecting"; serial: string; attempt: number; tries: number }
   | { kind: "noPicture"; serial: string }
   | { kind: "error"; message: string }
   | { kind: "stopped" };
+
+export type MicSource = "auto" | "mic" | "voice-recognition" | "unprocessed";
+export type CableKind = "vbCable" | "voicemeeter" | "steamStreaming" | "other" | "plugcam";
+export type Backend = "wasapi" | "pipeWire" | "pulseModule";
+export type InstallOutcome = "installed" | "rebootRequired" | "cancelled" | "notNeeded";
+
+export type AudioStatus =
+  | { kind: "off" }
+  | { kind: "starting" }
+  | { kind: "live" }
+  | { kind: "silent" }
+  | { kind: "unsupported" }
+  | { kind: "failed"; message: string }
+  | { kind: "reconnecting" }
+  | { kind: "deviceLost"; name: string }
+  | { kind: "cableBusy"; app: string };
+
+export type MicInstall =
+  | { kind: "idle" }
+  | { kind: "installing" }
+  | { kind: "rebootRequired" }
+  | { kind: "failed"; message: string };
+
+export interface MicDevice {
+  id: string;
+  name: string;
+  appName: string;
+  kind: CableKind;
+}
+
+export interface MicView {
+  supported: boolean;
+  status: AudioStatus;
+  device: MicDevice | null;
+  devices: MicDevice[];
+  backend: Backend | null;
+  install: MicInstall;
+}
+
+export interface MicLevel {
+  rms: number;
+  peak: number;
+  hot: boolean;
+}
 
 export interface DeviceView {
   serial: string;
@@ -140,6 +189,8 @@ export type Os = "windows" | "linux";
 export interface Snapshot {
   settings: Settings;
   cameraOn: boolean;
+  micOn: boolean;
+  mic: MicView;
   status: Status | null;
   device: DeviceView | null;
   cameras: CameraView[];
@@ -188,6 +239,10 @@ export interface Snapshot {
 
 export const getState = () => invoke<Snapshot>("get_state");
 export const setCamera = (on: boolean) => invoke<void>("set_camera", { on });
+export const setMic = (on: boolean) => invoke<void>("set_mic", { on });
+export const refreshMicDevices = () => invoke<void>("refresh_mic_devices");
+export const installVbCable = (): Promise<InstallOutcome> => invoke("install_vb_cable");
+export const openSoundSettings = () => invoke<void>("open_sound_settings");
 export const updateSettings = (patch: Partial<Settings>) => invoke<void>("update_settings", { patch });
 /** While the crop frame is open the preview shows the whole picture; the camera is not touched. */
 export const setCropPreview = (active: boolean) => invoke<void>("set_crop_preview", { active });
@@ -253,4 +308,12 @@ export function subscribePreview(cb: (jpeg: ArrayBuffer) => void): Promise<void>
   const channel = new Channel<ArrayBuffer>();
   channel.onmessage = cb;
   return invoke("subscribe_preview", { channel });
+}
+
+export function subscribeMicLevel(cb: (level: MicLevel) => void): () => void {
+  const channel = new Channel<MicLevel>(cb);
+  void invoke("subscribe_mic_level", { channel }).catch((error: unknown) => {
+    console.error("Could not subscribe to the microphone level", error);
+  });
+  return () => { channel.onmessage = () => {}; };
 }

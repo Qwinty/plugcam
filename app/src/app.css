@@ -247,6 +247,84 @@ svg.lucide {
   * {
     transition: none !important;
   }
+  .mic-notice {
+    animation: none;
+  }
+}
+
+/* Phone microphone: the VB-CABLE setup card and the notices around it, shared by the main screen, Settings and the first-run guide. */
+.mic-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+.mic-setup-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mic-setup-title {
+  font-weight: 600;
+}
+.mic-setup-hint {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+.mic-setup-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mic-setup-actions .btn {
+  min-height: 32px;
+}
+.mic-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 4px 8px 12px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  font-size: 13px;
+  animation: mic-fade 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+.mic-notice.ok {
+  background: var(--ok-soft);
+}
+.mic-notice.error {
+  background: var(--error-soft);
+}
+.mic-notice.pad {
+  padding: 10px 12px;
+}
+.mic-notice > svg.lucide {
+  margin-top: 2px;
+}
+.mic-notice.ok > svg.lucide {
+  color: var(--ok);
+}
+.mic-notice > span {
+  flex: 1;
+  padding-block: 1px;
+  text-wrap: pretty;
+}
+.mic-spin {
+  animation: mic-spin 1s linear infinite;
+}
+@keyframes mic-fade {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+@keyframes mic-spin {
+  to {
+    rotate: 360deg;
+  }
 }
 
 /* Thin overlay-like scrollbar, as in Windows 11 apps. */

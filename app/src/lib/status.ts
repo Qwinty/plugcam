@@ -11,6 +11,55 @@ export interface StatusInfo {
   hint: string;
 }
 
+/** The live voice level, smoothed for drawing: all 0..1. */
+export interface MicMeter {
+  level: number;
+  peak: number;
+  /** The limiter just caught a loud peak. */
+  hot: boolean;
+}
+
+/** The gain slider's curve in dB, as `audio::gain_db` in the backend applies it. */
+export function gainDb(percent: number): number {
+  if (percent <= 0) return -Infinity;
+  return percent <= 100 ? 40 * Math.log10(percent / 100) : (percent - 100) * 0.18;
+}
+
+/** Above this the limiter works hard on loud voices. */
+export const LOUD_GAIN_DB = 12;
+
+/** What apps pick as the microphone: the cable's capture side on Windows, Plugcam's own device on Linux. */
+export function micAppName(s: Snapshot): string {
+  return s.mic.device?.appName ?? (s.os === "linux" ? "Plugcam Microphone" : "CABLE Output");
+}
+
+/** The phone microphone is on and reaching the apps (not off, not stopped by a problem). */
+export function micLive(s: Snapshot): boolean {
+  if (!s.mic.supported || !s.micOn) return false;
+  const kind = s.mic.status.kind;
+  return kind === "live" || kind === "silent" || kind === "starting" || kind === "reconnecting";
+}
+
+/** A problem the phone microphone has, to tell next to the on/off button; `null` when all is well. */
+export function micNotice(s: Snapshot): { tone: "warn" | "error"; text: string } | null {
+  if (!s.mic.supported) return null;
+  const status = s.mic.status;
+  switch (status.kind) {
+    case "cableBusy":
+      return { tone: "warn", text: t("mic.status.cableBusy", { app: status.app }) };
+    case "deviceLost":
+      return { tone: "warn", text: t("mic.status.deviceLost", { name: status.name }) };
+    case "silent":
+      return { tone: "warn", text: t("mic.status.silent") };
+    case "unsupported":
+      return { tone: "warn", text: t("mic.status.unsupported") };
+    case "failed":
+      return { tone: "error", text: t("mic.status.failed", { message: status.message }) };
+    default:
+      return null;
+  }
+}
+
 /** adb says "no permissions (...)" when udev rules are missing (Linux). */
 export function isNoPermissions(state: string): boolean {
   return /^no[ _]permissions/.test(state);
@@ -30,11 +79,23 @@ export function otherReadyPhones(s: Snapshot): DeviceView[] {
   return s.devices.filter((d) => d.state === "device" && d.serial !== current);
 }
 
+/** Installed Windows build whose virtual camera DLL is unregistered; mic-only still works. */
+export function installedCameraMissing(s: Snapshot): boolean {
+  return s.os === "windows" && !s.portable && s.cameraMissing;
+}
+
 export function statusInfo(s: Snapshot): StatusInfo {
   if (s.problem) {
     // Starts with ADB_MISSING in controller.rs; an antivirus usually took adb.exe away.
     const hint = /^adb(\.exe)? not found/.test(s.problem) ? t("status.adbMissing.hint") : t("status.problem.hint");
     return { tone: "error", title: `${t("status.error")}: ${s.problem}`, hint };
+  }
+  if (installedCameraMissing(s) && !s.micOn) {
+    return {
+      tone: "error",
+      title: `${t("status.error")}: Plugcam Camera is not installed (camera DLL not registered)`,
+      hint: t("status.problem.hint"),
+    };
   }
   const d = s.device;
   if (!d) {
@@ -59,12 +120,14 @@ export function statusInfo(s: Snapshot): StatusInfo {
   if (d.oldAndroid) {
     return { tone: "error", title: t("status.oldAndroid", { version: d.oldAndroid }), hint: t("status.oldAndroid.hint") };
   }
+  // Only the phone microphone is on: the phone is connected for sound alone.
+  if (s.status?.kind === "listening") return { tone: "live", title: t("status.streaming"), hint: t("status.mic.only") };
   if (!s.cameraOn || !s.status) return { tone: "ok", title: t("status.ready"), hint: "" };
 
   switch (s.status.kind) {
     case "streaming":
       // The frame rate is on the chip over the video.
-      return { tone: "live", title: t("status.streaming"), hint: "" };
+      return { tone: "live", title: t("status.streaming"), hint: micLive(s) ? t("status.mic.both") : "" };
     case "connecting":
       return { tone: "busy", title: t("status.connecting"), hint: "" };
     case "reconnecting":

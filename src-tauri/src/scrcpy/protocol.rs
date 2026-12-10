@@ -5,6 +5,19 @@ use std::io::{self, Read};
 
 /// `"h264"` as a big-endian u32.
 pub const CODEC_H264: u32 = 0x6832_3634;
+/// `"raw"`: 48 kHz, signed 16-bit little-endian stereo PCM.
+pub const CODEC_RAW: u32 = 0x0072_6177;
+pub const AUDIO_CODEC_DISABLED: u32 = 0;
+pub const AUDIO_CODEC_ERROR: u32 = 1;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AudioHeader {
+    Raw,
+    Disabled,
+    Failed,
+    Other(u32),
+    Eof,
+}
 
 const DEVICE_NAME_LEN: usize = 64;
 const FLAG_SESSION: u64 = 1 << 63;
@@ -39,14 +52,24 @@ pub fn read_device_name(r: &mut impl Read) -> io::Result<String> {
     Ok(String::from_utf8_lossy(&buf[..end]).into_owned())
 }
 
-/// Codec id, sent once at the start of the video socket.
+/// Codec id, sent once at the start of each media stream.
 pub fn read_codec_id(r: &mut impl Read) -> io::Result<u32> {
     let mut b = [0u8; 4];
     r.read_exact(&mut b)?;
     Ok(u32::from_be_bytes(b))
 }
 
-/// Reads the next session or media packet from the video socket.
+pub fn read_audio_header(r: &mut impl Read) -> AudioHeader {
+    match read_codec_id(r) {
+        Ok(CODEC_RAW) => AudioHeader::Raw,
+        Ok(AUDIO_CODEC_DISABLED) => AudioHeader::Disabled,
+        Ok(AUDIO_CODEC_ERROR) => AudioHeader::Failed,
+        Ok(codec) => AudioHeader::Other(codec),
+        Err(_) => AudioHeader::Eof,
+    }
+}
+
+/// Reads the next session or media packet.
 /// A stream cut in the middle of a packet yields `UnexpectedEof`.
 pub fn read_packet(r: &mut impl Read) -> io::Result<Packet> {
     let mut header = [0u8; 12];
@@ -161,6 +184,31 @@ mod tests {
         let mut r = name.as_slice();
         assert_eq!(read_device_name(&mut r).unwrap(), "OnePlus PHK110");
         assert_eq!(read_codec_id(&mut r).unwrap(), CODEC_H264);
+    }
+
+    #[test]
+    fn audio_codec_headers() {
+        for (bytes, expected) in [
+            (*b"\0raw", AudioHeader::Raw),
+            ([0, 0, 0, 0], AudioHeader::Disabled),
+            ([0, 0, 0, 1], AudioHeader::Failed),
+            (*b"opus", AudioHeader::Other(0x6f70_7573)),
+        ] {
+            assert_eq!(read_audio_header(&mut bytes.as_slice()), expected);
+        }
+        for mut truncated in [&b""[..], &b"\0ra"[..]] {
+            assert_eq!(read_audio_header(&mut truncated), AudioHeader::Eof);
+        }
+    }
+
+    #[test]
+    fn raw_audio_packet_preserves_pts_and_pcm() {
+        let pcm = [0x00, 0x80, 0xff, 0x7f, 0x00, 0x40, 0x00, 0xc0];
+        let packet = media(21_333, &pcm);
+        assert_eq!(
+            read_packet(&mut packet.as_slice()).unwrap(),
+            Packet::Frame { pts_us: 21_333, key_frame: false, data: pcm.into() }
+        );
     }
 
     // Same bytes as ControlMessageReaderTest.java (scrcpy 4.1).

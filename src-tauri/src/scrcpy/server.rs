@@ -1,4 +1,4 @@
-//! Starts scrcpy-server on the phone in camera mode and opens the video and control sockets.
+//! Starts one scrcpy-server on the phone and opens the sockets for camera and microphone capture.
 
 use std::collections::VecDeque;
 use std::hash::{BuildHasher, Hasher};
@@ -9,9 +9,11 @@ use std::process::{Child, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use super::{protocol, zoom};
+use super::protocol::{self, AudioHeader};
+use super::zoom;
 use crate::adb::{Adb, AdbError};
 use crate::resources;
 
@@ -27,6 +29,7 @@ pub const OLD_ANDROID_ERROR: &str = "not supported before Android 12";
 const DEVICE_SERVER_PATH: &str = "/data/local/tmp/plugcam-server.jar";
 const DEVICE_LIST_PATH: &str = "/data/local/tmp/plugcam-list.jar";
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+const AUDIO_HEADER_TIMEOUT: Duration = Duration::from_secs(3);
 const LIST_TIMEOUT: Duration = Duration::from_secs(30);
 /// A server left over from a crashed session keeps the camera busy for a moment after it is
 /// killed ("Too many other clients connecting"), see docs/stage0.md.
@@ -45,6 +48,8 @@ pub enum ServerError {
     Checksum { expected: &'static str, actual: String },
     #[error("unexpected video codec {0:#010x}, expected h264")]
     Codec(u32),
+    #[error("phone microphone unavailable ({0:?})")]
+    Audio(AudioHeader),
     #[error("the phone did not connect within {0:?}{1}")]
     Timeout(Duration, String),
     #[error("scrcpy-server exited{0}")]
@@ -140,6 +145,62 @@ impl CameraParams {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum MicSource {
+    #[default]
+    Auto,
+    Mic,
+    VoiceRecognition,
+    Unprocessed,
+}
+
+impl MicSource {
+    pub fn server_value(self, video: bool) -> &'static str {
+        match self {
+            Self::Auto if video => "mic-camcorder",
+            Self::Auto | Self::Mic => "mic",
+            Self::VoiceRecognition => "mic-voice-recognition",
+            Self::Unprocessed => "mic-unprocessed",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionConfig {
+    pub camera: Option<CameraParams>,
+    pub mic: Option<MicSource>,
+}
+
+impl SessionConfig {
+    fn socket_count(&self) -> usize {
+        2 * usize::from(self.camera.is_some()) + usize::from(self.mic.is_some())
+    }
+
+    fn server_args(&self) -> io::Result<Vec<String>> {
+        let video = self.camera.is_some();
+        let audio = self.mic.is_some();
+        if !video && !audio {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "a session needs a camera or microphone"));
+        }
+        let mut args = vec![
+            format!("video={video}"),
+            format!("audio={audio}"),
+            format!("control={video}"),
+            "log_level=info".into(),
+            "cleanup=true".into(),
+        ];
+        if let Some(camera) = &self.camera {
+            args.extend(camera.server_args());
+        }
+        if let Some(mic) = self.mic {
+            args.push("audio_codec=raw".into());
+            args.push(format!("audio_source={}", mic.server_value(video)));
+        }
+        Ok(args)
+    }
+}
+
 type ZoomHook = Box<dyn Fn(f32) + Send>;
 
 /// Last lines printed by the server, used to explain failures, and the camera zoom it reports.
@@ -201,21 +262,24 @@ impl ServerLog {
 /// A running server with its sockets. Dropping it closes the sockets and stops the server.
 pub struct Session {
     pub device_name: String,
-    pub video: TcpStream,
-    pub control: TcpStream,
+    pub video: Option<TcpStream>,
+    pub audio: Option<TcpStream>,
+    pub audio_header: Option<AudioHeader>,
+    pub control: Option<TcpStream>,
     pub log: ServerLog,
     child: Child,
 }
 
 impl Session {
     /// Closing the sockets makes the server exit on its own; kill the adb process if it does not.
-    pub fn close(mut self) {
-        self.shutdown();
+    pub fn close(self) {
+        drop(self);
     }
 
     fn shutdown(&mut self) {
-        let _ = self.video.shutdown(Shutdown::Both);
-        let _ = self.control.shutdown(Shutdown::Both);
+        for socket in [&self.video, &self.audio, &self.control].into_iter().flatten() {
+            let _ = socket.shutdown(Shutdown::Both);
+        }
         let deadline = Instant::now() + Duration::from_secs(1);
         while Instant::now() < deadline {
             if let Ok(Some(_)) = self.child.try_wait() {
@@ -244,8 +308,9 @@ pub fn server_file() -> Result<PathBuf, ServerError> {
     Ok(path)
 }
 
-/// Pushes and starts the server, then connects the video and control sockets.
-pub fn start(adb: &Adb, serial: &str, server: &Path, params: &CameraParams) -> Result<Session, ServerError> {
+/// Pushes and starts the server, then connects the requested sockets.
+pub fn start(adb: &Adb, serial: &str, server: &Path, config: &SessionConfig) -> Result<Session, ServerError> {
+    let mut args = config.server_args()?;
     kill_stale_servers(adb, serial);
     adb.push(serial, server, DEVICE_SERVER_PATH)?;
 
@@ -264,23 +329,27 @@ pub fn start(adb: &Adb, serial: &str, server: &Path, params: &CameraParams) -> R
         }
     };
 
-    let mut extra = params.server_args();
     if !reverse {
-        extra.push("tunnel_forward=true".into());
+        args.push("tunnel_forward=true".into());
     }
-    let mut child = spawn_server(adb, serial, scid, &extra)?;
-    let log = capture_output(&mut child);
-
-    let sockets = if reverse {
-        accept_reverse(&listener, &mut child, &log)
-    } else {
-        drop(listener);
-        connect_forward(port, &mut child, &log)
-    };
+    let started = spawn_server(adb, serial, scid, &args).map(|mut child| {
+        let log = capture_output(&mut child);
+        let count = config.socket_count();
+        let stalled = || exited(&mut child, &log);
+        let sockets = if reverse {
+            accept_reverse(&listener, count, &log, stalled)
+        } else {
+            drop(listener);
+            connect_forward(port, count, &log, stalled)
+        };
+        (child, log, sockets)
+    });
     // Established connections survive; the tunnel itself is no longer needed.
     let _ = if reverse { adb.reverse_remove(serial, &socket) } else { adb.forward_remove(serial, &format!("tcp:{port}")) };
 
-    let (video, control) = match sockets {
+    let (mut child, log, sockets) = started?;
+    let sockets = sockets.and_then(|sockets| read_handshake(sockets, config, &log));
+    let ConnectedSockets { device_name, video, audio, audio_header, control } = match sockets {
         Ok(s) => s,
         Err(e) => {
             let _ = child.kill();
@@ -288,20 +357,56 @@ pub fn start(adb: &Adb, serial: &str, server: &Path, params: &CameraParams) -> R
             return Err(e);
         }
     };
-    let mut session = Session { device_name: String::new(), video, control, log, child };
+    Ok(Session { device_name, video, audio, audio_header, control, log, child })
+}
 
-    let mut video = &session.video;
-    let meta = protocol::read_device_name(&mut video).and_then(|name| Ok((name, protocol::read_codec_id(&mut video)?)));
-    let (name, codec) = meta.map_err(|_| {
-        // The server closed the socket right away, e.g. "Camera with id 1 not found".
+struct ConnectedSockets {
+    device_name: String,
+    video: Option<TcpStream>,
+    audio: Option<TcpStream>,
+    audio_header: Option<AudioHeader>,
+    control: Option<TcpStream>,
+}
+
+fn read_handshake(sockets: Vec<TcpStream>, config: &SessionConfig, log: &ServerLog) -> Result<ConnectedSockets, ServerError> {
+    let mut first = &sockets[0];
+    first.set_read_timeout(Some(CONNECT_TIMEOUT))?;
+    let has_video = config.camera.is_some();
+    let meta = protocol::read_device_name(&mut first)
+        .and_then(|name| Ok((name, has_video.then(|| protocol::read_codec_id(&mut first)).transpose()?)));
+    let (device_name, video_codec) = meta.map_err(|_| {
+        // The server can close the socket right away, e.g. "Camera with id 1 not found".
         std::thread::sleep(Duration::from_millis(200));
-        ServerError::Exited(session.log.problems())
+        ServerError::Exited(log.problems())
     })?;
-    session.device_name = name;
-    if codec != protocol::CODEC_H264 {
+    first.set_read_timeout(None)?;
+    if let Some(codec) = video_codec
+        && codec != protocol::CODEC_H264
+    {
         return Err(ServerError::Codec(codec));
     }
-    Ok(session)
+    let mut sockets = sockets.into_iter();
+    let video = has_video.then(|| sockets.next().unwrap());
+    let (audio, audio_header) = if config.mic.is_some() {
+        let mut socket = sockets.next().unwrap();
+        socket.set_read_timeout(Some(AUDIO_HEADER_TIMEOUT))?;
+        let header = protocol::read_audio_header(&mut socket);
+        socket.set_read_timeout(None)?;
+        let audio = if header == AudioHeader::Raw {
+            Some(socket)
+        } else {
+            let _ = socket.shutdown(Shutdown::Both);
+            if !has_video {
+                return Err(ServerError::Audio(header));
+            }
+            None
+        };
+        (audio, Some(header))
+    } else {
+        (None, None)
+    };
+    let control = sockets.next();
+    Ok(ConnectedSockets { device_name, video, audio, audio_header, control })
 }
 
 /// Runs the server in list mode and returns its report of cameras and their sizes.
@@ -329,7 +434,6 @@ fn spawn_server(adb: &Adb, serial: &str, scid: u32, extra: &[String]) -> io::Res
     cmd.args(["shell", &format!("CLASSPATH={DEVICE_SERVER_PATH}")])
         .args(["app_process", "/", "com.genymobile.scrcpy.Server", SERVER_VERSION])
         .arg(format!("scid={scid:08x}"))
-        .args(["log_level=info", "audio=false", "control=true", "cleanup=true"])
         .args(extra)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -366,11 +470,16 @@ fn exited(child: &mut Child, log: &ServerLog) -> Option<ServerError> {
     }
 }
 
-fn accept_reverse(listener: &TcpListener, child: &mut Child, log: &ServerLog) -> Result<(TcpStream, TcpStream), ServerError> {
+fn accept_reverse(
+    listener: &TcpListener,
+    count: usize,
+    log: &ServerLog,
+    mut exited: impl FnMut() -> Option<ServerError>,
+) -> Result<Vec<TcpStream>, ServerError> {
     listener.set_nonblocking(true)?;
     let deadline = Instant::now() + CONNECT_TIMEOUT;
-    let mut sockets = Vec::with_capacity(2);
-    while sockets.len() < 2 {
+    let mut sockets = Vec::with_capacity(count);
+    while sockets.len() < count {
         match listener.accept() {
             Ok((s, _)) => {
                 s.set_nonblocking(false)?;
@@ -378,7 +487,7 @@ fn accept_reverse(listener: &TcpListener, child: &mut Child, log: &ServerLog) ->
                 sockets.push(s);
             }
             Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
-                if let Some(e) = exited(child, log) {
+                if let Some(e) = exited() {
                     return Err(e);
                 }
                 if Instant::now() > deadline {
@@ -389,13 +498,17 @@ fn accept_reverse(listener: &TcpListener, child: &mut Child, log: &ServerLog) ->
             Err(e) => return Err(e.into()),
         }
     }
-    let control = sockets.pop().unwrap();
-    Ok((sockets.pop().unwrap(), control))
+    Ok(sockets)
 }
 
-fn connect_forward(port: u16, child: &mut Child, log: &ServerLog) -> Result<(TcpStream, TcpStream), ServerError> {
+fn connect_forward(
+    port: u16,
+    count: usize,
+    log: &ServerLog,
+    mut exited: impl FnMut() -> Option<ServerError>,
+) -> Result<Vec<TcpStream>, ServerError> {
     let deadline = Instant::now() + CONNECT_TIMEOUT;
-    let video = loop {
+    let first = loop {
         // adb accepts the connection even before the server listens; the dummy byte proves it's there.
         if let Ok(mut s) = TcpStream::connect((Ipv4Addr::LOCALHOST, port)) {
             s.set_read_timeout(Some(Duration::from_secs(2)))?;
@@ -404,7 +517,7 @@ fn connect_forward(port: u16, child: &mut Child, log: &ServerLog) -> Result<(Tcp
                 break s;
             }
         }
-        if let Some(e) = exited(child, log) {
+        if let Some(e) = exited() {
             return Err(e);
         }
         if Instant::now() > deadline {
@@ -412,10 +525,15 @@ fn connect_forward(port: u16, child: &mut Child, log: &ServerLog) -> Result<(Tcp
         }
         std::thread::sleep(Duration::from_millis(100));
     };
-    let control = TcpStream::connect((Ipv4Addr::LOCALHOST, port))?;
-    video.set_nodelay(true)?;
-    control.set_nodelay(true)?;
-    Ok((video, control))
+    let mut sockets = Vec::with_capacity(count);
+    sockets.push(first);
+    for _ in 1..count {
+        sockets.push(TcpStream::connect((Ipv4Addr::LOCALHOST, port))?);
+    }
+    for socket in &sockets {
+        socket.set_nodelay(true)?;
+    }
+    Ok(sockets)
 }
 
 /// 31-bit random session id, so parallel clients on one phone get different socket names.
@@ -432,6 +550,7 @@ fn hex(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::Write;
 
     #[test]
     fn default_args() {
@@ -470,6 +589,124 @@ mod tests {
                 "video_codec_options=i-frame-interval=1",
             ]
         );
+    }
+
+    #[test]
+    fn session_args_match_enabled_streams_and_microphone_sources() {
+        let camera = Some(CameraParams::default());
+        let args = SessionConfig { camera: camera.clone(), mic: None }.server_args().unwrap();
+        assert_eq!(
+            args,
+            [
+                "video=true", "audio=false", "control=true", "log_level=info", "cleanup=true",
+                "video_source=camera", "video_codec=h264", "camera_facing=back", "camera_size=1920x1080", "camera_fps=30",
+            ]
+        );
+        for (mic, with_camera, alone) in [
+            (MicSource::Auto, "audio_source=mic-camcorder", "audio_source=mic"),
+            (MicSource::Mic, "audio_source=mic", "audio_source=mic"),
+            (MicSource::VoiceRecognition, "audio_source=mic-voice-recognition", "audio_source=mic-voice-recognition"),
+            (MicSource::Unprocessed, "audio_source=mic-unprocessed", "audio_source=mic-unprocessed"),
+        ] {
+            let both = SessionConfig { camera: camera.clone(), mic: Some(mic) }.server_args().unwrap();
+            assert_eq!(&both[..3], ["video=true", "audio=true", "control=true"]);
+            assert_eq!(&both[3..10], &args[3..]);
+            assert_eq!(&both[10..], ["audio_codec=raw", with_camera]);
+            let only_audio = SessionConfig { camera: None, mic: Some(mic) }.server_args().unwrap();
+            assert_eq!(
+                only_audio,
+                ["video=false", "audio=true", "control=false", "log_level=info", "cleanup=true", "audio_codec=raw", alone]
+            );
+        }
+        let empty = SessionConfig { camera: None, mic: None };
+        assert_eq!(empty.server_args().unwrap_err().kind(), io::ErrorKind::InvalidInput);
+    }
+
+    #[test]
+    fn reverse_and_forward_handshake_keep_media_and_control_in_order() {
+        for forward in [false, true] {
+            for (video, audio, expected, count) in [
+                (true, None, None, 2),
+                (true, Some(&b"\0raw"[..]), Some(AudioHeader::Raw), 3),
+                (true, Some(&[0, 0, 0, 0][..]), Some(AudioHeader::Disabled), 3),
+                (true, Some(&[0, 0, 0, 1][..]), Some(AudioHeader::Failed), 3),
+                (true, Some(&b"\0ra"[..]), Some(AudioHeader::Eof), 3),
+                (false, Some(&b"\0raw"[..]), Some(AudioHeader::Raw), 1),
+                (false, Some(&[0, 0, 0, 1][..]), Some(AudioHeader::Failed), 1),
+            ] {
+                let config = SessionConfig { camera: video.then(CameraParams::default), mic: audio.map(|_| MicSource::Auto) };
+                assert_eq!(config.socket_count(), count);
+                let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+                let addr = listener.local_addr().unwrap();
+                let peer_listener = listener.try_clone().unwrap();
+                let peer = std::thread::spawn(move || {
+                    // Payloads are in phone-side order. Only the first socket has device metadata.
+                    let mut payloads = Vec::new();
+                    if video {
+                        payloads.push(&b"h264v"[..]);
+                    }
+                    let audio_payload = audio.map(|header| {
+                        let mut bytes = header.to_vec();
+                        if header == b"\0raw" {
+                            bytes.push(b'a');
+                        }
+                        bytes
+                    });
+                    if let Some(bytes) = &audio_payload {
+                        payloads.push(bytes);
+                    }
+                    if video {
+                        payloads.push(&b"c"[..]);
+                    }
+                    payloads.into_iter().enumerate().map(|(index, bytes)| {
+                        let mut socket = if forward { peer_listener.accept().unwrap().0 } else { TcpStream::connect(addr).unwrap() };
+                        if index == 0 {
+                            if forward {
+                                socket.write_all(&[0]).unwrap();
+                            }
+                            let mut name = [0; 64];
+                            name[..4].copy_from_slice(b"Test");
+                            socket.write_all(&name).unwrap();
+                        }
+                        socket.write_all(bytes).unwrap();
+                        if expected == Some(AudioHeader::Eof) && index == usize::from(video) {
+                            socket.shutdown(Shutdown::Write).unwrap();
+                        }
+                        socket
+                    }).collect::<Vec<_>>()
+                });
+                let log = ServerLog::default();
+                let sockets = if forward {
+                    connect_forward(addr.port(), count, &log, || None)
+                } else {
+                    accept_reverse(&listener, count, &log, || None)
+                }.unwrap();
+                assert_eq!(sockets.len(), count);
+                let result = read_handshake(sockets, &config, &log);
+                let _peer_sockets = peer.join().unwrap();
+                if !video && expected == Some(AudioHeader::Failed) {
+                    assert!(matches!(result, Err(ServerError::Audio(AudioHeader::Failed))));
+                    continue;
+                }
+                let session = result.unwrap();
+                assert_eq!(session.device_name, "Test");
+                assert_eq!(session.audio_header, expected);
+                for (socket, expected_byte) in [
+                    (session.video, video.then_some(b'v')),
+                    (session.audio, (expected == Some(AudioHeader::Raw)).then_some(b'a')),
+                    (session.control, video.then_some(b'c')),
+                ] {
+                    assert_eq!(socket.is_some(), expected_byte.is_some());
+                    if let (Some(mut socket), Some(byte)) = (socket, expected_byte) {
+                        assert_eq!(socket.read_timeout().unwrap(), None);
+                        socket.set_read_timeout(Some(Duration::from_secs(1))).unwrap();
+                        let mut actual = [0];
+                        socket.read_exact(&mut actual).unwrap();
+                        assert_eq!(actual, [byte]);
+                    }
+                }
+            }
+        }
     }
 
     #[test]

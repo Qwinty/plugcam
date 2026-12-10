@@ -19,13 +19,18 @@
     ShieldCheck,
     LoaderCircle,
     ChevronRight,
+    Mic,
+    MicOff,
+    CircleCheck,
+    ExternalLink,
   } from "@lucide/svelte";
   import * as api from "./api";
   import type { Snapshot, CameraView, UpdateView, OutputAspect, TierOption } from "./api";
   import { cropEdit } from "./cropEdit.svelte";
   import { t } from "./i18n";
   import { holdRepeat } from "./holdRepeat";
-  import { otherReadyPhones, statusInfo } from "./status";
+  import { micAppName, micNotice, otherReadyPhones, statusInfo, type MicMeter } from "./status";
+  import MicGlyph from "./MicGlyph.svelte";
   import Segmented from "./Segmented.svelte";
   import Select from "./Select.svelte";
   import Toggle from "./Toggle.svelte";
@@ -35,10 +40,19 @@
   let {
     snap,
     update,
+    meter,
     onsettings,
     onphones,
     onupdate,
-  }: { snap: Snapshot; update: UpdateView; onsettings: () => void; onphones: () => void; onupdate: () => void } = $props();
+  }: {
+    snap: Snapshot;
+    update: UpdateView;
+    /** The live voice level; all zero while the phone microphone is off. */
+    meter: MicMeter;
+    onsettings: () => void;
+    onphones: () => void;
+    onupdate: () => void;
+  } = $props();
 
   let busy = $state<"starting" | "stopping" | null>(null);
   let adding = $state(false);
@@ -111,6 +125,36 @@
     }
   }
 
+  // Windows has no virtual microphone of its own: the first press without a cable opens its install card.
+  let setupOpen = $state(false);
+  let cableReady = $state(false);
+  const needsCable = $derived(snap.os === "windows" && snap.mic.devices.length === 0);
+  const showSetup = $derived(setupOpen && needsCable);
+  const install = $derived(snap.mic.install);
+  const micProblem = $derived(micNotice(snap));
+
+  async function toggleMic() {
+    if (snap.micOn) {
+      setupOpen = false;
+      await api.setMic(false);
+    } else if (needsCable) {
+      setupOpen = !setupOpen;
+    } else {
+      await api.setMic(true);
+    }
+  }
+
+  async function installCable() {
+    // A failed install shows through `snap.mic.install`.
+    const outcome = await api.installVbCable().catch(() => null);
+    if (outcome === "installed" || outcome === "notNeeded") {
+      setupOpen = false;
+      cableReady = outcome === "installed";
+      await api.refreshMicDevices();
+      await api.setMic(true);
+    }
+  }
+
   const rotate = (by: 90 | 270) => api.updateSettings({ rotation: ((s.rotation + by) % 360) as 0 | 90 | 180 | 270 });
 </script>
 
@@ -169,7 +213,7 @@
     </div>
   </div>
 
-  {#if snap.cameraMissing}
+  {#if snap.cameraMissing && (snap.portable || snap.os === "linux")}
     <div class="setup card">
       <div class="setup-text">
         <span class="setup-title">{t("portable.camera.title")}</span>
@@ -182,16 +226,83 @@
     </div>
   {/if}
 
-  <button
-    class="btn power"
-    class:accent={!snap.cameraOn}
-    disabled={busy !== null || (!snap.cameraOn && (!!snap.problem || snap.cameraMissing || !!snap.device?.oldAndroid))}
-    onclick={toggleCamera}>
-    {#if snap.cameraOn}<VideoOff size={18} />{:else}<Video size={18} />{/if}
-    {#if busy === "starting"}{t("camera.starting")}{:else if busy === "stopping"}{t("camera.stopping")}{:else if snap.cameraOn}{t(
-        "camera.off",
-      )}{:else}{t("camera.on")}{/if}
-  </button>
+  <div class="power-row">
+    <button
+      class="btn power"
+      class:accent={!snap.cameraOn}
+      disabled={busy !== null || (!snap.cameraOn && (!!snap.problem || snap.cameraMissing || !!snap.device?.oldAndroid))}
+      onclick={toggleCamera}>
+      {#if snap.cameraOn}<VideoOff size={18} />{:else}<Video size={18} />{/if}
+      {#if busy === "starting"}{t("camera.starting")}{:else if busy === "stopping"}{t("camera.stopping")}{:else if snap.cameraOn}{t(
+          "camera.off",
+        )}{:else}{t("camera.on")}{/if}
+    </button>
+    {#if snap.mic.supported}
+      <button
+        class="icon-btn outlined mic-btn"
+        class:pending={showSetup}
+        data-testid="mic-toggle"
+        aria-pressed={snap.micOn}
+        aria-label={t("mic.title")}
+        title={t(snap.micOn ? "mic.off" : "mic.on")}
+        onclick={toggleMic}>
+        {#if snap.micOn}<MicGlyph level={meter.level} hot={meter.hot} />{:else if showSetup}<Mic size={20} />{:else}<MicOff size={20} />{/if}
+      </button>
+    {/if}
+  </div>
+
+  {#if showSetup}
+    <div class="mic-setup card" data-testid="mic-install">
+      <div class="mic-setup-text">
+        <span class="mic-setup-title">{t("mic.title")}</span>
+        <span class="mic-setup-hint">
+          {#if install.kind === "rebootRequired"}
+            {t("mic.reboot")}
+          {:else if install.kind === "failed"}
+            {t("mic.install.failed", { message: install.message })}
+          {:else}
+            {t("mic.setup.body")}
+          {/if}
+        </span>
+      </div>
+      <div class="mic-setup-actions">
+        {#if install.kind !== "rebootRequired"}
+          <button class="btn accent" disabled={install.kind === "installing"} onclick={installCable}>
+            {#if install.kind === "installing"}
+              <LoaderCircle size={16} class="mic-spin" />{t("mic.installing")}
+            {:else}
+              {t(install.kind === "failed" ? "upd.retry" : "mic.install")}
+            {/if}
+          </button>
+        {/if}
+        {#if install.kind === "failed"}
+          <button class="text-btn" onclick={() => api.openUrl("https://vb-cable.com")}>vb-cable.com <ExternalLink size={14} /></button>
+        {/if}
+        {#if install.kind !== "installing"}
+          <button class="text-btn" onclick={() => (setupOpen = false)}>
+            {t(install.kind === "rebootRequired" ? "notice.close" : "mic.notNow")}
+          </button>
+        {/if}
+      </div>
+    </div>
+  {/if}
+
+  {#if cableReady}
+    <div class="mic-notice ok" role="status">
+      <CircleCheck size={16} />
+      <span>{t("mic.done", { name: micAppName(snap) })}</span>
+      <button class="icon-btn small" aria-label={t("notice.close")} title={t("notice.close")} onclick={() => (cableReady = false)}>
+        <X size={16} />
+      </button>
+    </div>
+  {/if}
+
+  {#if micProblem}
+    <div class="mic-notice pad" class:error={micProblem.tone === "error"} role="alert">
+      {#if micProblem.tone === "error"}<CircleAlert size={16} />{:else}<Info size={16} />{/if}
+      <span>{micProblem.text}</span>
+    </div>
+  {/if}
 
   {#if snap.notice}
     <div class="notice" class:error={snap.notice.kind === "startFailed"} role="alert">
@@ -509,9 +620,27 @@
     background: var(--error);
   }
 
+  .power-row {
+    display: flex;
+    gap: 8px;
+  }
   .power {
+    flex: 1;
+    min-width: 0;
     min-height: 40px;
     font-size: 15px;
+  }
+  .mic-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .mic-btn[aria-pressed="false"] {
+    color: var(--text-2);
+  }
+  .mic-btn.pending {
+    border-color: transparent;
+    background: var(--accent-soft);
+    color: var(--accent-text);
   }
 
   .update-chip {

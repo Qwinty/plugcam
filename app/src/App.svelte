@@ -3,7 +3,7 @@
   import * as api from "./lib/api";
   import type { Snapshot, UpdateView } from "./lib/api";
   import { setLanguage, setOs, t } from "./lib/i18n";
-  import { statusInfo } from "./lib/status";
+  import { gainDb, LOUD_GAIN_DB, micAppName, micLive, statusInfo, type MicMeter } from "./lib/status";
   import Controls from "./lib/Controls.svelte";
   import Preview from "./lib/Preview.svelte";
   import Settings from "./lib/Settings.svelte";
@@ -52,6 +52,48 @@
     };
   });
 
+  // The voice level is drawn only while the phone microphone is on: no subscription and no frame loop otherwise.
+  const micOn = $derived(!!snap && snap.mic.supported && snap.micOn);
+  let meter = $state<MicMeter>({ level: 0, peak: 0, hot: false });
+  // A gain this high keeps the limiter busy, so the meter reads as loud even between peaks.
+  const shownMeter = $derived({ ...meter, hot: meter.hot || (!!snap && gainDb(snap.settings.micGain) > LOUD_GAIN_DB) });
+
+  $effect(() => {
+    if (!micOn) return;
+    let latest = { rms: 0, peak: 0, hot: false };
+    let hotUntil = 0;
+    let level = 0;
+    let peak = 0;
+    let peakAt = 0;
+    const unsubscribe = api.subscribeMicLevel((l) => {
+      latest = l;
+      if (l.hot) hotUntil = performance.now() + 350;
+    });
+    let frame = requestAnimationFrame(function draw(now) {
+      // Quick up, slow down, like a level meter; the peak holds a moment before it falls.
+      level += (latest.rms - level) * (latest.rms > level ? 0.5 : 0.12);
+      if (level >= peak) {
+        peak = level;
+        peakAt = now;
+      } else if (now - peakAt > 700) {
+        peak = Math.max(level, peak - 0.015);
+      }
+      meter = { level, peak, hot: now < hotUntil };
+      frame = requestAnimationFrame(draw);
+    });
+    return () => {
+      unsubscribe();
+      cancelAnimationFrame(frame);
+      meter = { level: 0, peak: 0, hot: false };
+    };
+  });
+
+  /** What the line under the stage tells apps to pick. */
+  function appsLine(s: Snapshot): string {
+    if (!micLive(s)) return t("preview.inApps");
+    return t(s.cameraOn ? "preview.inApps.both" : "preview.inApps.mic", { name: micAppName(s) });
+  }
+
   // With the camera off the stage repeats what to do next, so the empty space is useful.
   function emptyStage(s: Snapshot) {
     if (s.device?.state === "device" && !s.device.oldAndroid && !s.problem) {
@@ -98,14 +140,16 @@
             rotation={snap.settings.rotation}
             mirror={snap.settings.mirror}
             frame={[snap.settings.vcamWidth, snap.settings.vcamHeight]}
-            picture={shownPicture(snap)} />
-          <p class="apps">{t("preview.inApps")}</p>
+            picture={shownPicture(snap)}
+            mic={micLive(snap) ? { name: micAppName(snap), meter: shownMeter } : null} />
+          <p class="apps">{appsLine(snap)}</p>
         </div>
         <aside>
           {#if screen === "settings"}
             <Settings
               {snap}
               {update}
+              {meter}
               onback={() => (screen = "main")}
               onwizard={() => (screen = "wizard")}
               onupdate={() => (dialog = { mode: "update" })}
@@ -116,6 +160,7 @@
             <Controls
               {snap}
               {update}
+              meter={shownMeter}
               onsettings={() => (screen = "settings")}
               onphones={() => (screen = "phones")}
               onupdate={() => (dialog = { mode: "update" })} />

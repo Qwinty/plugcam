@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::frame::{ColorAdjust, Crop, shown_picture};
-use crate::scrcpy::server::{CameraParams, Facing};
+use crate::scrcpy::server::{CameraParams, Facing, MicSource};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum OutputAspect {
@@ -94,6 +94,14 @@ pub struct Settings {
     pub launch_at_login: bool,
     pub close_to_tray: bool,
     pub auto_start_camera: bool,
+    #[serde(default)]
+    pub mic_enabled: bool,
+    #[serde(default)]
+    pub mic_device: Option<String>,
+    #[serde(default = "default_mic_gain")]
+    pub mic_gain: u16,
+    #[serde(default)]
+    pub mic_source: MicSource,
     /// UI language code (see `app::i18n`); `None` = same as Windows.
     pub language: Option<String>,
     /// Lenses that sent no picture, by phone model; hidden from the lens picker.
@@ -122,6 +130,10 @@ pub struct Settings {
     pub forgotten_wifi: Vec<String>,
     /// Write a detailed log to a file for bug reports (see `crate::diag`).
     pub detailed_log: bool,
+}
+
+fn default_mic_gain() -> u16 {
+    100
 }
 
 fn lenient_crop_aspect<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Option<CropAspect>, D::Error> {
@@ -178,6 +190,10 @@ impl Default for Settings {
             launch_at_login: false,
             close_to_tray: true,
             auto_start_camera: false,
+            mic_enabled: false,
+            mic_device: None,
+            mic_gain: default_mic_gain(),
+            mic_source: MicSource::Auto,
             language: None,
             broken_cameras: BTreeMap::new(),
             check_updates: true,
@@ -239,6 +255,7 @@ impl Settings {
             (self.vcam_width, self.vcam_height) = (d.vcam_width, d.vcam_height);
         }
         self.bitrate_mbps = self.bitrate_mbps.map(|b| b.clamp(4, 40));
+        self.mic_gain = self.mic_gain.min(200);
         self.color = self.color.clamped();
         self.crop = self.crop.clamped();
         if self.crop_aspect.is_none() {
@@ -394,6 +411,28 @@ fn linux_path(config_home: Option<std::ffi::OsString>, home: Option<std::ffi::Os
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn legacy_settings_default_to_the_mic_off_with_unity_gain() {
+        let settings = serde_json::from_str::<Settings>(r#"{"fps":60,"facing":"front"}"#).unwrap().sanitized();
+        assert_eq!(settings.fps, 60);
+        assert_eq!(settings.facing, "front");
+        assert!(!settings.mic_enabled);
+        assert_eq!(settings.mic_device, None);
+        assert_eq!(settings.mic_gain, 100);
+        assert_eq!(settings.mic_source, MicSource::Auto);
+    }
+
+    #[test]
+    fn microphone_settings_clamp_gain_and_round_trip_sources() {
+        let settings = serde_json::from_str::<Settings>(r#"{"micGain":500}"#).unwrap().sanitized();
+        assert_eq!(settings.mic_gain, 200);
+        for mic_source in [MicSource::Auto, MicSource::Mic, MicSource::VoiceRecognition, MicSource::Unprocessed] {
+            let settings = Settings { mic_enabled: true, mic_device: Some("cable".into()), mic_gain: 135, mic_source, ..Settings::default() };
+            let bytes = serde_json::to_vec(&settings).unwrap();
+            assert_eq!(serde_json::from_slice::<Settings>(&bytes).unwrap().sanitized(), settings);
+        }
+    }
 
     #[test]
     fn output_sizes_round_trip_through_tier_and_aspect() {

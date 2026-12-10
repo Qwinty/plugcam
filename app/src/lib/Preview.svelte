@@ -9,6 +9,8 @@
   import CropOverlay from "./CropOverlay.svelte";
   import { cropEdit, startCropEdit, finishCropEdit } from "./cropEdit.svelte";
   import { t } from "./i18n";
+  import type { MicMeter } from "./status";
+  import MicGlyph from "./MicGlyph.svelte";
 
   let {
     streaming,
@@ -22,6 +24,7 @@
     mirror = false,
     frame,
     picture,
+    mic,
   }: {
     streaming: boolean;
     cameraOn: boolean;
@@ -43,6 +46,8 @@
     frame: [number, number];
     /** The phone's picture as shown (after rotation); `null` while not streaming. */
     picture: [number, number] | null;
+    /** The phone microphone while it is live: the name apps pick and its voice level; `null` otherwise. */
+    mic: { name: string; meter: MicMeter } | null;
   } = $props();
 
   let canvas: HTMLCanvasElement;
@@ -124,7 +129,19 @@
 <div class="stage" class:dim={cameraOn && !streaming && hasFrame}>
   <canvas bind:this={canvas} width="960" height="540" class:hidden={!hasFrame}></canvas>
 
-  {#if !hasFrame}
+  {#if !hasFrame && !cameraOn && mic}
+    <div class="empty voice">
+      <div class="chip"><span class="dot"></span>{t("live.mic")}</div>
+      <div class="orb" aria-hidden="true">
+        <span class="ring" style:scale={1 + mic.meter.level * 0.5} style:opacity={0.2 + mic.meter.level * 0.8}></span>
+        <span class="ring outline" style:scale={1.08 + mic.meter.peak * 0.6} style:opacity={mic.meter.peak * 0.9}></span>
+        <span class="orb-icon"><MicGlyph size={30} level={mic.meter.level} hot={mic.meter.hot} stage /></span>
+      </div>
+      <span class="title">{t("preview.mic.title")}</span>
+      <span class="hint">{t("preview.mic.hint", { name: mic.name })}</span>
+      <span class="sub">{t("preview.mic.sub")}</span>
+    </div>
+  {:else if !hasFrame}
     <div class="empty">
       {#if cameraOn}
         <LoaderCircle size={28} class="spin" aria-hidden="true" />
@@ -140,7 +157,10 @@
 
   {#if streaming && hasFrame}
     {#if !cropEdit.active}
-      <div class="chip" aria-hidden="true"><span class="dot"></span>{live}</div>
+      <div class="chip" aria-hidden="true">
+        <span class="dot"></span>{live}
+        {#if mic}<span class="chip-sep"></span><MicGlyph size={14} level={mic.meter.level} hot={mic.meter.hot} stage />{/if}
+      </div>
       <button class="crop-btn" title={t("crop.edit")} aria-label={t("crop.edit")} onclick={() => startCropEdit(crop, cropAspect)}>
         <CropIcon size={18} />
       </button>
@@ -272,5 +292,53 @@
     height: 8px;
     border-radius: 50%;
     background: #f03a2e;
+  }
+  .chip-sep {
+    width: 1px;
+    height: 12px;
+    background: rgb(255 255 255 / 0.3);
+  }
+  /* Microphone only: a calm stage whose rings breathe with the voice. */
+  .voice {
+    background: radial-gradient(120% 90% at 50% 45%, rgb(96 205 255 / 0.07), transparent 60%);
+  }
+  .orb {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 96px;
+    height: 96px;
+    margin-bottom: 6px;
+  }
+  .ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: rgb(96 205 255 / 0.14);
+    will-change: scale, opacity;
+  }
+  .ring.outline {
+    border: 1px solid rgb(96 205 255 / 0.32);
+    background: transparent;
+  }
+  .orb-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: #2a2a2a;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    color: #fff;
+  }
+  .sub {
+    font-size: 12px;
+    color: rgb(255 255 255 / 0.5);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ring {
+      display: none;
+    }
   }
 </style>

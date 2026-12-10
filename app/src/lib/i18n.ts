@@ -45,6 +45,8 @@ const LINUX: Partial<Record<Key, Key>> = {
   "portable.camera.title": "portable.camera.title.linux",
   "portable.camera.hint": "portable.camera.hint.linux",
   "portable.camera.failed": "portable.camera.failed.linux",
+  "set.mic.cable": "set.mic.cable.linux",
+  "set.mic.soundSettings": "set.mic.soundSettings.linux",
 };
 
 export function setOs(code: Os) {
