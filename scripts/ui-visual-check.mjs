@@ -5,35 +5,11 @@ import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { launchHeadlessCdp } from "./screenshots/cdp.mjs";
 import { readFrontendLanguages } from "./i18n-check.mjs";
+import { createSnapshot, FIXTURES, QR_MATRIX, SCREENS, UPDATE, VIEWPORTS } from "./ui-visual-screens.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const THEMES = ["light", "dark"];
 const DEFAULT_SHOTS = ["en", "de", "ru", "ja"];
-const VIEWPORTS = [
-  { width: 760, height: 560 }, { width: 980, height: 700 }, { width: 640, height: 700 },
-];
-const SCREENS = [
-  { name: "main", click: ".color .head", ready: ".color .sliders",
-    shots: [{ name: "main-color", selector: ".color", width: 980 }] },
-  { name: "crop", click: ".stage .crop-btn", ready: ".crop-overlay .frame" },
-  { name: "settings", click: [".crop-overlay .actions .btn:nth-child(2)", "aside header .icon-btn"], ready: "aside .panel:has(header h1) select",
-    shots: [{ name: "settings-diagnostics", selector: "aside .section:has(button.link):has(.row button.btn)", width: 980 },
-      { name: "settings-about", selector: "aside .section:has(button.link.first)", width: 980 }] },
-  { name: "phones-qr", click: ["aside header .icon-btn", "aside header .phone"], ready: ".qr svg", scroll: "aside .section:has(.seg)",
-    shots: [{ name: "phones-list", selector: "aside header", width: 980 }] },
-  { name: "phones-code", click: ".seg button:nth-child(2)", ready: "input.code", scroll: "aside .section:has(.seg)" },
-  { name: "phones-cable", click: ".seg button:nth-child(3)", ready: ".warning", scroll: "aside .section:has(.seg)" },
-  { name: "camera-off", fixture: "cameraOff", click: "aside header .icon-btn", ready: ".power.accent",
-    shots: [{ name: "camera-off-controls", selector: "aside .section:has(.hint)", width: 980 }] },
-  { name: "mic-only", fixture: "micOnly", ready: ".mic-btn[aria-pressed=true]",
-    shots: [{ name: "mic-only-controls", selector: "aside .section:has(.hint)", width: 980 }] },
-  { name: "slowmo-link", fixture: "cameraOff", click: ".hint-action .wifi-link", ready: "#set-high-speed", reveal: true },
-  { name: "phones-useOther", click: "aside header .icon-btn", pickedAway: true, ready: ".status-actions .wifi-link" },
-  { name: "onboarding-1", click: [".status-actions .wifi-link", "aside header .icon-btn", "aside .link.first ~ button.link:last-child"],
-    ready: "main .page" },
-  { name: "onboarding-2", click: ".page .nav .accent", ready: ".page .nav button:not(.accent)" },
-  { name: "onboarding-3", click: ".page .nav .accent", ready: ".page .live.ok" },
-];
 
 const USAGE = "Usage: pnpm ui:visual [--no-build] [--out DIR] [--locales en,de,...] [--shots en,de,...|all|none]";
 
@@ -62,77 +38,6 @@ export function parseArgs(args, supported) {
   return options;
 }
 
-function createSnapshot(language, version) {
-  const device = { serial: "usb-pixel", model: "Pixel 8 Pro", name: "Pixel 8 Pro", wifi: false, state: "device", oldAndroid: null };
-  return {
-    settings: {
-      onboardingDone: true, facing: "back", cameraId: null, fps: 30, allowHighSpeed: false,
-      mirror: false, rotation: 0, color: { brightness: 12, contrast: 4, saturation: -6, warmth: 0 },
-      crop: { left: 13, right: 12, top: 10, bottom: 23 }, cropAspect: "free",
-      bitrateMbps: 12, vcamWidth: 1920, vcamHeight: 1080, launchAtLogin: false, closeToTray: true,
-      autoStartCamera: false, language: null, checkUpdates: true, lastSeenVersion: version,
-      phone: null, phoneName: null, detailedLog: false,
-    },
-    micOn: false, mic: { supported: false, status: { kind: "unsupported" }, device: null, devices: [], backend: null, install: { kind: "idle" } },
-    cameraOn: true, status: { kind: "streaming", serial: device.serial, device: device.name, width: 1920, height: 1080 },
-    device, devices: [device], wifiPhones: [{ id: "wifi-galaxy", name: "Galaxy S24 Ultra", serial: null, plain: false, picked: false }],
-    cameras: [
-      { id: "0", facing: "back", megapixels: 50, zoomMin: 1, zoomMax: 8 },
-      { id: "2", facing: "back", megapixels: 12, zoomMin: 0.5, zoomMax: 4 },
-      { id: "1", facing: "front", megapixels: 10, zoomMin: null, zoomMax: null },
-    ],
-    hiddenCameras: ["3"], selectedCamera: "0", outputAspect: "16:9",
-    tiers: [
-      { tier: 720, size: [1280, 720], available: true }, { tier: 1080, size: [1920, 1080], available: true },
-      { tier: 1440, size: [2560, 1440], available: false }, { tier: 2160, size: [3840, 2160], available: false },
-    ],
-    aspects: [
-      { aspect: "16:9", size: [1920, 1080] }, { aspect: "4:3", size: [1440, 1080] },
-      { aspect: "1:1", size: [1080, 1080] }, { aspect: "9:16", size: [1080, 1920] },
-    ],
-    upscaled: false, fpsOptions: [{ value: 30, fps: 30, highSpeed: false }],
-    capture: { size: [1920, 1080], fps: 30, highSpeed: false }, highSpeedOffered: true,
-    torch: false, fps: 30, bitrate: 12_000_000, pickedWifi: false, zoom: 1, zoomRange: [0.5, 5],
-    problem: null, notice: null, portable: true, cameraMissing: false, mica: false,
-    os: "windows", language, systemLanguage: language,
-  };
-}
-
-const UPDATE = {
-  phase: "available", version: "9.0.0", notes: null, progress: null, error: null, portable: true, manual: false,
-};
-
-// A static QR encoding "Plugcam visual fixture". It cannot pair a real phone.
-const QR_MATRIX = `
-00000000000000000000000000000
-00000000000000000000000000000
-00111111100111000000111111100
-00100000100001100010100000100
-00101110100111000100101110100
-00101110101011010110101110100
-00101110101010101010101110100
-00100000100110001000100000100
-00111111101010101010111111100
-00000000000100100110000000000
-00110001110110111100001100000
-00000010000010000100011111000
-00011111100101101100001001100
-00101110011011001001110100100
-00001010110110000110100100000
-00100000000110101101010100000
-00100100100000010100100011100
-00101110011000101001001110100
-00111011101100111011111110100
-00000000001100000010001001100
-00111111101010110010101000100
-00100000101111001110001100000
-00101110100011000111111111100
-00101110100100111111100011100
-00101110100010011101000000100
-00100000101010110011110100100
-00111111101011110010100100100
-00000000000000000000000000000
-00000000000000000000000000000`.trim().split("\n");
 const qrPath = QR_MATRIX.flatMap((row, y) => [...row].map((pixel, x) => pixel === "1" ? `M${x} ${y}h1v1h-1z` : "")).join("");
 const QR_SVG = `<svg viewBox="-2 -2 33 33" shape-rendering="crispEdges"><path fill="white" d="M-2-2h33v33h-33z"/><path d="${qrPath}"/></svg>`;
 
@@ -166,7 +71,8 @@ async function previewJpeg() {
 }
 
 // Stringified for Page.addScriptToEvaluateOnNewDocument, before any application code runs.
-function installMock(snapshot, update, qrSvg, makePreview) {
+function installMock(snapshots, update, qrSvg, makePreview) {
+  let snapshot = structuredClone(snapshots.base);
   const callbacks = new Map();
   const events = new Map();
   let callbackId = 0;
@@ -200,6 +106,7 @@ function installMock(snapshot, update, qrSvg, makePreview) {
     set_preview_width: () => {},
     set_preview_active: () => {},
     subscribe_mic_level: () => {},
+    refresh_mic_devices: () => {},
     set_crop_preview: sendFrame,
     subscribe_preview: ({ channel: next }) => {
       channel = Number(next.toJSON().split(":")[1]);
@@ -242,32 +149,9 @@ function installMock(snapshot, update, qrSvg, makePreview) {
       return commands[command](args);
     },
   };
-  const idleMic = structuredClone(snapshot.mic);
-  const cable = { id: "cable", name: "CABLE Output", appName: "CABLE Output", kind: "vbCable" };
-  window.visualFixture = {
-    cameraOff() {
-      snapshot.cameraOn = false;
-      snapshot.status = { kind: "stopped" };
-      snapshot.micOn = false;
-      snapshot.mic = structuredClone(idleMic);
-      emit("state", snapshot);
-    },
-    micOnly() {
-      snapshot.cameraOn = false;
-      snapshot.status = { kind: "listening", serial: snapshot.device.serial, device: snapshot.device.name };
-      snapshot.micOn = true;
-      snapshot.mic = { ...idleMic, supported: true, status: { kind: "live" }, device: cable, devices: [cable], backend: "wasapi" };
-      emit("state", snapshot);
-    },
-    pickAway() {
-      snapshot.device = null;
-      snapshot.cameraOn = false;
-      snapshot.status = { kind: "waitingForDevice" };
-      snapshot.settings.phone = snapshot.wifiPhones[0].id;
-      snapshot.wifiPhones[0].picked = true;
-      snapshot.pickedWifi = true;
-      emit("state", snapshot);
-    },
+  window.visualFixture = name => {
+    snapshot = structuredClone(snapshots[name]);
+    emit("state", snapshot);
   };
   document.addEventListener("DOMContentLoaded", () => {
     const style = document.createElement("style");
@@ -285,8 +169,13 @@ export function classifyBounds(rect, bounds, { x, y, scrollY = false }) {
 }
 
 // Measure laid-out text ranges, including the full run hidden by CSS ellipsis.
-function inspectDom(classify) {
+function inspectDom(classify, required) {
   const failures = [];
+  for (const selector of required) {
+    if (!document.querySelector(selector)?.getClientRects().length) {
+      failures.push(`Screen did not render ${selector}`);
+    }
+  }
   const root = document.documentElement;
   const aside = document.querySelector("aside");
   for (const [name, element] of [["page", root], ["aside", aside]]) {
@@ -407,7 +296,7 @@ async function settled(cdp) {
 // The shortcut must work from a scrolled sidebar at every size: focus on the switch and its whole row in view.
 const revealCycle = `(async () => {
   const frame = () => new Promise(requestAnimationFrame);
-  window.visualFixture.cameraOff();
+  window.visualFixture("cameraOff");
   await frame();
   const aside = document.querySelector("aside");
   const scrolls = getComputedStyle(aside).overflowY !== "visible";
@@ -444,21 +333,19 @@ async function enterScreen(cdp, screen) {
   }
   const clicks = [screen.click ?? []].flat();
   await cdp.evalJs(`(async () => {
-    if (${JSON.stringify(screen.fixture ?? null)}) {
-      window.visualFixture[${JSON.stringify(screen.fixture)}]();
+    const applyFixture = async name => {
+      if (!name) return;
+      window.visualFixture(name);
       await new Promise(requestAnimationFrame);
-    }
+    };
+    await applyFixture(${JSON.stringify(screen.fixture ?? null)});
     for (const selector of ${JSON.stringify(clicks)}) {
       const control = document.querySelector(selector);
       if (!control || control.disabled) throw new Error("Cannot click " + selector);
       control.click();
       await new Promise(requestAnimationFrame);
     }
-    if (${!!screen.pickedAway}) {
-      window.visualFixture.pickAway();
-      await new Promise(requestAnimationFrame);
-    }
-    if (!document.querySelector(${JSON.stringify(screen.ready)})) throw new Error("Screen did not render: ${screen.name}");
+    await applyFixture(${JSON.stringify(screen.afterClickFixture ?? null)});
   })()`);
 }
 
@@ -536,12 +423,12 @@ async function saveSheet(cdp, directory, shots, viewport) {
   await saveJpeg(cdp, resolve(directory, `contact-${viewport.width}x${viewport.height}.jpg`));
 }
 
-async function loadApp(cdp, url, snapshot, theme) {
+async function loadApp(cdp, url, snapshots, theme) {
   await cdp.send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-color-scheme", value: theme }, { name: "prefers-reduced-motion", value: "reduce" }],
   });
   const { result: { identifier } } = await cdp.send("Page.addScriptToEvaluateOnNewDocument", {
-    source: `(${installMock})(${JSON.stringify(snapshot)}, ${JSON.stringify(UPDATE)}, ${JSON.stringify(QR_SVG)}, ${previewJpeg})`,
+    source: `(${installMock})(${JSON.stringify(snapshots)}, ${JSON.stringify(UPDATE)}, ${JSON.stringify(QR_SVG)}, ${previewJpeg})`,
   });
   try {
     const { result } = await cdp.send("Page.navigate", { url });
@@ -549,7 +436,7 @@ async function loadApp(cdp, url, snapshot, theme) {
     await cdp.evalJs(`new Promise((resolve, reject) => {
       const deadline = performance.now() + 5000;
       function ready() {
-        if (document.documentElement?.lang === ${JSON.stringify(snapshot.language)} &&
+        if (document.documentElement?.lang === ${JSON.stringify(snapshots.base.language)} &&
             document.querySelector(".stage canvas:not(.hidden)") && document.querySelector(".update-chip")) resolve();
         else if (performance.now() > deadline) reject(new Error("Timed out waiting for the localized streaming UI"));
         else requestAnimationFrame(ready);
@@ -567,8 +454,11 @@ async function runMatrix(cdp, server, options, output) {
   let checked = 0;
   let screenshots = 0;
   let sheets = 0;
-  const inspect = `(${inspectDom})(${classifyBounds})`;
   for (const locale of options.locales) {
+    const base = createSnapshot(locale, version);
+    const snapshots = { base, ...Object.fromEntries(
+      Object.entries(FIXTURES).map(([name, build]) => [name, build(base)]),
+    ) };
     for (const theme of THEMES) {
       const directory = resolve(output, locale, theme);
       const shots = new Map(VIEWPORTS.map(viewport => [viewport, []]));
@@ -576,10 +466,11 @@ async function runMatrix(cdp, server, options, output) {
       try {
         cdp.events.length = 0;
         await resize(cdp, VIEWPORTS[1]);
-        await loadApp(cdp, server.url, createSnapshot(locale, version), theme);
+        await loadApp(cdp, server.url, snapshots, theme);
         for (const screen of SCREENS) {
           context = `${locale} / ${theme} / ${screen.name}`;
           await enterScreen(cdp, screen);
+          const inspect = `(${inspectDom})(${classifyBounds}, ${JSON.stringify([screen.ready].flat())})`;
           for (const viewport of VIEWPORTS) {
             const size = `${viewport.width}x${viewport.height}`;
             context = `${locale} / ${theme} / ${screen.name} / ${size}`;

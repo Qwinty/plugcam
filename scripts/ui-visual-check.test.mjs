@@ -1,8 +1,39 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
+import { fileURLToPath } from "node:url";
+import ts from "typescript";
+import { decide, loadConfig } from "./review-level.mjs";
 import { classifyBounds, parseArgs, sheetLayout } from "./ui-visual-check.mjs";
 
 const locales = ["en", "de", "ru", "ja", "zh-CN"];
+
+it("type-checks the visual fixtures against the frontend IPC contract", () => {
+  const filename = fileURLToPath(new URL("./ui-visual-screens.mjs", import.meta.url));
+  const program = ts.createProgram([filename], {
+    allowJs: true,
+    checkJs: true,
+    strict: true,
+    noEmit: true,
+    skipLibCheck: true,
+    allowImportingTsExtensions: true,
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+  });
+  const screens = program.getSourceFile(filename);
+  assert.ok(screens, `Could not load ${filename}`);
+  const diagnostics = ts.getPreEmitDiagnostics(program, screens).filter(diagnostic => diagnostic.file === screens);
+  assert.equal(diagnostics.length, 0, ts.formatDiagnosticsWithColorAndContext(diagnostics, {
+    getCanonicalFileName: filename => filename,
+    getCurrentDirectory: () => program.getCurrentDirectory(),
+    getNewLine: () => "\n",
+  }));
+});
+
+it("allows agents to merge screen-only changes and reserves the assertion runner for Maxim", () => {
+  const config = loadConfig(fileURLToPath(new URL("../", import.meta.url)));
+  assert.equal(decide([{ path: "scripts/ui-visual-screens.mjs", status: "M", lines: 1 }], {}, config).agentMayMerge, true);
+  assert.equal(decide([{ path: "scripts/ui-visual-check.mjs", status: "M", lines: 1 }], {}, config).agentMayMerge, false);
+});
 
 it("keeps all locales in the default matrix while limiting screenshot output", () => {
   const options = parseArgs([], locales);

@@ -43,6 +43,7 @@ Read when writing, designing, or reviewing code. Judgement calls live here; anyt
 | Svelte and TypeScript diagnostics pass | `typecheck` runs `pnpm check` with `svelte-check`. |
 | All three manifest versions agree and `package.json` uses CRLF | `version:check` runs `node scripts/version-check.mjs`. |
 | Rust behavior tests pass in the release profile | `test` runs `cargo test --release`. |
+| Frontend pure logic (status, crop geometry, markdown) stays covered | `app:test` runs `pnpm test` over every `app/src/**/*.test.mjs`. |
 | Locale dictionaries match the frontend and backend registries, preserve English keys and placeholders, and fit compact copy budgets | `i18n:check` validates the TypeScript dictionaries and both locale registries. |
 | UI changes fit across locales and window sizes and include reviewed screenshots | The `ui-visual` review-level trigger requires `pnpm ui:visual`, vision inspection, and screenshots in the PR evidence. |
 | Gate cache, classifier, canonical paths, version check, updater-safe release notes, site generator, and i18n and visual check logic stay covered | `gate:test` runs the seven Node test suites. |

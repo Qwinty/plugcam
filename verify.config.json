@@ -2,7 +2,7 @@
   "project": "plugcam",
   "phases": [
     ["diff:check", "skills:check", "lint", "rust:lint", "typecheck", "version:check", "site:check", "i18n:check"],
-    ["test", "gate:test"]
+    ["test", "app:test", "gate:test"]
   ],
   "steps": {
     "diff:check": "git diff --check origin/main...HEAD",
@@ -14,6 +14,7 @@
     "site:check": "node scripts/build-site.mjs --check",
     "i18n:check": "node scripts/i18n-check.mjs",
     "test": "cargo test --manifest-path src-tauri/Cargo.toml --release",
+    "app:test": "pnpm test",
     "gate:test": "node --test scripts/verify-cache.test.mjs scripts/review-level.test.mjs scripts/version-check.test.mjs scripts/release-notes.test.mjs scripts/build-site.test.mjs scripts/i18n-check.test.mjs scripts/ui-visual-check.test.mjs"
   },
   "lockfiles": ["pnpm-lock.yaml", "src-tauri/Cargo.lock"]

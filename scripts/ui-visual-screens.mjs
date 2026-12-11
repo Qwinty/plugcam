@@ -1,0 +1,176 @@
+// @ts-check
+
+export const VIEWPORTS = [
+  { width: 760, height: 560 }, { width: 980, height: 700 }, { width: 640, height: 700 },
+];
+
+/** @typedef {keyof typeof FIXTURES | "base"} FixtureName */
+/** @type {{
+ *   name: string,
+ *   click?: string | string[],
+ *   ready: string | string[],
+ *   scroll?: string,
+ *   shots?: { name: string, selector: string, width: number }[],
+ *   fixture?: FixtureName,
+ *   afterClickFixture?: FixtureName,
+ *   reveal?: boolean,
+ * }[]} */
+export const SCREENS = [
+  { name: "main", click: ".color .head", ready: ".color .sliders",
+    shots: [{ name: "main-color", selector: ".color", width: 980 }] },
+  { name: "crop", click: ".stage .crop-btn", ready: ".crop-overlay .frame" },
+  { name: "settings", click: [".crop-overlay .actions .btn:nth-child(2)", "aside header .icon-btn"], ready: "aside .panel:has(header h1) select",
+    shots: [{ name: "settings-diagnostics", selector: "aside .section:has(button.link):has(.row button.btn)", width: 980 },
+      { name: "settings-about", selector: "aside .section:has(button.link.first)", width: 980 }] },
+  { name: "settings-mic", fixture: "settingsMic", click: ["aside header .icon-btn", "aside header .icon-btn"], ready: [
+    '[data-testid="mic-gain"] input[type="range"]',
+    'aside select:has(option[value="unprocessed"])',
+  ], scroll: '[data-testid="mic-gain"]' },
+  { name: "phones-qr", fixture: "base", click: ["aside header .icon-btn", "aside header .phone"], ready: ".qr svg", scroll: "aside .section:has(.seg)",
+    shots: [{ name: "phones-list", selector: "aside header", width: 980 }] },
+  { name: "phones-code", click: ".seg button:nth-child(2)", ready: "input.code", scroll: "aside .section:has(.seg)" },
+  { name: "phones-cable", click: ".seg button:nth-child(3)", ready: ".warning", scroll: "aside .section:has(.seg)" },
+  { name: "camera-off", fixture: "cameraOff", click: "aside header .icon-btn", ready: ".power.accent",
+    shots: [{ name: "camera-off-controls", selector: "aside .section:has(.hint)", width: 980 }] },
+  { name: "mic-only", fixture: "micOnly", ready: ".mic-btn[aria-pressed=true]",
+    shots: [{ name: "mic-only-controls", selector: "aside .section:has(.hint)", width: 980 }] },
+  { name: "slowmo-link", fixture: "cameraOff", click: ".hint-action .wifi-link", ready: "#set-high-speed", reveal: true },
+  { name: "phones-useOther", click: "aside header .icon-btn", afterClickFixture: "pickAway", ready: ".status-actions .wifi-link" },
+  { name: "onboarding-1", click: [".status-actions .wifi-link", "aside header .icon-btn", "aside .link.first ~ button.link:last-child"],
+    ready: "main .page" },
+  { name: "onboarding-2", click: ".page .nav .accent", ready: ".page .nav button:not(.accent)" },
+  { name: "onboarding-3", click: ".page .nav .accent", ready: ".page .live.ok" },
+];
+
+/** @satisfies {import("../app/src/lib/api.ts").DeviceView} */
+const device = { serial: "usb-pixel", model: "Pixel 8 Pro", name: "Pixel 8 Pro", wifi: false, state: "device", oldAndroid: null };
+
+/**
+ * @param {string} language
+ * @param {string} version
+ * @returns {import("../app/src/lib/api.ts").Snapshot}
+ */
+export function createSnapshot(language, version) {
+  return {
+    settings: {
+      onboardingDone: true, facing: "back", cameraId: null, fps: 30, allowHighSpeed: false,
+      mirror: false, rotation: 0, color: { brightness: 12, contrast: 4, saturation: -6, warmth: 0 },
+      crop: { left: 13, right: 12, top: 10, bottom: 23 }, cropAspect: "free",
+      bitrateMbps: 12, vcamWidth: 1920, vcamHeight: 1080, launchAtLogin: false, closeToTray: true,
+      autoStartCamera: false, micEnabled: false, micDevice: null, micGain: 100, micSource: "auto",
+      language: null, checkUpdates: true, lastSeenVersion: version,
+      phone: null, phoneName: null, detailedLog: false,
+    },
+    micOn: false, mic: { supported: false, status: { kind: "unsupported" }, device: null, devices: [], backend: null, install: { kind: "idle" } },
+    cameraOn: true, status: { kind: "streaming", serial: device.serial, device: device.name, width: 1920, height: 1080 },
+    device, devices: [device], wifiPhones: [{ id: "wifi-galaxy", name: "Galaxy S24 Ultra", serial: null, plain: false, picked: false }],
+    cameras: [
+      { id: "0", facing: "back", megapixels: 50, zoomMin: 1, zoomMax: 8 },
+      { id: "2", facing: "back", megapixels: 12, zoomMin: 0.5, zoomMax: 4 },
+      { id: "1", facing: "front", megapixels: 10, zoomMin: null, zoomMax: null },
+    ],
+    hiddenCameras: ["3"], selectedCamera: "0", outputAspect: "16:9",
+    tiers: [
+      { tier: 720, size: [1280, 720], available: true }, { tier: 1080, size: [1920, 1080], available: true },
+      { tier: 1440, size: [2560, 1440], available: false }, { tier: 2160, size: [3840, 2160], available: false },
+    ],
+    aspects: [
+      { aspect: "16:9", size: [1920, 1080] }, { aspect: "4:3", size: [1440, 1080] },
+      { aspect: "1:1", size: [1080, 1080] }, { aspect: "9:16", size: [1080, 1920] },
+    ],
+    upscaled: false, fpsOptions: [{ value: 30, fps: 30, highSpeed: false }],
+    capture: { size: [1920, 1080], fps: 30, highSpeed: false }, highSpeedOffered: true,
+    torch: false, fps: 30, bitrate: 12_000_000, pickedWifi: false, zoom: 1, zoomRange: [0.5, 5],
+    problem: null, notice: null, portable: true, cameraMissing: false, mica: false,
+    os: "windows", language, systemLanguage: language,
+  };
+}
+
+/** @type {import("../app/src/lib/api.ts").MicDevice} */
+const cable = { id: "cable", name: "CABLE Output", appName: "CABLE Output", kind: "vbCable" };
+
+export const FIXTURES = {
+  /**
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  cameraOff(base) {
+    return { ...base, cameraOn: false, status: { kind: "stopped" } };
+  },
+  /**
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  settingsMic(base) {
+    return {
+      ...base,
+      settings: { ...base.settings, micEnabled: true },
+      micOn: true,
+      mic: { ...base.mic, supported: true, status: { kind: "live" }, device: cable, devices: [cable], backend: "wasapi" },
+    };
+  },
+  /**
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  micOnly(base) {
+    return {
+      ...FIXTURES.settingsMic(base),
+      cameraOn: false,
+      status: { kind: "listening", serial: device.serial, device: device.name },
+    };
+  },
+  /**
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  pickAway(base) {
+    const [phone, ...otherPhones] = base.wifiPhones;
+    return {
+      ...base,
+      device: null,
+      cameraOn: false,
+      status: { kind: "waitingForDevice" },
+      settings: { ...base.settings, phone: phone.id },
+      wifiPhones: [{ ...phone, picked: true }, ...otherPhones],
+      pickedWifi: true,
+    };
+  },
+};
+
+/** @type {import("../app/src/lib/api.ts").UpdateView} */
+export const UPDATE = {
+  phase: "available", version: "9.0.0", notes: null, progress: null, error: null, portable: true, manual: false,
+};
+
+// A static QR encoding "Plugcam visual fixture". It cannot pair a real phone.
+export const QR_MATRIX = `
+00000000000000000000000000000
+00000000000000000000000000000
+00111111100111000000111111100
+00100000100001100010100000100
+00101110100111000100101110100
+00101110101011010110101110100
+00101110101010101010101110100
+00100000100110001000100000100
+00111111101010101010111111100
+00000000000100100110000000000
+00110001110110111100001100000
+00000010000010000100011111000
+00011111100101101100001001100
+00101110011011001001110100100
+00001010110110000110100100000
+00100000000110101101010100000
+00100100100000010100100011100
+00101110011000101001001110100
+00111011101100111011111110100
+00000000001100000010001001100
+00111111101010110010101000100
+00100000101111001110001100000
+00101110100011000111111111100
+00101110100100111111100011100
+00101110100010011101000000100
+00100000101010110011110100100
+00111111101011110010100100100
+00000000000000000000000000000
+00000000000000000000000000000`.trim().split("\n");
