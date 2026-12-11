@@ -107,6 +107,8 @@ El instalador aún no está firmado, así que SmartScreen puede decir «Windows 
 
 Más detalles para Linux (Secure Boot/MOK, grupo `video`, icono de bandeja en GNOME, desinstalación del AppImage) en el [README en inglés](../../README.md#linux). En Linux las actualizaciones no se instalan solas: *Actualizar* abre el diálogo de actualización, donde *Descargar* abre la página de la versión en GitHub.
 
+- Si la ventana de Plugcam se abre en blanco o no se muestra, sobre todo con NVIDIA y Wayland, prueba a iniciar Plugcam con `WEBKIT_DISABLE_DMABUF_RENDERER=1`.
+
 **Las actualizaciones en Windows llegan solas.** Plugcam busca una versión nueva una vez al día; cuando la hay, aparece un botón *Actualizar*. Con un clic la descarga, comprueba su firma, la instala y reinicia Plugcam, que después muestra qué ha cambiado. Así se actualizan tanto la versión instalada como la portable, y puedes desactivar la comprobación diaria en Ajustes.
 
 ## Capturas

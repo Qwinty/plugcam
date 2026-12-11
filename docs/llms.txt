@@ -31,7 +31,7 @@
 - Audio processing (Rust, on the PC): mono downmix without comb filtering, adaptive clock-drift resampling, audio and video latency alignment when the camera is on, 0 to 200% gain (up to +18 dB) with a smooth soft limiter, and phone microphone presets (`Auto`, `Main`, `Voice`, `Unprocessed`). Only the phone's microphone is sent, not the sound the phone plays.
 - Linux camera: `v4l2loopback` loaded with `devices=1 card_label="Plugcam Camera" exclusive_caps=1`. With Secure Boot, the DKMS module needs MOK enrollment. An existing `v4l2loopback` device (for example OBS Virtual Camera) is reused without unloading the module.
 - Linux packaging: the `.deb` pulls in `adb`; the AppImage does not, so install `adb` separately. After removing an AppImage, delete `/etc/modprobe.d/plugcam.conf` and `/etc/modules-load.d/plugcam.conf` by hand.
-- Linux desktop: GNOME needs the AppIndicator extension for the tray icon; AppImage autostart points at the file's current path. Video is decoded on the CPU with OpenH264.
+- Linux desktop: GNOME needs the AppIndicator extension for the tray icon; AppImage autostart points at the file's current path. Video is decoded on the CPU with OpenH264. If Plugcam opens a blank window on NVIDIA with Wayland, try launching it with `WEBKIT_DISABLE_DMABUF_RENDERER=1`.
 - Not yet tested: Microsoft Teams with the Windows virtual cable.
 
 ## Links

@@ -195,6 +195,8 @@ Good to know on Linux:
 - If an app can't open `/dev/video*`, add yourself to the `video` group
   (`sudo usermod -aG video $USER`) and log in again.
 - GNOME shows no tray icons by default: install the AppIndicator extension to get Plugcam's.
+- If Plugcam opens a blank window or fails to draw it, especially on NVIDIA with Wayland, try
+  launching it with `WEBKIT_DISABLE_DMABUF_RENDERER=1`.
 - Plugcam leaves an already-loaded `v4l2loopback` module running, including when OBS Virtual Camera
   is using it.
 - The AppImage's autostart entry points to where the file is now; if you move the file, switch

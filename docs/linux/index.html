@@ -357,6 +357,7 @@ sudo pacman -S android-tools    # Arch</code></pre>
 <pre><code>sudo usermod -aG video $USER</code></pre>
 <ul>
   <li><b>No tray icon on GNOME.</b> GNOME shows no tray icons by default. Install the AppIndicator extension to get Plugcam's.</li>
+  <li><b>Blank or missing window.</b> Try launching Plugcam with <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code>, especially on NVIDIA with Wayland.</li>
   <li><b>AppImage autostart.</b> The autostart entry points to where the file is now, so if you move the AppImage, switch autostart off and on again.</li>
 </ul>
       </section>

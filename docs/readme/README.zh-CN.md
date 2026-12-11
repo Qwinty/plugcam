@@ -107,6 +107,8 @@ Plugcam 通过 adb 与手机通信，adb 另占约 2 MB，并与你运行的其�
 
 更多 Linux 说明（Secure Boot/MOK、`video` 用户组、GNOME 托盘图标、移除 AppImage 配置）请参阅[英文 README](../../README.md#linux)。在 Linux 上更新不会自动安装：点击 *更新* 会打开更新对话框，在其中点击 *下载* 即可打开 GitHub 发布页面。
 
+- 如果 Plugcam 窗口打开后是空白的，或窗口无法显示（尤其是使用 NVIDIA 显卡和 Wayland 时），可以尝试设置 `WEBKIT_DISABLE_DMABUF_RENDERER=1` 后启动 Plugcam。
+
 **Windows 版更新自动送达。** Plugcam 每天检查一次新版本；有新版本时会出现 *更新* 按钮。点一下即可下载、校验签名、安装并重启 Plugcam，随后显示更新内容。安装版和便携版都以这种方式更新，你也可以在设置中关闭每日检查。
 
 ## 截图
