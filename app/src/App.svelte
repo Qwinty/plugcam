@@ -3,7 +3,7 @@
   import * as api from "./lib/api";
   import type { Snapshot, UpdateView } from "./lib/api";
   import { setLanguage, setOs, t } from "./lib/i18n";
-  import { gainDb, LOUD_GAIN_DB, micAppName, micLive, statusInfo, type MicMeter } from "./lib/status";
+  import { gainDb, LOUD_GAIN_DB, micAppName, micLive, statusInfo, wifiLagMs, type MicMeter } from "./lib/status";
   import Controls from "./lib/Controls.svelte";
   import Preview from "./lib/Preview.svelte";
   import Settings from "./lib/Settings.svelte";
@@ -58,6 +58,10 @@
   let meter = $state<MicMeter>({ level: 0, peak: 0, hot: false });
   // A gain this high keeps the limiter busy, so the meter reads as loud even between peaks.
   const shownMeter = $derived({ ...meter, hot: meter.hot || (!!snap && gainDb(snap.settings.micGain) > LOUD_GAIN_DB) });
+  const lag = $derived.by(() => {
+    const ms = snap ? wifiLagMs(snap) : null;
+    return ms == null ? null : t("live.lag", { ms });
+  });
 
   $effect(() => {
     if (!micOn) return;
@@ -134,6 +138,7 @@
             cameraOn={snap.cameraOn}
             streaming={snap.cameraOn && snap.status?.kind === "streaming"}
             live={snap.fps > 0 ? t("live.fps", { fps: Math.round(snap.fps) }) : t("live")}
+            {lag}
             empty={emptyStage(snap)}
             waiting={waitingStage(snap)}
             crop={snap.settings.crop}

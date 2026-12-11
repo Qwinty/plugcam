@@ -41,6 +41,7 @@ const ptBR: Messages = {
   "preview.inApps": "No Zoom, Discord, Telegram ou OBS, escolha a câmera “Plugcam Camera”",
   "live": "Ao vivo",
   "live.fps": "Ao vivo · {fps} fps",
+  "live.lag": "+{ms} ms",
   "sec.camera": "Câmera",
   "sec.picture": "Imagem",
   "sec.phone": "Celular",

@@ -41,6 +41,7 @@ const pl: Messages = {
   "preview.inApps": "W Zoomie, Discordzie, Telegramie lub OBS wybierz kamerę „Plugcam Camera”",
   "live": "Na żywo",
   "live.fps": "Na żywo · {fps} kl./s",
+  "live.lag": "+{ms} ms",
   "sec.camera": "Kamera",
   "sec.picture": "Obraz",
   "sec.phone": "Telefon",

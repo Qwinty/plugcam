@@ -41,6 +41,7 @@ const ko: Messages = {
   "preview.inApps": "Zoom, Discord, Telegram, OBS에서 ‘Plugcam Camera’ 카메라를 선택하세요",
   "live": "라이브",
   "live.fps": "라이브 · {fps} fps",
+  "live.lag": "+{ms} ms",
   "sec.camera": "카메라",
   "sec.picture": "화면",
   "sec.phone": "휴대폰",

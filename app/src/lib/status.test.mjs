@@ -18,7 +18,7 @@ registerHooks({
 });
 
 const { setOs } = await import("./i18n.ts");
-const { installedCameraMissing, statusInfo } = await import("./status.ts");
+const { installedCameraMissing, statusInfo, wifiLagMs } = await import("./status.ts");
 
 function makeSnapshot(overrides = {}) {
   return {
@@ -82,6 +82,7 @@ function makeSnapshot(overrides = {}) {
     torch: false,
     fps: 0,
     bitrate: 0,
+    lagMs: null,
     devices: [],
     wifiPhones: [],
     pickedWifi: false,
@@ -98,6 +99,28 @@ function makeSnapshot(overrides = {}) {
     ...overrides,
   };
 }
+
+const wifiDevice = { ...makeSnapshot().device, serial: "192.168.1.2:5555", wifi: true };
+const wifiStream = makeSnapshot({
+  cameraOn: true,
+  device: wifiDevice,
+  status: { kind: "streaming", serial: wifiDevice.serial, device: wifiDevice.name, width: 1920, height: 1080 },
+  lagMs: 120,
+});
+
+test("Wi-Fi lag is rounded and clamped for the live chip", () => {
+  assert.equal(wifiLagMs(wifiStream), 120);
+  assert.equal(wifiLagMs({ ...wifiStream, lagMs: 0 }), 0);
+  assert.equal(wifiLagMs({ ...wifiStream, lagMs: 120.5 }), 121);
+  assert.equal(wifiLagMs({ ...wifiStream, lagMs: 4000 }), 999);
+});
+
+test("Wi-Fi lag is hidden without a live Wi-Fi camera measurement", () => {
+  assert.equal(wifiLagMs({ ...wifiStream, device: { ...wifiDevice, wifi: false } }), null);
+  assert.equal(wifiLagMs({ ...wifiStream, lagMs: null }), null);
+  assert.equal(wifiLagMs({ ...wifiStream, status: { kind: "stopped" } }), null);
+  assert.equal(wifiLagMs({ ...wifiStream, cameraOn: false }), null);
+});
 
 test("installed Windows with unregistered camera shows reinstall error when mic is off", () => {
   setOs("windows");

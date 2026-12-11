@@ -40,6 +40,12 @@ export function micLive(s: Snapshot): boolean {
   return kind === "live" || kind === "silent" || kind === "starting" || kind === "reconnecting";
 }
 
+/** The Wi-Fi frame lag to show in the live chip, clamped to a compact display range. */
+export function wifiLagMs(s: Snapshot): number | null {
+  if (!s.cameraOn || s.status?.kind !== "streaming" || !s.device?.wifi || s.lagMs == null) return null;
+  return Math.min(999, Math.max(0, Math.round(s.lagMs)));
+}
+
 /** A problem the phone microphone has, to tell next to the on/off button; `null` when all is well. */
 export function micNotice(s: Snapshot): { tone: "warn" | "error"; text: string } | null {
   if (!s.mic.supported) return null;

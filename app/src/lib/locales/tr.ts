@@ -41,6 +41,7 @@ const tr: Messages = {
   "preview.inApps": "Zoom, Discord, Telegram veya OBS’de “Plugcam Camera” kamerasını seçin",
   "live": "Canlı",
   "live.fps": "Canlı · {fps} fps",
+  "live.lag": "+{ms} ms",
   "sec.camera": "Kamera",
   "sec.picture": "Görüntü",
   "sec.phone": "Telefon",

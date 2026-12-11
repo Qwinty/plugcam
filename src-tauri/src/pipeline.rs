@@ -162,6 +162,11 @@ pub struct Stats {
     pub process_ms: f32,
     /// Bit rate asked of the phone, in bits per second.
     pub bitrate: u32,
+    /// Worst extra frame delay in the last `STATS_PERIOD` above `LagMeter`'s best frame,
+    /// rounded to 10 ms. `None` over USB or before the first period completes. The baseline
+    /// leaks at 1 ms/s to account for clock drift, so this is relative frame lag, not absolute
+    /// glass-to-glass latency.
+    pub lag_ms: Option<u32>,
 }
 
 struct Shared {
@@ -899,7 +904,9 @@ fn stream_video(
                 log::info!("session {width}x{height}");
                 decoder = Some(H264Decoder::new(width, height).map_err(|e| e.to_string())?);
                 if let Some(c) = catch_up.as_mut() {
-                    c.lag.reset();
+                    c.reset();
+                    shared.stats.lock().unwrap().lag_ms = None;
+                    (period_start, period_frames, period_busy) = (started, 0, Duration::ZERO);
                 }
                 if let Some((_, lag)) = &mut audio_sync {
                     lag.reset();
@@ -960,6 +967,7 @@ fn stream_video(
             let mut stats = shared.stats.lock().unwrap();
             stats.fps = period_frames as f32 / elapsed.as_secs_f32();
             stats.process_ms = period_busy.as_secs_f32() * 1000.0 / period_frames.max(1) as f32;
+            stats.lag_ms = catch_up.as_mut().map(|c| round_lag_ms(c.take_peak()));
             log::info!("{:.1} fps, {:.1} ms per frame", stats.fps, stats.process_ms);
             (period_start, period_frames, period_busy) = (Instant::now(), 0, Duration::ZERO);
         }
@@ -1005,6 +1013,7 @@ enum Verdict {
 #[derive(Default)]
 struct CatchUp {
     lag: LagMeter,
+    peak: Duration,
     skipping_since: Option<Instant>,
     skipped: u32,
     /// When each recent catch-up started.
@@ -1014,6 +1023,7 @@ struct CatchUp {
 impl CatchUp {
     fn check(&mut self, pts_us: u64, key_frame: bool, now: Instant) -> Verdict {
         let behind = self.lag.lag(pts_us, now);
+        self.peak = self.peak.max(behind);
         let Some(since) = self.skipping_since else {
             if behind <= MAX_LAG {
                 return Verdict::Show;
@@ -1034,7 +1044,7 @@ impl CatchUp {
             log::info!("skipped {} frames, {} ms behind now", self.skipped, behind.as_millis());
             if !caught_up {
                 // The PC cannot keep up; measure from here instead of skipping forever.
-                self.lag.reset();
+                self.reset();
                 self.lag.lag(pts_us, now);
             }
             self.skipping_since = None;
@@ -1043,6 +1053,20 @@ impl CatchUp {
         self.skipped += 1;
         Verdict::Skip
     }
+
+    fn take_peak(&mut self) -> Duration {
+        std::mem::take(&mut self.peak)
+    }
+
+    fn reset(&mut self) {
+        self.lag.reset();
+        self.peak = Duration::ZERO;
+    }
+}
+
+fn round_lag_ms(lag: Duration) -> u32 {
+    let rounded = (lag.as_millis() + 5) / 10 * 10;
+    rounded.min(u32::MAX as u128) as u32
 }
 
 /// Copies everything read into an optional file.
@@ -1216,6 +1240,42 @@ mod tests {
     }
 
     #[test]
+    fn catch_up_peak_tracks_delays_and_resets_each_period() {
+        let at = clock();
+        let mut c = CatchUp::default();
+        c.check(0, true, at(0));
+        c.check(33 * MS, false, at(33));
+        assert_eq!(c.take_peak(), Duration::ZERO);
+        assert!(matches!(c.check(66 * MS, false, at(186)), Verdict::Show));
+        let peak = c.take_peak();
+        // A 120 ms delay loses a fraction of a millisecond to the baseline's drift correction.
+        assert!((119..=120).contains(&peak.as_millis()), "{peak:?}");
+        assert_eq!(round_lag_ms(peak), 120);
+        c.check(198 * MS, false, at(198));
+        c.check(231 * MS, false, at(231));
+        assert_eq!(c.take_peak(), Duration::ZERO);
+    }
+
+    #[test]
+    fn catch_up_session_reset_drops_old_peak_and_baseline() {
+        let at = clock();
+        let mut c = CatchUp::default();
+        c.check(0, true, at(0));
+        c.check(33 * MS, false, at(153));
+        c.reset();
+        c.check(0, true, at(200));
+        assert_eq!(c.take_peak(), Duration::ZERO);
+    }
+
+    #[test]
+    fn round_lag_ms_uses_nearest_ten_and_saturates() {
+        for (input, expected) in [(0, 0), (4, 0), (5, 10), (14, 10), (15, 20), (124, 120), (126, 130)] {
+            assert_eq!(round_lag_ms(Duration::from_millis(input)), expected);
+        }
+        assert_eq!(round_lag_ms(Duration::from_millis(u64::MAX)), u32::MAX);
+    }
+
+    #[test]
     fn catches_up_at_the_next_key_frame() {
         let at = clock();
         let mut c = CatchUp::default();
@@ -1227,6 +1287,7 @@ mod tests {
         assert!(matches!(c.check(1_500 * MS, false, at(2_002)), Verdict::Skip));
         assert!(matches!(c.check(2_000 * MS, true, at(2_010)), Verdict::Show)); // caught up
         assert!(matches!(c.check(2_033 * MS, false, at(2_043)), Verdict::Show));
+        assert!(c.take_peak() > MAX_LAG);
     }
 
     #[test]
@@ -1238,6 +1299,7 @@ mod tests {
         assert!(matches!(c.check(1_000 * MS, true, at(3_000)), Verdict::Skip));
         assert!(matches!(c.check(2_000 * MS, true, at(4_100)), Verdict::Show)); // 3 s passed
         assert!(matches!(c.check(2_033 * MS, false, at(4_133)), Verdict::Show));
+        assert_eq!(c.take_peak(), Duration::ZERO);
     }
 
     #[test]

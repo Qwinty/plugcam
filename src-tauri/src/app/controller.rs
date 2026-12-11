@@ -111,6 +111,8 @@ pub struct Snapshot {
     pub fps: f32,
     /// Bit rate the phone streams at, in bits per second; 0 when not streaming.
     pub bitrate: u32,
+    /// Wi-Fi frame lag in milliseconds, or `None` over USB and when unavailable.
+    pub lag_ms: Option<u32>,
     /// Every phone adb lists, to pick one from.
     pub devices: Vec<DeviceView>,
     /// Phones remembered for Wi-Fi and whether each is connected now.
@@ -311,6 +313,7 @@ struct State {
     torch: bool,
     fps: f32,
     bitrate: u32,
+    lag_ms: Option<u32>,
     /// Live hardware-serial identity for each currently connected plain-TCP (`ip:5555`) device.
     /// Evicted as soon as the device leaves ready `devices`, so another handset reusing the IP
     /// after a drop, reconnect, or restart is never trusted.
@@ -404,6 +407,7 @@ impl Controller {
                 torch: false,
                 fps: 0.0,
                 bitrate: 0,
+                lag_ms: None,
                 plain_hw: HashMap::new(),
                 probing_plain: Vec::new(),
                 plain_switch_grace: HashMap::new(),
@@ -595,6 +599,7 @@ impl Controller {
             torch: st.torch,
             fps: st.fps,
             bitrate: st.bitrate,
+            lag_ms: st.lag_ms,
             devices: st.devices.iter().map(view).collect(),
             wifi_phones: st
                 .settings
@@ -622,14 +627,21 @@ impl Controller {
         }
     }
 
-    /// Sends the snapshot to the window and updates the tray, if anything changed.
+    /// Sends changed snapshots to the window and refreshes the tray when its labels can change.
     fn publish(&self, st: &mut State) {
         let snap = self.build_snapshot(st);
         if st.last_sent.as_ref() == Some(&snap) {
             return;
         }
         let _ = self.app.emit("state", &snap);
-        super::tray::update(&self.app, &snap);
+        if st.last_sent.as_ref().is_none_or(|old| {
+            old.language != snap.language
+                || old.camera_on != snap.camera_on
+                || old.mic_on != snap.mic_on
+                || (snap.mic_on && old.mic.device != snap.mic.device)
+        }) {
+            super::tray::update(&self.app, &snap);
+        }
         st.last_sent = Some(snap);
     }
 
@@ -899,6 +911,12 @@ impl Controller {
         if generation != st.generation || !st.wants_stream() {
             return;
         }
+        // A streaming event starts a new capture session. Its first lag sample is still pending.
+        st.lag_ms = None;
+        if !matches!(status, Status::Streaming { .. }) {
+            st.fps = 0.0;
+            st.bitrate = 0;
+        }
         if let Status::NoPicture { serial } = &status {
             let model = st.devices.iter().find(|d| &d.serial == serial).and_then(|d| d.model.clone());
             if let (Some(model), Some(id)) = (model, st.running_camera.clone()) {
@@ -914,10 +932,6 @@ impl Controller {
                 std::thread::spawn(move || c.restart());
                 return;
             }
-        }
-        if !matches!(status, Status::Streaming { .. }) {
-            st.fps = 0.0;
-            st.bitrate = 0;
         }
         record_stream_status(&mut st, &status);
         if let Status::Streaming { serial, .. } | Status::Listening { serial, .. } = &status
@@ -1212,7 +1226,8 @@ impl Controller {
             if let Some(p) = st.pipeline.as_ref() {
                 let stats = p.stats();
                 let streaming = matches!(st.status, Some(Status::Streaming { .. }));
-                (st.fps, st.bitrate) = if streaming { (stats.fps, stats.bitrate) } else { (0.0, 0) };
+                (st.fps, st.bitrate, st.lag_ms) =
+                    if streaming { (stats.fps, stats.bitrate, stats.lag_ms) } else { (0.0, 0, None) };
             }
             let auto_start = should_auto_start(was_ready, now_ready.as_ref(), &st);
             // If the picked phone's preferred transport came back while a live session is still
@@ -1775,6 +1790,7 @@ fn run_rebuild<H: RebuildHost>(
     st.torch = false;
     st.fps = 0.0;
     st.bitrate = 0;
+    st.lag_ms = None;
     host.mark_audio_gap();
     if st.wants_stream() {
         host.start(&mut st, vcam, keep_last_frame);
@@ -2796,6 +2812,7 @@ mod tests {
             torch: false,
             fps: 0.0,
             bitrate: 0,
+            lag_ms: None,
             devices: Vec::new(),
             wifi_phones: Vec::new(),
             picked_wifi: false,
@@ -2819,6 +2836,16 @@ mod tests {
         assert_eq!(json["os"], expected);
         assert_eq!(json["cameraMissing"], false);
         assert_eq!(json["portable"], portable::is_portable());
+    }
+
+    #[test]
+    fn snapshot_lag_is_serialized_and_part_of_equality() {
+        let snapshot = empty_snapshot();
+        assert_eq!(to_value(&snapshot).unwrap().get("lagMs"), Some(&Value::Null));
+        let mut changed = snapshot.clone();
+        changed.lag_ms = Some(120);
+        assert_ne!(snapshot, changed);
+        assert_eq!(serde_json::to_value(changed).unwrap()["lagMs"], 120);
     }
 
     #[test]
@@ -3067,6 +3094,7 @@ mod tests {
             torch: false,
             fps: 0.0,
             bitrate: 0,
+            lag_ms: None,
             plain_hw: HashMap::new(),
             probing_plain: Vec::new(),
             plain_switch_grace: HashMap::new(),
@@ -3710,6 +3738,7 @@ mod tests {
         let mut st = test_state(settings.clone());
         st.camera_on = true;
         st.status = Some(Status::WaitingForDevice);
+        st.lag_ms = Some(120);
         let state = Mutex::new(st);
         let mut host = TestRebuild {
             state: &state,
@@ -3727,6 +3756,7 @@ mod tests {
         let st = state.lock().unwrap();
         assert!(!st.camera_on);
         assert!(st.status.is_none());
+        assert_eq!(st.lag_ms, None);
 
         // Connected resize fails while mic is on: mic-only pipeline still starts and only StartFailed is published.
         let mut st = test_state(settings);

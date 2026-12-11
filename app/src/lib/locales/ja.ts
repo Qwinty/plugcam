@@ -41,6 +41,7 @@ const ja: Messages = {
   "preview.inApps": "Zoom、Discord、Telegram、OBS でカメラ「Plugcam Camera」を選んでください",
   "live": "ライブ",
   "live.fps": "ライブ · {fps} fps",
+  "live.lag": "+{ms} ms",
   "sec.camera": "カメラ",
   "sec.picture": "映像",
   "sec.phone": "スマートフォン",

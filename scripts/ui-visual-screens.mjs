@@ -18,7 +18,8 @@ export const VIEWPORTS = [
 export const SCREENS = [
   { name: "main", click: ".color .head", ready: ".color .sliders",
     shots: [{ name: "main-color", selector: ".color", width: 980 }] },
-  { name: "crop", click: ".stage .crop-btn", ready: ".crop-overlay .frame" },
+  { name: "wifi-lag", fixture: "wifiLag", ready: [".chip-lag", ".chip .mic-glyph", ".crop-btn"] },
+  { name: "crop", fixture: "base", click: ".stage .crop-btn", ready: ".crop-overlay .frame" },
   { name: "settings", click: [".crop-overlay .actions .btn:nth-child(2)", "aside header .icon-btn"], ready: "aside .panel:has(header h1) select",
     shots: [{ name: "settings-diagnostics", selector: "aside .section:has(button.link):has(.row button.btn)", width: 980 },
       { name: "settings-about", selector: "aside .section:has(button.link.first)", width: 980 }] },
@@ -81,6 +82,7 @@ export function createSnapshot(language, version) {
     upscaled: false, fpsOptions: [{ value: 30, fps: 30, highSpeed: false }],
     capture: { size: [1920, 1080], fps: 30, highSpeed: false }, highSpeedOffered: true,
     torch: false, fps: 30, bitrate: 12_000_000, pickedWifi: false, zoom: 1, zoomRange: [0.5, 5],
+    lagMs: null,
     problem: null, notice: null, portable: true, cameraMissing: false, mica: false,
     os: "windows", language, systemLanguage: language,
   };
@@ -107,6 +109,20 @@ export const FIXTURES = {
       settings: { ...base.settings, micEnabled: true },
       micOn: true,
       mic: { ...base.mic, supported: true, status: { kind: "live" }, device: cable, devices: [cable], backend: "wasapi" },
+    };
+  },
+  /**
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  wifiLag(base) {
+    const wifi = { ...device, serial: "192.168.1.2:5555", wifi: true };
+    return {
+      ...FIXTURES.settingsMic(base),
+      device: wifi,
+      devices: [wifi],
+      status: { kind: "streaming", serial: wifi.serial, device: wifi.name, width: 1920, height: 1080 },
+      lagMs: 480,
     };
   },
   /**

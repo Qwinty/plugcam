@@ -41,6 +41,7 @@ const en = {
   "preview.inApps": "In Zoom, Discord, Telegram or OBS pick the “Plugcam Camera” camera",
   "live": "Live",
   "live.fps": "Live · {fps} fps",
+  "live.lag": "+{ms} ms",
   "sec.camera": "Camera",
   "sec.picture": "Picture",
   "sec.phone": "Phone",

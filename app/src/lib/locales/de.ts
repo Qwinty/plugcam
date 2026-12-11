@@ -41,6 +41,7 @@ const de: Messages = {
   "preview.inApps": "Wähle in Zoom, Discord, Telegram oder OBS die Kamera „Plugcam Camera“",
   "live": "Live",
   "live.fps": "Live · {fps} fps",
+  "live.lag": "+{ms} ms",
   "sec.camera": "Kamera",
   "sec.picture": "Bild",
   "sec.phone": "Smartphone",

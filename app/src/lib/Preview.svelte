@@ -16,6 +16,7 @@
     streaming,
     cameraOn,
     live,
+    lag,
     empty,
     waiting,
     crop,
@@ -30,6 +31,8 @@
     cameraOn: boolean;
     /** Chip over the picture while streaming, e.g. "30 fps". */
     live: string;
+    /** Wi-Fi lag in the live chip, or `null` when it does not apply. */
+    lag: string | null;
     /** What the stage says with no picture and the camera off. */
     empty: { title: string; hint: string };
     /** What it says while the camera is on but no frame has come yet. */
@@ -159,6 +162,7 @@
     {#if !cropEdit.active}
       <div class="chip" aria-hidden="true">
         <span class="dot"></span>{live}
+        {#if lag}<span class="chip-sep"></span><span class="chip-lag">{lag}</span>{/if}
         {#if mic}<span class="chip-sep"></span><MicGlyph size={14} level={mic.meter.level} hot={mic.meter.hot} stage />{/if}
       </div>
       <button class="crop-btn" title={t("crop.edit")} aria-label={t("crop.edit")} onclick={() => startCropEdit(crop, cropAspect)}>
@@ -258,6 +262,7 @@
     font-size: 12px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
   .crop-btn {
     position: absolute;

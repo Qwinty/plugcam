@@ -41,6 +41,7 @@ const ru: Messages = {
   "preview.inApps": "В Zoom, Discord, Telegram и OBS выберите камеру «Plugcam Camera»",
   "live": "В эфире",
   "live.fps": "В эфире · {fps} кадров/с",
+  "live.lag": "+{ms} мс",
   "sec.camera": "Камера",
   "sec.picture": "Картинка",
   "sec.phone": "Телефон",

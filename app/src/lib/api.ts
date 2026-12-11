@@ -215,6 +215,10 @@ export interface Snapshot {
   fps: number;
   /** Bits per second the phone streams at; 0 when not streaming. */
   bitrate: number;
+  /** Peak relative Wi-Fi frame delay over 5 s, rounded to 10 ms. The best-frame baseline allows
+   * 1 ms/s of clock drift, so this is not absolute glass-to-glass latency. Null over USB or
+   * before the first period completes. */
+  lagMs: number | null;
   /** Every phone adb lists. */
   devices: DeviceView[];
   wifiPhones: WifiPhoneView[];

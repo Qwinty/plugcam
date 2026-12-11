@@ -41,6 +41,7 @@ const zhCN: Messages = {
   "preview.inApps": "在 Zoom、Discord、Telegram 或 OBS 中选择“Plugcam Camera”摄像头",
   "live": "直播中",
   "live.fps": "直播中 · {fps} 帧/秒",
+  "live.lag": "+{ms} ms",
   "sec.camera": "摄像头",
   "sec.picture": "画面",
   "sec.phone": "手机",
