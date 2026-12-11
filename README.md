@@ -149,7 +149,7 @@ Updates on Linux notify you and open GitHub Releases when you click *Update → 
 
 | Symptom | Fix |
 |---|---|
-| **Phone not detected** | On Windows, install the [Google USB driver](https://developer.android.com/studio/run/win-usb) or your phone maker's driver if Windows Update did not install one. On Linux, confirm `adb` is installed and Android udev rules are in place (included in the `.deb`; AppImage users install `adb`/udev rules separately — see [Linux setup guide](https://qwinty.github.io/plugcam/linux/)). |
+| **Phone not detected** | On Windows, install the [Google USB driver](https://developer.android.com/studio/run/win-usb) or your phone maker's driver if Windows Update did not install one. On Linux, confirm `adb` is installed (the `.deb` includes `adb` and udev rules; AppImage users install `adb` separately — see [Linux setup guide](https://qwinty.github.io/plugcam/linux/)). |
 | **"Windows protected your PC" (SmartScreen)** | Unsigned build — click *More info → Run anyway*, or check `SHA256SUMS` per [SECURITY.md](SECURITY.md). |
 | **OBS Virtual Camera conflict on Linux** | Stop OBS Virtual Camera output first; Plugcam leaves `v4l2loopback` loaded and reuses the device once free. |
 | **Blank window on Linux (NVIDIA / Wayland)** | Launch with `WEBKIT_DISABLE_DMABUF_RENDERER=1`. |
@@ -207,6 +207,18 @@ Measured on Windows 11 (Ryzen 7 8845HS / Radeon 780M, OnePlus 11R at 1080p30), c
 
 ## FAQ
 
+### Can I use my Android phone as a webcam on Windows or Linux without installing an app on the phone?
+
+Yes. Plugcam pushes `scrcpy`'s camera server to the phone over USB debugging while you stream and removes it when you stop. No APK is installed, no root is needed, and only Android 12+ is required (Android 14+ phones may also have a built-in USB webcam mode if enabled by the maker, as on Pixels). See [Get started](#get-started).
+
+### Is there a free, open-source alternative to DroidCam, Iriun, or iVCam?
+
+Yes — Plugcam is open source under Apache-2.0 and streams up to 4K at 30 fps (or 60 fps where supported) plus the phone's microphone, over USB or Wi-Fi, with no watermark, ads, time limit, or account. See [How it compares](#how-it-compares).
+
+### Can I use my Android phone as a PC microphone?
+
+Yes. Send the phone's microphone with the camera or on its own (Android 11+ for mic-only), over USB or Wi-Fi. On Windows, Plugcam routes audio into an existing virtual cable or installs VB-CABLE (1.3 MB) on request (pick **CABLE Output** in call apps); on Linux, it exposes **Plugcam Microphone** via PipeWire or PulseAudio with no `sudo`. It sends only the mic, not phone playback. See the [Android microphone guide](https://qwinty.github.io/plugcam/android-microphone/).
+
 ### Which apps can use Plugcam Camera?
 
 On Windows, desktop apps and browsers that read DirectShow cameras: Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, Firefox, and web calls such as Google Meet. Microsoft Store apps (like Windows Camera) don't see DirectShow cameras yet (Media Foundation support is planned); Microsoft Teams has not been tested yet (camera or virtual cable). On Linux, apps that read V4L2 (`v4l2loopback`) cameras see it.
@@ -222,6 +234,10 @@ No — Plugcam is for Android phones with Windows or Linux PCs. On a Mac with an
 ### Which Android phones work?
 
 Camera capture needs Android 12+ (a scrcpy requirement); microphone-only mode works on Android 11+. Built and tested primarily on a OnePlus 11R (Android 15) and Chrome; other Android 12+ phones should work the same way. If yours doesn't, file a compatibility report via [Issues](https://github.com/Qwinty/plugcam/issues/new/choose).
+
+### Is Plugcam safe?
+
+Yes: Plugcam has no servers and no telemetry, so video and audio stay between your phone and PC. It connects online only for optional daily GitHub update checks and, if you ask on Windows, to download VB-CABLE from VB-Audio. Because the Windows build is not code-signed yet, SmartScreen may warn; inspect the source on GitHub or verify `SHA256SUMS` in [SECURITY.md](SECURITY.md).
 
 ---
 
