@@ -72,7 +72,8 @@ done
 python $S/frame.py docs/screenshots "$OUT"/*.png
 ```
 
-- The main screens need a phone connected and streaming; the picture is whatever its camera sees, so point it at something you're fine publishing. A fresh `data\` doesn't start the camera by itself: `node cdp.mjs eval "window.__TAURI_INTERNALS__.invoke('set_camera', {on: true})"`, and `{on: false}` afterwards. Only one Plugcam can stream from a phone at a time.
+- For the README main screens, connect a phone and leave its camera off so the published screenshots show the connected state without a live feed.
+- If a shot explicitly needs a live preview, point the camera at something safe to publish before running `node cdp.mjs eval "window.__TAURI_INTERNALS__.invoke('set_camera', {on: true})"`. Run the same command with `{on: false}` after the shot. Only one Plugcam can stream from a phone at a time.
 - The theme comes from `prefers-color-scheme` emulation, not from Windows. The Mica class is removed before each shot, since Mica shows whatever is behind the window.
 - Check the set on one contact sheet before committing: text cut off in German or Japanese, a stray dialog, a wrong theme.
 

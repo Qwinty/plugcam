@@ -18,7 +18,8 @@ src-tauri/resources/x86/
 src-tauri/resources/licenses/platform-tools-NOTICE.txt
 docs/research/
 
-# Local verification logs and the generated Claude skill mirror
-.cache/verify/
-.cache/ui-visual/
+# Local artifacts and generated Claude files
+.cache/
+.claude/launch.json
+.claude/worktrees/
 .claude/skills/

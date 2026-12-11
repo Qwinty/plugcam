@@ -75,6 +75,25 @@ it('requires visual review even for small UI and translation edits', () => {
     assert.ok(format(result, 'base', 'head').some(line => line.includes('pnpm ui:visual')));
   }
 });
+for (const path of [
+  'src-tauri/src/audio.rs',
+  'src-tauri/src/vmic.rs',
+  'src-tauri/src/vmic/vbcable.rs',
+  'src-tauri/src/vmic_linux.rs',
+  'src-tauri/src/vmic_linux/pulse.rs',
+  'src-tauri/src/vmic_linux/pw.rs',
+]) {
+  it(`requires core pipeline review for ${path}`, () => {
+    const result = decide([file(path)], {}, config);
+    assert.equal(result.level, 'review');
+    assert.deepEqual(result.triggers.map(trigger => trigger.id), ['core-pipeline']);
+    assert.equal(result.agentMayMerge, true);
+  });
+}
+it('keeps a similarly named non-Rust file outside core pipeline review', () => {
+  const result = decide([file('src-tauri/src/vmicro.ts')], {}, config);
+  assert.ok(!result.triggers.some(trigger => trigger.id === 'core-pipeline'));
+});
 it('canonical modules in AGENTS.md resolve to existing repo paths', () => {
   const agents = readFileSync(join(root, 'AGENTS.md'), 'utf8');
   const section = agents.match(/## Canonical modules[^\n]*\n([\s\S]*?)(?=\n## |\s*$)/u)?.[1] || '';

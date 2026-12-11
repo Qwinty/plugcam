@@ -9,7 +9,7 @@ Plugcam turns an Android phone into a webcam on Windows and Linux without a phon
 - Keep video in Rust. Decode, scale, crop, color, and virtual camera output stay outside the WebView, which gets a downscaled preview only while open. Closing to the tray destroys WebView2. Keep its `--disable-gpu` flag.
 - Keep the one-button main flow, native system look, and minimal controls.
 - Keep versions equal in `package.json`, `src-tauri/tauri.conf.json`, and `src-tauri/Cargo.toml`, and keep `package.json` in CRLF. `version:check` enforces both.
-- Preserve matching Windows and Linux module contracts for `decode*`, `vcam*`, `platform*`, and `portable*`. Verify Linux changes in WSL using the [Linux runbook](docs/agents/linux-wsl.md).
+- Preserve matching Windows and Linux module contracts for `decode*`, `vcam*`, `vmic*`, `platform*`, and `portable*`. Verify Linux changes in WSL using the [Linux runbook](docs/agents/linux-wsl.md).
 
 ## Canonical modules (extend the owner)
 
@@ -26,6 +26,10 @@ Plugcam turns an Android phone into a webcam on Windows and Linux without a phon
 - Virtual camera (Windows) → `src-tauri/src/vcam.rs`
 - Virtual camera (Linux) → `src-tauri/src/vcam_linux.rs`
 - Virtual camera DirectShow DLL (C++) → `vcam`
+- Phone PCM buffering and output clock → `src-tauri/src/audio.rs`
+- Virtual microphone output via WASAPI (Windows) → `src-tauri/src/vmic.rs`
+- VB-CABLE installer download and verification → `src-tauri/src/vmic/vbcable.rs`
+- User-space virtual microphone (Linux) → `src-tauri/src/vmic_linux.rs`
 - Settings persistence → `src-tauri/src/settings.rs`
 - Frontend IPC bridge → `app/src/lib/api.ts`
 - Frontend locales → `app/src/lib/locales`
