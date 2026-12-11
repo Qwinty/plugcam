@@ -117,11 +117,11 @@ export function statusInfo(s: Snapshot): StatusInfo {
     return { tone: "warn", title: t("status.noPermissions"), hint: t("status.noPermissions.hint") };
   }
   if (d.state !== "device") return { tone: "warn", title: t("status.offline"), hint: t("status.offline.hint") };
-  if (d.oldAndroid) {
-    return { tone: "error", title: t("status.oldAndroid", { version: d.oldAndroid }), hint: t("status.oldAndroid.hint") };
-  }
   // Only the phone microphone is on: the phone is connected for sound alone.
   if (s.status?.kind === "listening") return { tone: "live", title: t("status.streaming"), hint: t("status.mic.only") };
+  if (d.oldAndroid && (s.cameraOn || !s.micOn)) {
+    return { tone: "error", title: t("status.oldAndroid", { version: d.oldAndroid }), hint: t("status.oldAndroid.hint") };
+  }
   if (!s.cameraOn || !s.status) return { tone: "ok", title: t("status.ready"), hint: "" };
 
   switch (s.status.kind) {

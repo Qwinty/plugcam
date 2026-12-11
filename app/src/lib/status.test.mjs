@@ -134,3 +134,45 @@ test("portable Windows and Linux missing camera keep normal status instead of re
   assert.equal(installedCameraMissing(linux), false);
   assert.equal(statusInfo(linux).tone, "ok");
 });
+
+const android11 = { ...makeSnapshot().device, oldAndroid: "11" };
+
+test("Android 11 shows live status while streaming only the microphone", () => {
+  const snap = makeSnapshot({
+    device: android11,
+    micOn: true,
+    status: { kind: "listening", serial: android11.serial, device: android11.name },
+  });
+
+  assert.deepEqual(statusInfo(snap), { tone: "live", title: "Streaming", hint: "Phone microphone only" });
+});
+
+test("Android 11 shows the camera compatibility error while idle with the mic off", () => {
+  const info = statusInfo(makeSnapshot({ device: android11 }));
+
+  assert.equal(info.tone, "error");
+  assert.match(info.title, /Android 11/);
+  assert.match(info.hint, /Android 12/);
+});
+
+test("Android 11 shows the camera compatibility error when connecting with the camera on", () => {
+  const snap = makeSnapshot({
+    device: android11,
+    cameraOn: true,
+    micOn: true,
+    status: { kind: "connecting", serial: android11.serial },
+  });
+
+  assert.equal(statusInfo(snap).tone, "error");
+});
+
+for (const status of [
+  { kind: "connecting", serial: android11.serial },
+  { kind: "reconnecting", serial: android11.serial, attempt: 1, tries: 5 },
+]) {
+  test(`Android 11 shows ready status while the mic-only session is ${status.kind}`, () => {
+    const snap = makeSnapshot({ device: android11, micOn: true, status });
+
+    assert.equal(statusInfo(snap).tone, "ok");
+  });
+}
