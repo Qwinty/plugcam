@@ -22,8 +22,15 @@
 </p>
 
 <p align="center">
-  <img src="../screenshots/main-light-ja.png" width="860" alt="プレビュー領域と右側のカメラ・マイク・レンズ・映像コントロールを備えた Plugcam のメインウィンドウ">
+  <img src="https://github.com/user-attachments/assets/210a2276-381a-4d6c-aeb7-60f995049b4e" width="800" alt="Plugcam のデモ：カメラの起動、ズーム、クロップ、アスペクト比、スマートフォンのマイク">
 </p>
+
+<details>
+<summary>30 fps のフルデモを見る（0:34）</summary>
+
+https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
+
+</details>
 
 ## Plugcam の特長
 

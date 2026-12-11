@@ -22,8 +22,15 @@
 </p>
 
 <p align="center">
-  <img src="../screenshots/main-light-ru.png" width="860" alt="Главное окно Plugcam с областью предпросмотра и панелью управления камерой, микрофоном, объективом и картинкой справа">
+  <img src="https://github.com/user-attachments/assets/210a2276-381a-4d6c-aeb7-60f995049b4e" width="800" alt="Демо Plugcam: включение камеры, зум, кадрирование, соотношения сторон и микрофон телефона">
 </p>
+
+<details>
+<summary>Смотреть полное демо в 30 кадров/с (0:34)</summary>
+
+https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
+
+</details>
 
 ## Почему Plugcam
 

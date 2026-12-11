@@ -30,10 +30,15 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/main-light-en.png" width="860" alt="Plugcam main window with preview area and camera, microphone, lens, and picture controls on the right">
+  <img src="https://github.com/user-attachments/assets/210a2276-381a-4d6c-aeb7-60f995049b4e" width="800" alt="Plugcam demo: turning the camera on, zoom, crop, aspect ratios, and phone microphone">
 </p>
 
+<details>
+<summary>Watch full 30 fps demo (0:34)</summary>
+
 https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
+
+</details>
 
 ## Why Plugcam
 

@@ -22,8 +22,15 @@
 </p>
 
 <p align="center">
-  <img src="../screenshots/main-light-pt-BR.png" width="860" alt="Janela principal do Plugcam com a área de prévia e os controles de câmera, microfone, lente e imagem à direita">
+  <img src="https://github.com/user-attachments/assets/210a2276-381a-4d6c-aeb7-60f995049b4e" width="800" alt="Demo do Plugcam: ligar a câmera, zoom, recorte, proporções de tela e microfone do celular">
 </p>
+
+<details>
+<summary>Assistir à demo completa em 30 fps (0:34)</summary>
+
+https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
+
+</details>
 
 ## Por que o Plugcam
 
