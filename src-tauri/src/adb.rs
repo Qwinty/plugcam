@@ -1,15 +1,31 @@
 //! Thin wrapper around adb (adb.exe on Windows): device list, push, tunnels, shell commands and the Wi-Fi
 //! side (pairing, connecting, mDNS discovery).
 
-use std::io::{self, Read};
+use std::io::{self, Read, Write};
+use std::net::{Shutdown, TcpStream, ToSocketAddrs};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::mpsc::Sender;
+use std::sync::{Arc, Condvar, Mutex};
+use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use crate::{platform, resources};
 
 /// Longer than any normal command takes, even pushing the server over slow Wi-Fi.
 const RUN_TIMEOUT: Duration = Duration::from_secs(30);
+// Windows can take over two seconds to report a refusal even on loopback.
+const TRACK_CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
+const MDNS_SOCKET_TIMEOUT: Duration = Duration::from_millis(500);
+const TRACK_RETRY: &[Duration] = &[
+    Duration::from_millis(250),
+    Duration::from_millis(500),
+    Duration::from_secs(1),
+    Duration::from_secs(2),
+    Duration::from_secs(4),
+    Duration::from_secs(8),
+    Duration::from_secs(10),
+];
 
 #[derive(Debug, thiserror::Error)]
 pub enum AdbError {
@@ -145,6 +161,18 @@ impl Adb {
         Ok(parse_devices(&self.run(None, &["devices", "-l"])?))
     }
 
+    pub(crate) fn track_devices(&self, tx: Sender<DeviceEvent>, poll_period: Duration) -> DeviceTracker {
+        let (starter, poller) = (self.clone(), self.clone());
+        DeviceTracker::spawn(
+            ServerEndpoint::from_env(),
+            move || starter.run_within(None, &["start-server"], RUN_TIMEOUT).is_ok(),
+            move || poller.devices(),
+            tx,
+            poll_period,
+            TRACK_RETRY,
+        )
+    }
+
     pub fn push(&self, serial: &str, local: &Path, remote: &str) -> Result<(), AdbError> {
         self.run(Some(serial), &["push", &local.to_string_lossy(), remote]).map(drop)
     }
@@ -215,6 +243,11 @@ impl Adb {
 
     /// Phones announcing wireless debugging on the local network.
     pub fn mdns_services(&self) -> Result<Vec<MdnsService>, AdbError> {
+        if let Some(endpoint) = ServerEndpoint::from_env()
+            && let Ok(services) = socket_mdns_services(&endpoint, MDNS_SOCKET_TIMEOUT)
+        {
+            return Ok(services);
+        }
         self.mdns_services_within(RUN_TIMEOUT)
     }
 
@@ -243,6 +276,254 @@ impl Adb {
         let hw = out.stdout.trim();
         (!hw.is_empty()).then(|| hw.to_string())
     }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct ServerEndpoint {
+    host: String,
+    port: u16,
+}
+
+impl ServerEndpoint {
+    fn from_env() -> Option<Self> {
+        let socket = std::env::var("ADB_SERVER_SOCKET");
+        let port = std::env::var("ANDROID_ADB_SERVER_PORT");
+        let host = std::env::var("ANDROID_ADB_SERVER_ADDRESS");
+        Self::from_config(socket.as_deref().ok(), port.as_deref().ok(), host.as_deref().ok())
+    }
+
+    fn from_config(socket: Option<&str>, port: Option<&str>, host: Option<&str>) -> Option<Self> {
+        let (host, port) = match socket.filter(|s| !s.is_empty()) {
+            None => (host.filter(|h| !h.is_empty()).unwrap_or("127.0.0.1"), server_port(port)),
+            Some(socket) => {
+                let address = socket.strip_prefix("tcp:")?;
+                let (host, port) = address.rsplit_once(':').unwrap_or(("127.0.0.1", address));
+                let host = host.strip_prefix('[').and_then(|h| h.strip_suffix(']')).unwrap_or(host);
+                (host, port.parse::<u16>().ok().filter(|&p| p != 0)?)
+            }
+        };
+        (!host.is_empty()).then(|| Self { host: host.into(), port })
+    }
+
+    fn connect(&self, timeout: Duration) -> io::Result<TcpStream> {
+        let mut error = io::Error::new(io::ErrorKind::AddrNotAvailable, "ADB server address did not resolve");
+        for address in (self.host.as_str(), self.port).to_socket_addrs()? {
+            match TcpStream::connect_timeout(&address, timeout) {
+                Ok(stream) => return Ok(stream),
+                Err(err) => error = err,
+            }
+        }
+        Err(error)
+    }
+}
+
+fn server_port(env: Option<&str>) -> u16 {
+    env.and_then(|s| s.parse().ok()).filter(|&port| port != 0).unwrap_or(5037)
+}
+
+enum ServiceStatus {
+    Okay,
+    Rejected(String),
+}
+
+fn request_service(stream: &mut TcpStream, service: &str) -> io::Result<ServiceStatus> {
+    stream.write_all(format!("{:04x}{service}", service.len()).as_bytes())?;
+    let mut status = [0; 4];
+    stream.read_exact(&mut status)?;
+    match &status {
+        b"OKAY" => Ok(ServiceStatus::Okay),
+        b"FAIL" => Ok(ServiceStatus::Rejected(required_frame(stream)?)),
+        _ => Err(io::Error::new(io::ErrorKind::InvalidData, "invalid ADB service status")),
+    }
+}
+
+fn read_frame<R: Read>(r: &mut R) -> io::Result<Option<String>> {
+    let mut header = [0; 4];
+    match r.read_exact(&mut header[..1]) {
+        Err(err) if err.kind() == io::ErrorKind::UnexpectedEof => return Ok(None),
+        result => result?,
+    }
+    r.read_exact(&mut header[1..])?;
+    let len = str::from_utf8(&header)
+        .ok()
+        .filter(|s| s.bytes().all(|b| b.is_ascii_hexdigit()))
+        .and_then(|s| u16::from_str_radix(s, 16).ok())
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid ADB frame length"))?;
+    let mut payload = vec![0; usize::from(len)];
+    r.read_exact(&mut payload)?;
+    Ok(Some(String::from_utf8_lossy(&payload).into_owned()))
+}
+
+fn required_frame(stream: &mut TcpStream) -> io::Result<String> {
+    read_frame(stream)?.ok_or_else(|| io::Error::new(io::ErrorKind::UnexpectedEof, "missing ADB response frame"))
+}
+
+fn socket_mdns_services(endpoint: &ServerEndpoint, timeout: Duration) -> io::Result<Vec<MdnsService>> {
+    let mut stream = endpoint.connect(timeout)?;
+    stream.set_read_timeout(Some(timeout))?;
+    stream.set_write_timeout(Some(timeout))?;
+    match request_service(&mut stream, "host:mdns:services")? {
+        ServiceStatus::Okay => Ok(parse_mdns_services(&required_frame(&mut stream)?)),
+        ServiceStatus::Rejected(message) => Err(io::Error::other(message)),
+    }
+}
+
+pub(crate) enum DeviceEvent {
+    Devices(Vec<Device>),
+    Kick,
+}
+
+pub(crate) struct DeviceTracker {
+    control: Arc<TrackerControl>,
+    thread: Option<JoinHandle<()>>,
+}
+
+#[derive(Default)]
+struct TrackerState {
+    stopped: bool,
+    stream: Option<TcpStream>,
+}
+
+#[derive(Default)]
+struct TrackerControl {
+    state: Mutex<TrackerState>,
+    wake: Condvar,
+}
+
+impl TrackerControl {
+    fn stopped(&self) -> bool {
+        self.state.lock().unwrap().stopped
+    }
+
+    fn wait(&self, delay: Duration) {
+        let state = self.state.lock().unwrap();
+        drop(self.wake.wait_timeout_while(state, delay, |state| !state.stopped).unwrap());
+    }
+}
+
+enum TrackOutcome {
+    Reconnect,
+    Poll,
+    Stop,
+}
+
+impl DeviceTracker {
+    fn spawn(
+        endpoint: Option<ServerEndpoint>,
+        mut start_server: impl FnMut() -> bool + Send + 'static,
+        mut poll: impl FnMut() -> Result<Vec<Device>, AdbError> + Send + 'static,
+        tx: Sender<DeviceEvent>,
+        poll_period: Duration,
+        retry_delays: &'static [Duration],
+    ) -> Self {
+        let control = Arc::new(TrackerControl::default());
+        let worker_control = control.clone();
+        let thread = thread::Builder::new().name("adb-track".into()).spawn(move || {
+            let control = &worker_control;
+            if let Some(endpoint) = endpoint {
+                let mut retry = 0;
+                while !control.stopped() {
+                    let mut connection = endpoint.connect(TRACK_CONNECT_TIMEOUT);
+                    if connection.as_ref().is_err_and(|e| e.kind() == io::ErrorKind::ConnectionRefused) {
+                        if control.stopped() {
+                            return;
+                        }
+                        if !start_server() {
+                            log::debug!("ADB start-server did not succeed");
+                        }
+                        if control.stopped() {
+                            return;
+                        }
+                        connection = endpoint.connect(TRACK_CONNECT_TIMEOUT);
+                        // Keep the last list across an EOF while the daemon comes back.
+                        if connection.is_err() && tx.send(DeviceEvent::Devices(Vec::new())).is_err() {
+                            return;
+                        }
+                    }
+                    match connection.and_then(|stream| track_stream(stream, control, &tx, &mut retry)) {
+                        Ok(TrackOutcome::Stop) => return,
+                        Ok(TrackOutcome::Poll) => break,
+                        Ok(TrackOutcome::Reconnect) => {}
+                        Err(err) if !control.stopped() => log::debug!("ADB device tracker: {err}"),
+                        Err(_) => return,
+                    }
+                    control.wait(retry_delays[retry]);
+                    retry = (retry + 1).min(retry_delays.len() - 1);
+                }
+            }
+            while !control.stopped() {
+                if tx.send(DeviceEvent::Devices(poll().unwrap_or_default())).is_err() {
+                    return;
+                }
+                control.wait(poll_period);
+            }
+        }).unwrap();
+        Self { control, thread: Some(thread) }
+    }
+}
+
+fn track_stream(
+    mut stream: TcpStream,
+    control: &TrackerControl,
+    tx: &Sender<DeviceEvent>,
+    retry: &mut usize,
+) -> io::Result<TrackOutcome> {
+    {
+        let mut state = control.state.lock().unwrap();
+        if state.stopped {
+            return Ok(TrackOutcome::Stop);
+        }
+        // Shut down the blocking socket on Drop. A read timeout could split a frame.
+        state.stream = Some(stream.try_clone()?);
+    }
+    let result = (|| {
+        if let ServiceStatus::Rejected(message) = request_service(&mut stream, "host:track-devices-l")? {
+            log::debug!("ADB device tracker rejected: {message}");
+            return Ok(TrackOutcome::Poll);
+        }
+        *retry = 0;
+        while let Some(frame) = read_frame(&mut stream)? {
+            if tx.send(DeviceEvent::Devices(parse_device_lines(&frame))).is_err() {
+                return Ok(TrackOutcome::Stop);
+            }
+        }
+        Ok(TrackOutcome::Reconnect)
+    })();
+    control.state.lock().unwrap().stream = None;
+    result
+}
+
+impl Drop for DeviceTracker {
+    fn drop(&mut self) {
+        {
+            let mut state = self.control.state.lock().unwrap();
+            state.stopped = true;
+            if let Some(stream) = state.stream.take() {
+                let _ = stream.shutdown(Shutdown::Both);
+                #[cfg(windows)]
+                cancel_pending_socket_io(&stream);
+            }
+        }
+        self.control.wake.notify_all();
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
+#[cfg(windows)]
+fn cancel_pending_socket_io(stream: &TcpStream) {
+    use std::ffi::c_void;
+    use std::os::windows::io::AsRawSocket;
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn CancelIoEx(handle: *mut c_void, overlapped: *const c_void) -> i32;
+    }
+
+    // Winsock can leave an already-blocked recv pending even after shutdown succeeds.
+    // SAFETY: stream owns a live socket handle. Null cancels all pending I/O on that socket.
+    unsafe { CancelIoEx(stream.as_raw_socket() as *mut c_void, std::ptr::null()) };
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -318,12 +599,18 @@ const STATES: [&str; 11] = [
 
 /// Parses `adb devices -l`.
 pub fn parse_devices(output: &str) -> Vec<Device> {
-    output
-        .lines()
-        .skip_while(|l| !l.starts_with("List of devices attached"))
-        .skip(1)
-        .filter_map(parse_device_line)
-        .collect()
+    let mut remaining = output;
+    while let Some((line, rest)) = remaining.split_once('\n') {
+        if line.starts_with("List of devices attached") {
+            return parse_device_lines(rest);
+        }
+        remaining = rest;
+    }
+    Vec::new()
+}
+
+pub(crate) fn parse_device_lines(text: &str) -> Vec<Device> {
+    text.lines().filter_map(parse_device_line).collect()
 }
 
 fn parse_device_line(line: &str) -> Option<Device> {
@@ -377,6 +664,239 @@ fn words_with_offsets(line: &str) -> Vec<(usize, &str)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::net::TcpListener;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::mpsc::{self, Receiver};
+
+    const TEST_WAIT: Duration = Duration::from_secs(10);
+    const TEST_RETRY: &[Duration] = &[Duration::from_millis(10), Duration::from_millis(20)];
+
+    fn test_server() -> (TcpListener, ServerEndpoint) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let endpoint = ServerEndpoint { host: "127.0.0.1".into(), port: listener.local_addr().unwrap().port() };
+        (listener, endpoint)
+    }
+
+    fn expect_request(listener: &TcpListener, expected: &[u8]) -> TcpStream {
+        listener.set_nonblocking(true).unwrap();
+        let deadline = Instant::now() + TEST_WAIT;
+        let (mut stream, _) = loop {
+            match listener.accept() {
+                Err(err) if err.kind() == io::ErrorKind::WouldBlock && Instant::now() < deadline => {
+                    thread::sleep(Duration::from_millis(5));
+                }
+                result => break result.unwrap(),
+            }
+        };
+        stream.set_nonblocking(false).unwrap();
+        stream.set_read_timeout(Some(TEST_WAIT)).unwrap();
+        let mut request = vec![0; expected.len()];
+        stream.read_exact(&mut request).unwrap();
+        assert_eq!(request, expected);
+        stream
+    }
+
+    fn next_devices(rx: &Receiver<DeviceEvent>) -> Vec<Device> {
+        let DeviceEvent::Devices(devices) = rx.recv_timeout(TEST_WAIT).unwrap() else { panic!("expected devices") };
+        devices
+    }
+
+    #[test]
+    fn parses_headerless_tracking_payload() {
+        let devices = parse_device_lines(
+            "834ee2d7 device usb:1-1 product:PHK110 model:OnePlus_11R device:OP5913L1 transport_id:4\n\
+             adb-834ee2d7-Xy1AbC (2)._adb-tls-connect._tcp device model:OnePlus_11R transport_id:7\n\
+             ABC123 no permissions (missing udev rules?) usb:1-2 transport_id:9\n",
+        );
+        assert_eq!(devices.len(), 3);
+        assert_eq!(devices[0].serial, "834ee2d7");
+        assert_eq!(devices[0].transport_id.as_deref(), Some("4"));
+        assert_eq!(devices[0].model.as_deref(), Some("OnePlus 11R"));
+        assert_eq!(devices[1].serial, "adb-834ee2d7-Xy1AbC (2)._adb-tls-connect._tcp");
+        assert!(devices[1].is_ready() && devices[1].is_wifi());
+        assert!(devices[2].lacks_permissions());
+        assert!(parse_device_lines("").is_empty());
+    }
+
+    #[test]
+    fn reads_complete_hex_frames_even_when_split_into_single_bytes() {
+        struct ByteAtATime<R>(R);
+        impl<R: Read> Read for ByteAtATime<R> {
+            fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+                let len = buf.len().min(1);
+                self.0.read(&mut buf[..len])
+            }
+        }
+
+        let mut frames = &b"0000"[..];
+        assert_eq!(read_frame(&mut frames).unwrap(), Some(String::new()));
+        assert_eq!(read_frame(&mut frames).unwrap(), None);
+        for (prefix, len) in [("0059", 89), ("005A", 90), ("005a", 90)] {
+            let payload = "x".repeat(len);
+            let frame = format!("{prefix}{payload}");
+            assert_eq!(read_frame(&mut ByteAtATime(frame.as_bytes())).unwrap(), Some(payload));
+        }
+        for invalid in [b"00zz", b"+003"] {
+            assert_eq!(read_frame(&mut &invalid[..]).unwrap_err().kind(), io::ErrorKind::InvalidData);
+        }
+        for mut partial in [b"00".as_slice(), b"0003ab".as_slice()] {
+            assert_eq!(read_frame(&mut partial).unwrap_err().kind(), io::ErrorKind::UnexpectedEof);
+        }
+    }
+
+    #[test]
+    fn tracker_emits_frames_and_reconnects_without_an_empty_list_on_eof() {
+        let (listener, endpoint) = test_server();
+        let (tx, rx) = mpsc::channel();
+        let starts = Arc::new(AtomicUsize::new(0));
+        let start_count = starts.clone();
+        let _tracker = DeviceTracker::spawn(Some(endpoint), move || {
+            start_count.fetch_add(1, Ordering::Relaxed);
+            true
+        }, || panic!("unexpected poll"), tx, TEST_WAIT, TEST_RETRY);
+        let server = thread::spawn(move || {
+            let mut first = expect_request(&listener, b"0014host:track-devices-l");
+            first.write_all(b"OKAY0009a device\n000ab offline\n").unwrap();
+            drop(first);
+            let mut second = expect_request(&listener, b"0014host:track-devices-l");
+            second.write_all(b"OKAY0009c device\n").unwrap();
+            // Hold the listener through the assertion so a third connect cannot be refused.
+            listener
+        });
+        for (serial, state) in [("a", "device"), ("b", "offline"), ("c", "device")] {
+            let devices = next_devices(&rx);
+            assert_eq!(devices.len(), 1);
+            assert_eq!(devices[0].serial, serial);
+            assert_eq!(devices[0].state, state);
+        }
+        let _listener = server.join().unwrap();
+        assert!(rx.try_recv().is_err());
+        assert_eq!(starts.load(Ordering::Relaxed), 0);
+    }
+
+    #[test]
+    fn refused_connection_starts_server_once_and_then_tracks() {
+        let (listener, endpoint) = test_server();
+        let address = listener.local_addr().unwrap();
+        drop(listener);
+        let (startup, started) = mpsc::channel();
+        let (tx, rx) = mpsc::channel();
+        let starts = Arc::new(AtomicUsize::new(0));
+        let start_count = starts.clone();
+        let _tracker = DeviceTracker::spawn(Some(endpoint), move || {
+            assert_eq!(start_count.fetch_add(1, Ordering::Relaxed), 0);
+            startup.send(TcpListener::bind(address).unwrap()).unwrap();
+            true
+        }, || panic!("unexpected poll"), tx, TEST_WAIT, TEST_RETRY);
+        let listener = started.recv_timeout(TEST_WAIT).unwrap();
+        let mut stream = expect_request(&listener, b"0014host:track-devices-l");
+        stream.write_all(b"OKAY0009a device\n").unwrap();
+        assert_eq!(next_devices(&rx)[0].serial, "a");
+        assert_eq!(starts.load(Ordering::Relaxed), 1);
+    }
+
+    #[test]
+    fn failed_reconnect_after_start_emits_empty_and_drop_interrupts_backoff() {
+        let (listener, endpoint) = test_server();
+        drop(listener);
+        let (tx, rx) = mpsc::channel();
+        let starts = Arc::new(AtomicUsize::new(0));
+        let start_count = starts.clone();
+        let tracker = DeviceTracker::spawn(
+            Some(endpoint),
+            move || {
+                start_count.fetch_add(1, Ordering::Relaxed);
+                false
+            },
+            || panic!("unexpected poll"),
+            tx,
+            TEST_WAIT,
+            &[TEST_WAIT],
+        );
+        assert!(next_devices(&rx).is_empty());
+        assert_eq!(starts.load(Ordering::Relaxed), 1);
+        let start = Instant::now();
+        drop(tracker);
+        assert!(start.elapsed() < Duration::from_millis(200));
+    }
+
+    #[test]
+    fn rejected_tracker_service_polls_without_reconnecting() {
+        let (listener, endpoint) = test_server();
+        let (tx, rx) = mpsc::channel();
+        let _tracker = DeviceTracker::spawn(
+            Some(endpoint),
+            || panic!("unexpected server start"),
+            || Ok(parse_device_lines("a device\n")),
+            tx,
+            Duration::from_millis(10),
+            TEST_RETRY,
+        );
+        let mut stream = expect_request(&listener, b"0014host:track-devices-l");
+        stream.write_all(b"FAIL0010unknown service!").unwrap();
+        drop(stream);
+        assert_eq!(next_devices(&rx)[0].serial, "a");
+        assert_eq!(next_devices(&rx)[0].serial, "a");
+        assert_eq!(listener.accept().unwrap_err().kind(), io::ErrorKind::WouldBlock);
+    }
+
+    #[test]
+    fn tracker_drop_interrupts_a_blocked_frame_read() {
+        let (listener, endpoint) = test_server();
+        let (tx, rx) = mpsc::channel();
+        let tracker = DeviceTracker::spawn(
+            Some(endpoint), || panic!("unexpected server start"), || panic!("unexpected poll"), tx, TEST_WAIT, TEST_RETRY,
+        );
+        let mut stream = expect_request(&listener, b"0014host:track-devices-l");
+        stream.write_all(b"OKAY0000").unwrap();
+        assert!(next_devices(&rx).is_empty());
+        let (done, wait) = mpsc::channel();
+        let peer = thread::spawn(move || {
+            let _ = wait.recv_timeout(Duration::from_secs(2));
+            drop(stream);
+        });
+        thread::sleep(Duration::from_millis(20));
+        let start = Instant::now();
+        drop(tracker);
+        let shutdown_time = start.elapsed();
+        let _ = done.send(());
+        peer.join().unwrap();
+        assert!(shutdown_time < Duration::from_millis(200), "drop took {shutdown_time:?}");
+    }
+
+    #[test]
+    fn selects_adb_server_port_and_supports_only_tcp_sockets() {
+        for (value, expected) in [(None, 5037), (Some("5038"), 5038), (Some("0"), 5037), (Some("x"), 5037), (Some("70000"), 5037)] {
+            assert_eq!(server_port(value), expected);
+        }
+        for socket in ["tcp:5038", "tcp:127.0.0.1:5038"] {
+            let endpoint = ServerEndpoint::from_config(Some(socket), Some("5039"), None).unwrap();
+            assert_eq!(endpoint, ServerEndpoint { host: "127.0.0.1".into(), port: 5038 });
+        }
+        let endpoint = ServerEndpoint::from_config(None, Some("5038"), Some("adb-host")).unwrap();
+        assert_eq!(endpoint, ServerEndpoint { host: "adb-host".into(), port: 5038 });
+        for socket in ["localfilesystem:/tmp/adb", "tcp:0", "tcp:localhost:bad"] {
+            assert!(ServerEndpoint::from_config(Some(socket), None, None).is_none());
+        }
+    }
+
+    #[test]
+    fn mdns_socket_request_reads_one_frame_including_an_empty_list() {
+        let (listener, endpoint) = test_server();
+        let server = thread::spawn(move || {
+            let mut stream = expect_request(&listener, b"0012host:mdns:services");
+            let services = "adb-1-x\t_adb-tls-connect._tcp\t192.168.1.20:37899\n";
+            write!(stream, "OKAY{:04x}{services}", services.len()).unwrap();
+            let mut stream = expect_request(&listener, b"0012host:mdns:services");
+            stream.write_all(b"OKAY0000").unwrap();
+        });
+        let services = socket_mdns_services(&endpoint, TEST_WAIT).unwrap();
+        assert_eq!(services.len(), 1);
+        assert_eq!(services[0].name, "adb-1-x");
+        assert_eq!(services[0].address, "192.168.1.20:37899");
+        assert!(socket_mdns_services(&endpoint, TEST_WAIT).unwrap().is_empty());
+        server.join().unwrap();
+    }
 
     #[test]
     fn parses_device_list() {

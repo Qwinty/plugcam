@@ -9,14 +9,14 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc::{self, Sender};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
-use crate::adb::{self, Adb, Device, MdnsKind};
+use crate::adb::{self, Adb, Device, DeviceEvent, MdnsKind, MdnsService};
 use crate::audio::{AudioBus, MeterSlot};
 use crate::pipeline::{AudioStatus, ExpectedHw, Pipeline, PipelineConfig, PipelineMic, Status};
 use crate::platform::Os;
@@ -35,8 +35,6 @@ const DEVICE_POLL: Duration = Duration::from_millis(1500);
 /// After this long without zoom messages, the zoom the phone reported is trusted over the
 /// steps counted here (a message sent before the camera was ready is dropped by the server).
 const ZOOM_RESYNC: Duration = Duration::from_secs(1);
-/// How often remembered Wi-Fi phones that are not connected are looked for.
-const AUTO_CONNECT_PERIOD: Duration = Duration::from_secs(10);
 /// How long the QR code waits for the phone to scan it.
 const QR_WAIT: Duration = Duration::from_secs(180);
 /// After pairing, how long to wait for the phone to show up for connecting.
@@ -325,7 +323,8 @@ struct State {
     plain_switch_grace: HashMap<String, Instant>,
     /// Remembered Wi-Fi phone ids of connected `ip:port` serials (mDNS serials carry theirs).
     wifi_ids: HashMap<String, String>,
-    last_auto_connect: Option<Instant>,
+    next_auto_connect: Option<Instant>,
+    auto_connect_failures: u32,
     auto_connecting: bool,
     /// Reported by the phone; also passed to the next pipeline so a restart keeps it.
     zoom: f32,
@@ -336,6 +335,11 @@ struct State {
     camera_missing: bool,
     notice: Option<Notice>,
     last_sent: Option<Snapshot>,
+}
+
+struct DeviceWatch {
+    events: Sender<DeviceEvent>,
+    _tracker: adb::DeviceTracker,
 }
 
 pub struct Controller {
@@ -349,6 +353,7 @@ pub struct Controller {
     server_file: Result<PathBuf, String>,
     settings_path: PathBuf,
     status_tx: Sender<(u64, Event)>,
+    device_watch: Mutex<Option<DeviceWatch>>,
     /// The QR code on screen, tagged so a wait for an older one gives up.
     qr: Mutex<Option<(u64, QrPairing)>>,
     qr_counter: AtomicU64,
@@ -379,6 +384,11 @@ impl Controller {
             None
         };
         let (status_tx, status_rx) = mpsc::channel::<(u64, Event)>();
+        let (device_tx, device_rx) = mpsc::channel();
+        let device_watch = adb.as_ref().map(|adb| DeviceWatch {
+            _tracker: adb.track_devices(device_tx.clone(), DEVICE_POLL),
+            events: device_tx,
+        });
         let meter = MeterSlot::new();
         let audio_bus = AudioBus::new(meter.clone());
         audio_bus.set_gain(settings.mic_gain);
@@ -412,7 +422,8 @@ impl Controller {
                 probing_plain: Vec::new(),
                 plain_switch_grace: HashMap::new(),
                 wifi_ids: HashMap::new(),
-                last_auto_connect: None,
+                next_auto_connect: None,
+                auto_connect_failures: 0,
                 auto_connecting: false,
                 zoom: 1.0,
                 zoom_sent: None,
@@ -429,6 +440,7 @@ impl Controller {
             server_file,
             settings_path,
             status_tx,
+            device_watch: Mutex::new(device_watch),
             qr: Mutex::new(None),
             qr_counter: AtomicU64::new(0),
             forgotten: Arc::new(Mutex::new(forgotten)),
@@ -452,7 +464,7 @@ impl Controller {
             })
             .unwrap();
         let c = this.clone();
-        std::thread::Builder::new().name("devices".into()).spawn(move || c.watch_devices()).unwrap();
+        std::thread::Builder::new().name("devices".into()).spawn(move || c.watch_devices(device_rx)).unwrap();
         this
     }
 
@@ -1096,6 +1108,8 @@ impl Controller {
 
     /// Before the app exits: stop streaming and release the virtual devices.
     pub fn shutdown(&self) {
+        let watch = self.device_watch.lock().unwrap().take();
+        drop(watch);
         let _lifecycle = self.lifecycle.lock().unwrap();
         self.preview.set_uncropped(false);
         let old = {
@@ -1164,100 +1178,89 @@ impl Controller {
         let _ = self.app.emit("preview-clear", ());
     }
 
-    /// Polls adb for phones, fetches each new phone's name and cameras, and turns the camera
-    /// on when a phone appears if the user asked for that.
-    fn watch_devices(self: Arc<Self>) {
-        let Some(adb) = self.adb.clone() else { return };
-        loop {
-            self.recheck_camera();
-            let devices = adb.devices().unwrap_or_default();
-            for d in &devices {
-                crate::diag::hide_serial(&d.serial);
-            }
-            let mut st = self.state.lock().unwrap();
-            if devices != st.devices {
-                let list: Vec<String> = devices.iter().map(|d| format!("{} {}", d.serial, d.state)).collect();
-                log::info!("phones: {}", if list.is_empty() { "none".into() } else { list.join(", ") });
-            }
-            let was_ready = st.active(&self.forgotten.lock().unwrap()).is_some_and(Device::is_ready);
-            let was_plain_usb_fallback = st
-                .active(&self.forgotten.lock().unwrap())
-                .filter(|d| d.is_ready() && !d.is_wifi())
-                .is_some_and(|d| is_plain_pick_for_usb(&st.settings, &d.serial));
-            st.phones.retain(|serial, _| devices.iter().any(|d| &d.serial == serial && d.is_ready()));
-            // Kept while the phone is off the network, so it is known again when it comes back.
-            let State { wifi_ids, settings, plain_hw, plain_switch_grace, .. } = &mut *st;
-            wifi_ids.retain(|_, id| settings.wifi_phones.iter().any(|p| &p.id == id));
-            // Drop plain-TCP hardware identity as soon as the transport disappears or is replaced
-            // by a new ADB `transport_id` (outside the short "From cable" switch grace), so a
-            // different handset later reusing that IP is never trusted.
-            retain_plain_hw(plain_hw, plain_switch_grace, &devices);
-            st.devices = devices;
-            for (serial, transport_id) in st
-                .devices
-                .iter()
-                .filter(|d| d.is_ready() && wifi::is_plain(&d.serial) && !st.plain_hw.contains_key(&d.serial) && !st.probing_plain.contains(&d.serial))
-                .map(|d| (d.serial.clone(), d.transport_id.clone()))
-                .collect::<Vec<_>>()
-            {
-                st.probing_plain.push(serial.clone());
-                let (c, adb) = (self.clone(), adb.clone());
-                std::thread::spawn(move || c.probe_plain_hw(&adb, &serial, transport_id));
-            }
-            let now_ready = st.active(&self.forgotten.lock().unwrap()).filter(|d| d.is_ready()).cloned();
-            if was_plain_usb_fallback
-                && let Some(d) = now_ready.as_ref().filter(|d| !d.is_wifi())
-                && promote_plain_pick_to_usb(&mut st, &d.serial)
-            {
-                self.save(&st.settings);
-            }
-            self.follow_picked(&st);
-            self.name_wifi_phones(&mut st);
-            self.auto_connect(&mut st, &adb);
+    /// Reconciles ADB updates immediately and uses the last list for periodic UI and audio checks.
+    fn watch_devices(self: Arc<Self>, rx: Receiver<DeviceEvent>) {
+        let Some(adb) = &self.adb else { return };
+        let mut devices_cache = Vec::new();
+        while wait_for_reconcile(&rx, &mut devices_cache, DEVICE_POLL) {
+            self.reconcile_devices(adb, &devices_cache);
+        }
+    }
 
-            if let Some(d) = &now_ready
-                && !st.phones.contains_key(&d.serial)
-                && !st.fetching.contains(&d.serial)
-            {
-                st.fetching.push(d.serial.clone());
-                let (c, adb, serial) = (self.clone(), adb.clone(), d.serial.clone());
-                std::thread::spawn(move || c.fetch_phone(&adb, &serial));
+    fn kick_device_watch(&self) {
+        if let Some(watch) = self.device_watch.lock().unwrap().as_ref() {
+            let _ = watch.events.send(DeviceEvent::Kick);
+        }
+    }
+
+    fn reconcile_devices(self: &Arc<Self>, adb: &Adb, devices: &[Device]) {
+        self.recheck_camera();
+        for d in devices {
+            crate::diag::hide_serial(&d.serial);
+        }
+        let mut st = self.state.lock().unwrap();
+        if devices != st.devices {
+            let list: Vec<String> = devices.iter().map(|d| format!("{} {}", d.serial, d.state)).collect();
+            log::info!("phones: {}", if list.is_empty() { "none".into() } else { list.join(", ") });
+        }
+        let DeviceChanges { was_ready, was_plain_usb_fallback, plain_probes } =
+            st.reconcile_device_list(devices, &self.forgotten.lock().unwrap(), Instant::now());
+        for (serial, transport_id) in plain_probes {
+            let (c, adb) = (self.clone(), adb.clone());
+            std::thread::spawn(move || c.probe_plain_hw(&adb, &serial, transport_id));
+        }
+        let now_ready = st.active(&self.forgotten.lock().unwrap()).filter(|d| d.is_ready()).cloned();
+        if was_plain_usb_fallback
+            && let Some(d) = now_ready.as_ref().filter(|d| !d.is_wifi())
+            && promote_plain_pick_to_usb(&mut st, &d.serial)
+        {
+            self.save(&st.settings);
+        }
+        self.follow_picked(&st);
+        self.name_wifi_phones(&mut st);
+        self.auto_connect(&mut st, adb);
+
+        if let Some(d) = &now_ready
+            && !st.phones.contains_key(&d.serial)
+            && !st.fetching.contains(&d.serial)
+        {
+            st.fetching.push(d.serial.clone());
+            let (c, adb, serial) = (self.clone(), adb.clone(), d.serial.clone());
+            std::thread::spawn(move || c.fetch_phone(&adb, &serial));
+        }
+        if let Some(p) = st.pipeline.as_ref() {
+            let stats = p.stats();
+            let streaming = matches!(st.status, Some(Status::Streaming { .. }));
+            (st.fps, st.bitrate, st.lag_ms) =
+                if streaming { (stats.fps, stats.bitrate, stats.lag_ms) } else { (0.0, 0, None) };
+        }
+        let auto_start = should_auto_start(was_ready, now_ready.as_ref(), &st);
+        // If the picked phone's preferred transport came back while a live session is still
+        // running on its other transport (e.g. USB plugged back in during a Wi-Fi stream),
+        // restart the pipeline so the stream moves back to the transport shown in the window.
+        let switch_transport = st.pipeline.is_some()
+            && should_restart_for_picked_transport(
+                st.picked_ready(&self.forgotten.lock().unwrap()).as_deref(),
+                st.status.as_ref(),
+            );
+        let mic_lost = st.mic_on && st.vmic.as_ref().and_then(VirtualMic::lost).is_some();
+        if st.mic_on && !mic_lost {
+            let silent = self.audio_bus.stats().silent_for_ms;
+            match st.mic_status {
+                AudioStatus::Live if silent >= 3000 => st.mic_status = AudioStatus::Silent,
+                AudioStatus::Silent if silent < 500 => st.mic_status = AudioStatus::Live,
+                _ => {}
             }
-            if let Some(p) = st.pipeline.as_ref() {
-                let stats = p.stats();
-                let streaming = matches!(st.status, Some(Status::Streaming { .. }));
-                (st.fps, st.bitrate, st.lag_ms) =
-                    if streaming { (stats.fps, stats.bitrate, stats.lag_ms) } else { (0.0, 0, None) };
-            }
-            let auto_start = should_auto_start(was_ready, now_ready.as_ref(), &st);
-            // If the picked phone's preferred transport came back while a live session is still
-            // running on its other transport (e.g. USB plugged back in during a Wi-Fi stream),
-            // restart the pipeline so the stream moves back to the transport shown in the window.
-            let switch_transport = st.pipeline.is_some()
-                && should_restart_for_picked_transport(
-                    st.picked_ready(&self.forgotten.lock().unwrap()).as_deref(),
-                    st.status.as_ref(),
-                );
-            let mic_lost = st.mic_on && st.vmic.as_ref().and_then(VirtualMic::lost).is_some();
-            if st.mic_on && !mic_lost {
-                let silent = self.audio_bus.stats().silent_for_ms;
-                match st.mic_status {
-                    AudioStatus::Live if silent >= 3000 => st.mic_status = AudioStatus::Silent,
-                    AudioStatus::Silent if silent < 500 => st.mic_status = AudioStatus::Live,
-                    _ => {}
-                }
-            }
-            self.publish(&mut st);
-            drop(st);
-            if mic_lost {
-                self.handle_mic_loss();
-            }
-            if auto_start {
-                self.set_camera_on(true);
-            } else if switch_transport && !mic_lost {
-                self.restart();
-            }
-            std::thread::sleep(DEVICE_POLL);
+        }
+        self.publish(&mut st);
+        drop(st);
+        if mic_lost {
+            self.handle_mic_loss();
+        }
+        if auto_start {
+            self.set_camera_on(true);
+        } else if switch_transport && !mic_lost {
+            self.restart();
         }
     }
 
@@ -1283,7 +1286,7 @@ impl Controller {
     /// Now and then, connects remembered Wi-Fi phones that are on the network but not connected.
     /// Paired phones are found by their mDNS name, so a new address does not matter.
     fn auto_connect(self: &Arc<Self>, st: &mut State, adb: &Adb) {
-        if st.auto_connecting || st.last_auto_connect.is_some_and(|t| t.elapsed() < AUTO_CONNECT_PERIOD) {
+        if st.auto_connecting || st.next_auto_connect.is_some_and(|next| Instant::now() < next) {
             return;
         }
         let missing: Vec<String> = st
@@ -1293,34 +1296,55 @@ impl Controller {
             .filter(|p| connected_serial(st, p).is_none() && !st.devices.iter().any(|d| d.serial == p.id))
             .map(|p| p.id.clone())
             .collect();
-        st.last_auto_connect = Some(Instant::now());
         if missing.is_empty() {
+            st.auto_connect_failures = 0;
+            st.next_auto_connect = None;
             return;
         }
         st.auto_connecting = true;
+        st.next_auto_connect = None;
         let (c, adb) = (self.clone(), adb.clone());
         std::thread::spawn(move || {
-            let connected: Vec<(String, String)> =
-                missing.into_iter().filter_map(|id| connect_known(&adb, &id).map(|serial| (serial, id))).collect();
-            let mut unwanted = Vec::new();
+            let services = if missing.iter().any(|id| !id.contains(':')) {
+                adb.mdns_services().unwrap_or_default()
+            } else {
+                Vec::new()
+            };
+            let connected: Vec<(String, String)> = missing
+                .iter()
+                .filter_map(|id| connect_known(&adb, id, &services).map(|serial| (serial, id.clone())))
+                .collect();
+            let all_connected = connected.len() == missing.len();
             let mut st = c.state.lock().unwrap();
-            let forgotten = c.forgotten.lock().unwrap();
-            for (serial, id) in connected {
-                if st.settings.wifi_phones.iter().any(|p| p.id == id) {
-                    log::info!("connected {id} over Wi-Fi as {serial}");
-                    st.wifi_ids.insert(serial, id);
-                } else if !wifi::is_plain(&id) || forgotten.contains(&serial) {
-                    unwanted.push(serial); // forgotten while it was being connected
+            let (unwanted, auto_start) = record_auto_connections(&mut st, &c.forgotten.lock().unwrap(), connected);
+            st.auto_connecting = false;
+            // A device event or manual action during this attempt already reset the schedule.
+            let reset_during_attempt = st.next_auto_connect.is_some();
+            if !reset_during_attempt {
+                if all_connected {
+                    st.auto_connect_failures = 0;
+                }
+                st.next_auto_connect = Some(Instant::now() + auto_connect_delay(st.auto_connect_failures));
+                if !all_connected {
+                    st.auto_connect_failures = st.auto_connect_failures.saturating_add(1);
                 }
             }
-            drop(forgotten);
-            st.auto_connecting = false;
-            st.last_auto_connect = Some(Instant::now());
             drop(st);
             for serial in unwanted {
                 let _ = adb.disconnect(&serial);
             }
+            if auto_start {
+                c.set_camera_on(true);
+            }
+            if reset_during_attempt {
+                c.kick_device_watch();
+            }
         });
+    }
+
+    fn retry_auto_connect(&self) {
+        self.state.lock().unwrap().reset_auto_connect(Instant::now());
+        self.kick_device_watch();
     }
 
     fn adb(&self) -> Result<Adb, String> {
@@ -1340,6 +1364,7 @@ impl Controller {
                 let mut forgotten = self.forgotten.lock().unwrap();
                 apply_select_phone(&mut st, &mut forgotten, serial.as_deref(), probed_hw)
             };
+            st.reset_auto_connect(Instant::now());
             self.save(&st.settings);
             if let Some(p) = &st.pipeline {
                 p.set_preferred(target.clone(), expected_hw);
@@ -1353,6 +1378,7 @@ impl Controller {
         if restart {
             self.restart();
         }
+        self.kick_device_watch();
     }
 
     /// A new QR code for pairing; the phone scans it under Wireless debugging → "Pair device
@@ -1440,6 +1466,7 @@ impl Controller {
                 break s.address;
             }
             if Instant::now() > until {
+                self.retry_auto_connect();
                 return Err(format!("pairedNotFound:{ip}"));
             }
             std::thread::sleep(Duration::from_secs(1));
@@ -1457,14 +1484,15 @@ impl Controller {
         if !address.contains(':') {
             return Err("badAddress".into());
         }
-        let (address, ()) =
-            self.try_addresses(&adb, address, MdnsKind::Connect, |a| {
+        let (address, ()) = self
+            .try_addresses(&adb, address, MdnsKind::Connect, |a| {
                 // A failed connect can leave an `offline` transport behind (an address that
                 // answers but is not the phone, e.g. the phone's VPN address); drop it.
                 adb.connect_within(a, wifi::QUICK_TIMEOUT).inspect_err(|_| {
                     let _ = adb.disconnect_within(a, wifi::QUICK_TIMEOUT);
                 })
-            })?;
+            })
+            .inspect_err(|_| self.retry_auto_connect())?;
         // A paired phone is remembered by its mDNS name when the network lets us see it, or by
         // the name it was just paired under at this IP (a VPN on the phone hides it from mDNS).
         let paired_name = self
@@ -1571,23 +1599,30 @@ impl Controller {
 
     /// Remembers a phone just connected over Wi-Fi and switches to it when needed.
     fn use_wifi_phone(&self, serial: &str, id: &str, info: WifiConnectInfo) {
-        let restart = {
+        let (auto_start, restart) = {
             let mut st = self.state.lock().unwrap();
-            let pinned = {
+            let (pinned, auto_start) = {
                 let mut forgotten = self.forgotten.lock().unwrap();
-                apply_wifi_phone(&mut st, &mut forgotten, serial, id, info)
+                let was_ready = st.active(&forgotten).is_some_and(Device::is_ready);
+                let pinned = apply_wifi_phone(&mut st, &mut forgotten, serial, id, info);
+                let auto_start = should_auto_start(was_ready, st.active(&forgotten).filter(|d| d.is_ready()), &st);
+                (pinned, auto_start)
             };
+            st.reset_auto_connect(Instant::now());
             if pinned && let Some(p) = &st.pipeline {
                 let (target, expected_hw) = st.picked_target(&self.forgotten.lock().unwrap());
                 p.set_preferred(target, expected_hw);
             }
             self.save(&st.settings);
             self.publish(&mut st);
-            st.wants_stream() && st.status.as_ref().and_then(status_serial) != Some(serial)
+            (auto_start, st.wants_stream() && st.status.as_ref().and_then(status_serial) != Some(serial))
         };
-        if restart {
+        if auto_start {
+            self.set_camera_on(true);
+        } else if restart {
             self.restart();
         }
+        self.kick_device_watch();
     }
 
     /// Forgets a Wi-Fi phone and disconnects it. If the camera was using or waiting for it, the
@@ -1615,6 +1650,7 @@ impl Controller {
                 let mut forgotten = self.forgotten.lock().unwrap();
                 apply_wifi_forget(&mut st, &mut forgotten, id)
             };
+            st.reset_auto_connect(Instant::now());
             if stop_stream {
                 st.camera_on = false;
                 st.notice = None;
@@ -1630,6 +1666,7 @@ impl Controller {
             }
             listed
         };
+        self.kick_device_watch();
         if let Some(adb) = &self.adb {
             for serial in &listed {
                 let _ = adb.disconnect(serial);
@@ -1683,6 +1720,33 @@ impl Controller {
             self.set_camera_on(true);
         }
     }
+}
+
+fn wait_for_reconcile(rx: &Receiver<DeviceEvent>, devices_cache: &mut Vec<Device>, interval: Duration) -> bool {
+    match rx.recv_timeout(interval) {
+        Ok(DeviceEvent::Devices(devices)) => *devices_cache = devices,
+        Ok(DeviceEvent::Kick) => {}
+        Err(RecvTimeoutError::Timeout) => return true,
+        Err(RecvTimeoutError::Disconnected) => return false,
+    }
+    loop {
+        match rx.try_recv() {
+            Ok(DeviceEvent::Devices(devices)) => *devices_cache = devices,
+            Ok(DeviceEvent::Kick) => {}
+            Err(TryRecvError::Empty) => return true,
+            Err(TryRecvError::Disconnected) => return false,
+        }
+    }
+}
+
+fn auto_connect_delay(failures: u32) -> Duration {
+    Duration::from_secs((10 << failures.min(3)).min(60))
+}
+
+struct DeviceChanges {
+    was_ready: bool,
+    was_plain_usb_fallback: bool,
+    plain_probes: Vec<(String, Option<String>)>,
 }
 
 fn settings_with_patch(
@@ -1803,6 +1867,39 @@ fn run_rebuild<H: RebuildHost>(
 }
 
 impl State {
+    fn reset_auto_connect(&mut self, now: Instant) {
+        self.auto_connect_failures = 0;
+        self.next_auto_connect = Some(now);
+    }
+
+    fn reconcile_device_list(&mut self, devices: &[Device], forgotten: &Forgotten, now: Instant) -> DeviceChanges {
+        let previous = self.active(forgotten);
+        let was_ready = previous.is_some_and(Device::is_ready);
+        let was_plain_usb_fallback = previous
+            .filter(|d| d.is_ready() && !d.is_wifi())
+            .is_some_and(|d| is_plain_pick_for_usb(&self.settings, &d.serial));
+        self.phones.retain(|serial, _| devices.iter().any(|d| &d.serial == serial && d.is_ready()));
+        // Kept while the phone is off the network, so it is known again when it comes back.
+        self.wifi_ids.retain(|_, id| self.settings.wifi_phones.iter().any(|p| &p.id == id));
+        retain_plain_hw(&mut self.plain_hw, &mut self.plain_switch_grace, devices);
+        if devices != self.devices {
+            self.reset_auto_connect(now);
+            devices.clone_into(&mut self.devices);
+        }
+        let mut plain_probes = Vec::new();
+        for d in &self.devices {
+            if d.is_ready()
+                && wifi::is_plain(&d.serial)
+                && !self.plain_hw.contains_key(&d.serial)
+                && !self.probing_plain.contains(&d.serial)
+            {
+                self.probing_plain.push(d.serial.clone());
+                plain_probes.push((d.serial.clone(), d.transport_id.clone()));
+            }
+        }
+        DeviceChanges { was_ready, was_plain_usb_fallback, plain_probes }
+    }
+
     fn wants_stream(&self) -> bool {
         self.camera_on || self.mic_on
     }
@@ -2224,7 +2321,7 @@ fn apply_wifi_forget(st: &mut State, forgotten: &mut Forgotten, id: &str) -> (Ve
     (listed, stop_stream)
 }
 
-/// Whether the watcher poll observed a `not ready -> ready` transition that should auto-start.
+/// Whether the watcher observed a `not ready -> ready` transition that should auto-start.
 fn should_auto_start(was_ready: bool, now_ready: Option<&Device>, st: &State) -> bool {
     !was_ready && now_ready.is_some() && st.settings.auto_start_camera && !st.camera_on
 }
@@ -2582,14 +2679,29 @@ fn selected_camera<'a>(settings: &Settings, usable: &[&'a CameraInfo]) -> Option
 }
 
 /// Connects a remembered Wi-Fi phone if it is on the network. Returns its serial.
-fn connect_known(adb: &Adb, id: &str) -> Option<String> {
+fn connect_known(adb: &Adb, id: &str, services: &[MdnsService]) -> Option<String> {
     let address = if id.contains(':') {
-        id.to_string()
+        id
     } else {
-        let services = adb.mdns_services().ok()?;
-        services.into_iter().find(|s| s.kind == MdnsKind::Connect && s.name == id)?.address
+        &services.iter().find(|s| s.kind == MdnsKind::Connect && s.name == id)?.address
     };
-    adb.connect(&address).ok().map(|()| address)
+    adb.connect(address).ok().map(|()| address.to_string())
+}
+
+fn record_auto_connections(st: &mut State, forgotten: &Forgotten, connected: Vec<(String, String)>) -> (Vec<String>, bool) {
+    let was_ready = st.active(forgotten).is_some_and(Device::is_ready);
+    let mut unwanted = Vec::new();
+    for (serial, id) in connected {
+        if st.settings.wifi_phones.iter().any(|p| p.id == id) {
+            log::info!("connected {id} over Wi-Fi as {serial}");
+            st.wifi_ids.insert(serial, id);
+        } else if !wifi::is_plain(&id) || forgotten.contains(&serial) {
+            unwanted.push(serial); // forgotten while it was being connected
+        }
+    }
+    // The tracker can see the IP transport before adb connect returns its remembered identity.
+    let auto_start = should_auto_start(was_ready, st.active(forgotten).filter(|d| d.is_ready()), st);
+    (unwanted, auto_start)
 }
 
 /// The address of the phone showing "Pair device with pairing code", if exactly one does.
@@ -3099,7 +3211,8 @@ mod tests {
             probing_plain: Vec::new(),
             plain_switch_grace: HashMap::new(),
             wifi_ids: HashMap::new(),
-            last_auto_connect: None,
+            next_auto_connect: None,
+            auto_connect_failures: 0,
             auto_connecting: false,
             zoom: 1.0,
             zoom_sent: None,
@@ -3109,6 +3222,55 @@ mod tests {
             notice: None,
             last_sent: None,
         }
+    }
+
+    #[test]
+    fn wifi_auto_connect_backoff_resets_when_the_device_list_changes() {
+        let delays = [0, 1, 2, 3, 4, u32::MAX].map(|failures| auto_connect_delay(failures).as_secs());
+        assert_eq!(delays, [10, 20, 40, 60, 60, 60]);
+
+        let (tx, rx) = mpsc::channel();
+        let mut st = test_state(Settings::default());
+        let mut cache = vec![device("usb1", "offline")];
+        st.devices.clone_from(&cache);
+        let now = Instant::now();
+        let next = now + Duration::from_secs(60);
+        st.next_auto_connect = Some(next);
+        st.auto_connect_failures = 5;
+        st.reconcile_device_list(&cache, &Forgotten::default(), now);
+        assert_eq!(st.next_auto_connect, Some(next));
+        assert_eq!(st.auto_connect_failures, 5);
+
+        tx.send(DeviceEvent::Devices(vec![])).unwrap();
+        tx.send(DeviceEvent::Kick).unwrap();
+        tx.send(DeviceEvent::Devices(vec![device("usb1", "device")])).unwrap();
+        assert!(wait_for_reconcile(&rx, &mut cache, Duration::ZERO));
+        assert_eq!(cache, vec![device("usb1", "device")]);
+        st.reconcile_device_list(&cache, &Forgotten::default(), now);
+        assert_eq!(st.next_auto_connect, Some(now));
+        assert_eq!(st.auto_connect_failures, 0);
+    }
+
+    #[test]
+    fn reconcile_timeout_retries_an_unknown_plain_identity_without_a_device_event() {
+        let (_tx, rx) = mpsc::channel();
+        let mut st = test_state(Settings::default());
+        let serial = "192.168.1.20:5555";
+        let mut phone = device(serial, "device");
+        phone.transport_id = Some("7".into());
+        let mut cache = vec![phone];
+        st.devices.clone_from(&cache);
+        let now = Instant::now();
+        st.plain_hw.insert(serial.into(), PlainIdentity::Unknown {
+            probed_at: now - Duration::from_secs(11),
+            transport_id: Some("7".into()),
+        });
+
+        assert!(wait_for_reconcile(&rx, &mut cache, Duration::ZERO));
+        let changes = st.reconcile_device_list(&cache, &Forgotten::default(), now);
+        assert!(!st.plain_hw.contains_key(serial));
+        assert_eq!(st.probing_plain, vec![serial]);
+        assert_eq!(changes.plain_probes, vec![(serial.into(), Some("7".into()))]);
     }
 
     #[test]
@@ -3502,6 +3664,22 @@ mod tests {
         st.devices = vec![wifi];
         let now_ready = st.active(&forgotten).filter(|d| d.is_ready()).cloned();
         assert!(!was_ready && should_auto_start(was_ready, now_ready.as_ref(), &st));
+    }
+
+    #[test]
+    fn auto_connect_starts_picked_phone_when_its_ip_transport_arrives_before_the_identity() {
+        let id = "adb-1-x";
+        let address = "192.168.1.20:37899";
+        let mut settings = Settings { phone: Some(id.into()), auto_start_camera: true, ..Settings::default() };
+        settings.remember_wifi_phone(id, None, None);
+        let mut st = test_state(settings);
+        let forgotten = Forgotten::default();
+        st.reconcile_device_list(&[device(address, "device")], &forgotten, Instant::now());
+        assert!(st.active(&forgotten).is_none());
+        let connected = vec![(address.into(), id.into()), ("192.168.1.21:37899".into(), "adb-forgotten-x".into())];
+        let (unwanted, auto_start) = record_auto_connections(&mut st, &forgotten, connected);
+        assert_eq!(unwanted, vec!["192.168.1.21:37899"]);
+        assert!(auto_start);
     }
 
     #[test]
