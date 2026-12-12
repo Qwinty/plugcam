@@ -1,9 +1,10 @@
 name: release
 
 # Push a tag like v0.2.0 (same as the version in tauri.conf.json and package.json): builds the
-# installer and the portable zip, signs both for the updater, writes latest.json and attaches all
-# of it to a draft release with the notes from docs/releases/<tag>.md. Publishing the draft is
-# what makes installed copies see the update (they read releases/latest/download/latest.json).
+# installer and the portable zip, signs both for the updater, writes the update manifests
+# (latest.json plus latest-{windows,windows-portable,linux}.json) and attaches all of it to a
+# draft release with the notes from docs/releases/<tag>.md. Publishing the draft is what makes
+# installed copies see the update (they read releases/latest/download/latest-*.json).
 #
 # Needs the repository secrets TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD
 # (the key whose public half is plugins.updater.pubkey in tauri.conf.json).
@@ -68,6 +69,12 @@ jobs:
             (Resolve-Path "$bundle/portable/Plugcam_${version}_x64-portable.zip").Path
           )
           $checksums = "$bundle/SHA256SUMS"
+          $manifests = @(
+            'latest.json'
+            'latest-windows.json'
+            'latest-windows-portable.json'
+            'latest-linux.json'
+          ) | ForEach-Object { (Resolve-Path "$bundle/$_").Path }
           $body = "$bundle/release-body.md"
           $notes = "docs/releases/$tag.md"
           if (gh release view $tag 2>$null) {
@@ -77,12 +84,12 @@ jobs:
             $assetArgs = $artifacts | ForEach-Object { '--asset', $_ }
             node scripts/release-notes.mjs --tag $tag @assetArgs --out $body --checksums $checksums
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            $files = @($artifacts) + @((Resolve-Path $checksums).Path, (Resolve-Path "$bundle/latest.json").Path)
+            $files = @($artifacts) + @((Resolve-Path $checksums).Path) + $manifests
             gh release create $tag @files --draft --title "Plugcam $tag" --notes-file $body
           } else {
             $assetArgs = $artifacts | ForEach-Object { '--asset', $_ }
             node scripts/release-notes.mjs --tag $tag @assetArgs --checksums $checksums
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            $files = @($artifacts) + @((Resolve-Path $checksums).Path, (Resolve-Path "$bundle/latest.json").Path)
+            $files = @($artifacts) + @((Resolve-Path $checksums).Path) + $manifests
             gh release create $tag @files --draft --title "Plugcam $tag" --generate-notes
           }
