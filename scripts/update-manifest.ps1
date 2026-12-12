@@ -1,6 +1,10 @@
-# Writes latest.json, the updater manifest attached to every release: the version, its notes and,
-# per target, the download URL and signature. The app reads it from
-# https://github.com/Qwinty/plugcam/releases/latest/download/latest.json
+# Writes the updater manifests attached to every release: the version, its notes and, per target,
+# the download URL and signature. Without -Out, writes identical JSON to:
+#   latest.json                  legacy clients (<= v0.4.0) and fallback
+#   latest-windows.json          Windows installed builds
+#   latest-windows-portable.json Windows portable ZIP builds
+#   latest-linux.json            Linux builds (notification only)
+# Platform keys inside each manifest:
 #   windows-x86_64            the installer (installed copies)
 #   windows-x86_64-portable   the portable zip (see portable.ps1)
 #
@@ -13,7 +17,6 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $PSScriptRoot '..' | Resolve-Path
 $bundle = "$root\src-tauri\target\release\bundle"
-if (-not $Out) { $Out = "$bundle\latest.json" }
 
 function Entry($file) {
     if (-not (Test-Path "$file.sig")) { throw "$file.sig is missing: build with TAURI_SIGNING_PRIVATE_KEY set" }
@@ -37,5 +40,18 @@ $manifest = [ordered]@{
     }
 }
 $json = $manifest | ConvertTo-Json -Depth 5
-[IO.File]::WriteAllText($Out, $json, [Text.UTF8Encoding]::new($false))
-Write-Host "manifest: $Out"
+$targets = if ($Out) {
+    @($Out)
+} else {
+    @(
+        "$bundle\latest.json"
+        "$bundle\latest-windows.json"
+        "$bundle\latest-windows-portable.json"
+        "$bundle\latest-linux.json"
+    )
+}
+$utf8NoBom = [Text.UTF8Encoding]::new($false)
+foreach ($path in $targets) {
+    [IO.File]::WriteAllText($path, $json, $utf8NoBom)
+    Write-Host "manifest: $path"
+}
