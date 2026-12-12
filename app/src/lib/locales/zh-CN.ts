@@ -117,7 +117,29 @@ const zhCN: Messages = {
   "set.video": "视频",
   "set.bitrate": "码率",
   "set.bitrate.auto": "自动",
-  "set.bitrate.hint": "越高越清晰，但需要好的数据线或 Wi-Fi",
+  "set.bitrate.hint": "越高越清晰，但需要好的数据线或 Wi-Fi；Wi-Fi 跟不上时会自动降码率",
+
+  "set.buffer": "缓冲",
+
+  "set.buffer.low": "低延迟",
+
+  "set.buffer.standard": "标准",
+
+  "set.buffer.smooth": "更流畅",
+
+  "set.buffer.hint": "缓冲越大越能吸收 Wi-Fi 抖动（画面少跳帧、声音少爆音），但延迟越高；追求低延迟就选低",
+  "set.codec": "视频编码",
+  "set.codec.h264": "H.264（兼容性最好）",
+  "set.codec.h265": "H.265 / HEVC（同画质更省码率）",
+  "set.codec.hint": "H.265 需要电脑装有 HEVC 视频扩展；没有时自动改用 H.264",
+  "set.colorRange": "色彩范围",
+  "set.colorRange.auto": "自动（推荐）",
+  "set.colorRange.full": "0–255 (full)",
+  "set.colorRange.limited": "16–235 (limited)",
+  "set.colorMatrix": "色彩矩阵",
+  "set.colorMatrix.auto": "自动",
+  "set.colorMatrix.bt601": "BT.601（标清）",
+  "set.colorMatrix.bt709": "BT.709（高清）",
   "set.highSpeed": "通过慢动作模式实现 60 帧/秒",
   "set.highSpeed.hint": "适用于没有普通 60 帧/秒的手机。更流畅，但色彩更简单，暗光下噪点更多，灯光下可能闪烁",
   "set.mbps": "{v} Mbit/s",
@@ -145,6 +167,10 @@ const zhCN: Messages = {
   "set.removeCamera": "从 Windows 中移除 Plugcam Camera",
   "set.removeCamera.hint": "删除便携版文件夹前请先执行此操作",
   "set.diag": "诊断",
+
+  "set.console": "日志窗口",
+
+  "set.console.hint": "在命令行窗口显示运行日志；关闭后启动时不再弹出黑色窗口，随时可以再打开",
   "set.detailedLog": "详细日志",
   "set.detailedLog.hint": "在此电脑上的文件中记录更详细的日志。如果问题反复出现，请打开此项。",
   "set.report": "报告问题",

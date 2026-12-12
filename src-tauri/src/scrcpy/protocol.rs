@@ -19,6 +19,55 @@ pub enum AudioHeader {
     Eof,
 }
 
+/// `"h265"` as a big-endian u32.
+pub const CODEC_H265: u32 = 0x6832_3635;
+
+/// The video codec the phone's encoder produces.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Codec {
+    #[default]
+    H264,
+    H265,
+}
+
+impl Codec {
+    /// The codec id of the wire protocol.
+    pub fn id(self) -> u32 {
+        match self {
+            Codec::H264 => CODEC_H264,
+            Codec::H265 => CODEC_H265,
+        }
+    }
+
+    /// Recognizes a codec id from the video socket.
+    pub fn from_id(id: u32) -> Option<Self> {
+        match id {
+            CODEC_H264 => Some(Codec::H264),
+            CODEC_H265 => Some(Codec::H265),
+            _ => None,
+        }
+    }
+
+    /// The scrcpy server's name for it (`video_codec=…`).
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Codec::H264 => "h264",
+            Codec::H265 => "h265",
+        }
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Codec {
+    /// Unknown values fall back to H.264, so an edited settings file never breaks.
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(match <String as serde::Deserialize>::deserialize(d)?.as_str() {
+            "h265" | "hevc" => Codec::H265,
+            _ => Codec::H264,
+        })
+    }
+}
+
 const DEVICE_NAME_LEN: usize = 64;
 const FLAG_SESSION: u64 = 1 << 63;
 const FLAG_CONFIG: u64 = 1 << 62;
@@ -209,6 +258,20 @@ mod tests {
             read_packet(&mut packet.as_slice()).unwrap(),
             Packet::Frame { pts_us: 21_333, key_frame: false, data: pcm.into() }
         );
+    }
+
+    #[test]
+    fn codec_ids_round_trip_and_unknown_falls_back() {
+        assert_eq!(Codec::from_id(CODEC_H264), Some(Codec::H264));
+        assert_eq!(Codec::from_id(CODEC_H265), Some(Codec::H265));
+        assert_eq!(Codec::from_id(0x0061_7631), None);
+        assert_eq!(Codec::H265.id(), CODEC_H265);
+        assert_eq!(Codec::H265.as_str(), "h265");
+        assert_eq!(serde_json::to_string(&Codec::H265).unwrap(), r#""h265""#);
+        let c: Codec = serde_json::from_str(r#""hevc""#).unwrap();
+        assert_eq!(c, Codec::H265);
+        let c: Codec = serde_json::from_str(r#""av1""#).unwrap();
+        assert_eq!(c, Codec::H264);
     }
 
     // Same bytes as ControlMessageReaderTest.java (scrcpy 4.1).

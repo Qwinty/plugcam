@@ -117,7 +117,29 @@ const ru: Messages = {
   "set.video": "Видео",
   "set.bitrate": "Битрейт",
   "set.bitrate.auto": "Авто",
-  "set.bitrate.hint": "Больше — чётче картинка, но нужен хороший кабель или Wi-Fi",
+  "set.bitrate.hint": "Выше = чётче, но нужен хороший кабель или Wi-Fi; по Wi-Fi битрейт снижается сам, когда сеть не успевает",
+
+  "set.buffer": "Буфер",
+
+  "set.buffer.low": "Низкая задержка",
+
+  "set.buffer.standard": "Стандартный",
+
+  "set.buffer.smooth": "Плавнее",
+
+  "set.buffer.hint": "Больший буфер поглощает дрожание Wi-Fi (менше пропущенных кадров и обрывов звука) ценой задержки; для минимальной задержки выберите «Низкая»",
+  "set.codec": "Видеокодек",
+  "set.codec.h264": "H.264 (наибольшая совместимость)",
+  "set.codec.h265": "H.265 / HEVC (то же качество, меньший битрейт)",
+  "set.codec.hint": "H.265 требует видеорасширения HEVC на ПК; без них Plugcam транслирует H.264",
+  "set.colorRange": "Цветовой диапазон",
+  "set.colorRange.auto": "Авто (рекомендуется)",
+  "set.colorRange.full": "0–255 (full)",
+  "set.colorRange.limited": "16–235 (limited)",
+  "set.colorMatrix": "Цветовая матрица",
+  "set.colorMatrix.auto": "Авто",
+  "set.colorMatrix.bt601": "BT.601 (SD)",
+  "set.colorMatrix.bt709": "BT.709 (HD)",
   "set.highSpeed": "60 кадров/с через замедленную съёмку",
   "set.highSpeed.hint": "Для телефонов без обычных 60 кадров/с. Плавнее, но цвета проще, в темноте шумнее, под лампами может мерцать",
   "set.mbps": "{v} Мбит/с",
@@ -145,6 +167,10 @@ const ru: Messages = {
   "set.removeCamera": "Удалить Plugcam Camera из Windows",
   "set.removeCamera.hint": "Сделайте это до того, как удалите папку портативной версии",
   "set.diag": "Диагностика",
+
+  "set.console": "Окно журнала",
+
+  "set.console.hint": "Показывает окно консоли с журналом; если выключено, программа запускается без него",
   "set.detailedLog": "Подробный журнал",
   "set.detailedLog.hint": "Ведёт подробный журнал в файле на этом компьютере. Включите, если проблема повторяется.",
   "set.report": "Сообщить о проблеме",

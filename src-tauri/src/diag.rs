@@ -3,6 +3,8 @@
 //! Lines at `info` and up always land in a ring buffer in memory: nothing touches the disk, and
 //! a report still has the recent history to show. The "Detailed log" setting adds Plugcam's own
 //! `debug` lines and writes everything to `plugcam.log` (rotated at 5 MB, one old file kept).
+//! The "Log window" setting shows the same lines in a console window, opened on demand (the app
+//! itself never has one; see `crate::platform::set_console_visible`).
 //! A panic or a native crash (an access violation in Media Foundation, say) saves the buffer to
 //! `last-crash.log`, so a crash leaves a trace with the file off too.
 //! Phone serials and the user's profile folder are hidden before a line is stored anywhere.
@@ -52,9 +54,8 @@ const REPORT_LOG_LIMIT: u64 = 4 * 1024 * 1024;
 struct Logger {
     detailed: AtomicBool,
     state: Mutex<State>,
-    /// Development builds also print to the console, filtered by `RUST_LOG` as before.
-    #[cfg(debug_assertions)]
-    stderr: env_logger::Logger,
+    /// Lines also go to the "Log window" when it is open, filtered by `RUST_LOG` as before.
+    console: env_logger::Logger,
 }
 
 #[derive(Default)]
@@ -86,9 +87,9 @@ pub fn init() {
     let logger = LOGGER.get_or_init(|| Logger {
         detailed: AtomicBool::new(false),
         state: Mutex::new(State::default()),
-        #[cfg(debug_assertions)]
-        stderr: env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info"))
+        console: env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info"))
             .format_timestamp_millis()
+            .target(env_logger::Target::Pipe(Box::new(crate::platform::ConsoleSink)))
             .build(),
     });
     if log::set_logger(logger).is_err() {
@@ -369,25 +370,22 @@ impl Logger {
 
     fn update_max_level(&self) {
         let ours = if self.detailed.load(Ordering::Relaxed) { LevelFilter::Debug } else { LevelFilter::Info };
-        #[cfg(debug_assertions)]
-        let ours = ours.max(self.stderr.filter());
+        let ours = ours.max(self.console.filter());
         log::set_max_level(ours);
     }
 }
 
 impl Log for Logger {
     fn enabled(&self, metadata: &Metadata) -> bool {
-        #[cfg(debug_assertions)]
-        if self.stderr.enabled(metadata) {
+        if self.console.enabled(metadata) {
             return true;
         }
         keeps(metadata, self.detailed.load(Ordering::Relaxed))
     }
 
     fn log(&self, record: &Record) {
-        #[cfg(debug_assertions)]
-        if self.stderr.matches(record) {
-            self.stderr.log(record);
+        if self.console.matches(record) {
+            self.console.log(record);
         }
         if !keeps(record.metadata(), self.detailed.load(Ordering::Relaxed)) {
             return;

@@ -14,6 +14,7 @@ use openh264::decoder::Decoder;
 use openh264::formats::YUVSource;
 
 use crate::frame::{ColorInfo, Nv12Frame, Prescale};
+use crate::scrcpy::protocol::Codec;
 
 /// This many access units in a row without a picture, each rejected by the decoder, end the
 /// stream: the pipeline reconnects, and the new session starts with a key frame.
@@ -29,9 +30,11 @@ pub enum DecodeError {
     TooManyFailures { count: u32, last: String },
     #[error("OpenH264 gave a {width}x{height} picture with chroma planes too short for it")]
     ShortPlane { width: u32, height: u32 },
+    #[error("this build decodes H.264 only")]
+    UnsupportedCodec,
 }
 
-pub struct H264Decoder {
+pub struct VideoDecoder {
     decoder: Decoder,
     /// Interleaved UV plane of the picture being handed over, reused between pictures.
     uv: Vec<u8>,
@@ -39,11 +42,20 @@ pub struct H264Decoder {
     failures: Failures,
 }
 
-impl H264Decoder {
+impl VideoDecoder {
     /// `width`/`height` come from the scrcpy session packet; OpenH264 reads the real geometry
     /// from the SPS, so they are only the first guess for `picture_size`.
-    pub fn new(width: u32, height: u32) -> Result<Self, DecodeError> {
+    pub fn new(codec: Codec, width: u32, height: u32) -> Result<Self, DecodeError> {
+        // OpenH264 decodes H.264 only; the pipeline asks `supports` first and falls back.
+        if codec != Codec::H264 {
+            return Err(DecodeError::UnsupportedCodec);
+        }
         Ok(Self { decoder: Decoder::new()?, uv: Vec::new(), size: Some((width, height)), failures: Failures::default() })
+    }
+
+    /// Only H.264 has a decoder on Linux, without adding a second library.
+    pub fn supports(codec: Codec) -> bool {
+        codec == Codec::H264
     }
 
     /// OpenH264 decodes on the CPU only.
@@ -166,7 +178,7 @@ mod tests {
 
     #[test]
     fn a_new_decoder_is_software_and_knows_the_session_size() {
-        let mut d = H264Decoder::new(640, 480).unwrap();
+        let mut d = VideoDecoder::new(Codec::H264, 640, 480).unwrap();
         assert!(!d.is_hardware());
         assert_eq!(d.picture_size(), Some((640, 480)));
         d.set_prescale(None);
@@ -257,7 +269,7 @@ mod tests {
             packets.push(p);
         }
 
-        let mut decoder = H264Decoder::new(640, 480).unwrap();
+        let mut decoder = VideoDecoder::new(Codec::H264, 640, 480).unwrap();
         let (mut fed, mut decoded) = (0, 0);
         let mut last_pts = None;
         for p in &packets {
@@ -287,7 +299,7 @@ mod tests {
 
     #[test]
     fn garbage_is_skipped_until_there_is_too_much_of_it() {
-        let mut d = H264Decoder::new(640, 480).unwrap();
+        let mut d = VideoDecoder::new(Codec::H264, 640, 480).unwrap();
         // A slice NAL without any parameter sets: nothing to decode it with.
         let garbage = [0, 0, 0, 1, 0x41, 0x9a, 0x00, 0x11, 0x22, 0x33];
         let mut result = Ok(());

@@ -1,5 +1,6 @@
-// No console window for the GUI app in release builds.
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+// A GUI process: Windows never gives it a console, so no cmd window can appear on its own.
+// The "Log window" setting opens one on demand (see `platform::set_console_visible`).
+#![windows_subsystem = "windows"]
 
 fn main() {
     plugcam::diag::init();

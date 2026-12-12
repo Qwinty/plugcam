@@ -117,7 +117,29 @@ const ptBR: Messages = {
   "set.video": "Vídeo",
   "set.bitrate": "Taxa de bits",
   "set.bitrate.auto": "Automática",
-  "set.bitrate.hint": "Mais alta é mais nítida, mas precisa de um bom cabo ou Wi-Fi",
+  "set.bitrate.hint": "Quanto mais alto, mais nítido, mas precisa de um bom cabo ou Wi-Fi; no Wi-Fi o bitrate cai sozinho quando a rede não dá conta",
+
+  "set.buffer": "Buffer",
+
+  "set.buffer.low": "Baixa latência",
+
+  "set.buffer.standard": "Padrão",
+
+  "set.buffer.smooth": "Mais fluido",
+
+  "set.buffer.hint": "Mais buffer absorve a instabilidade do Wi-Fi (menos quadros pulados e cortes de áudio) ao custo de latência; escolha Baixa para a menor latência",
+  "set.codec": "Codec de vídeo",
+  "set.codec.h264": "H.264 (mais compatível)",
+  "set.codec.h265": "H.265 / HEVC (mesma qualidade, bitrate menor)",
+  "set.codec.hint": "H.265 precisa das extensões de vídeo HEVC no PC; sem elas o Plugcam transmite em H.264",
+  "set.colorRange": "Faixa de cores",
+  "set.colorRange.auto": "Automático (recomendado)",
+  "set.colorRange.full": "0–255 (full)",
+  "set.colorRange.limited": "16–235 (limited)",
+  "set.colorMatrix": "Matriz de cores",
+  "set.colorMatrix.auto": "Automática",
+  "set.colorMatrix.bt601": "BT.601 (SD)",
+  "set.colorMatrix.bt709": "BT.709 (HD)",
   "set.highSpeed": "60 fps pelo modo câmera lenta",
   "set.highSpeed.hint": "Para celulares sem 60 fps normais. Mais fluido, mas com cores mais simples, mais ruído com pouca luz e possível cintilação sob lâmpadas",
   "set.mbps": "{v} Mbit/s",
@@ -145,6 +167,10 @@ const ptBR: Messages = {
   "set.removeCamera": "Remover a Plugcam Camera do Windows",
   "set.removeCamera.hint": "Faça isso antes de apagar a pasta portátil",
   "set.diag": "Diagnóstico",
+
+  "set.console": "Janela de log",
+
+  "set.console.hint": "Mostra uma janela de console com o log; desativado, o programa inicia sem ela",
   "set.detailedLog": "Registro detalhado",
   "set.detailedLog.hint": "Mantém um registro mais completo em um arquivo neste PC. Ative se um problema continuar acontecendo.",
   "set.report": "Relatar um problema",

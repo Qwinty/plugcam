@@ -117,7 +117,29 @@ const ja: Messages = {
   "set.video": "ビデオ",
   "set.bitrate": "ビットレート",
   "set.bitrate.auto": "自動",
-  "set.bitrate.hint": "高いほど鮮明ですが、良いケーブルや Wi-Fi が必要です",
+  "set.bitrate.hint": "高いほど鮮明ですが、良いケーブルまたは Wi-Fi が必要です。Wi-Fi では回線が追いつかないとビットレートが自動的に下がります",
+
+  "set.buffer": "バッファ",
+
+  "set.buffer.low": "低遅延",
+
+  "set.buffer.standard": "標準",
+
+  "set.buffer.smooth": "よりスムーズ",
+
+  "set.buffer.hint": "バッファを大きくすると Wi-Fi の揺らぎを吸収します（フレームスキップや音切れが減る）が遅延が増えます。低遅延重視なら「低遅延」を",
+  "set.codec": "映像コーデック",
+  "set.codec.h264": "H.264（最も互換性が高い）",
+  "set.codec.h265": "H.265 / HEVC（同じ画質でビットレートが低い）",
+  "set.codec.hint": "H.265 は PC 側に HEVC ビデオ拡張が必要です。ない場合は H.264 で配信します",
+  "set.colorRange": "カラーレンジ",
+  "set.colorRange.auto": "自動（推奨）",
+  "set.colorRange.full": "0–255 (full)",
+  "set.colorRange.limited": "16–235 (limited)",
+  "set.colorMatrix": "色マトリクス",
+  "set.colorMatrix.auto": "自動",
+  "set.colorMatrix.bt601": "BT.601（SD）",
+  "set.colorMatrix.bt709": "BT.709（HD）",
   "set.highSpeed": "スローモーションモードで 60 fps",
   "set.highSpeed.hint": "通常の 60 fps がないスマホ向け。なめらかになりますが、色味がシンプルになり、暗い場所ではノイズが増え、照明の下でちらつくことがあります",
   "set.mbps": "{v} Mbit/s",
@@ -145,6 +167,10 @@ const ja: Messages = {
   "set.removeCamera": "Windows から Plugcam Camera を削除",
   "set.removeCamera.hint": "ポータブル版のフォルダーを削除する前に行ってください",
   "set.diag": "診断",
+
+  "set.console": "ログウィンドウ",
+
+  "set.console.hint": "実行ログを表示するコンソールウィンドウを出します。オフにすると表示されず、いつでも再開できます",
   "set.detailedLog": "詳細ログ",
   "set.detailedLog.hint": "この PC 上のファイルに詳しいログを記録します。問題が繰り返し起きる場合はオンにしてください。",
   "set.report": "問題を報告",

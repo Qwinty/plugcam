@@ -117,7 +117,29 @@ const de: Messages = {
   "set.video": "Video",
   "set.bitrate": "Bitrate",
   "set.bitrate.auto": "Automatisch",
-  "set.bitrate.hint": "Höher ist schärfer, braucht aber ein gutes Kabel oder WLAN",
+  "set.bitrate.hint": "Schärfer, braucht aber ein gutes Kabel oder WLAN; über WLAN sinkt die Bitrate von selbst, wenn das Netzwerk nicht mithält",
+
+  "set.buffer": "Puffer",
+
+  "set.buffer.low": "Niedrige Latenz",
+
+  "set.buffer.standard": "Standard",
+
+  "set.buffer.smooth": "Flüssiger",
+
+  "set.buffer.hint": "Mehr Puffer fängt WLAN-Ruckler ab (weniger übersprungene Bilder und Aussetzer), kostet aber Latenz; für die geringste Latenz „Niedrig“ wählen",
+  "set.codec": "Video-Codec",
+  "set.codec.h264": "H.264 (am kompatibelsten)",
+  "set.codec.h265": "H.265 / HEVC (gleiche Qualität, weniger Bitrate)",
+  "set.codec.hint": "H.265 braucht die HEVC-Videoerweiterungen auf dem PC; ohne sie streamt Plugcam H.264",
+  "set.colorRange": "Farbbereich",
+  "set.colorRange.auto": "Auto (empfohlen)",
+  "set.colorRange.full": "0–255 (full)",
+  "set.colorRange.limited": "16–235 (limited)",
+  "set.colorMatrix": "Farbmatrix",
+  "set.colorMatrix.auto": "Automatisch",
+  "set.colorMatrix.bt601": "BT.601 (SD)",
+  "set.colorMatrix.bt709": "BT.709 (HD)",
   "set.highSpeed": "60 fps über den Zeitlupenmodus",
   "set.highSpeed.hint": "Für Handys ohne normale 60 fps. Flüssiger, aber mit einfacheren Farben, mehr Rauschen bei wenig Licht und möglichem Lampenflackern",
   "set.mbps": "{v} Mbit/s",
@@ -145,6 +167,10 @@ const de: Messages = {
   "set.removeCamera": "Plugcam Camera aus Windows entfernen",
   "set.removeCamera.hint": "Mach das, bevor du den portablen Ordner löschst",
   "set.diag": "Diagnose",
+
+  "set.console": "Log-Fenster",
+
+  "set.console.hint": "Zeigt ein Konsolenfenster mit dem Laufzeit-Protokoll; ausgestartet ohne dieses Fenster",
   "set.detailedLog": "Ausführliches Protokoll",
   "set.detailedLog.hint": "Schreibt ein ausführlicheres Protokoll in eine Datei auf diesem PC. Schalten Sie es ein, wenn ein Problem immer wieder auftritt.",
   "set.report": "Problem melden",

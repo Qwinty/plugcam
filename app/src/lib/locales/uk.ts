@@ -117,7 +117,29 @@ const uk: Messages = {
   "set.video": "Відео",
   "set.bitrate": "Бітрейт",
   "set.bitrate.auto": "Авто",
-  "set.bitrate.hint": "Більше — чіткіше зображення, але потрібен добрий кабель або Wi-Fi",
+  "set.bitrate.hint": "Вищий = чіткіше, але потрібен хороший кабель або Wi-Fi; через Wi-Fi бітрейт сам знижується, коли мережа не встигає",
+
+  "set.buffer": "Буфер",
+
+  "set.buffer.low": "Низька затримка",
+
+  "set.buffer.standard": "Стандартний",
+
+  "set.buffer.smooth": "Плавніше",
+
+  "set.buffer.hint": "Більший буфер поглинає тремтіння Wi-Fi (менше пропущених кадрів і обривів звуку) ціною затримки; для мінімальної затримки оберіть «Низька»",
+  "set.codec": "Відеокодек",
+  "set.codec.h264": "H.264 (найсумісніший)",
+  "set.codec.h265": "H.265 / HEVC (та сама якість, нижчий бітрейт)",
+  "set.codec.hint": "H.265 потребує відеорозширень HEVC на ПК; без них Plugcam транслює H.264",
+  "set.colorRange": "Діапазон кольорів",
+  "set.colorRange.auto": "Автоматично (рекомендовано)",
+  "set.colorRange.full": "0–255 (full)",
+  "set.colorRange.limited": "16–235 (limited)",
+  "set.colorMatrix": "Кольорова матриця",
+  "set.colorMatrix.auto": "Автоматично",
+  "set.colorMatrix.bt601": "BT.601 (SD)",
+  "set.colorMatrix.bt709": "BT.709 (HD)",
   "set.highSpeed": "60 кадрів/с через сповільнену зйомку",
   "set.highSpeed.hint": "Для телефонів без звичайних 60 кадрів/с. Плавніше, але кольори простіші, у темряві більше шуму, під лампами може мерехтіти",
   "set.mbps": "{v} Мбіт/с",
@@ -145,6 +167,10 @@ const uk: Messages = {
   "set.removeCamera": "Видалити Plugcam Camera з Windows",
   "set.removeCamera.hint": "Зробіть це, перш ніж видаляти папку портативної версії",
   "set.diag": "Діагностика",
+
+  "set.console": "Вікно журналу",
+
+  "set.console.hint": "Показує вікно консолі з журналом; якщо вимкнено, програма запускається без нього",
   "set.detailedLog": "Докладний журнал",
   "set.detailedLog.hint": "Веде докладний журнал у файлі на цьому комп’ютері. Увімкніть, якщо проблема повторюється.",
   "set.report": "Повідомити про проблему",

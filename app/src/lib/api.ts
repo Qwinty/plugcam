@@ -18,7 +18,15 @@ export interface Settings {
   crop: Crop;
   /** What the crop frame keeps: the camera frame's shape, or any shape. */
   cropAspect: CropAspect;
+  /** How to read the phone's YUV values; `auto` trusts the decoder's report. */
+  colorRange: "auto" | "full" | "limited";
+  /** Which YUV→RGB matrix to use; `auto` trusts the decoder's report. */
+  colorMatrix: "auto" | "bt601" | "bt709";
   bitrateMbps: number | null;
+  /** The codec the phone encodes with. */
+  codec: "h264" | "h265";
+  /** How much jitter to absorb before skipping or dropping. */
+  buffer: "low" | "standard" | "smooth";
   /** The chosen resolution: the virtual camera's size, and the capture size when the lens has it. */
   vcamWidth: number;
   vcamHeight: number;
@@ -40,6 +48,8 @@ export interface Settings {
   phoneName?: string | null;
   /** Write a detailed log to a file for bug reports. */
   detailedLog: boolean;
+  /** Show the console window with the live log. */
+  showConsole: boolean;
 }
 
 /** Picture adjustments made on the PC, each from -100 to 100. */

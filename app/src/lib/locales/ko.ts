@@ -117,7 +117,29 @@ const ko: Messages = {
   "set.video": "비디오",
   "set.bitrate": "비트레이트",
   "set.bitrate.auto": "자동",
-  "set.bitrate.hint": "높을수록 선명하지만 좋은 케이블이나 Wi-Fi가 필요합니다",
+  "set.bitrate.hint": "높을수록 선명하지만 좋은 케이블 또는 Wi-Fi가 필요합니다. Wi-Fi에서는 네트워크가 따라오지 못하면 비트레이트가 자동으로 낮아집니다",
+
+  "set.buffer": "버퍼",
+
+  "set.buffer.low": "낮은 지연",
+
+  "set.buffer.standard": "표준",
+
+  "set.buffer.smooth": "더 부드럽게",
+
+  "set.buffer.hint": "버퍼가 클수록 Wi-Fi 떨림을 흡수해(프레임 건너뜀·오디오 끊김 감소) 지연이 늘어납니다. 지연을 최소화하려면 '낮은 지연'을 선택하세요",
+  "set.codec": "비디오 코덱",
+  "set.codec.h264": "H.264 (호환성 최고)",
+  "set.codec.h265": "H.265 / HEVC (같은 화질, 더 낮은 비트레이트)",
+  "set.codec.hint": "H.265는 PC에 HEVC 비디오 확장이 필요합니다. 없으면 Plugcam이 H.264로 전송합니다",
+  "set.colorRange": "색상 범위",
+  "set.colorRange.auto": "자동(권장)",
+  "set.colorRange.full": "0–255 (full)",
+  "set.colorRange.limited": "16–235 (limited)",
+  "set.colorMatrix": "색상 매트릭스",
+  "set.colorMatrix.auto": "자동",
+  "set.colorMatrix.bt601": "BT.601 (SD)",
+  "set.colorMatrix.bt709": "BT.709 (HD)",
   "set.highSpeed": "슬로 모션 모드로 60 fps",
   "set.highSpeed.hint": "일반 60 fps가 없는 휴대폰용입니다. 더 부드럽지만 색이 단순해지고, 어두운 곳에서 노이즈가 늘며, 조명 아래에서 깜빡일 수 있습니다",
   "set.mbps": "{v} Mbit/s",
@@ -145,6 +167,10 @@ const ko: Messages = {
   "set.removeCamera": "Windows에서 Plugcam Camera 제거",
   "set.removeCamera.hint": "포터블 폴더를 삭제하기 전에 하세요",
   "set.diag": "진단",
+
+  "set.console": "로그 창",
+
+  "set.console.hint": "실행 로그를 보여주는 콘솔 창을 엽니다. 꺼져 있으면 창 없이 시작되며 언제든지 다시 켤 수 있습니다",
   "set.detailedLog": "자세한 로그",
   "set.detailedLog.hint": "이 PC의 파일에 더 자세한 로그를 남깁니다. 문제가 반복되면 켜 주세요.",
   "set.report": "문제 신고",
