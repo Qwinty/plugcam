@@ -28,7 +28,7 @@ export default {
       ['USB atau Wi-Fi', 'Pasangkan HP sekali lewat kode QR atau kode enam digit, atau pindahkan dari kabel ke Wi-Fi dengan satu klik. HP tersambung lagi sendiri dan tetap memakai HP yang Anda pilih.'],
       ['Sampai 4K, 30 atau 60 fps', '4K jika kamera HP mampu merekamnya, 60 fps di HP yang mendukung. H.264 hardware di HP; didekode di GPU pada Windows dan dengan OpenH264 di Linux.'],
       ['Mikrofon HP juga', 'Kirim mikrofon HP bersama kamera atau sendiri lewat USB atau Wi-Fi, dengan pengatur gain dan limiter lembut. Memakai kabel virtual (atau VB-CABLE sekali klik) di Windows dan PipeWire atau PulseAudio di Linux — tanpa APK, FFmpeg, atau root.'],
-      ['Ringan untuk PC Anda', 'Di Windows, hanya 7 MB memori saat standby di tray dan di bawah 1% CPU saat streaming dari tray. Installer Windows {win} atau <code>.deb</code> Linux {deb}.'],
+      ['Ringan untuk PC Anda', 'Di Windows, hanya 5 MB memori saat standby di tray dan di bawah 1% CPU saat streaming dari tray. Installer Windows {win} atau <code>.deb</code> Linux {deb}.'],
       ['Gratis selamanya', 'Tanpa watermark, iklan, batas waktu, akun, atau telemetri. Video tidak pernah keluar dari PC dan jaringan lokal Anda.'],
       ['Kontrol kamera lengkap', 'Kamera depan atau belakang beserta setiap lensa, zoom, crop, rasio keluaran 16:9 / 4:3 / 1:1 / 9:16, senter, rotasi, mirror, dan pengaturan warna.'],
       ['Windows dan Linux', 'Windows 10 dan 11 (installer atau zip portabel dengan pembaruan bertanda tangan satu klik) dan Linux 64-bit (<code>.deb</code> atau AppImage dengan <code>v4l2loopback</code>).'],

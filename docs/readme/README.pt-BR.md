@@ -55,7 +55,7 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
   <tr><td><b>Webcam virtual de verdade</b></td><td>Registra a <b>Plugcam Camera</b> via DirectShow no Windows (Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, Firefox, Google Meet) e V4L2 (<code>v4l2loopback</code>) no Linux.</td></tr>
   <tr><td><b>Microfone do celular incluso</b></td><td>Só câmera (padrão, sem carga de áudio), câmera + microfone ou só microfone, por USB ou Wi-Fi. Processado em Rust com ganho e limitador suave; cabo virtual existente ou VB-CABLE em um clique no Windows, PipeWire/PulseAudio (sem <code>sudo</code>) no Linux.</td></tr>
   <tr><td><b>Até 4K e controles completos</b></td><td>Até 4K se a câmera do celular captar, a 30 fps (ou 60 fps onde suportado). Decodificação H.264 por hardware no Windows, OpenH264 no Linux. Lentes, zoom 1×/2×/5×, corte, 16:9 / 4:3 / 1:1 / 9:16, rotação, espelho, lanterna e cores.</td></tr>
-  <tr><td><b>Leve e grátis para sempre</b></td><td>Instalador de 6,4 MB no Windows (4,4 MB <code>.deb</code> no Linux); no Windows, 7 MB de RAM na bandeja e menos de 1% de CPU transmitindo em segundo plano. Apache-2.0, sem anúncios, conta nem telemetria, 13 idiomas.</td></tr>
+  <tr><td><b>Leve e grátis para sempre</b></td><td>Instalador de 6,4 MB no Windows (4,4 MB <code>.deb</code> no Linux); no Windows, 5 MB de RAM na bandeja e menos de 1% de CPU transmitindo em segundo plano. Apache-2.0, sem anúncios, conta nem telemetria, 13 idiomas.</td></tr>
 </table>
 
 ---
@@ -101,7 +101,7 @@ No Linux, as atualizações apenas avisam e *Atualizar → Baixar* abre o GitHub
 
 <table>
   <tr>
-    <td><img src="../screenshots/main-dark-pt-BR.png" alt="Janela principal do Plugcam no tema escuro com controles de cor abertos"></td>
+    <td><img src="../screenshots/main-dark-pt-BR.png" alt="Janela principal do Plugcam no tema escuro"></td>
     <td><img src="../screenshots/settings-pt-BR.png" alt="Janela de configurações do Plugcam no tema claro"></td>
   </tr>
   <tr>
@@ -182,10 +182,10 @@ Medido no Windows 11 (Ryzen 7 8845HS / Radeon 780M, OnePlus 11R em 1080p30), con
 
 | Estado | Memória | CPU |
 |---|---|---|
-| Na bandeja | **7 MB** | 0% |
-| Janela aberta, câmera desligada | 83 MB | 0% |
-| Transmitindo 1080p30, na bandeja | 99 MB | **0,6%** |
-| Transmitindo 1080p30, janela aberta com prévia | 204 MB | 4,4% |
+| Na bandeja | **5 MB** | 0% |
+| Janela aberta, câmera desligada | 80 MB | 0% |
+| Transmitindo 1080p30, na bandeja | 75 MB | **0,4%** |
+| Transmitindo 1080p30, janela aberta com prévia | 199 MB | 3,4% |
 
 ---
 

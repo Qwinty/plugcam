@@ -55,7 +55,7 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
   <tr><td><b>真正的虚拟摄像头</b></td><td>在 Windows 上通过 DirectShow（Zoom、Discord、Telegram Desktop、OBS、Chrome、Edge、Firefox、Google Meet）和在 Linux 上通过 V4L2（<code>v4l2loopback</code>）注册 <b>Plugcam Camera</b>。</td></tr>
   <tr><td><b>自带手机麦克风支持</b></td><td>仅摄像头（默认，零音频开销）、摄像头 + 麦克风或仅麦克风，支持 USB 或 Wi-Fi。音频在 Rust 中处理，带增益和柔和限幅器；Windows 复用现有虚拟线缆或一键安装 VB-CABLE，Linux 通过 PipeWire/PulseAudio（无需 <code>sudo</code>）。</td></tr>
   <tr><td><b>最高 4K 与完整控制</b></td><td>在手机摄像头支持的情况下最高 4K、30 fps（支持机型可达 60 fps）。Windows 硬件解码 H.264，Linux 使用 OpenH264。支持多镜头切换、1×/2×/5× 变焦、裁剪、16:9 / 4:3 / 1:1 / 9:16 比例、旋转、镜像、手电筒与色彩调节。</td></tr>
-  <tr><td><b>轻巧且永久免费</b></td><td>Windows 安装包 6.4 MB（Linux <code>.deb</code> 4.4 MB）；在 Windows 上托盘待机占 7 MB 内存、托盘推流 CPU 占用不到 1%。Apache-2.0，无广告、无账号、无遥测，支持 13 种界面语言。</td></tr>
+  <tr><td><b>轻巧且永久免费</b></td><td>Windows 安装包 6.4 MB（Linux <code>.deb</code> 3.4 MB）；在 Windows 上托盘待机占 5 MB 内存、托盘推流 CPU 占用不到 1%。Apache-2.0，无广告、无账号、无遥测，支持 13 种界面语言。</td></tr>
 </table>
 
 ---
@@ -101,7 +101,7 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
 
 <table>
   <tr>
-    <td><img src="../screenshots/main-dark-zh-CN.png" alt="深色主题下的 Plugcam 主窗口，已展开色彩控制项"></td>
+    <td><img src="../screenshots/main-dark-zh-CN.png" alt="深色主题下的 Plugcam 主窗口"></td>
     <td><img src="../screenshots/settings-zh-CN.png" alt="浅色主题下的 Plugcam 设置窗口"></td>
   </tr>
   <tr>
@@ -182,10 +182,10 @@ Plugcam 是原生 Rust 应用，搭配轻量 C++ 虚拟摄像头和系统自带�
 
 | 状态 | 内存 | CPU |
 |---|---|---|
-| 在托盘中 | **7 MB** | 0% |
-| 窗口打开，摄像头关闭 | 83 MB | 0% |
-| 传输 1080p30，在托盘中 | 99 MB | **0.6%** |
-| 传输 1080p30，窗口打开并预览 | 204 MB | 4.4% |
+| 在托盘中 | **5 MB** | 0% |
+| 窗口打开，摄像头关闭 | 80 MB | 0% |
+| 传输 1080p30，在托盘中 | 75 MB | **0.4%** |
+| 传输 1080p30，窗口打开并预览 | 199 MB | 3.4% |
 
 ---
 

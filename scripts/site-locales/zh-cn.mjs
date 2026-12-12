@@ -28,7 +28,7 @@ export default {
       ['USB 或 Wi-Fi', '用二维码或六位配对码配对一次手机，或者一键把已用数据线连接的手机切换到 Wi-Fi。之后会自动重连，并一直使用你选定的那部手机。'],
       ['最高 4K，30 或 60 帧/秒', '手机摄像头能拍到 4K 就支持 4K，支持的手机可达 60 帧/秒。手机用硬件编码 H.264；解码在 Windows 上由显卡完成，在 Linux 上使用 OpenH264。'],
       ['还有手机麦克风', '支持通过 USB 或 Wi-Fi 将手机麦克风与摄像头一起或单独传输，内置增益调节与柔和限幅器。Windows 使用虚拟声卡线缆（或一键安装 VB-CABLE），Linux 使用 PipeWire 或 PulseAudio——同样无需 APK、FFmpeg 或 root。'],
-      ['对电脑很轻', '在 Windows 上，托盘中待命时只占 7 MB 内存，从托盘传输画面时 CPU 占用不到 1%。Windows 安装程序 {win}，Linux 的 <code>.deb</code> 包 {deb}。'],
+      ['对电脑很轻', '在 Windows 上，托盘中待命时只占 5 MB 内存，从托盘传输画面时 CPU 占用不到 1%。Windows 安装程序 {win}，Linux 的 <code>.deb</code> 包 {deb}。'],
       ['永久免费', '没有水印、广告、时长限制、账号和遥测。视频不会离开你的电脑和局域网。'],
       ['完整的摄像头控制', '前置或后置摄像头及各个镜头、变焦、裁剪、16:9 / 4:3 / 1:1 / 9:16 输出比例、手电筒、旋转、镜像和色彩调节。'],
       ['支持 Windows 和 Linux', 'Windows 10 和 11（安装程序或便携版 zip，一键完成签名更新）以及 64 位 Linux（<code>.deb</code> 或使用 <code>v4l2loopback</code> 的 AppImage）。'],

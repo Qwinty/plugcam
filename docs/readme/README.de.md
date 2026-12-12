@@ -55,7 +55,7 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
   <tr><td><b>Echte virtuelle Kamera</b></td><td>Registriert <b>Plugcam Camera</b> via DirectShow unter Windows (Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, Firefox, Google Meet) und V4L2 (<code>v4l2loopback</code>) unter Linux.</td></tr>
   <tr><td><b>Handy-Mikrofon inklusive</b></td><td>Nur Kamera (Standard, null Audio-Last), Kamera + Mikrofon oder nur Mikrofon, per USB oder WLAN. Verarbeitung in Rust mit Verstärkung und sanftem Limiter; unter Windows über vorhandenes virtuelles Kabel oder 1-Klick-VB-CABLE, unter Linux über PipeWire/PulseAudio ohne <code>sudo</code>.</td></tr>
   <tr><td><b>Bis zu 4K + volle Kontrolle</b></td><td>Bis zu 4K, sofern die Handykamera das aufnimmt, mit 30 fps (oder 60 fps wo unterstützt). Hardware-H.264-Dekodierung unter Windows, OpenH264 unter Linux. Objektivwahl, 1×/2×/5×-Zoom, Zuschnitt, 16:9 / 4:3 / 1:1 / 9:16, Drehung, Spiegelung, Taschenlampe und Farbregler.</td></tr>
-  <tr><td><b>Leicht und dauerhaft kostenlos</b></td><td>6,4 MB Windows-Installer (4,4 MB Linux-<code>.deb</code>); unter Windows 7 MB RAM im Infobereich und unter 1 % CPU beim Streaming im Hintergrund. Apache-2.0, ohne Werbung, Konto oder Telemetrie, 13 Sprachen.</td></tr>
+  <tr><td><b>Leicht und dauerhaft kostenlos</b></td><td>6,4 MB Windows-Installer (4,4 MB Linux-<code>.deb</code>); unter Windows 5 MB RAM im Infobereich und unter 1 % CPU beim Streaming im Hintergrund. Apache-2.0, ohne Werbung, Konto oder Telemetrie, 13 Sprachen.</td></tr>
 </table>
 
 ---
@@ -101,7 +101,7 @@ Updates unter Linux benachrichtigen dich und öffnen über *Update → Herunterl
 
 <table>
   <tr>
-    <td><img src="../screenshots/main-dark-de.png" alt="Plugcam-Hauptfenster im dunklen Design mit geöffneten Farbreglern"></td>
+    <td><img src="../screenshots/main-dark-de.png" alt="Plugcam-Hauptfenster im dunklen Design"></td>
     <td><img src="../screenshots/settings-de.png" alt="Plugcam-Einstellungen im hellen Design"></td>
   </tr>
   <tr>
@@ -182,10 +182,10 @@ Gemessen unter Windows 11 (Ryzen 7 8845HS / Radeon 780M, OnePlus 11R bei 1080p30
 
 | Zustand | Arbeitsspeicher | CPU |
 |---|---|---|
-| Im Infobereich | **7 MB** | 0 % |
-| Fenster offen, Kamera aus | 83 MB | 0 % |
-| Streaming 1080p30, im Infobereich | 99 MB | **0,6 %** |
-| Streaming 1080p30, Fenster offen mit Vorschau | 204 MB | 4,4 % |
+| Im Infobereich | **5 MB** | 0 % |
+| Fenster offen, Kamera aus | 80 MB | 0 % |
+| Streaming 1080p30, im Infobereich | 75 MB | **0,4 %** |
+| Streaming 1080p30, Fenster offen mit Vorschau | 199 MB | 3,4 % |
 
 ---
 

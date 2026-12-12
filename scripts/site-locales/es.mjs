@@ -34,7 +34,7 @@ export default {
       ['USB o Wi-Fi', 'Vincula el teléfono una vez con un código QR o un código de seis dígitos, o pasa a Wi-Fi con un clic un teléfono conectado por cable. Se reconecta solo y se queda con el teléfono que elegiste.'],
       ['Hasta 4K, 30 o 60 fps', '4K si la cámara del teléfono lo capta y 60 fps en teléfonos compatibles. H.264 por hardware en el teléfono; se decodifica en la GPU en Windows y con OpenH264 en Linux.'],
       ['También el micrófono del teléfono', 'Envía el micrófono del teléfono con la cámara o solo, por USB o Wi-Fi, con ganancia y limitador suave. Usa un cable virtual (o VB-CABLE en un clic) en Windows y PipeWire o PulseAudio en Linux: sin APK, sin FFmpeg y sin root.'],
-      ['Ligero para tu PC', 'En Windows, 7 MB de memoria en la bandeja y menos del 1 % de la CPU al transmitir desde ahí. Un instalador de Windows de {win} o un <code>.deb</code> para Linux de {deb}.'],
+      ['Ligero para tu PC', 'En Windows, 5 MB de memoria en la bandeja y menos del 1 % de la CPU al transmitir desde ahí. Un instalador de Windows de {win} o un <code>.deb</code> para Linux de {deb}.'],
       ['Gratis para siempre', 'Sin marcas de agua, anuncios, límite de tiempo, cuenta ni telemetría. El vídeo no sale de tu PC ni de tu red local.'],
       ['Todos los controles de la cámara', 'Cámara trasera o frontal y cada lente, zoom, recorte, formatos de salida 16:9 / 4:3 / 1:1 / 9:16, linterna, rotación, imagen en espejo y controles de color.'],
       ['Windows y Linux', 'Windows 10 y 11 (instalador o zip portátil con actualizaciones firmadas con un clic) y Linux de 64 bits (<code>.deb</code> o AppImage con <code>v4l2loopback</code>).'],

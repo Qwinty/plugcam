@@ -29,7 +29,7 @@ export default {
       ['USB veya Wi-Fi', 'Telefonu bir kez QR kodu veya altı haneli kodla eşleyin ya da tek tıkla kablodan Wi-Fi’ye geçirin. Kendiliğinden yeniden bağlanır ve seçtiğiniz telefonda kalır.'],
       ['4K’ya kadar, 30 veya 60 fps', 'Telefonun kamerası çekebiliyorsa 4K, destekleyen telefonlarda 60 fps. Telefonda donanım H.264; Windows’ta GPU’da, Linux’ta OpenH264 ile çözülür.'],
       ['Telefon mikrofonu da', 'Telefonun mikrofonunu kamerayla birlikte veya tek başına USB ya da Wi-Fi üzerinden gönderin; kazanç ayarı ve yumuşak sınırlayıcı dahildir. Windows’ta sanal kablo (veya tek tıkla VB-CABLE), Linux’ta PipeWire veya PulseAudio kullanır — APK, FFmpeg ve root gerekmez.'],
-      ['Bilgisayarınızı yormaz', 'Windows’ta bildirim alanında beklerken 7 MB bellek, oradan yayın yaparken %1’in altında işlemci. {win} Windows yükleyicisi veya {deb} Linux <code>.deb</code> paketi.'],
+      ['Bilgisayarınızı yormaz', 'Windows’ta bildirim alanında beklerken 5 MB bellek, oradan yayın yaparken %1’in altında işlemci. {win} Windows yükleyicisi veya {deb} Linux <code>.deb</code> paketi.'],
       ['Sonsuza dek ücretsiz', 'Filigran, reklam, süre sınırı, hesap ve telemetri yok. Video bilgisayarınızdan ve yerel ağınızdan hiç çıkmaz.'],
       ['Tam kamera denetimi', 'Ön veya arka kamera ve her lens, yakınlaştırma, kırpma, 16:9 / 4:3 / 1:1 / 9:16 çıkış şekilleri, el feneri, döndürme, ayna görüntüsü ve renk ayarları.'],
       ['Windows ve Linux', 'Windows 10 ve 11 (yükleyici veya tek tıkla imzalı güncellemeli taşınabilir zip) ile 64 bit Linux (<code>.deb</code> veya <code>v4l2loopback</code> kullanan AppImage).'],

@@ -151,6 +151,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       }
       const scheme = action === "shotdark" ? "dark" : "light";
       await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: scheme }] });
+      await new Promise((r) => setTimeout(r, 250));
       const r = await cdp.send("Page.captureScreenshot", { format: "png" });
       writeFileSync(arg, Buffer.from(r.result.data, "base64"));
       if (process.env.SIZE) await cdp.send("Emulation.clearDeviceMetricsOverride");

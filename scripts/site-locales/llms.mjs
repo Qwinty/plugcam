@@ -17,7 +17,7 @@ export function llmsTxt({ release: r, locales, origin, pageUrl, guides }) {
 - Camera: named "Plugcam Camera". On Windows, a DirectShow virtual camera (Softcam fork) seen by Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, Firefox and web calls such as Google Meet; Microsoft Store apps (Windows Camera) don't see it yet. On Linux, a V4L2 device via \`v4l2loopback\`.
 - Microphone (since 0.4.0): the phone's microphone can be sent with the camera or on its own, over USB or Wi-Fi, with a gain control and a soft limiter; it is off by default. On Windows it plays into a virtual cable you already have (VB-CABLE, Voicemeeter, Steam Streaming Microphone) or into the official VB-CABLE (1.3 MB), which Plugcam installs on request after checking its signature and keeping your default audio devices (pick that cable's output as the microphone — for VB-CABLE, "CABLE Output"). On Linux it appears as "Plugcam Microphone" through PipeWire or PulseAudio, with no root or DKMS.
 - Not yet: a Media Foundation camera on Windows. iPhone and macOS are not supported.
-- Size: ${r.windowsInstallerMB} MB Windows installer (${r.portableZipMB} MB portable zip), ${r.debMB} MB Linux \`.deb\` (${r.appImageMB} MB AppImage). On Windows, about 7 MB of memory in the tray and under 1% CPU while streaming from the tray.
+- Size: ${r.windowsInstallerMB} MB Windows installer (${r.portableZipMB} MB portable zip), ${r.debMB} MB Linux \`.deb\` (${r.appImageMB} MB AppImage). On Windows, about 5 MB of memory in the tray and under 1% CPU while streaming from the tray.
 - Website languages: ${languages}; every page is a full translation and the language is chosen by link, never by redirect.
 
 ## Guides

@@ -55,7 +55,7 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
   <tr><td><b>本物の仮想 Web カメラ</b></td><td>Windows では DirectShow（Zoom、Discord、Telegram Desktop、OBS、Chrome、Edge、Firefox、Google Meet）、Linux では V4L2（<code>v4l2loopback</code>）として <b>Plugcam Camera</b> を登録します。</td></tr>
   <tr><td><b>スマホのマイクにも対応</b></td><td>カメラのみ（既定・音声負荷ゼロ）、カメラ + マイク、マイクのみを USB/Wi-Fi で送信。Rust でゲインとソフト リミッターを処理し、Windows は既存仮想ケーブルまたは 1 クリック VB-CABLE、Linux は PipeWire/PulseAudio（<code>sudo</code> 不要）で動作します。</td></tr>
   <tr><td><b>最大 4K・豊富なコントロール</b></td><td>スマホのカメラが対応していれば最大 4K・30 fps（対応機種は 60 fps）。Windows は GPU の H.264 デコード、Linux は OpenH264。レンズ切替、1×/2×/5× ズーム、クロップ、16:9 / 4:3 / 1:1 / 9:16、回転、左右反転、ライト、色調整に対応。</td></tr>
-  <tr><td><b>軽量・ずっと無料</b></td><td>Windows インストーラー 6.4 MB（Linux <code>.deb</code> 4.4 MB）。Windows ではトレイ待機 7 MB RAM・トレイ配信 CPU 1% 未満。Apache-2.0、広告・アカウント・テレメトリなし、13 言語対応。</td></tr>
+  <tr><td><b>軽量・ずっと無料</b></td><td>Windows インストーラー 6.4 MB（Linux <code>.deb</code> 3.4 MB）。Windows ではトレイ待機 5 MB RAM・トレイ配信 CPU 1% 未満。Apache-2.0、広告・アカウント・テレメトリなし、13 言語対応。</td></tr>
 </table>
 
 ---
@@ -101,7 +101,7 @@ Linux では更新は通知のみで、*更新 → ダウンロード* から Gi
 
 <table>
   <tr>
-    <td><img src="../screenshots/main-dark-ja.png" alt="ダークテーマで色調整パネルを開いた Plugcam のメインウィンドウ"></td>
+    <td><img src="../screenshots/main-dark-ja.png" alt="ダークテーマの Plugcam メインウィンドウ"></td>
     <td><img src="../screenshots/settings-ja.png" alt="ライトテーマの Plugcam 設定画面"></td>
   </tr>
   <tr>
@@ -182,10 +182,10 @@ Windows 11（Ryzen 7 8845HS / Radeon 780M、OnePlus 11R・1080p30）で Plugcam 
 
 | 状態 | メモリ | CPU |
 |---|---|---|
-| タスクトレイ | **7 MB** | 0% |
-| ウィンドウ表示中、カメラオフ | 83 MB | 0% |
-| 1080p30 配信中、タスクトレイ | 99 MB | **0.6%** |
-| 1080p30 配信中、ウィンドウ表示・プレビューあり | 204 MB | 4.4% |
+| タスクトレイ | **5 MB** | 0% |
+| ウィンドウ表示中、カメラオフ | 80 MB | 0% |
+| 1080p30 配信中、タスクトレイ | 75 MB | **0.4%** |
+| 1080p30 配信中、ウィンドウ表示・プレビューあり | 199 MB | 3.4% |
 
 ---
 

@@ -55,7 +55,7 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
   <tr><td><b>Une vraie webcam virtuelle</b></td><td>Enregistre <b>Plugcam Camera</b> via DirectShow sous Windows (Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, Firefox, Google Meet) et V4L2 (<code>v4l2loopback</code>) sous Linux.</td></tr>
   <tr><td><b>Micro du téléphone inclus</b></td><td>Caméra seule (par défaut, zéro charge audio), caméra + micro ou micro seul, en USB ou Wi-Fi. Traité en Rust avec gain et limiteur doux ; câble virtuel existant ou VB-CABLE en un clic sous Windows, PipeWire/PulseAudio (sans <code>sudo</code>) sous Linux.</td></tr>
   <tr><td><b>Jusqu’à 4K et réglages complets</b></td><td>Jusqu’à 4K si le capteur du téléphone le permet, à 30 i/s (ou 60 i/s si pris en charge). Décodage matériel H.264 sous Windows, OpenH264 sous Linux. Objectifs, zoom 1×/2×/5×, recadrage, ratios 16:9 / 4:3 / 1:1 / 9:16, rotation, miroir, lampe torche et couleurs.</td></tr>
-  <tr><td><b>Léger et gratuit pour de bon</b></td><td>Installateur de 6,4 Mo sous Windows (4,4 Mo en <code>.deb</code> sous Linux) ; sous Windows, 7 Mo de RAM dans la zone de notification et moins de 1 % de CPU en diffusion en arrière-plan. Apache-2.0, sans pub, compte ni télémétrie, 13 langues.</td></tr>
+  <tr><td><b>Léger et gratuit pour de bon</b></td><td>Installateur de 6,4 Mo sous Windows (4,4 Mo en <code>.deb</code> sous Linux) ; sous Windows, 5 Mo de RAM dans la zone de notification et moins de 1 % de CPU en diffusion en arrière-plan. Apache-2.0, sans pub, compte ni télémétrie, 13 langues.</td></tr>
 </table>
 
 ---
@@ -101,7 +101,7 @@ Sous Linux, les mises à jour vous avertissent et *Mise à jour → Télécharge
 
 <table>
   <tr>
-    <td><img src="../screenshots/main-dark-fr.png" alt="Fenêtre principale de Plugcam en thème sombre avec les réglages de couleur ouverts"></td>
+    <td><img src="../screenshots/main-dark-fr.png" alt="Fenêtre principale de Plugcam en thème sombre"></td>
     <td><img src="../screenshots/settings-fr.png" alt="Fenêtre des paramètres de Plugcam en thème clair"></td>
   </tr>
   <tr>
@@ -182,10 +182,10 @@ Mesuré sous Windows 11 (Ryzen 7 8845HS / Radeon 780M, OnePlus 11R en 1080p30), 
 
 | État | Mémoire | CPU |
 |---|---|---|
-| Dans la zone de notification | **7 Mo** | 0 % |
-| Fenêtre ouverte, caméra éteinte | 83 Mo | 0 % |
-| Diffusion 1080p30, dans la zone de notification | 99 Mo | **0,6 %** |
-| Diffusion 1080p30, fenêtre ouverte avec aperçu | 204 Mo | 4,4 % |
+| Dans la zone de notification | **5 Mo** | 0 % |
+| Fenêtre ouverte, caméra éteinte | 80 Mo | 0 % |
+| Diffusion 1080p30, dans la zone de notification | 75 Mo | **0,4 %** |
+| Diffusion 1080p30, fenêtre ouverte avec aperçu | 199 Mo | 3,4 % |
 
 ---
 

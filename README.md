@@ -56,7 +56,7 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
   <tr><td><b>Real virtual camera</b></td><td>Registers <b>Plugcam Camera</b> via DirectShow on Windows (Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, Firefox, Google Meet) and V4L2 (<code>v4l2loopback</code>) on Linux.</td></tr>
   <tr><td><b>Phone microphone included</b></td><td>Camera only (default, zero audio overhead), camera + microphone, or microphone only, over USB or Wi-Fi. Processed in Rust with gain and a soft limiter; uses an existing virtual cable or 1-click VB-CABLE on Windows, and PipeWire/PulseAudio (no <code>sudo</code>) on Linux.</td></tr>
   <tr><td><b>Up to 4K + full controls</b></td><td>Up to 4K if the phone's camera captures it, at 30 fps (or 60 fps where supported). Hardware H.264 decode on Windows, OpenH264 on Linux. Switch lenses, 1×/2×/5× zoom, crop, 16:9 / 4:3 / 1:1 / 9:16 aspect ratios, rotation, mirror, flashlight, and color controls.</td></tr>
-  <tr><td><b>Light and free for good</b></td><td>6.4 MB Windows installer (4.4 MB Linux <code>.deb</code>); on Windows, 7 MB RAM idle and under 1% CPU streaming from the tray. Apache-2.0, no ads, no account, no telemetry, 13 UI languages.</td></tr>
+  <tr><td><b>Light and free for good</b></td><td>6.4 MB Windows installer (4.4 MB Linux <code>.deb</code>); on Windows, 5 MB RAM idle and under 1% CPU streaming from the tray. Apache-2.0, no ads, no account, no telemetry, 13 UI languages.</td></tr>
 </table>
 
 ---
@@ -117,7 +117,7 @@ Updates on Linux notify you and open GitHub Releases when you click *Update → 
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/main-dark-en.png" alt="Main window, dark theme, with color controls open"></td>
+    <td><img src="docs/screenshots/main-dark-en.png" alt="Main window in dark theme"></td>
     <td><img src="docs/screenshots/settings-en.png" alt="Settings window in light theme"></td>
   </tr>
   <tr>
@@ -198,10 +198,10 @@ Measured on Windows 11 (Ryzen 7 8845HS / Radeon 780M, OnePlus 11R at 1080p30), c
 
 | State | Memory | CPU |
 |---|---|---|
-| In the tray | **7 MB** | 0% |
-| Window open, camera off | 83 MB | 0% |
-| Streaming 1080p30, in the tray | 99 MB | **0.6%** |
-| Streaming 1080p30, window open with preview | 204 MB | 4.4% |
+| In the tray | **5 MB** | 0% |
+| Window open, camera off | 80 MB | 0% |
+| Streaming 1080p30, in the tray | 75 MB | **0.4%** |
+| Streaming 1080p30, window open with preview | 199 MB | 3.4% |
 
 ---
 

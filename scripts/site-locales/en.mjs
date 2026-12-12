@@ -34,7 +34,7 @@ export default {
       ['USB or Wi-Fi', "Pair the phone once by QR code or a six-digit code, or move it from the cable with one click. It reconnects on its own and stays on the phone you picked."],
       ['Up to 4K, 30 or 60 fps', "4K if the phone's camera captures it, 60 fps on phones that support it. Hardware H.264 on the phone; decoded on the GPU on Windows and with OpenH264 on Linux."],
       ['Phone microphone too', "Send the phone's microphone with the camera or on its own, over USB or Wi-Fi, with a gain slider and soft limiter. Uses a virtual cable (or one-click VB-CABLE) on Windows and PipeWire or PulseAudio on Linux — no APK, no FFmpeg, no root."],
-      ['Light on your PC', '7 MB of memory waiting in the tray and under 1% CPU streaming from there on Windows. A {win} Windows installer or {deb} Linux <code>.deb</code>.'],
+      ['Light on your PC', '5 MB of memory waiting in the tray and under 1% CPU streaming from there on Windows. A {win} Windows installer or {deb} Linux <code>.deb</code>.'],
       ['Free for good', 'No watermarks, ads, time limits, account or telemetry. The video never leaves your PC and your local network.'],
       ['Full camera controls', 'Front or back camera and each lens, zoom, crop, 16:9 / 4:3 / 1:1 / 9:16 output shapes, flashlight, rotation, mirror, and color controls.'],
       ['Windows and Linux', 'Windows 10 and 11 (installer or portable zip with one-click signed updates) and 64-bit Linux (<code>.deb</code> or AppImage using <code>v4l2loopback</code>).'],

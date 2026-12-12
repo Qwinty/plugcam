@@ -29,7 +29,7 @@ export default {
       ['USB lub Wi-Fi', 'Sparuj telefon raz kodem QR lub sześciocyfrowym kodem albo przełącz go z kabla na Wi-Fi jednym kliknięciem. Łączy się sam i zostaje przy telefonie, który wybrałeś.'],
       ['Do 4K, 30 lub 60 kl./s', '4K, jeśli kamera telefonu to nagrywa, 60 kl./s na telefonach, które to obsługują. Sprzętowy H.264 na telefonie; dekodowanie na GPU w Windows i przez OpenH264 w Linuksie.'],
       ['Także mikrofon telefonu', 'Przesyłaj mikrofon telefonu razem z kamerą lub osobno przez USB albo Wi-Fi, z regulacją wzmocnienia i łagodnym limiterem. Korzysta z wirtualnego kabla (lub VB-CABLE jednym kliknięciem) w Windows oraz PipeWire lub PulseAudio w Linuksie — bez APK, FFmpeg i roota.'],
-      ['Lekki dla komputera', 'W Windows 7 MB pamięci w zasobniku i poniżej 1% procesora podczas transmisji z zasobnika. Instalator dla Windows ma {win}, pakiet <code>.deb</code> dla Linuksa {deb}.'],
+      ['Lekki dla komputera', 'W Windows 5 MB pamięci w zasobniku i poniżej 1% procesora podczas transmisji z zasobnika. Instalator dla Windows ma {win}, pakiet <code>.deb</code> dla Linuksa {deb}.'],
       ['Za darmo na stałe', 'Bez znaków wodnych, reklam, limitów czasu, konta i telemetrii. Obraz nigdy nie opuszcza komputera i sieci lokalnej.'],
       ['Pełna kontrola kamery', 'Kamera przednia lub tylna i każdy obiektyw, zoom, kadrowanie, proporcje 16:9 / 4:3 / 1:1 / 9:16, latarka, obrót, odbicie lustrzane i ustawienia koloru.'],
       ['Windows i Linux', 'Windows 10 i 11 (instalator lub przenośny zip z podpisanymi aktualizacjami jednym kliknięciem) oraz 64-bitowy Linux (<code>.deb</code> lub AppImage z <code>v4l2loopback</code>).'],
