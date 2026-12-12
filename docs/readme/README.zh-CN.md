@@ -55,7 +55,7 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
   <tr><td><b>真正的虚拟摄像头</b></td><td>在 Windows 上通过 DirectShow（Zoom、Discord、Telegram Desktop、OBS、Chrome、Edge、Firefox、Google Meet）和在 Linux 上通过 V4L2（<code>v4l2loopback</code>）注册 <b>Plugcam Camera</b>。</td></tr>
   <tr><td><b>自带手机麦克风支持</b></td><td>仅摄像头（默认，零音频开销）、摄像头 + 麦克风或仅麦克风，支持 USB 或 Wi-Fi。音频在 Rust 中处理，带增益和柔和限幅器；Windows 复用现有虚拟线缆或一键安装 VB-CABLE，Linux 通过 PipeWire/PulseAudio（无需 <code>sudo</code>）。</td></tr>
   <tr><td><b>最高 4K 与完整控制</b></td><td>在手机摄像头支持的情况下最高 4K、30 fps（支持机型可达 60 fps）。Windows 硬件解码 H.264，Linux 使用 OpenH264。支持多镜头切换、1×/2×/5× 变焦、裁剪、16:9 / 4:3 / 1:1 / 9:16 比例、旋转、镜像、手电筒与色彩调节。</td></tr>
-  <tr><td><b>轻巧且永久免费</b></td><td>Windows 安装包 7.4 MB（Linux <code>.deb</code> 6.7 MB）；在 Windows 上托盘待机占 7 MB 内存、托盘推流 CPU 占用不到 1%。Apache-2.0，无广告、无账号、无遥测，支持 13 种界面语言。</td></tr>
+  <tr><td><b>轻巧且永久免费</b></td><td>Windows 安装包 6.4 MB（Linux <code>.deb</code> 4.4 MB）；在 Windows 上托盘待机占 7 MB 内存、托盘推流 CPU 占用不到 1%。Apache-2.0，无广告、无账号、无遥测，支持 13 种界面语言。</td></tr>
 </table>
 
 ---
@@ -75,8 +75,8 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
 ### Linux
 
 1. **安装**来自[最新版本](https://github.com/Qwinty/plugcam/releases/latest)的 x86-64 安装包：
-   - **`.deb`（6.7 MB）** 适用于 Debian/Ubuntu 及衍生版：`sudo apt install ./Plugcam_x.y.z_amd64.deb`（包含 `adb` 和 udev 规则）。
-   - **`.AppImage`（81.6 MB）** 为其他发行版打包了 WebKitGTK：`chmod +x Plugcam_*.AppImage` 后运行，并单独安装 `adb`（`sudo apt install adb`、`sudo dnf install android-tools` 或 `sudo pacman -S android-tools`）。
+   - **`.deb`（4.4 MB）** 适用于 Debian/Ubuntu 及衍生版：`sudo apt install ./Plugcam_x.y.z_amd64.deb`（包含 `adb` 和 udev 规则）。
+   - **`.AppImage`（80.7 MB）** 为其他发行版打包了 WebKitGTK：`chmod +x Plugcam_*.AppImage` 后运行，并单独安装 `adb`（`sudo apt install adb`、`sudo dnf install android-tools` 或 `sudo pacman -S android-tools`）。
 2. **安装 `v4l2loopback`：** `sudo apt install v4l2loopback-dkms`（Arch：从 Extra 安装 `v4l2loopback-dkms` 及对应内核头文件如 `linux-headers`；Fedora：从 RPM Fusion 安装 `v4l2loopback`）。若未加载虚拟摄像头，Plugcam 会显示 **设置虚拟摄像头 → 添加摄像头**；也可手动加载：`sudo modprobe v4l2loopback devices=1 card_label="Plugcam Camera" exclusive_caps=1`。如果 `v4l2loopback` 已加载（如 `OBS Virtual Camera`），Plugcam 会保持其运行并在空闲时直接复用。
 3. **连接并开启。** 开启 USB 调试（*开发者选项 → USB 调试*），连接手机，点按 *允许* 并点击 **打开摄像头**。在视频软件中选择 **Plugcam Camera**（或被复用的虚拟摄像头名称）。Wi-Fi 配对与 Windows 相同。
 4. **可选 — 手机麦克风。** 点击摄像头旁的麦克风按钮。无需额外安装：Plugcam 通过 PipeWire（或 PulseAudio）在用户空间提供 **Plugcam Microphone**，无需 `sudo` 或 DKMS。
@@ -153,7 +153,7 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
 | 连接方式 | **USB、Wi-Fi** | USB、Wi-Fi | USB、Wi-Fi | USB、Wi-Fi | USB、Wi-Fi | Wi-Fi + 蓝牙 |
 | 手机麦克风 | **有（USB/Wi-Fi，无广告无限时）** | 有 | 有 | 有（受试用限制） | 有（音频控制仅 macOS） | 无 |
 | 开源 | **是，Apache-2.0** | 仅 PC 客户端 | 否 | 否 | 否 | 否 |
-| Windows 下载大小 | **7.4 MB** | 98 MB | 8.8 MB，需 .NET Desktop Runtime | 约 43 MB | 约 475 MB | Windows 11 内置 |
+| Windows 下载大小 | **6.4 MB** | 98 MB | 8.8 MB，需 .NET Desktop Runtime | 约 43 MB | 约 475 MB | Windows 11 内置 |
 
 两种可能已具备的无应用方案：Android 14+ 手机若厂商开启了该模式（如 Pixel），本身可作 USB 摄像头；[scrcpy](https://github.com/Genymobile/scrcpy) 可在窗口中显示摄像头画面（Windows 上需借助 OBS 转为虚拟摄像头）。Plugcam 在 Windows 上暂未实现 Media Foundation 摄像头，因此 Microsoft Store 应用（如 Windows 相机）暂时看不到它。
 

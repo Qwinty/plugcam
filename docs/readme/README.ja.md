@@ -55,7 +55,7 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
   <tr><td><b>本物の仮想 Web カメラ</b></td><td>Windows では DirectShow（Zoom、Discord、Telegram Desktop、OBS、Chrome、Edge、Firefox、Google Meet）、Linux では V4L2（<code>v4l2loopback</code>）として <b>Plugcam Camera</b> を登録します。</td></tr>
   <tr><td><b>スマホのマイクにも対応</b></td><td>カメラのみ（既定・音声負荷ゼロ）、カメラ + マイク、マイクのみを USB/Wi-Fi で送信。Rust でゲインとソフト リミッターを処理し、Windows は既存仮想ケーブルまたは 1 クリック VB-CABLE、Linux は PipeWire/PulseAudio（<code>sudo</code> 不要）で動作します。</td></tr>
   <tr><td><b>最大 4K・豊富なコントロール</b></td><td>スマホのカメラが対応していれば最大 4K・30 fps（対応機種は 60 fps）。Windows は GPU の H.264 デコード、Linux は OpenH264。レンズ切替、1×/2×/5× ズーム、クロップ、16:9 / 4:3 / 1:1 / 9:16、回転、左右反転、ライト、色調整に対応。</td></tr>
-  <tr><td><b>軽量・ずっと無料</b></td><td>Windows インストーラー 7.4 MB（Linux <code>.deb</code> 6.7 MB）。Windows ではトレイ待機 7 MB RAM・トレイ配信 CPU 1% 未満。Apache-2.0、広告・アカウント・テレメトリなし、13 言語対応。</td></tr>
+  <tr><td><b>軽量・ずっと無料</b></td><td>Windows インストーラー 6.4 MB（Linux <code>.deb</code> 4.4 MB）。Windows ではトレイ待機 7 MB RAM・トレイ配信 CPU 1% 未満。Apache-2.0、広告・アカウント・テレメトリなし、13 言語対応。</td></tr>
 </table>
 
 ---
@@ -75,8 +75,8 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
 ### Linux
 
 1. **インストール。** [最新リリース](https://github.com/Qwinty/plugcam/releases/latest)から x86-64 パッケージを選びます：
-   - **`.deb`（6.7 MB）** Debian/Ubuntu 系向け：`sudo apt install ./Plugcam_x.y.z_amd64.deb`（`adb` と udev ルールを含む）。
-   - **`.AppImage`（81.6 MB）** 他ディストリビューション向けに WebKitGTK を同梱：`chmod +x Plugcam_*.AppImage` して起動。`adb` は別途導入してください（`sudo apt install adb`、`sudo dnf install android-tools`、`sudo pacman -S android-tools`）。
+   - **`.deb`（4.4 MB）** Debian/Ubuntu 系向け：`sudo apt install ./Plugcam_x.y.z_amd64.deb`（`adb` と udev ルールを含む）。
+   - **`.AppImage`（80.7 MB）** 他ディストリビューション向けに WebKitGTK を同梱：`chmod +x Plugcam_*.AppImage` して起動。`adb` は別途導入してください（`sudo apt install adb`、`sudo dnf install android-tools`、`sudo pacman -S android-tools`）。
 2. **`v4l2loopback` を導入：** `sudo apt install v4l2loopback-dkms`（Arch は Extra の `v4l2loopback-dkms` と `linux-headers` 等のカーネルヘッダー、Fedora は RPM Fusion の `v4l2loopback`）。仮想カメラ未読み込み時は **仮想カメラをセットアップ → カメラを追加** が表示されます。手動読み込みは `sudo modprobe v4l2loopback devices=1 card_label="Plugcam Camera" exclusive_caps=1`。既に `v4l2loopback` が読み込み済み（例：`OBS Virtual Camera`）ならそのまま維持し、空き次第再利用します。
 3. **接続して開始。** USB デバッグ（*開発者向けオプション → USB デバッグ*）をオンにしてスマホをつなぎ、*許可* をタップして **カメラをオン** を押します。ビデオ通話アプリで **Plugcam Camera**（または再利用されたカメラ名）を選びます。Wi-Fi も Windows と同様です。
 4. **任意 — スマホのマイク。** カメラ隣のマイク ボタンを押します。追加インストール不要で、PipeWire（または PulseAudio）経由のユーザー空間に **Plugcam Microphone** を作成します（`sudo`・DKMS 不要）。
@@ -153,7 +153,7 @@ Linux では更新は通知のみで、*更新 → ダウンロード* から Gi
 | 接続 | **USB、Wi-Fi** | USB、Wi-Fi | USB、Wi-Fi | USB、Wi-Fi | USB、Wi-Fi | Wi-Fi + Bluetooth |
 | スマホのマイク | **はい（USB/Wi-Fi、広告・制限なし）** | はい | はい | はい（試用制限あり） | はい（音声調整は macOS のみ） | いいえ |
 | オープンソース | **はい、Apache-2.0** | PC クライアントのみ | いいえ | いいえ | いいえ | いいえ |
-| Windows ダウンロード | **7.4 MB** | 98 MB | 8.8 MB（.NET Desktop Runtime 要） | 約 43 MB | 約 475 MB | Windows 11 に標準搭載 |
+| Windows ダウンロード | **6.4 MB** | 98 MB | 8.8 MB（.NET Desktop Runtime 要） | 約 43 MB | 約 475 MB | Windows 11 に標準搭載 |
 
 すでに手元にあるかもしれないアプリ不要の方法：Android 14+ ではメーカーが有効にしていれば単体 USB Web カメラ モードが使えます（Pixel は対応）。また [scrcpy](https://github.com/Genymobile/scrcpy) はカメラ映像をウィンドウ表示できます（Windows で Web カメラ化するには OBS が必要）。Windows 版 Plugcam は Media Foundation カメラ未対応のため、Windows 標準カメラなどの Microsoft Store アプリからはまだ見えません。
 

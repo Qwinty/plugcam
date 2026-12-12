@@ -35,25 +35,26 @@ TARGETS = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
 
 
 def rust_crates_for(target):
+    # `cargo tree --target` evaluates target-specific features (unlike `cargo metadata --filter-platform`).
+    tree = subprocess.check_output(
+        ["cargo", "tree", "--manifest-path", str(ROOT / "src-tauri" / "Cargo.toml"),
+         "--target", target, "-e", "normal", "--prefix", "none", "--format", "{p}"],
+        text=True,
+    )
+    active = set()
+    for line in tree.splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[1].startswith("v"):
+            active.add((parts[0], parts[1][1:]))
     meta = json.loads(subprocess.check_output(
         ["cargo", "metadata", "--format-version", "1", "--filter-platform", target,
          "--manifest-path", str(ROOT / "src-tauri" / "Cargo.toml")]))
-    packages = {p["id"]: p for p in meta["packages"]}
-    nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
-    root = meta["resolve"]["root"]
-    seen, stack = set(), [root]
-    while stack:
-        pid = stack.pop()
-        for dep in nodes[pid]["deps"]:
-            # Only what is compiled into the program: skip build scripts' and tests' deps.
-            if any(k["kind"] is None for k in dep["dep_kinds"]) and dep["pkg"] not in seen:
-                seen.add(dep["pkg"])
-                stack.append(dep["pkg"])
     rows = {}
-    for pid in seen:
-        p = packages[pid]
-        rows[(p["name"], p["version"])] = (
-            p["name"], p["version"], p.get("license") or "see crate", p.get("repository") or "")
+    for p in meta["packages"]:
+        key = (p["name"], p["version"])
+        if key in active and p["name"] != "plugcam":
+            rows[key] = (
+                p["name"], p["version"], p.get("license") or "see crate", p.get("repository") or "")
     return rows
 
 

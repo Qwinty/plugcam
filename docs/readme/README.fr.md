@@ -55,7 +55,7 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
   <tr><td><b>Une vraie webcam virtuelle</b></td><td>Enregistre <b>Plugcam Camera</b> via DirectShow sous Windows (Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, Firefox, Google Meet) et V4L2 (<code>v4l2loopback</code>) sous Linux.</td></tr>
   <tr><td><b>Micro du téléphone inclus</b></td><td>Caméra seule (par défaut, zéro charge audio), caméra + micro ou micro seul, en USB ou Wi-Fi. Traité en Rust avec gain et limiteur doux ; câble virtuel existant ou VB-CABLE en un clic sous Windows, PipeWire/PulseAudio (sans <code>sudo</code>) sous Linux.</td></tr>
   <tr><td><b>Jusqu’à 4K et réglages complets</b></td><td>Jusqu’à 4K si le capteur du téléphone le permet, à 30 i/s (ou 60 i/s si pris en charge). Décodage matériel H.264 sous Windows, OpenH264 sous Linux. Objectifs, zoom 1×/2×/5×, recadrage, ratios 16:9 / 4:3 / 1:1 / 9:16, rotation, miroir, lampe torche et couleurs.</td></tr>
-  <tr><td><b>Léger et gratuit pour de bon</b></td><td>Installateur de 7,4 Mo sous Windows (6,7 Mo en <code>.deb</code> sous Linux) ; sous Windows, 7 Mo de RAM dans la zone de notification et moins de 1 % de CPU en diffusion en arrière-plan. Apache-2.0, sans pub, compte ni télémétrie, 13 langues.</td></tr>
+  <tr><td><b>Léger et gratuit pour de bon</b></td><td>Installateur de 6,4 Mo sous Windows (4,4 Mo en <code>.deb</code> sous Linux) ; sous Windows, 7 Mo de RAM dans la zone de notification et moins de 1 % de CPU en diffusion en arrière-plan. Apache-2.0, sans pub, compte ni télémétrie, 13 langues.</td></tr>
 </table>
 
 ---
@@ -75,8 +75,8 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
 ### Linux
 
 1. **Installez** un paquet x86-64 depuis la [dernière version](https://github.com/Qwinty/plugcam/releases/latest) :
-   - **`.deb` (6,7 Mo)** pour Debian, Ubuntu et dérivées : `sudo apt install ./Plugcam_x.y.z_amd64.deb` (inclut `adb` et les règles udev).
-   - **`.AppImage` (81,6 Mo)** embarque WebKitGTK pour les autres distributions : `chmod +x Plugcam_*.AppImage` puis lancez-le. Installez `adb` séparément (`sudo apt install adb`, `sudo dnf install android-tools` ou `sudo pacman -S android-tools`).
+   - **`.deb` (4,4 Mo)** pour Debian, Ubuntu et dérivées : `sudo apt install ./Plugcam_x.y.z_amd64.deb` (inclut `adb` et les règles udev).
+   - **`.AppImage` (80,7 Mo)** embarque WebKitGTK pour les autres distributions : `chmod +x Plugcam_*.AppImage` puis lancez-le. Installez `adb` séparément (`sudo apt install adb`, `sudo dnf install android-tools` ou `sudo pacman -S android-tools`).
 2. **Installez `v4l2loopback` :** `sudo apt install v4l2loopback-dkms` (Arch : `v4l2loopback-dkms` depuis Extra avec les en-têtes du noyau tels que `linux-headers` ; Fedora : `v4l2loopback` depuis RPM Fusion). Si aucune caméra virtuelle n’est chargée, Plugcam affiche **Configurer la caméra virtuelle → Ajouter la caméra** ; manuellement : `sudo modprobe v4l2loopback devices=1 card_label="Plugcam Camera" exclusive_caps=1`. Si `v4l2loopback` est déjà chargé (ex. `OBS Virtual Camera`), Plugcam le laisse actif et réutilise le périphérique dès qu’il est libre.
 3. **Branchez et démarrez.** Activez le débogage USB (*Options pour les développeurs → Débogage USB*), branchez le téléphone, appuyez sur *Autoriser* et cliquez sur **Allumer la caméra**. Choisissez **Plugcam Camera** (ou la caméra réutilisée) dans votre appli vidéo. L’association Wi-Fi fonctionne comme sous Windows.
 4. **Facultatif — micro du téléphone.** Cliquez sur le bouton micro à côté de la caméra. Rien à installer : Plugcam expose **Plugcam Microphone** en espace utilisateur via PipeWire (ou PulseAudio), sans `sudo` ni DKMS.
@@ -153,7 +153,7 @@ Applis commerciales généralement essayées en premier (septembre 2026 ; ligne 
 | Connexion | **USB, Wi-Fi** | USB, Wi-Fi | USB, Wi-Fi | USB, Wi-Fi | USB, Wi-Fi | Wi-Fi + Bluetooth |
 | Micro du téléphone | **oui (USB/Wi-Fi, sans pub ni limite)** | oui | oui | oui (limites d’essai) | oui (réglages audio : macOS seul) | non |
 | Open source | **oui, Apache-2.0** | client PC seul | non | non | non | non |
-| Téléchargement Windows | **7,4 Mo** | 98 Mo | 8,8 Mo, nécessite .NET Desktop Runtime | ~43 Mo | ~475 Mo | intégré à Windows 11 |
+| Téléchargement Windows | **6,4 Mo** | 98 Mo | 8,8 Mo, nécessite .NET Desktop Runtime | ~43 Mo | ~475 Mo | intégré à Windows 11 |
 
 Deux options sans appli peut-être déjà disponibles : Android 14+ peut inclure un mode webcam USB natif si activé par le fabricant (les Pixel l’ont), et [scrcpy](https://github.com/Genymobile/scrcpy) affiche la caméra dans une fenêtre (OBS requis sous Windows pour en faire une webcam). Sous Windows, Plugcam n’a pas encore de caméra Media Foundation, donc les applis du Microsoft Store comme Caméra de Windows ne la voient pas encore.
 

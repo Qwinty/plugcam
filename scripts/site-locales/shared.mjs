@@ -4,12 +4,12 @@
 export const origin = 'https://qwinty.github.io/plugcam/';
 
 export const release = {
-  version: '0.4.0',
-  windowsInstallerMB: '7.4',
-  portableZipMB: '9.8',
-  debMB: '6.7',
-  appImageMB: '81.6',
-  updated: '2026-12-10',
+  version: '0.4.1',
+  windowsInstallerMB: '6.4',
+  portableZipMB: '8.1',
+  debMB: '4.4',
+  appImageMB: '80.7',
+  updated: '2026-12-12',
 };
 
 // `hreflang` is the BCP 47 tag used for <html lang>, hreflang links and JSON-LD.

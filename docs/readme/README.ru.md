@@ -55,7 +55,7 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
   <tr><td><b>Настоящая виртуальная камера</b></td><td>Регистрирует <b>Plugcam Camera</b> через DirectShow в Windows (Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, Firefox, Google Meet) и V4L2 (<code>v4l2loopback</code>) в Linux.</td></tr>
   <tr><td><b>Микрофон телефона в комплекте</b></td><td>Только камера (по умолчанию, без нагрузки от звука), камера + микрофон или только микрофон, по USB или Wi-Fi. Обработка голоса в Rust с усилением и мягким лимитером; в Windows используется существующий виртуальный кабель или установка VB-CABLE в один клик, в Linux — PipeWire/PulseAudio без <code>sudo</code>.</td></tr>
   <tr><td><b>До 4K и все нужные настройки</b></td><td>До 4K, если камера телефона так снимает, при 30 кадрах/с (или 60 кадрах/с на подходящих телефонах). Аппаратное декодирование H.264 в Windows и OpenH264 в Linux. Выбор объектива, зум 1×/2×/5×, кадрирование, форматы 16:9 / 4:3 / 1:1 / 9:16, поворот, зеркало, фонарик и цвет.</td></tr>
-  <tr><td><b>Лёгкий и бесплатно навсегда</b></td><td>7,4 МБ установщик для Windows (6,7 МБ <code>.deb</code> для Linux); в Windows — 7 МБ памяти в трее и меньше 1% ЦП при трансляции из трея. Apache-2.0, без рекламы, аккаунтов и телеметрии, 13 языков интерфейса.</td></tr>
+  <tr><td><b>Лёгкий и бесплатно навсегда</b></td><td>6,4 МБ установщик для Windows (4,4 МБ <code>.deb</code> для Linux); в Windows — 7 МБ памяти в трее и меньше 1% ЦП при трансляции из трея. Apache-2.0, без рекламы, аккаунтов и телеметрии, 13 языков интерфейса.</td></tr>
 </table>
 
 ---
@@ -75,8 +75,8 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
 ### Linux
 
 1. **Установите** пакет x86-64 со [страницы последнего выпуска](https://github.com/Qwinty/plugcam/releases/latest):
-   - **`.deb` (6,7 МБ)** для Debian, Ubuntu и родственных систем: `sudo apt install ./Plugcam_x.y.z_amd64.deb` (поставит Plugcam вместе с `adb` и правилами udev).
-   - **`.AppImage` (81,6 МБ)** включает WebKitGTK для остальных дистрибутивов: `chmod +x Plugcam_*.AppImage` и запустите. Установите `adb` отдельно (`sudo apt install adb`, `sudo dnf install android-tools` или `sudo pacman -S android-tools`).
+   - **`.deb` (4,4 МБ)** для Debian, Ubuntu и родственных систем: `sudo apt install ./Plugcam_x.y.z_amd64.deb` (поставит Plugcam вместе с `adb` и правилами udev).
+   - **`.AppImage` (80,7 МБ)** включает WebKitGTK для остальных дистрибутивов: `chmod +x Plugcam_*.AppImage` и запустите. Установите `adb` отдельно (`sudo apt install adb`, `sudo dnf install android-tools` или `sudo pacman -S android-tools`).
 2. **Установите `v4l2loopback`:** `sudo apt install v4l2loopback-dkms` (в Arch — `v4l2loopback-dkms` из Extra вместе с заголовками ядра, например `linux-headers`; в Fedora — `v4l2loopback` из RPM Fusion). Если виртуальной камеры ещё нет, Plugcam покажет карточку **Настроить виртуальную камеру → Добавить камеру**; вручную модуль загружается командой `sudo modprobe v4l2loopback devices=1 card_label="Plugcam Camera" exclusive_caps=1`. Если `v4l2loopback` уже загружен (например, `OBS Virtual Camera`), Plugcam оставляет его работать и использует это устройство, когда оно свободно.
 3. **Подключите и запустите.** Включите отладку по USB (*Для разработчиков → Отладка по USB*), подключите телефон, нажмите *Разрешить* и нажмите **Включить камеру**. Выберите **Plugcam Camera** (или переиспользованную виртуальную камеру) в программе видеосвязи. Wi-Fi работает так же, как в Windows.
 4. **По желанию — микрофон телефона.** Нажмите кнопку микрофона рядом с кнопкой камеры. Ставить ничего не нужно: Plugcam создаёт устройство **Plugcam Microphone** в пространстве пользователя через PipeWire (или PulseAudio) без `sudo` и DKMS.
@@ -153,7 +153,7 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
 | Подключение | **USB, Wi-Fi** | USB, Wi-Fi | USB, Wi-Fi | USB, Wi-Fi | USB, Wi-Fi | Wi-Fi + Bluetooth |
 | Микрофон телефона | **да (USB или Wi-Fi, без рекламы и лимитов)** | да | да | да (лимиты пробного периода) | да (настройки звука: только macOS) | нет |
 | Открытый код | **да, Apache-2.0** | только клиент для ПК | нет | нет | нет | нет |
-| Загрузка для Windows | **7,4 МБ** | 98 МБ | 8,8 МБ, нужен .NET Desktop Runtime | около 43 МБ | около 475 МБ | встроено в Windows 11 |
+| Загрузка для Windows | **6,4 МБ** | 98 МБ | 8,8 МБ, нужен .NET Desktop Runtime | около 43 МБ | около 475 МБ | встроено в Windows 11 |
 
 Два варианта без приложения, которые уже могут быть у вас: Android 14+ иногда умеет работать как USB-веб-камера сам (на Pixel этот режим включён), а [scrcpy](https://github.com/Genymobile/scrcpy) показывает камеру в окне (в Windows для превращения окна в веб-камеру нужен OBS). В Windows у Plugcam пока нет камеры Media Foundation, поэтому приложения из Microsoft Store (например, «Камера» Windows) её не видят.
 
