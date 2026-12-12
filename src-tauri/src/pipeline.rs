@@ -64,6 +64,7 @@ const CONGESTION_SKIPS: usize = 3;
 const CONGESTION_WINDOW: Duration = Duration::from_secs(60);
 /// Tries at bringing back a Wi-Fi phone that dropped off the network.
 pub const RECONNECT_TRIES: u32 = 5;
+const IDLE_VCAM_INTERVAL: Duration = Duration::from_millis(500);
 
 /// Hardware-serial guard for unencrypted plain-TCP (`ip:5555`) transports, which another
 /// handset can occupy after DHCP reassignment.
@@ -290,6 +291,7 @@ fn run(config: PipelineConfig, vcam: Option<VirtualCamera>, shared: &Shared, on_
     };
 
     let mut video = vcam.as_ref().map(|vcam| VideoOutput::new(vcam, config.keep_last_frame));
+    let mut vcam_gate = VcamGate::default();
     if let Some(mic) = &config.mic {
         (mic.on_audio)(AudioStatus::Starting);
     }
@@ -353,7 +355,7 @@ fn run(config: PipelineConfig, vcam: Option<VirtualCamera>, shared: &Shared, on_
 
         status(Status::Connecting { serial: serial.clone() });
         let started = Instant::now();
-        let mut progress = SessionProgress { serial: &serial, delivered: false };
+        let mut progress = SessionProgress { serial: &serial, delivered: false, vcam_gate: &mut vcam_gate };
         let result = match server::start(&config.adb, &serial, &config.server_file, &capture) {
             Ok(session) => {
                 if let Some(on_zoom) = &config.on_zoom {
@@ -674,6 +676,7 @@ struct Link {
 struct SessionProgress<'a> {
     serial: &'a str,
     delivered: bool,
+    vcam_gate: &'a mut VcamGate,
 }
 
 fn unavailable_audio(header: AudioHeader) -> AudioStatus {
@@ -803,7 +806,7 @@ fn deliver(
     preview: &mut PreviewDelivery<'_>,
     uncropped: bool,
     mut send_frame: impl FnMut(&[u8]),
-) -> Result<(), FrameError> {
+) -> Result<Instant, FrameError> {
     let slot = preview.slot.filter(|slot| slot.is_enabled());
     let separate_preview = slot.is_some() && uncropped && converter.has_crop() && !picture.prescaled;
     if !separate_preview {
@@ -811,6 +814,7 @@ fn deliver(
     }
     let bgr = converter.convert(picture)?;
     send_frame(bgr);
+    let sent_at = Instant::now();
     if let Some(slot) = slot {
         let (vw, vh) = preview.output_size;
         if separate_preview {
@@ -829,7 +833,43 @@ fn deliver(
             slot.offer(bgr, vw, vh);
         }
     }
-    Ok(())
+    Ok(sent_at)
+}
+
+#[derive(Default)]
+struct VcamGate {
+    last_sent: Option<Instant>,
+}
+
+impl VcamGate {
+    /// `watched` is true when a consumer or the preview needs every decoded picture.
+    fn admit(&mut self, watched: bool, now: Instant) -> bool {
+        let admitted = watched || self.last_sent.is_none_or(|last| now.duration_since(last) >= IDLE_VCAM_INTERVAL);
+        if admitted {
+            self.last_sent = Some(now);
+        }
+        admitted
+    }
+}
+
+fn on_picture(
+    progress: &mut SessionProgress<'_>,
+    period_frames: &mut u32,
+    watched: bool,
+    now: Instant,
+    (pts_us, started): (u64, Instant),
+    audio_sync: Option<(&mut LagMeter, impl FnOnce(f32))>,
+    deliver: impl FnOnce() -> Result<Instant, FrameError>,
+) -> Result<(), FrameError> {
+    progress.delivered = true;
+    *period_frames += 1;
+    let sent = if progress.vcam_gate.admit(watched, now) { deliver() } else { Ok(now) };
+    if let Some((lag, set_latency)) = audio_sync {
+        let video_at = *sent.as_ref().unwrap_or(&now);
+        let latency = lag.lag(pts_us, started) + video_at.duration_since(started);
+        set_latency(latency.as_secs_f32() * 1000.0);
+    }
+    sent.map(|_| ())
 }
 
 struct VideoOutput<'a> {
@@ -942,18 +982,12 @@ fn stream_video(
                 let prescale = if uncropped { None } else { d.picture_size().and_then(|(w, h)| converter.prescale(w, h)) };
                 d.set_prescale(prescale);
                 d.decode(&data, pts_us, &mut |picture| {
-                    match deliver(picture, converter, &mut preview, uncropped, |bgr| {
-                        vcam.send_frame(bgr);
-                        if let Some((bus, lag)) = &mut audio_sync {
-                            let latency = lag.lag(pts_us, started) + started.elapsed();
-                            bus.set_video_latency_ms(latency.as_secs_f32() * 1000.0);
-                        }
+                    let watched = vcam.is_connected() || preview.slot.is_some_and(PreviewSlot::is_enabled);
+                    let sync = audio_sync.as_mut().map(|(bus, lag)| (lag, |ms| bus.set_video_latency_ms(ms)));
+                    if let Err(e) = on_picture(progress, &mut period_frames, watched, Instant::now(), (pts_us, started), sync, || {
+                        deliver(picture, converter, &mut preview, uncropped, |bgr| vcam.send_frame(bgr))
                     }) {
-                        Ok(()) => {
-                            progress.delivered = true;
-                            period_frames += 1;
-                        }
-                        Err(e) => frame_error = Some(e.to_string()),
+                        frame_error = Some(e.to_string());
                     }
                 })
                 .map_err(|e| e.to_string())?;
@@ -1230,6 +1264,89 @@ mod tests {
     fn clock() -> impl Fn(u64) -> Instant {
         let t0 = Instant::now();
         move |ms| t0 + Duration::from_millis(ms)
+    }
+
+    #[test]
+    fn vcam_gate_admits_every_watched_picture() {
+        let at = clock();
+        let mut gate = VcamGate::default();
+        for ms in 0..30 {
+            assert!(gate.admit(true, at(ms)));
+        }
+    }
+
+    #[test]
+    fn vcam_gate_limits_idle_delivery_to_every_500_ms() {
+        let at = clock();
+        let mut gate = VcamGate::default();
+        assert!(gate.admit(false, at(0)));
+        assert!(!gate.admit(false, at(499)));
+        assert!(gate.admit(false, at(500)));
+
+        let mut gate = VcamGate::default();
+        let sent: Vec<_> = (0..=60)
+            .map(|frame| at(frame * 1000 / 30))
+            .filter(|&now| gate.admit(false, now))
+            .collect();
+        assert!((4..=5).contains(&sent.len()));
+        assert_eq!(sent[0], at(0));
+        assert!(sent.windows(2).all(|pair| pair[1] - pair[0] >= IDLE_VCAM_INTERVAL));
+    }
+
+    #[test]
+    fn vcam_gate_resumes_immediately_when_watched() {
+        let at = clock();
+        let mut gate = VcamGate::default();
+        assert!(gate.admit(false, at(0)));
+        assert!(gate.admit(true, at(1)));
+    }
+
+    #[test]
+    fn vcam_gate_measures_idle_time_from_the_last_watched_picture() {
+        let at = clock();
+        let mut gate = VcamGate::default();
+        assert!(gate.admit(true, at(0)));
+        assert!(gate.admit(true, at(40)));
+        assert!(!gate.admit(false, at(539)));
+        assert!(gate.admit(false, at(540)));
+    }
+
+    #[test]
+    fn on_picture_keeps_bookkeeping_for_skipped_idle_pictures() {
+        let at = clock();
+        let mut gate = VcamGate::default();
+        let mut progress = SessionProgress { serial: "test", delivered: false, vcam_gate: &mut gate };
+        let mut period_frames = 0;
+        let mut lag = LagMeter::default();
+        let mut latency_samples = Vec::new();
+        let mut sends = 0;
+
+        for frame in 0..30 {
+            let ms = frame * 1000 / 30;
+            let started = at(ms);
+            let now = at(ms + 2);
+            progress.delivered = false;
+            on_picture(
+                &mut progress,
+                &mut period_frames,
+                false,
+                now,
+                (ms * MS, started),
+                Some((&mut lag, |ms| latency_samples.push(ms))),
+                || {
+                    sends += 1;
+                    Ok(at(ms + 5))
+                },
+            )
+            .unwrap();
+            assert!(progress.delivered);
+        }
+
+        assert_eq!(period_frames, 30);
+        assert!((1..=2).contains(&sends), "{sends}");
+        assert_eq!(latency_samples.len(), 30);
+        assert!((latency_samples[0] - 5.0).abs() < 0.01);
+        assert!((latency_samples[1] - 2.0).abs() < 0.01);
     }
 
     #[test]

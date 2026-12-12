@@ -2,6 +2,8 @@
 
 #include <windows.h>
 #include <mutex> // lock_guard
+#include <algorithm>
+#include <cmath>
 
 
 namespace softcam {
@@ -9,7 +11,12 @@ namespace softcam {
 
 const char NamedMutexName[] = "Plugcam Camera/NamedMutex";
 const char SharedMemoryName[] = "Plugcam Camera/SharedMemory";
+const char* const FrameEventNames[] = {
+    "Plugcam Camera/FrameEvent0",
+    "Plugcam Camera/FrameEvent1",
+};
 const uint8_t ProtocolVersion = 2;
+constexpr uint32_t FEATURE_FRAME_EVENTS = 1u;
 
 
 struct FrameBuffer::Header
@@ -23,8 +30,42 @@ struct FrameBuffer::Header
     uint8_t     m_watchdog_sender_heartbeat;
     uint8_t     m_watchdog_receiver_heartbeat;
     uint64_t    m_frame_counter;
+    uint32_t    m_features;
+    uint32_t    m_reserved;
 
     uint8_t*    imageData();
+};
+
+struct FrameBuffer::FrameEvents
+{
+    HANDLE e[2] = { nullptr, nullptr };
+
+    static std::shared_ptr<FrameEvents> connect(bool sender)
+    {
+        auto events = std::make_shared<FrameEvents>();
+        for (int i = 0; i < 2; ++i)
+        {
+            const auto name = FrameEventNames[i];
+            auto& handle = events->e[i];
+            handle = sender
+                ? CreateEventA(nullptr, TRUE, FALSE, name)
+                : OpenEventA(SYNCHRONIZE, FALSE, name);
+            if (!handle ||
+                (sender && GetLastError() == ERROR_ALREADY_EXISTS && !ResetEvent(handle)))
+            {
+                return {};
+            }
+        }
+        return events;
+    }
+
+    ~FrameEvents()
+    {
+        for (auto handle : e)
+        {
+            if (handle) CloseHandle(handle);
+        }
+    }
 };
 
 
@@ -57,6 +98,7 @@ FrameBuffer FrameBuffer::create(
     {
         std::lock_guard<NamedMutex> lock(fb.m_mutex);
 
+        fb.m_events = FrameEvents::connect(true);
         auto frame = fb.header();
         frame->m_image_offset = sizeof(Header);
         frame->m_width = (uint16_t)width;
@@ -67,6 +109,8 @@ FrameBuffer FrameBuffer::create(
         frame->m_watchdog_sender_heartbeat = 0;
         frame->m_watchdog_receiver_heartbeat = 0;
         frame->m_frame_counter = 0;
+        frame->m_features = fb.m_events ? FEATURE_FRAME_EVENTS : 0;
+        frame->m_reserved = 0;
 
         auto mutex = fb.m_mutex;
         fb.m_sender_watchdog = Watchdog::createHeartbeat(
@@ -154,6 +198,11 @@ FrameBuffer FrameBuffer::openImpl(
             return fb;
         }
         auto frame = fb.header();
+        const auto features = frame->m_image_offset >= sizeof(Header) ? frame->m_features : 0;
+        if (features & FEATURE_FRAME_EVENTS)
+        {
+            fb.m_events = FrameEvents::connect(false);
+        }
 
         auto mutex = fb.m_mutex;
         fb.m_sender_watchdog = Watchdog::createMonitor(
@@ -191,6 +240,7 @@ FrameBuffer::operator =(const FrameBuffer& fb)
     m_shmem = fb.m_shmem;
     m_sender_watchdog = fb.m_sender_watchdog;
     m_receiver_watchdog = fb.m_receiver_watchdog;
+    m_events = fb.m_events;
     return *this;
 }
 
@@ -255,20 +305,34 @@ bool FrameBuffer::connected() const
 void FrameBuffer::deactivate()
 {
     if (!m_shmem) return;
-    std::lock_guard<NamedMutex> lock(m_mutex);
-    header()->m_is_active = 0;
+    {
+        std::lock_guard<NamedMutex> lock(m_mutex);
+        header()->m_is_active = 0;
+    }
+    if (m_events)
+    {
+        SetEvent(m_events->e[0]);
+        SetEvent(m_events->e[1]);
+    }
 }
 
 void FrameBuffer::write(const void* image_bits)
 {
     if (!m_shmem) return;
-    std::lock_guard<NamedMutex> lock(m_mutex);
-    auto frame = header();
-    std::memcpy(
-            frame->imageData(),
-            image_bits,
-            (std::size_t)3 * frame->m_width * frame->m_height);
-    frame->m_frame_counter += 1;
+    uint64_t next;
+    {
+        std::lock_guard<NamedMutex> lock(m_mutex);
+        auto frame = header();
+        std::memcpy(
+                frame->imageData(),
+                image_bits,
+                (std::size_t)3 * frame->m_width * frame->m_height);
+        next = frame->m_frame_counter + 1;
+        // A reader that sees this counter must find the following event reset.
+        if (m_events) ResetEvent(m_events->e[(next + 1) & 1]);
+        frame->m_frame_counter = next;
+    }
+    if (m_events) SetEvent(m_events->e[next & 1]);
 }
 
 void FrameBuffer::transferToDIB(void* image_bits, uint64_t* out_frame_counter)
@@ -301,19 +365,33 @@ bool FrameBuffer::waitForNewFrame(uint64_t frame_counter, float time_out)
 {
     if (!m_shmem) return false;
     Timer timer;
-    while (active() && m_sender_watchdog.alive())
+    for (;;)
     {
-        if (frameCounter() > frame_counter)
+        uint64_t current;
+        bool active;
         {
-            return true;
+            std::lock_guard<NamedMutex> lock(m_mutex);
+            const auto frame = header();
+            current = frame->m_frame_counter;
+            active = frame->m_is_active != 0;
         }
-        Timer::sleep(0.001f);
-        if (0.0f < time_out && time_out <= timer.get())
+        if (!active || !m_sender_watchdog.alive()) return false;
+        if (current != frame_counter) return true;
+        const float remaining = time_out - timer.get();
+        if (time_out > 0.0f && remaining <= 0.0f) return true;
+
+        if (m_events)
         {
-            return true;
+            // Bound the wait so sender-watchdog expiry is observed even if the sender died.
+            const float slice = time_out > 0.0f ? (std::min)(remaining, 0.1f) : 0.1f;
+            WaitForSingleObject(m_events->e[(current + 1) & 1],
+                                static_cast<DWORD>(std::ceil(slice * 1000.0f)));
+        }
+        else
+        {
+            Timer::sleep(0.001f);
         }
     }
-    return false;
 }
 
 void FrameBuffer::release()
@@ -321,6 +399,7 @@ void FrameBuffer::release()
     m_receiver_watchdog.stop();
     m_sender_watchdog.stop();
     m_shmem = SharedMemory{};
+    m_events.reset();
 }
 
 FrameBuffer::Header* FrameBuffer::header()
@@ -335,8 +414,13 @@ const FrameBuffer::Header* FrameBuffer::header() const
 
 const FrameBuffer::Header* FrameBuffer::validHeader(const SharedMemory& shmem)
 {
+    static_assert(sizeof(Header) == 32, "Header size must be 32 bytes");
+    static_assert(offsetof(Header, m_frame_counter) == 16, "m_frame_counter offset must be 16");
+    static_assert(offsetof(Header, m_features) == 24, "m_features offset must be 24");
+
+    constexpr auto legacy_size = offsetof(Header, m_features);
     auto size = shmem.size();
-    if (size < sizeof(Header))
+    if (size < legacy_size)
     {
         return nullptr;
     }
@@ -347,7 +431,7 @@ const FrameBuffer::Header* FrameBuffer::validHeader(const SharedMemory& shmem)
         return nullptr;
     }
     uint32_t image_size = (uint32_t)frame->m_width * (uint32_t)frame->m_height * 3;
-    if (size <= frame->m_image_offset ||
+    if (frame->m_image_offset < legacy_size || size <= frame->m_image_offset ||
         size - frame->m_image_offset < image_size)
     {
         return nullptr;

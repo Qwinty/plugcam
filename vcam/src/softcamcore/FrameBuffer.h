@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <cstddef>
+#include <memory>
 #include "Misc.h"
 #include "Watchdog.h"
 
@@ -57,11 +58,13 @@ class FrameBuffer
 
  private:
     struct Header;
+    struct FrameEvents;
 
     mutable NamedMutex      m_mutex;
     SharedMemory            m_shmem;
     Watchdog                m_sender_watchdog;
     Watchdog                m_receiver_watchdog;
+    std::shared_ptr<FrameEvents> m_events;
 
     explicit FrameBuffer(const char* mutex_name) : m_mutex(mutex_name) {}
 
