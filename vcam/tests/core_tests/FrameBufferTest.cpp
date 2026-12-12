@@ -9,6 +9,8 @@
 namespace FrameBufferTest {
 namespace sc = softcam;
 
+constexpr float WATCHDOG_DETECTION_WAIT =
+    sc::FrameBuffer::WATCHDOG_TIMEOUT + 2 * sc::FrameBuffer::WATCHDOG_MONITOR_INTERVAL + 0.1f;
 
 TEST(FrameBuffer, Basic1) {
     auto fb = sc::FrameBuffer::create(320, 240, 60);
@@ -311,7 +313,7 @@ TEST(FrameBuffer, WaitForNewFrameStopsWhenSenderWatchdogTimeouts) {
     sc::Timer::sleep(0.1f);
     EXPECT_EQ( pos, 0 );
 
-    sc::Timer::sleep(sc::FrameBuffer::WATCHDOG_TIMEOUT + 0.1f);
+    sc::Timer::sleep(WATCHDOG_DETECTION_WAIT - 0.1f);
     EXPECT_EQ( pos, 1 );
     th.join();
 }
@@ -358,7 +360,7 @@ TEST(FrameBuffer, SenderDetectsReceiversDisconnection) {
     EXPECT_TRUE( sender.connected() );
     receiver.release();
 
-    sc::Timer::sleep(sc::FrameBuffer::WATCHDOG_TIMEOUT + 0.1f);
+    sc::Timer::sleep(WATCHDOG_DETECTION_WAIT);
 
     EXPECT_FALSE( sender.connected() );
 }

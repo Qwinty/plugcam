@@ -4,6 +4,9 @@
 #include <cmath>
 #include <cassert>
 
+#ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
+#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
+#endif
 
 namespace softcam {
 
@@ -44,6 +47,32 @@ void Timer::sleep(float seconds)
     {
         delay_msec = 1;
     }
+
+    struct SleepTimer
+    {
+        const HANDLE handle = CreateWaitableTimerExW(
+            nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+
+        ~SleepTimer()
+        {
+            if (handle)
+            {
+                CloseHandle(handle);
+            }
+        }
+    };
+    thread_local SleepTimer timer;
+    if (timer.handle)
+    {
+        LARGE_INTEGER due_time;
+        due_time.QuadPart = -static_cast<LONGLONG>(delay_msec) * 10000;
+        if (SetWaitableTimer(timer.handle, &due_time, 0, nullptr, nullptr, FALSE))
+        {
+            WaitForSingleObject(timer.handle, INFINITE);
+            return;
+        }
+    }
+
     HANDLE e = CreateEventA(nullptr, false, false, nullptr);
     if (e == nullptr)
     {

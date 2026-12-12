@@ -1,44 +1,57 @@
 #include "Watchdog.h"
 
-#include <thread>
+#include <windows.h>
 #include <atomic>
+#include <cmath>
+#include <system_error>
+#include <thread>
 #include "Misc.h"
 
 
 namespace softcam {
 
+struct Watchdog::Worker
+{
+    const HANDLE        m_quit_event = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    std::atomic<bool>   m_alive = true;
+    std::thread         m_thread;
+
+    Worker()
+    {
+        if (!m_quit_event)
+        {
+            throw std::system_error(GetLastError(), std::system_category(), "CreateEventW for watchdog");
+        }
+    }
+
+    ~Worker()
+    {
+        SetEvent(m_quit_event);
+        if (m_thread.joinable())
+        {
+            m_thread.join();
+        }
+        CloseHandle(m_quit_event);
+    }
+};
+
 Watchdog Watchdog::createHeartbeat(
                             float                       interval,
                             std::function<void()>       increment)
 {
-    struct Heartbeat
-    {
-        std::atomic<bool>   m_quit = false;
-        std::atomic<bool>   m_alive = true; // dummy
-        std::thread         m_thread;
-        ~Heartbeat()
-        {
-            m_quit = true;
-            m_thread.join();
-        }
-    };
+    Watchdog wd;
+    wd.m_worker = std::make_shared<Worker>();
+    auto quit_event = wd.m_worker->m_quit_event;
+    auto interval_ms = static_cast<DWORD>(std::lround(interval * 1000.0f));
 
-    auto heartbeat = std::make_shared<Heartbeat>();
-    auto quit = &heartbeat->m_quit;
-
-    heartbeat->m_thread = std::thread([quit, interval, increment]
+    wd.m_worker->m_thread = std::thread([quit_event, interval_ms, increment]
     {
-        while (!quit->load())
+        while (WaitForSingleObject(quit_event, interval_ms) == WAIT_TIMEOUT)
         {
-            Timer::sleep(interval);
             increment();
         }
     });
 
-    std::shared_ptr<std::atomic<bool>> holder(heartbeat, &heartbeat->m_alive);
-
-    Watchdog wd;
-    wd.m_flag_holder = holder;
     return wd;
 }
 
@@ -47,62 +60,42 @@ Watchdog Watchdog::createMonitor(
                             float                       timeout,
                             std::function<unsigned()>   read)
 {
-    struct Monitor
-    {
-        std::atomic<bool>   m_quit = false;
-        std::atomic<bool>   m_alive = true;
-        std::thread         m_thread;
-        ~Monitor()
-        {
-            m_quit = true;
-            m_thread.join();
-        }
-    };
+    Watchdog wd;
+    wd.m_worker = std::make_shared<Worker>();
+    auto monitor = wd.m_worker.get();
+    auto interval_ms = static_cast<DWORD>(std::lround(interval * 1000.0f));
 
-    auto monitor = std::make_shared<Monitor>();
-    auto ptr = monitor.get();
-
-    monitor->m_thread = std::thread([ptr, interval, timeout, read]
+    monitor->m_thread = std::thread([monitor, interval_ms, timeout, read]
     {
         unsigned last_value = read();
         Timer timer;
-        while (!ptr->m_quit.load())
+        while (WaitForSingleObject(monitor->m_quit_event, interval_ms) == WAIT_TIMEOUT)
         {
-            Timer::sleep(interval);
             unsigned value = read();
             if (last_value != value)
             {
                 last_value = value;
-                ptr->m_alive = true;
+                monitor->m_alive = true;
                 timer.reset();
             }
             if (timeout < timer.get())
             {
-                ptr->m_alive = false;
+                monitor->m_alive = false;
             }
         }
     });
 
-    std::shared_ptr<std::atomic<bool>> holder(monitor, &monitor->m_alive);
-
-    Watchdog wd;
-    wd.m_flag_holder = holder;
     return wd;
 }
 
 void Watchdog::stop()
 {
-    m_flag_holder.reset();
+    m_worker.reset();
 }
 
 bool Watchdog::alive() const
 {
-    if (m_flag_holder)
-    {
-        std::atomic<bool> *flag = static_cast<std::atomic<bool>*>(m_flag_holder.get());
-        return flag->load();
-    }
-    return false;
+    return m_worker && m_worker->m_alive.load();
 }
 
 } //namespace softcam

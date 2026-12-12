@@ -22,7 +22,8 @@ class Watchdog
     bool    alive() const;
 
  private:
-    std::shared_ptr<void>   m_flag_holder;
+    struct Worker;
+    std::shared_ptr<Worker> m_worker;
 };
 
 } //namespace softcam

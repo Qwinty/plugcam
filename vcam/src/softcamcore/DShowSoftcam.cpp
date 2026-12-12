@@ -483,10 +483,16 @@ HRESULT SoftcamStream::FillBuffer(IMediaSample *pms)
     BYTE *pData;
     pms->GetPointer(&pData);
     long lDataLen = pms->GetSize();
-    ZeroMemory(pData, (std::size_t)lDataLen);
+    const auto sample_size = static_cast<std::size_t>(lDataLen);
+    const auto dib_size = calcDIBSize(m_width, m_height);
     {
         if (auto fb = getParent()->acquireFrameBuffer())
         {
+            // transferToDIB writes the pixels, leaving row padding and the sample tail untouched.
+            if (sample_size != dib_size || dib_size != std::size_t{3} * m_width * m_height)
+            {
+                ZeroMemory(pData, sample_size);
+            }
             bool active = fb.waitForNewFrame(m_frame_counter);
             fb.transferToDIB(pData, &m_frame_counter);
 
@@ -497,19 +503,18 @@ HRESULT SoftcamStream::FillBuffer(IMediaSample *pms)
                 getParent()->releaseFrameBuffer();
 
                 // Save the last image for a placeholder.
-                const std::size_t size = calcDIBSize(m_width, m_height);
                 if (!m_screenshot)
                 {
-                    m_screenshot.reset(new uint8_t[size]);
+                    m_screenshot.reset(new uint8_t[dib_size]);
                 }
                 {
                     // Darken the image to indicate that the source is inactive.
-                    for (std::size_t i = 0; i < size; i++)
+                    for (std::size_t i = 0; i < dib_size; i++)
                     {
                         pData[i] /= 4;
                     }
                 }
-                std::memcpy(m_screenshot.get(), pData, size);
+                std::memcpy(m_screenshot.get(), pData, dib_size);
             }
         }
         else
@@ -518,10 +523,17 @@ HRESULT SoftcamStream::FillBuffer(IMediaSample *pms)
             m_frame_counter = 0;
             Timer::sleep(0.100f);
 
-            const std::size_t size = calcDIBSize(m_width, m_height);
             if (m_screenshot)
             {
-                std::memcpy(pData, m_screenshot.get(), size);
+                std::memcpy(pData, m_screenshot.get(), dib_size);
+                if (sample_size > dib_size)
+                {
+                    ZeroMemory(pData + dib_size, sample_size - dib_size);
+                }
+            }
+            else
+            {
+                ZeroMemory(pData, sample_size);
             }
         }
 

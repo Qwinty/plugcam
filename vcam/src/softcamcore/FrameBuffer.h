@@ -51,8 +51,8 @@ class FrameBuffer
 
     void            release();
 
-    static constexpr float WATCHDOG_HEARTBEAT_INTERVAL = 0.02f;
-    static constexpr float WATCHDOG_MONITOR_INTERVAL = 0.02f;
+    static constexpr float WATCHDOG_HEARTBEAT_INTERVAL = 0.1f;
+    static constexpr float WATCHDOG_MONITOR_INTERVAL = 0.1f;
     static constexpr float WATCHDOG_TIMEOUT = 0.5f;
 
  private:

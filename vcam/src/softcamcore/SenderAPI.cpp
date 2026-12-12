@@ -12,6 +12,8 @@ struct Camera
 {
     softcam::FrameBuffer    m_frame_buffer;
     softcam::Timer          m_timer;
+    const float             m_framerate;
+    bool                    m_first = true;
 };
 
 std::atomic<Camera*>    s_camera;
@@ -26,7 +28,7 @@ CameraHandle    CreateCamera(int width, int height, float framerate)
 {
     if (auto fb = FrameBuffer::create(width, height, framerate))
     {
-        Camera* camera = new Camera{ fb, Timer() };
+        Camera* camera = new Camera{ fb, Timer(), framerate };
         Camera* expected = nullptr;
         if (s_camera.compare_exchange_strong(expected, camera))
         {
@@ -52,8 +54,7 @@ void            SendFrame(CameraHandle camera, const void* image_bits)
     Camera* target = static_cast<Camera*>(camera);
     if (target && s_camera.load() == target && image_bits)
     {
-        auto framerate = target->m_frame_buffer.framerate();
-        auto frame_counter = target->m_frame_buffer.frameCounter();
+        const auto framerate = target->m_framerate;
 
         // To deliver frames in the regular period, we sleep here a bit
         // before we deliver the new frame if it's not the time yet.
@@ -65,8 +66,9 @@ void            SendFrame(CameraHandle camera, const void* image_bits)
         // irregular delivery.
         if (0.0f < framerate)
         {
-            if (0 == frame_counter) // the first frame
+            if (target->m_first)
             {
+                target->m_first = false;
                 target->m_timer.reset();
             }
             else

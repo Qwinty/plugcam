@@ -4,6 +4,7 @@
 #include <atomic>
 #include <thread>
 #include <chrono>
+#include <future>
 
 
 namespace WatchdogTest {
@@ -12,6 +13,22 @@ namespace sc = softcam;
 #define SLEEP_S(sec) \
         std::this_thread::sleep_for(std::chrono::milliseconds((int)((sec) * 1000)))
 
+
+template <typename Predicate>
+bool waitFor(Predicate ready)
+{
+    using namespace std::chrono;
+    const auto deadline = steady_clock::now() + milliseconds(500);
+    while (!ready())
+    {
+        if (steady_clock::now() >= deadline)
+        {
+            return false;
+        }
+        std::this_thread::sleep_for(milliseconds(10));
+    }
+    return true;
+}
 
 TEST(Watchdog, Basic)
 {
@@ -77,6 +94,52 @@ TEST(Watchdog, MonitorStops)
     EXPECT_EQ( monitor.alive(), false );
 }
 
+TEST(Watchdog, HeartbeatStopInterruptsInterval)
+{
+    using namespace std::chrono;
+    std::promise<void> first_tick;
+    auto ready = first_tick.get_future();
+    auto heartbeat = sc::Watchdog::createHeartbeat(0.1f, [&, first = true]() mutable
+    {
+        if (first)
+        {
+            first = false;
+            first_tick.set_value();
+        }
+    });
+
+    ASSERT_EQ( ready.wait_for(seconds(1)), std::future_status::ready );
+    std::this_thread::sleep_for(milliseconds(10));
+    auto start = steady_clock::now();
+    heartbeat.stop();
+    const auto elapsed = duration_cast<microseconds>(steady_clock::now() - start);
+    EXPECT_LT( elapsed.count(), 30000 );
+}
+
+TEST(Watchdog, MonitorDestructorInterruptsInterval)
+{
+    using namespace std::chrono;
+    std::promise<void> first_tick;
+    auto ready = first_tick.get_future();
+    steady_clock::time_point start;
+    {
+        auto monitor = sc::Watchdog::createMonitor(0.1f, 0.5f, [&, reads = 0]() mutable
+        {
+            if (++reads == 2)
+            {
+                first_tick.set_value();
+            }
+            return 0u;
+        });
+
+        ASSERT_EQ( ready.wait_for(seconds(1)), std::future_status::ready );
+        std::this_thread::sleep_for(milliseconds(10));
+        start = steady_clock::now();
+    }
+    const auto elapsed = duration_cast<microseconds>(steady_clock::now() - start);
+    EXPECT_LT( elapsed.count(), 30000 );
+}
+
 TEST(Watchdog, HeartbeatUpdatesSignal)
 {
     const float HEARTBEAT_INTERVAL = 0.01f;
@@ -87,23 +150,19 @@ TEST(Watchdog, HeartbeatUpdatesSignal)
                         HEARTBEAT_INTERVAL,
                         [&] { ++signal; });
 
-    SLEEP_S(HEARTBEAT_INTERVAL * 3);
+    ASSERT_TRUE( waitFor([&] { return signal.load() != 0; }) );
     EXPECT_EQ( heartbeat.alive(), true );
-    auto value1 = signal.load();
-    EXPECT_NE( value1, 0u );
+    const auto first_value = signal.load();
 
-    SLEEP_S(HEARTBEAT_INTERVAL * 3);
+    ASSERT_TRUE( waitFor([&] { return signal.load() != first_value; }) );
     EXPECT_EQ( heartbeat.alive(), true );
-    auto value2 = signal.load();
-    EXPECT_NE( value2, value1 );
 
     heartbeat.stop();
-    auto value3 = signal.load();
+    const auto stopped_value = signal.load();
     EXPECT_EQ( heartbeat.alive(), false );
 
     SLEEP_S(HEARTBEAT_INTERVAL * 3);
-    auto value4 = signal.load();
-    EXPECT_EQ( value3, value4 );
+    EXPECT_EQ( stopped_value, signal.load() );
 }
 
 TEST(Watchdog, MonitorContinues)
@@ -163,8 +222,7 @@ TEST(Watchdog, MonitorDetectsRevival)
                         HEARTBEAT_INTERVAL,
                         [&] { ++signal; });
 
-    SLEEP_S(HEARTBEAT_INTERVAL * 2 + MONITOR_INTERVAL * 2);
-    EXPECT_EQ( monitor.alive(), true );
+    EXPECT_TRUE( waitFor([&] { return monitor.alive(); }) );
 }
 
 } //namespace WatchdogTest

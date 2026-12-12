@@ -968,6 +968,48 @@ TEST_F(SoftcamStream, CSourceStreamFillBufferNormal)
     th.join();
 }
 
+TEST_F(SoftcamStream, CSourceStreamFillBufferClearsOversizedSampleTail)
+{
+    auto fb = createFrameBufer(320, 240, 60);
+    ASSERT_TRUE( *fb );
+    SetUpSoftcamStream();
+    ASSERT_NE( m_stream, nullptr );
+    ASSERT_EQ( m_softcam->Run(0), S_OK );
+
+    constexpr std::size_t dib_size = 320 * 240 * 3;
+    std::vector<BYTE> input(dib_size, 252);
+    std::vector<BYTE> sample(dib_size + 16, 123);
+    MediaSampleMock media_sample(sample.data(), sample.size());
+    fb->write(input.data());
+
+    auto expect_sample = [&](BYTE pixel)
+    {
+        std::fill(sample.begin(), sample.end(), BYTE{123});
+        ASSERT_EQ( m_stream->FillBuffer(&media_sample), NOERROR );
+        EXPECT_TRUE( std::all_of(sample.begin(), sample.begin() + dib_size,
+                                 [pixel](BYTE b) { return b == pixel; }) );
+        EXPECT_TRUE( std::all_of(sample.begin() + dib_size, sample.end(),
+                                 [](BYTE b) { return b == 0; }) );
+    };
+
+    expect_sample(252);
+    fb->deactivate();
+    expect_sample(63);
+    fb->release();
+    expect_sample(63);
+}
+
+TEST_F(SoftcamStream, CSourceStreamFillBufferClearsSampleWithNoServer)
+{
+    SetUpSoftcamStream();
+    ASSERT_NE( m_stream, nullptr );
+    std::vector<BYTE> sample(320 * 240 * 3 + 16, 123);
+    MediaSampleMock media_sample(sample.data(), sample.size());
+
+    ASSERT_EQ( m_stream->FillBuffer(&media_sample), NOERROR );
+    EXPECT_TRUE( std::all_of(sample.begin(), sample.end(), [](BYTE b) { return b == 0; }) );
+}
+
 TEST_F(SoftcamStream, CSourceStreamGetMediaTypeNoServer)
 {
     SetUpSoftcamStream();
