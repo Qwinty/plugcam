@@ -31,9 +31,11 @@ arrange a private channel for the details.
 - Plugcam has no servers. Video and audio go only between your phone and your PC, over USB or your
   local Wi-Fi.
 - The only requests to the internet are:
-  1. An optional daily check of the GitHub releases (`latest.json`) for updates, which you can turn
-     off in Settings. On Windows, when you click Update, Plugcam also downloads the new installer or
-     portable ZIP from GitHub and verifies its updater signature before installing it.
+  1. An optional daily check of the GitHub releases (`latest-windows.json`,
+     `latest-windows-portable.json`, or `latest-linux.json`, with `latest.json` fallback) for
+     updates, which you can turn off in Settings. On Windows, when you click Update, Plugcam also
+     downloads the new installer or portable ZIP from GitHub and verifies its updater signature
+     before installing it.
   2. On Windows only, when you ask Plugcam to install a virtual cable, the official VB-CABLE ZIP
      package from VB-Audio. Plugcam extracts it and verifies the extracted installer's Authenticode
      signature and VB-Audio publisher before running it.

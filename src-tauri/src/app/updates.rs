@@ -1,6 +1,8 @@
 //! Updates from GitHub Releases: a check at start and once a day (unless turned off), and an
-//! install when the user asks. The manifest (`latest.json`) and every file in it are signed with
-//! the key whose public half is in tauri.conf.json, so a changed download is refused.
+//! install when the user asks. Each release publishes identical signed manifests per platform
+//! (`latest-windows.json`, `latest-windows-portable.json`, `latest-linux.json`) alongside
+//! `latest.json` (used as fallback and by older builds). Every file listed in the manifest is
+//! signed with the key whose public half is in tauri.conf.json, so a changed download is refused.
 //!
 //! The installed app downloads the new installer, which replaces it and starts it again. The
 //! portable one downloads the portable zip and swaps its own files (see `crate::portable`).
@@ -22,12 +24,36 @@ use crate::portable;
 
 const FIRST_CHECK_DELAY: Duration = Duration::from_secs(10);
 const CHECK_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
+const MANIFEST_BASE_URL: &str = "https://github.com/Qwinty/plugcam/releases/latest/download";
+const LEGACY_MANIFEST: &str = "latest.json";
 /// Manifest entries: the installer for installed copies, the zip for portable ones.
 const TARGET_INSTALLER: &str = "windows-x86_64";
 #[cfg(windows)]
 const TARGET_PORTABLE: &str = "windows-x86_64-portable";
 /// Linux builds only notify: the user downloads the package from GitHub Releases.
 const MANUAL: bool = cfg!(target_os = "linux");
+
+fn manifest_name(portable: bool) -> &'static str {
+    if cfg!(target_os = "linux") {
+        "latest-linux.json"
+    } else if portable {
+        "latest-windows-portable.json"
+    } else {
+        "latest-windows.json"
+    }
+}
+
+fn resolve_endpoints(override_url: Option<&str>, portable: bool) -> Result<Vec<tauri::Url>, String> {
+    if let Some(url) = override_url.and_then(|u| u.parse().ok()) {
+        return Ok(vec![url]);
+    }
+    let primary = format!("{MANIFEST_BASE_URL}/{}", manifest_name(portable));
+    let fallback = format!("{MANIFEST_BASE_URL}/{LEGACY_MANIFEST}");
+    [primary, fallback]
+        .into_iter()
+        .map(|u| u.parse().map_err(|e| format!("invalid update endpoint {u}: {e}")))
+        .collect()
+}
 
 #[derive(Debug, Clone, Serialize, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
@@ -94,25 +120,32 @@ impl Updates {
 }
 
 fn updater(app: &AppHandle) -> Result<tauri_plugin_updater::Updater, String> {
-    // Linux only reads the version and release notes from `latest.json` and never downloads
-    // anything, so it asks for the Windows installer entry, the one every release has; the
-    // manifest and its signing key stay as they are.
+    // Linux only reads the version and release notes from `latest-linux.json` (falling back to
+    // `latest.json`) and never downloads anything, so it asks for the Windows installer entry,
+    // the one every release has; the manifest and its signing key stay as they are.
+    let is_portable = portable::is_portable();
     #[cfg(windows)]
-    let target = if portable::is_portable() { TARGET_PORTABLE } else { TARGET_INSTALLER };
+    let target = if is_portable { TARGET_PORTABLE } else { TARGET_INSTALLER };
     #[cfg(target_os = "linux")]
     let target = TARGET_INSTALLER;
-    let mut builder = app.updater_builder().target(target).timeout(Duration::from_secs(30));
-    // For testing against a local server; the files must still carry our signature.
-    if let Some(url) = std::env::var("PLUGCAM_UPDATE_URL").ok().and_then(|u| u.parse().ok()) {
-        builder = builder.endpoints(vec![url]).map_err(|e| e.to_string())?;
-    }
+    let env_url = std::env::var("PLUGCAM_UPDATE_URL").ok();
+    // PLUGCAM_UPDATE_URL allows testing against a local server; files must still carry our signature.
+    let endpoints = resolve_endpoints(env_url.as_deref(), is_portable)?;
+    let builder = app
+        .updater_builder()
+        .target(target)
+        .timeout(Duration::from_secs(30))
+        .endpoints(endpoints)
+        .map_err(|e| e.to_string())?;
     // Windows installer only; Linux never installs, so there is nothing to make way for.
     #[cfg(windows)]
-    if !portable::is_portable() {
+    let builder = if !is_portable {
         let app = app.clone();
         // The installer takes over from here: stop the camera and let adb go first.
-        builder = builder.on_before_exit(move || app.state::<Arc<Controller>>().shutdown());
-    }
+        builder.on_before_exit(move || app.state::<Arc<Controller>>().shutdown())
+    } else {
+        builder
+    };
     builder.build().map_err(|e| e.to_string())
 }
 
@@ -272,5 +305,49 @@ mod tests {
     fn manifest_target_is_the_installer_entry() {
         // Linux asks for it too, only to read the version and notes (see `updater`).
         assert_eq!(TARGET_INSTALLER, "windows-x86_64");
+    }
+
+    #[test]
+    fn default_endpoints_use_platform_manifest_with_legacy_fallback() {
+        let installed = resolve_endpoints(None, false).unwrap();
+        let expected_installed = if cfg!(target_os = "linux") {
+            "https://github.com/Qwinty/plugcam/releases/latest/download/latest-linux.json"
+        } else {
+            "https://github.com/Qwinty/plugcam/releases/latest/download/latest-windows.json"
+        };
+        assert_eq!(
+            installed.iter().map(tauri::Url::as_str).collect::<Vec<_>>(),
+            vec![
+                expected_installed,
+                "https://github.com/Qwinty/plugcam/releases/latest/download/latest.json",
+            ]
+        );
+
+        let portable = resolve_endpoints(None, true).unwrap();
+        let expected_portable = if cfg!(target_os = "linux") {
+            "https://github.com/Qwinty/plugcam/releases/latest/download/latest-linux.json"
+        } else {
+            "https://github.com/Qwinty/plugcam/releases/latest/download/latest-windows-portable.json"
+        };
+        assert_eq!(
+            portable.iter().map(tauri::Url::as_str).collect::<Vec<_>>(),
+            vec![
+                expected_portable,
+                "https://github.com/Qwinty/plugcam/releases/latest/download/latest.json",
+            ]
+        );
+    }
+
+    #[test]
+    fn override_url_replaces_default_endpoints_and_ignores_invalid() {
+        let custom = resolve_endpoints(Some("http://127.0.0.1:8000/latest.json"), false).unwrap();
+        assert_eq!(
+            custom.iter().map(tauri::Url::as_str).collect::<Vec<_>>(),
+            vec!["http://127.0.0.1:8000/latest.json"]
+        );
+
+        let invalid = resolve_endpoints(Some("not a url"), false).unwrap();
+        assert_eq!(invalid.len(), 2);
+        assert!(invalid[1].as_str().ends_with("/latest.json"));
     }
 }
