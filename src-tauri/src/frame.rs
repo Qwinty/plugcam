@@ -1,8 +1,9 @@
 //! Decoded NV12 picture → BGR frame of the virtual camera: color conversion, scaling to fit
 //! with black bars, optional picture adjustments, rotation and mirroring.
 
-use fast_image_resize::images::{Image, ImageRef};
-use fast_image_resize::{FilterType, PixelType, ResizeAlg, ResizeOptions, Resizer};
+use fast_image_resize::images::{TypedImage, TypedImageRef};
+use fast_image_resize::pixels::{U8, U8x2};
+use fast_image_resize::{FilterType, PixelTrait, ResizeAlg, ResizeOptions, Resizer};
 use yuvutils_rs::{YuvBiPlanarImage, YuvConversionMode, YuvRange, YuvStandardMatrix};
 
 /// How the YUV values are to be read. Phones (OnePlus 11R included) send full-range BT.601,
@@ -390,16 +391,16 @@ impl FrameConverter {
     }
 
     /// What a decoder should do to a `width`x`height` picture before `convert`: crop it and
-    /// scale it to the size it will have in the frame. `None` when nothing is cropped (the
-    /// picture is then scaled on the CPU as before, if at all).
+    /// scale it to the size it will have in the frame. Uncropped pictures use the GPU only
+    /// when the placed picture is smaller than the source.
     pub fn prescale(&self, width: u32, height: u32) -> Option<Prescale> {
         let (x, y, w, h) = self.crop.in_source(self.rotation, self.mirror).rect(width, height);
-        if (x, y, w, h) == (0, 0, width, height) {
+        let cropped = (x, y, w, h) != (0, 0, width, height);
+        let place = self.place(w, h, cropped);
+        let (out_width, out_height) = shown_picture((place.width, place.height), self.rotation);
+        if !cropped && u64::from(out_width) * u64::from(out_height) >= u64::from(w) * u64::from(h) {
             return None;
         }
-        let place = self.place(w, h, true);
-        let turned = matches!(self.rotation, 90 | 270);
-        let (out_width, out_height) = if turned { (place.height, place.width) } else { (place.width, place.height) };
         // NV12 comes in 2x2 blocks.
         if out_width % 2 != 0 || out_height % 2 != 0 {
             return None;
@@ -427,7 +428,6 @@ impl FrameConverter {
         };
         let cropped = (cx, cy, w, h) != (0, 0, frame.width, frame.height);
 
-        let turned = matches!(self.rotation, 90 | 270);
         let place = self.place(w, h, cropped);
         if self.placement != Some(place) {
             // Bars are only painted when the geometry changes; frames overwrite the picture area.
@@ -437,7 +437,7 @@ impl FrameConverter {
 
         // Work at the final size as early as possible: scale the NV12 planes (half the bytes
         // of BGR), convert the colors, and only then rotate the now small picture.
-        let (sw, sh) = if turned { (place.height, place.width) } else { (place.width, place.height) };
+        let (sw, sh) = shown_picture((place.width, place.height), self.rotation);
         let scale = (sw, sh) != (w, h);
         // The scaler reads the kept rectangle straight from the planes, so cropping costs no
         // copy. Its filter also reads a few pixels past the rectangle, so it must stay clear
@@ -452,11 +452,11 @@ impl FrameConverter {
         let (y_plane, uv_plane) = if in_place {
             let r = &mut self.resizer;
             let y_src = (frame.y_stride, frame.height);
-            resize_plane(r, frame.y, y_src, (cx, cy, w, h), &mut self.scaled_y, (sw, sh), PixelType::U8)?;
+            resize_plane::<U8>(r, frame.y, y_src, (cx, cy, w, h), &mut self.scaled_y, (sw, sh))?;
             let uv_src = (frame.uv_stride / 2, frame.height.div_ceil(2));
             let uv_rect = (cx / 2, cy / 2, w.div_ceil(2), h.div_ceil(2));
             let uv_size = (sw.div_ceil(2), sh.div_ceil(2));
-            resize_plane(r, frame.uv, uv_src, uv_rect, &mut self.scaled_uv, uv_size, PixelType::U8x2)?;
+            resize_plane::<U8x2>(r, frame.uv, uv_src, uv_rect, &mut self.scaled_uv, uv_size)?;
             (&self.scaled_y[..], &self.scaled_uv[..])
         } else {
             let (y_plane, uv_plane) = if frame.y_stride == w && frame.uv_stride == w && !cropped {
@@ -471,10 +471,10 @@ impl FrameConverter {
             };
             if scale {
                 let r = &mut self.resizer;
-                resize_plane(r, y_plane, (w, h), (0, 0, w, h), &mut self.scaled_y, (sw, sh), PixelType::U8)?;
+                resize_plane::<U8>(r, y_plane, (w, h), (0, 0, w, h), &mut self.scaled_y, (sw, sh))?;
                 let (cw, ch) = (w.div_ceil(2), h.div_ceil(2));
                 let uv_size = (sw.div_ceil(2), sh.div_ceil(2));
-                resize_plane(r, uv_plane, (cw, ch), (0, 0, cw, ch), &mut self.scaled_uv, uv_size, PixelType::U8x2)?;
+                resize_plane::<U8x2>(r, uv_plane, (cw, ch), (0, 0, cw, ch), &mut self.scaled_uv, uv_size)?;
                 (&self.scaled_y[..], &self.scaled_uv[..])
             } else {
                 (y_plane, uv_plane)
@@ -516,7 +516,6 @@ impl FrameConverter {
             (y_plane, uv_plane)
         };
 
-        self.src_bgr.resize(sw as usize * sh as usize * 3, 0);
         let yuv = YuvBiPlanarImage {
             y_plane,
             y_stride: sw,
@@ -527,6 +526,28 @@ impl FrameConverter {
         };
         let range = if frame.color.full_range { YuvRange::Full } else { YuvRange::Limited };
         let matrix = if frame.color.bt709 { YuvStandardMatrix::Bt709 } else { YuvStandardMatrix::Bt601 };
+        let row_len = place.width as usize * 3;
+        let out_row_len = self.out_width as usize * 3;
+        let start = place.y as usize * out_row_len + place.x as usize * 3;
+        if self.rotation == 0 {
+            // yuvutils walks pairs of whole strides, then uses the remainder for an odd last row.
+            let len = if sh.is_multiple_of(2) {
+                out_row_len * sh as usize
+            } else {
+                out_row_len * (sh as usize - 1) + row_len
+            };
+            if let Some(dst) = self.out.get_mut(start..start + len) {
+                yuvutils_rs::yuv_nv12_to_bgr(&yuv, dst, out_row_len as u32, range, matrix, YuvConversionMode::Balanced)?;
+                if self.mirror {
+                    for row in dst.chunks_mut(out_row_len) {
+                        row[..row_len].as_chunks_mut::<3>().0.reverse();
+                    }
+                }
+                return Ok(&self.out);
+            }
+        }
+
+        self.src_bgr.resize(sw as usize * sh as usize * 3, 0);
         yuvutils_rs::yuv_nv12_to_bgr(&yuv, &mut self.src_bgr, sw * 3, range, matrix, YuvConversionMode::Balanced)?;
 
         let picture: &[u8] = if self.rotation == 0 {
@@ -537,11 +558,9 @@ impl FrameConverter {
             self.rotated.as_flattened()
         };
 
-        let row_len = place.width as usize * 3;
-        let out_row_len = self.out_width as usize * 3;
         for (row_idx, row) in picture.chunks_exact(row_len).enumerate() {
-            let start = (place.y as usize + row_idx) * out_row_len + place.x as usize * 3;
-            let dst = &mut self.out[start..start + row_len];
+            let row_start = start + row_idx * out_row_len;
+            let dst = &mut self.out[row_start..row_start + row_len];
             if self.mirror {
                 let (dst_pixels, _) = dst.as_chunks_mut::<3>();
                 let (src_pixels, _) = row.as_chunks::<3>();
@@ -556,26 +575,25 @@ impl FrameConverter {
     }
 }
 
-/// Scales the `rect` (x, y, width, height) of a plane of `pixel`s, `src_size` pixels wide
+/// Scales the `rect` (x, y, width, height) of a plane of `P` pixels, `src_size` pixels wide
 /// (the stride) and high, into `dst` at `dst_size`.
-fn resize_plane(
+fn resize_plane<P: PixelTrait>(
     resizer: &mut Resizer,
     src: &[u8],
     src_size: (u32, u32),
     rect: (u32, u32, u32, u32),
     dst: &mut Vec<u8>,
     dst_size: (u32, u32),
-    pixel: PixelType,
 ) -> Result<(), FrameError> {
     let err = |e: &dyn std::fmt::Display| FrameError::Resize(e.to_string());
-    dst.resize(dst_size.0 as usize * dst_size.1 as usize * pixel.size(), 0);
-    let src = ImageRef::new(src_size.0, src_size.1, src, pixel).map_err(|e| err(&e))?;
-    let mut dst = Image::from_slice_u8(dst_size.0, dst_size.1, dst, pixel).map_err(|e| err(&e))?;
+    dst.resize(dst_size.0 as usize * dst_size.1 as usize * size_of::<P>(), 0);
+    let src = TypedImageRef::<P>::from_buffer(src_size.0, src_size.1, src).map_err(|e| err(&e))?;
+    let mut dst = TypedImage::<P>::from_buffer(dst_size.0, dst_size.1, dst).map_err(|e| err(&e))?;
     let mut options = ResizeOptions::new().resize_alg(ResizeAlg::Convolution(FilterType::Bilinear));
     if rect != (0, 0, src_size.0, src_size.1) {
         options = options.crop(rect.0 as f64, rect.1 as f64, rect.2 as f64, rect.3 as f64);
     }
-    resizer.resize(&src, &mut dst, &options).map_err(|e| err(&e))
+    resizer.resize_typed(&src, &mut dst, &options).map_err(|e| err(&e))
 }
 
 /// Rotates a `w`x`h` plane (rows `stride` elements apart) clockwise into a tight buffer.
@@ -900,7 +918,6 @@ mod tests {
     #[test]
     fn prescaled_pictures_are_not_cropped_again() {
         let mut conv = FrameConverter::new(16, 8);
-        assert_eq!(conv.prescale(32, 16), None);
         conv.set_crop(Crop::percent(25.0, 25.0, 0.0, 0.0));
         let p = conv.prescale(32, 16).unwrap();
         assert_eq!(p, Prescale { x: 8, y: 0, width: 16, height: 16, out_width: 8, out_height: 8 });
@@ -917,6 +934,109 @@ mod tests {
         conv.set_rotation(90);
         conv.set_crop(Crop::percent(0.0, 0.0, 50.0, 0.0));
         assert_eq!(conv.prescale(32, 16), Some(Prescale { x: 16, y: 0, width: 16, height: 16, out_width: 8, out_height: 8 }));
+    }
+
+    #[test]
+    fn uncropped_gpu_downscale_matches_cpu_placement() {
+        let cases = [
+            ((1920, 1080), (1440, 1080), 0, Placement { width: 1440, height: 810, x: 0, y: 135 }),
+            ((1080, 2400), (1920, 1080), 0, Placement { width: 486, height: 1080, x: 717, y: 0 }),
+            ((1920, 1080), (1280, 704), 90, Placement { width: 396, height: 704, x: 442, y: 0 }),
+            ((1920, 1080), (1280, 704), 270, Placement { width: 396, height: 704, x: 442, y: 0 }),
+            ((1600, 898), (1280, 720), 0, Placement { width: 1280, height: 718, x: 0, y: 1 }),
+        ];
+        for ((w, h), (out_w, out_h), rotation, expected) in cases {
+            let mut converter = FrameConverter::new(out_w, out_h);
+            converter.set_rotation(rotation);
+            let p = converter.prescale(w, h).unwrap();
+            assert_eq!((p.x, p.y, p.width, p.height), (0, 0, w, h));
+            let (pw, ph) = (p.out_width, p.out_height);
+            let (y, uv) = solid(pw, ph, [128, 128, 128]);
+            converter.convert(&Nv12Frame { prescaled: true, ..frame(pw, ph, &y, &uv) }).unwrap();
+            let gpu_placement = converter.placement;
+            assert_eq!(gpu_placement, Some(expected));
+
+            let (y, uv) = solid(w, h, [128, 128, 128]);
+            converter.convert(&frame(w, h, &y, &uv)).unwrap();
+            assert_eq!(converter.placement, gpu_placement, "{w}x{h} to {out_w}x{out_h} at {rotation}°");
+        }
+    }
+
+    #[test]
+    fn uncropped_prescale_skips_upscale_equal_size_and_odd_destinations() {
+        let converter = FrameConverter::new(1920, 1080);
+        assert_eq!(converter.prescale(1280, 720), None);
+        assert_eq!(converter.prescale(1920, 1080), None);
+        let mut converter = FrameConverter::new(1280, 722);
+        converter.set_rotation(90);
+        assert_eq!(converter.prescale(1920, 960), None); // placed width is 361
+    }
+
+    #[test]
+    fn direct_bgr_matches_tightly_packed_conversion_and_copy() {
+        let cases = [
+            ((1024, 576), (1024, 576), (0, 0), true),
+            ((1080, 608), (1080, 720), (0, 56), true),
+            ((1080, 607), (1080, 720), (0, 56), true),
+            ((720, 1080), (1080, 1080), (180, 0), false),
+            ((720, 1079), (1080, 1079), (180, 0), true),
+        ];
+        for ((w, h), (out_w, out_h), (x, y), direct) in cases {
+            let (w, h): (u32, u32) = (w, h);
+            let luma: Vec<_> = (0..w * h).map(|i| (32 + (i % w * 3 + i / w * 7) % 192) as u8).collect();
+            let chroma: Vec<_> = (0..w * h.div_ceil(2)).map(|i| (96 + i % 64) as u8).collect();
+            let yuv = YuvBiPlanarImage {
+                y_plane: &luma,
+                y_stride: w,
+                uv_plane: &chroma,
+                uv_stride: w,
+                width: w,
+                height: h,
+            };
+            let mut packed = vec![0; (w * h * 3) as usize];
+            yuvutils_rs::yuv_nv12_to_bgr(
+                &yuv, &mut packed, w * 3, YuvRange::Full, YuvStandardMatrix::Bt601, YuvConversionMode::Balanced,
+            )
+            .unwrap();
+
+            let padded = |plane: &[u8]| {
+                let mut bytes = vec![255; plane.len() / w as usize * 1088];
+                for (src, dst) in plane.chunks_exact(w as usize).zip(bytes.as_chunks_mut::<1088>().0) {
+                    dst[..src.len()].copy_from_slice(src);
+                }
+                bytes
+            };
+            let (padded_y, padded_uv) = (padded(&luma), padded(&chroma));
+            for mirror in [false, true] {
+                let mut expected = vec![0; (out_w * out_h * 3) as usize];
+                for row in 0..h {
+                    for col in 0..w {
+                        let src_col = if mirror { w - 1 - col } else { col };
+                        let src = ((row * w + src_col) * 3) as usize;
+                        let dst = (((y + row) * out_w + x + col) * 3) as usize;
+                        expected[dst..dst + 3].copy_from_slice(&packed[src..src + 3]);
+                    }
+                }
+                for prescaled in [false, true] {
+                    for (src_y, src_uv, stride) in [(&luma, &chroma, w), (&padded_y, &padded_uv, 1088)] {
+                        let input = Nv12Frame {
+                            prescaled,
+                            y_stride: stride,
+                            uv_stride: stride,
+                            ..frame(w, h, src_y, src_uv)
+                        };
+                        let mut converter = FrameConverter::new(out_w, out_h);
+                        converter.set_mirror(mirror);
+                        let actual = converter.convert(&input).unwrap();
+                        assert!(
+                            actual == expected,
+                            "{w}x{h} to {out_w}x{out_h}, mirror={mirror}, prescaled={prescaled}, stride={stride}",
+                        );
+                        assert_eq!(converter.src_bgr.is_empty(), direct);
+                    }
+                }
+            }
+        }
     }
 
     #[test]

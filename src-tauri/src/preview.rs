@@ -7,8 +7,9 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant};
 
-use fast_image_resize::images::{Image, ImageRef};
-use fast_image_resize::{FilterType, PixelType, ResizeAlg, ResizeOptions, Resizer};
+use fast_image_resize::images::{TypedImage, TypedImageRef};
+use fast_image_resize::pixels::U8x3;
+use fast_image_resize::{FilterType, ResizeAlg, ResizeOptions, Resizer};
 
 const INTERVAL: Duration = Duration::from_millis(25);
 /// Widest preview sent, whatever the window asks for.
@@ -41,6 +42,7 @@ struct Slot {
     width: u32,
     height: u32,
     fresh: bool,
+    release: bool,
     last: Option<Instant>,
 }
 
@@ -51,6 +53,16 @@ impl PreviewSlot {
 
     pub fn is_enabled(&self) -> bool {
         self.enabled.load(Ordering::Relaxed)
+    }
+
+    pub fn release(&self) {
+        let mut s = self.inner.lock().unwrap();
+        self.set_enabled(false);
+        s.frame = Vec::new();
+        s.fresh = false;
+        s.release = true;
+        s.last = None;
+        self.ready.notify_one();
     }
 
     pub fn set_uncropped(&self, on: bool) {
@@ -75,11 +87,8 @@ impl PreviewSlot {
 
     /// Called by the pipeline for every frame; copies at most 40 of them per second.
     pub fn offer(&self, bgr: &[u8], width: u32, height: u32) {
-        if !self.is_enabled() {
-            return;
-        }
         let mut s = self.inner.lock().unwrap();
-        if s.last.is_some_and(|t| t.elapsed() < INTERVAL) {
+        if !self.is_enabled() || s.last.is_some_and(|t| t.elapsed() < INTERVAL) {
             return;
         }
         s.frame.clear();
@@ -88,10 +97,15 @@ impl PreviewSlot {
         self.ready.notify_one();
     }
 
-    /// Waits up to `timeout` for a new frame and hands it over, swapping buffers with `buf`.
-    pub fn take(&self, buf: &mut Vec<u8>, timeout: Duration) -> Option<(u32, u32)> {
+    /// Waits for a frame or release. Releases the consumer's buffers before swapping in a
+    /// frame that arrived after a reopen.
+    pub fn take(&self, buf: &mut Vec<u8>, release_encoder: impl FnOnce()) -> Option<(u32, u32)> {
         let guard = self.inner.lock().unwrap();
-        let (mut s, _) = self.ready.wait_timeout_while(guard, timeout, |s| !s.fresh).unwrap();
+        let mut s = self.ready.wait_while(guard, |s| !s.fresh && !s.release).unwrap();
+        if std::mem::take(&mut s.release) {
+            *buf = Vec::new();
+            release_encoder();
+        }
         if !s.fresh {
             return None;
         }
@@ -116,6 +130,11 @@ impl PreviewEncoder {
         self.max_width = max_width;
     }
 
+    pub fn release(&mut self) {
+        self.scaled = Vec::new();
+        self.resizer.reset_internal_buffers();
+    }
+
     /// Scales a BGR frame down to `max_width` (keeping the aspect ratio) and encodes it as JPEG.
     pub fn encode(&mut self, bgr: &[u8], width: u32, height: u32) -> Result<Vec<u8>, String> {
         let (w, h) = if width > self.max_width {
@@ -127,10 +146,10 @@ impl PreviewEncoder {
             bgr
         } else {
             self.scaled.resize(w as usize * h as usize * 3, 0);
-            let src = ImageRef::new(width, height, bgr, PixelType::U8x3).map_err(|e| e.to_string())?;
-            let mut dst = Image::from_slice_u8(w, h, &mut self.scaled, PixelType::U8x3).map_err(|e| e.to_string())?;
+            let src = TypedImageRef::<U8x3>::from_buffer(width, height, bgr).map_err(|e| e.to_string())?;
+            let mut dst = TypedImage::<U8x3>::from_buffer(w, h, &mut self.scaled).map_err(|e| e.to_string())?;
             let options = ResizeOptions::new().resize_alg(ResizeAlg::Convolution(FilterType::Bilinear));
-            self.resizer.resize(&src, &mut dst, &options).map_err(|e| e.to_string())?;
+            self.resizer.resize_typed(&src, &mut dst, &options).map_err(|e| e.to_string())?;
             &self.scaled
         };
         let mut jpeg = Vec::with_capacity(64 * 1024);
@@ -175,26 +194,90 @@ mod tests {
         let slot = PreviewSlot::default();
         let mut buf = Vec::new();
         slot.offer(&[1; 12], 2, 2);
-        assert_eq!(slot.take(&mut buf, Duration::ZERO), None);
+        assert!(!slot.inner.lock().unwrap().fresh);
 
         slot.set_enabled(true);
         slot.offer(&[1; 12], 2, 2);
         slot.offer(&[2; 12], 2, 2); // too soon, dropped
-        assert_eq!(slot.take(&mut buf, Duration::ZERO), Some((2, 2)));
+        assert_eq!(slot.take(&mut buf, || panic!("unexpected release")), Some((2, 2)));
         assert_eq!(buf, [1; 12]);
-        assert_eq!(slot.take(&mut buf, Duration::ZERO), None);
+        assert!(!slot.inner.lock().unwrap().fresh);
+    }
+
+    #[test]
+    fn release_frees_the_pending_frame_and_consumer_buffers() {
+        let slot = PreviewSlot::default();
+        slot.set_enabled(true);
+        slot.offer(&[1; 12], 2, 2);
+        slot.release();
+        assert!(!slot.is_enabled());
+        {
+            let state = slot.inner.lock().unwrap();
+            assert_eq!(state.frame.capacity(), 0);
+            assert!(!state.fresh);
+        }
+        let mut buf = vec![2; 12];
+        let mut released = false;
+        assert_eq!(slot.take(&mut buf, || released = true), None);
+        assert!(released);
+        assert_eq!(buf.capacity(), 0);
+    }
+
+    #[test]
+    fn offer_rechecks_enabled_after_release() {
+        let slot = PreviewSlot::default();
+        slot.set_enabled(true);
+        let observed_enabled = std::sync::Barrier::new(2);
+        let release_done = std::sync::Barrier::new(2);
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                let enabled = slot.is_enabled();
+                observed_enabled.wait();
+                release_done.wait();
+                assert!(enabled);
+                slot.offer(&[1; 12], 2, 2);
+            });
+            observed_enabled.wait();
+            slot.release();
+            release_done.wait();
+        });
+        let state = slot.inner.lock().unwrap();
+        assert!(!state.fresh);
+        assert_eq!(state.frame.capacity(), 0);
+    }
+
+    #[test]
+    fn reopening_before_consumer_wakes_keeps_the_new_frame() {
+        let slot = PreviewSlot::default();
+        slot.set_enabled(true);
+        slot.offer(&[1; 12], 2, 2);
+        slot.release();
+        slot.set_enabled(true);
+        slot.offer(&[3; 18], 3, 2);
+        let mut buf = vec![2; 12];
+        let mut released = false;
+        assert_eq!(slot.take(&mut buf, || released = true), Some((3, 2)));
+        assert!(released);
+        assert_eq!(buf, [3; 18]);
+        assert_eq!(slot.inner.lock().unwrap().frame.capacity(), 0);
     }
 
     #[test]
     fn encodes_a_scaled_jpeg() {
         let bgr = vec![128u8; 1920 * 1080 * 3];
-        let jpeg = PreviewEncoder::new(640).encode(&bgr, 1920, 1080).unwrap();
+        let mut encoder = PreviewEncoder::new(640);
+        let jpeg = encoder.encode(&bgr, 1920, 1080).unwrap();
         assert_eq!(&jpeg[..2], [0xFF, 0xD8]);
         // SOF0 carries height then width.
         let sof = jpeg.windows(2).position(|w| w == [0xFF, 0xC0]).unwrap();
         let h = u16::from_be_bytes([jpeg[sof + 5], jpeg[sof + 6]]);
         let w = u16::from_be_bytes([jpeg[sof + 7], jpeg[sof + 8]]);
         assert_eq!((w, h), (640, 360));
+        assert!(encoder.scaled.capacity() > 0);
+        assert!(encoder.resizer.size_of_internal_buffers() > 0);
+        encoder.release();
+        assert_eq!(encoder.scaled.capacity(), 0);
+        assert_eq!(encoder.resizer.size_of_internal_buffers(), 0);
     }
 
     #[test]

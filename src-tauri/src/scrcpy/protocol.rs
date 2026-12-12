@@ -26,6 +26,14 @@ const FLAG_KEY_FRAME: u64 = 1 << 61;
 const PTS_MASK: u64 = FLAG_KEY_FRAME - 1;
 /// A 4K key frame at 40 Mbit/s is a few MB; anything above this is a corrupt stream.
 const MAX_PACKET_SIZE: u32 = 32 << 20;
+const RETAIN_PACKET_CAPACITY: usize = 1 << 20;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PacketHead {
+    Session { width: u32, height: u32 },
+    Config,
+    Frame { pts_us: u64, key_frame: bool },
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Packet {
@@ -69,9 +77,18 @@ pub fn read_audio_header(r: &mut impl Read) -> AudioHeader {
     }
 }
 
-/// Reads the next session or media packet.
-/// A stream cut in the middle of a packet yields `UnexpectedEof`.
 pub fn read_packet(r: &mut impl Read) -> io::Result<Packet> {
+    let mut data = Vec::new();
+    Ok(match read_packet_into(r, &mut data)? {
+        PacketHead::Session { width, height } => Packet::Session { width, height },
+        PacketHead::Config => Packet::Config(data),
+        PacketHead::Frame { pts_us, key_frame } => Packet::Frame { pts_us, key_frame, data },
+    })
+}
+
+/// Reads the next packet, replacing the contents of `buf` for media packets only.
+/// A stream cut in the middle of a packet yields `UnexpectedEof`.
+pub fn read_packet_into(r: &mut impl Read, buf: &mut Vec<u8>) -> io::Result<PacketHead> {
     let mut header = [0u8; 12];
     r.read_exact(&mut header)?;
     let head = u64::from_be_bytes(header[..8].try_into().unwrap());
@@ -79,19 +96,23 @@ pub fn read_packet(r: &mut impl Read) -> io::Result<Packet> {
 
     if head & FLAG_SESSION != 0 {
         // Bytes 0-3 are flags, 4-7 the width, 8-11 the height.
-        return Ok(Packet::Session { width: head as u32, height: tail });
+        return Ok(PacketHead::Session { width: head as u32, height: tail });
     }
 
     if tail > MAX_PACKET_SIZE {
         return Err(io::Error::new(io::ErrorKind::InvalidData, format!("packet of {tail} bytes")));
     }
-    let mut data = vec![0u8; tail as usize];
-    r.read_exact(&mut data)?;
+    let tail = tail as usize;
+    buf.resize(tail, 0);
+    if buf.capacity() > 4 * RETAIN_PACKET_CAPACITY && tail <= RETAIN_PACKET_CAPACITY {
+        buf.shrink_to(RETAIN_PACKET_CAPACITY);
+    }
+    r.read_exact(buf)?;
 
     if head & FLAG_CONFIG != 0 {
-        Ok(Packet::Config(data))
+        Ok(PacketHead::Config)
     } else {
-        Ok(Packet::Frame { pts_us: head & PTS_MASK, key_frame: head & FLAG_KEY_FRAME != 0, data })
+        Ok(PacketHead::Frame { pts_us: head & PTS_MASK, key_frame: head & FLAG_KEY_FRAME != 0 })
     }
 }
 
@@ -151,6 +172,51 @@ mod tests {
             Packet::Frame { pts_us: 66_666, key_frame: false, data: vec![0, 0, 0, 1, 0x41] }
         );
         assert_eq!(read_packet(&mut r).unwrap_err().kind(), io::ErrorKind::UnexpectedEof);
+    }
+
+    #[test]
+    fn read_packet_into_reuses_storage_and_matches_owned_packets() {
+        let mut stream = session(1920, 1080);
+        stream.extend(media(FLAG_CONFIG, &[0, 0, 0, 1, 0x67]));
+        stream.extend(media(FLAG_KEY_FRAME | 33_333, &[0, 0, 0, 1, 0x65, 1, 2]));
+        stream.extend(media(66_666, &[0, 0, 0, 1, 0x41]));
+        let mut owned = stream.as_slice();
+        let mut reusable = stream.as_slice();
+        let mut buf = Vec::with_capacity(16);
+        let (ptr, capacity) = (buf.as_ptr(), buf.capacity());
+
+        for _ in 0..4 {
+            match (read_packet(&mut owned).unwrap(), read_packet_into(&mut reusable, &mut buf).unwrap()) {
+                (Packet::Session { width, height }, PacketHead::Session { width: w, height: h }) => {
+                    assert_eq!((width, height), (w, h));
+                    assert!(buf.is_empty());
+                }
+                (Packet::Config(data), PacketHead::Config) => assert_eq!(buf, data),
+                (Packet::Frame { pts_us, key_frame, data }, PacketHead::Frame { pts_us: pts, key_frame: key }) => {
+                    assert_eq!((pts_us, key_frame), (pts, key));
+                    assert_eq!(buf, data);
+                }
+                packets => panic!("packet readers differ: {packets:?}"),
+            }
+            assert_eq!((buf.as_ptr(), buf.capacity()), (ptr, capacity));
+        }
+        assert!(owned.is_empty() && reusable.is_empty());
+    }
+
+    #[test]
+    fn read_packet_into_shrinks_an_oversized_buffer_on_small_payload() {
+        let large = vec![0x65; 5 << 20];
+        let small = vec![0x41; 1 << 20];
+        let mut stream = media(FLAG_KEY_FRAME | 10, &large);
+        stream.extend(media(20, &small));
+        let mut reader = stream.as_slice();
+        let mut buf = Vec::new();
+        assert_eq!(read_packet_into(&mut reader, &mut buf).unwrap(), PacketHead::Frame { pts_us: 10, key_frame: true });
+        assert!(buf.capacity() > 4 << 20);
+        assert!(buf == large);
+        assert_eq!(read_packet_into(&mut reader, &mut buf).unwrap(), PacketHead::Frame { pts_us: 20, key_frame: false });
+        assert_eq!(buf.capacity(), 1 << 20);
+        assert!(buf == small);
     }
 
     #[test]

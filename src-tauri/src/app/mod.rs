@@ -151,6 +151,12 @@ pub fn run() {
             WindowEvent::Destroyed => {
                 let app = window.app_handle();
                 let controller = app.state::<Arc<Controller>>();
+                let preview_channel = app.state::<PreviewChannel>();
+                let mut channel = preview_channel.0.lock().unwrap();
+                *channel = None;
+                controller.preview.set_uncropped(false);
+                controller.preview.release();
+                drop(channel);
                 app.state::<MicChannel>().clear(app, &controller);
             }
             _ => {}
@@ -252,8 +258,11 @@ fn start_preview_thread(app: AppHandle, controller: Arc<Controller>) {
         .spawn(move || {
             let mut encoder = PreviewEncoder::new(preview::MAX_WIDTH);
             let mut buf = Vec::new();
+            let holder = app.state::<PreviewChannel>();
             loop {
-                let Some((w, h)) = controller.preview.take(&mut buf, Duration::from_millis(500)) else { continue };
+                let Some((w, h)) = controller.preview.take(&mut buf, || encoder.release()) else { continue };
+                let channel = holder.0.lock().unwrap().clone();
+                let Some(ch) = channel else { continue };
                 encoder.set_max_width(controller.preview.width());
                 let jpeg = match encoder.encode(&buf, w, h) {
                     Ok(j) => j,
@@ -262,11 +271,11 @@ fn start_preview_thread(app: AppHandle, controller: Arc<Controller>) {
                         continue;
                     }
                 };
-                let channel = app.state::<PreviewChannel>().0.lock().unwrap().clone();
-                if let Some(ch) = channel
-                    && ch.send(InvokeResponseBody::Raw(jpeg)).is_err()
-                {
-                    controller.preview.set_enabled(false);
+                if ch.send(InvokeResponseBody::Raw(jpeg)).is_err() {
+                    let channel = holder.0.lock().unwrap();
+                    if channel.as_ref().is_some_and(|current| current.id() == ch.id()) {
+                        controller.preview.set_enabled(false);
+                    }
                 }
             }
         })
@@ -351,8 +360,9 @@ fn show_hidden_lenses(c: Ctl) {
 
 #[tauri::command]
 fn subscribe_preview(channel: Channel<InvokeResponseBody>, holder: State<PreviewChannel>, c: Ctl) {
+    let mut current = holder.0.lock().unwrap();
     c.preview.set_uncropped(false);
-    *holder.0.lock().unwrap() = Some(channel);
+    *current = Some(channel);
     c.preview.set_enabled(true);
 }
 

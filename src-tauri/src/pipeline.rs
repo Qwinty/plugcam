@@ -23,7 +23,7 @@ use crate::audio::AudioBus;
 use crate::decode::H264Decoder;
 use crate::frame::{ColorAdjust, Crop, FrameConverter, FrameError, Nv12Frame};
 use crate::preview::{PreviewSlot, preview_size};
-use crate::scrcpy::protocol::{self, AudioHeader, ControlMessage, Packet};
+use crate::scrcpy::protocol::{self, AudioHeader, ControlMessage, PacketHead};
 use crate::scrcpy::server::{self, CameraParams, MicSource, ServerError, Session, SessionConfig};
 use crate::vcam::VirtualCamera;
 use crate::wifi;
@@ -772,9 +772,10 @@ pub(crate) fn run_audio<R: Read>(
 ) -> io::Result<()> {
     let mut reader = BufReader::new(reader);
     let mut first = Some(on_first_packet);
-    // EOF between packets is normal. Once a packet starts, read_packet reports a truncated one.
+    let mut data = Vec::new();
+    // EOF between packets is normal. Once a packet starts, read_packet_into reports a truncated one.
     while !stop.load(Ordering::SeqCst) && !reader.fill_buf()?.is_empty() {
-        if let Packet::Frame { data, pts_us, .. } = protocol::read_packet(&mut reader)? {
+        if let PacketHead::Frame { pts_us, .. } = protocol::read_packet_into(&mut reader, &mut data)? {
             if !data.len().is_multiple_of(4) {
                 return Err(io::Error::new(io::ErrorKind::InvalidData, "unaligned stereo PCM packet"));
             }
@@ -803,10 +804,14 @@ fn deliver(
     uncropped: bool,
     mut send_frame: impl FnMut(&[u8]),
 ) -> Result<(), FrameError> {
-    let separate_preview = uncropped && converter.has_crop() && !picture.prescaled;
+    let slot = preview.slot.filter(|slot| slot.is_enabled());
+    let separate_preview = slot.is_some() && uncropped && converter.has_crop() && !picture.prescaled;
+    if !separate_preview {
+        preview.preview_conv = None;
+    }
     let bgr = converter.convert(picture)?;
     send_frame(bgr);
-    if let Some(slot) = preview.slot {
+    if let Some(slot) = slot {
         let (vw, vh) = preview.output_size;
         if separate_preview {
             let (pw, ph) = preview_size(vw, vh);
@@ -865,6 +870,7 @@ fn stream_video(
         None => None,
     };
     let mut reader = BufReader::with_capacity(1 << 20, Tee { inner: socket, copy: dump });
+    let mut data = Vec::new();
 
     let mut decoder: Option<H264Decoder> = None;
     let mut period_start = Instant::now();
@@ -888,7 +894,7 @@ fn stream_video(
         if shared.stop.load(Ordering::SeqCst) {
             return Ok(());
         }
-        let packet = match protocol::read_packet(&mut reader) {
+        let packet = match protocol::read_packet_into(&mut reader, &mut data) {
             Ok(p) => p,
             Err(_) if shared.stop.load(Ordering::SeqCst) => return Ok(()),
             // Over USB, no first frame means the lens gives no picture (some listed lenses
@@ -900,7 +906,7 @@ fn stream_video(
 
         let started = Instant::now();
         match packet {
-            Packet::Session { width, height } => {
+            PacketHead::Session { width, height } => {
                 log::info!("session {width}x{height}");
                 decoder = Some(H264Decoder::new(width, height).map_err(|e| e.to_string())?);
                 if let Some(c) = catch_up.as_mut() {
@@ -913,12 +919,12 @@ fn stream_video(
                 }
                 status(Status::Streaming { serial: progress.serial.to_string(), device: session.device_name.clone(), width, height });
             }
-            Packet::Config(data) => {
+            PacketHead::Config => {
                 if let Some(d) = decoder.as_mut() {
                     d.decode(&data, 0, &mut |_| {}).map_err(|e| e.to_string())?;
                 }
             }
-            Packet::Frame { pts_us, key_frame, data } => {
+            PacketHead::Frame { pts_us, key_frame } => {
                 let Some(d) = decoder.as_mut() else { continue };
                 if let Some(c) = catch_up.as_mut() {
                     match c.check(pts_us, key_frame, started) {
@@ -1196,10 +1202,22 @@ mod tests {
             .unwrap();
             assert_eq!(received, expected_vcam);
             let mut preview_bytes = Vec::new();
-            let size = slot.take(&mut preview_bytes, Duration::ZERO);
+            let size = slot.take(&mut preview_bytes, || {});
             if editing {
                 assert_eq!(size, Some((pw, ph)));
                 assert_eq!(preview_bytes, expected_uncropped);
+                assert!(preview.preview_conv.is_some());
+                slot.set_uncropped(false);
+                deliver(&picture, &mut converter, &mut preview, slot.wants_uncropped(), |_| {}).unwrap();
+                assert!(preview.preview_conv.is_none());
+
+                slot.set_uncropped(true);
+                deliver(&picture, &mut converter, &mut preview, slot.wants_uncropped(), |_| {}).unwrap();
+                assert!(preview.preview_conv.is_some());
+                let uncropped = slot.wants_uncropped();
+                slot.release();
+                deliver(&picture, &mut converter, &mut preview, uncropped, |_| {}).unwrap();
+                assert!(preview.preview_conv.is_none());
             } else {
                 assert_eq!(size, Some((vw, vh)));
                 assert_eq!(preview_bytes, received);
