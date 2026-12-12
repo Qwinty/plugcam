@@ -3,6 +3,7 @@
   import * as api from "./lib/api";
   import type { Snapshot, UpdateView } from "./lib/api";
   import { setLanguage, setOs, t } from "./lib/i18n";
+  import { MIN_STEP_MS, SILENT_METER, stepMeter, type MeterState } from "./lib/mic-meter";
   import { gainDb, LOUD_GAIN_DB, micAppName, micLive, statusInfo, wifiLagMs, type MicMeter } from "./lib/status";
   import Controls from "./lib/Controls.svelte";
   import Preview from "./lib/Preview.svelte";
@@ -63,28 +64,37 @@
     return ms == null ? null : t("live.lag", { ms });
   });
 
+  // The frame loop runs only while something on the meter moves: it stops once the voice is silent and the
+  // peak, the limiter flash and the level have all settled, and the next sound that arrives starts it again.
   $effect(() => {
     if (!micOn) return;
-    let latest = { rms: 0, peak: 0, hot: false };
+    let latest = { rms: 0, hot: false };
     let hotUntil = 0;
-    let level = 0;
-    let peak = 0;
-    let peakAt = 0;
+    let state: MeterState = SILENT_METER;
+    let shown: MicMeter = { level: 0, peak: 0, hot: false };
+    let last = 0;
+    let frame = 0;
+    const draw = (now: number) => {
+      if (now - last < MIN_STEP_MS) {
+        frame = requestAnimationFrame(draw);
+        return;
+      }
+      const step = stepMeter(state, latest.rms, hotUntil, now, now - last);
+      last = now;
+      state = step;
+      if (step.level !== shown.level || step.peak !== shown.peak || step.hot !== shown.hot) {
+        shown = { level: step.level, peak: step.peak, hot: step.hot };
+        meter = shown;
+      }
+      frame = step.idle ? 0 : requestAnimationFrame(draw);
+    };
     const unsubscribe = api.subscribeMicLevel((l) => {
       latest = l;
       if (l.hot) hotUntil = performance.now() + 350;
-    });
-    let frame = requestAnimationFrame(function draw(now) {
-      // Quick up, slow down, like a level meter; the peak holds a moment before it falls.
-      level += (latest.rms - level) * (latest.rms > level ? 0.5 : 0.12);
-      if (level >= peak) {
-        peak = level;
-        peakAt = now;
-      } else if (now - peakAt > 700) {
-        peak = Math.max(level, peak - 0.015);
+      if (!frame && (l.rms > 0 || l.hot)) {
+        last = performance.now();
+        frame = requestAnimationFrame(draw);
       }
-      meter = { level, peak, hot: now < hotUntil };
-      frame = requestAnimationFrame(draw);
     });
     return () => {
       unsubscribe();

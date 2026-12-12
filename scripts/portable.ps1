@@ -34,7 +34,13 @@ Delete this file to make Plugcam keep its settings in %APPDATA% like the install
 $zip = "$out\Plugcam_${version}_x64-portable.zip"
 # The files go at the root of the zip: "Extract all" already makes a folder named after it.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-[IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
+# SmallestSize (.NET 6+) is still plain Deflate that every unzipper reads, just tighter; Windows PowerShell 5.1 has only Optimal.
+$level = if ([Enum]::IsDefined([IO.Compression.CompressionLevel], 'SmallestSize')) {
+    [IO.Compression.CompressionLevel]::SmallestSize
+} else {
+    [IO.Compression.CompressionLevel]::Optimal
+}
+[IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip, $level, $false)
 Remove-Item $stage -Recurse -Force
 
 if ($env:TAURI_SIGNING_PRIVATE_KEY -or $env:TAURI_SIGNING_PRIVATE_KEY_PATH) {

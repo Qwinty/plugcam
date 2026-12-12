@@ -256,8 +256,7 @@
     height: 24px;
     padding: 0 10px 0 8px;
     border-radius: 12px;
-    background: rgb(0 0 0 / 0.55);
-    backdrop-filter: blur(8px);
+    background: rgb(0 0 0 / 0.62);
     color: #fff;
     font-size: 12px;
     font-weight: 600;
@@ -274,8 +273,7 @@
     height: 32px;
     border: 0;
     border-radius: 16px;
-    background: rgb(0 0 0 / 0.55);
-    backdrop-filter: blur(8px);
+    background: rgb(0 0 0 / 0.62);
     color: #fff;
     cursor: pointer;
     opacity: 0;
@@ -287,7 +285,7 @@
     opacity: 1;
   }
   .crop-btn:hover {
-    background: rgb(40 40 40 / 0.8);
+    background: rgb(0 0 0 / 0.8);
   }
   .crop-btn:active {
     scale: 0.94;
