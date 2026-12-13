@@ -285,8 +285,9 @@ fn start_preview_thread(app: AppHandle, controller: Arc<Controller>) {
 type Ctl<'a> = State<'a, Arc<Controller>>;
 
 #[tauri::command]
-fn get_state(c: Ctl) -> Snapshot {
-    c.snapshot()
+async fn get_state(c: Ctl<'_>) -> Result<Snapshot, String> {
+    let c = c.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || c.window_snapshot()).await.map_err(|e| e.to_string())
 }
 
 #[tauri::command]

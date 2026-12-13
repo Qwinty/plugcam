@@ -9,9 +9,9 @@
 use std::io::Write;
 use std::time::{Duration, Instant};
 
-use plugcam::decode::H264Decoder;
+use plugcam::decode::VideoDecoder;
 use plugcam::frame::FrameConverter;
-use plugcam::scrcpy::protocol::{self, Packet};
+use plugcam::scrcpy::protocol::{self, Codec, Packet};
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -37,6 +37,11 @@ fn main() {
     if std::env::var("PLUGCAM_MIRROR").is_ok_and(|v| v != "0") {
         converter.set_mirror(true);
     }
+    // PLUGCAM_CODEC=h265 replays a dump recorded with `plugcam-cli --codec h265 --dump`.
+    let codec = match std::env::var("PLUGCAM_CODEC").as_deref() {
+        Ok("h265" | "hevc") => Codec::H265,
+        _ => Codec::H264,
+    };
     let (mut packets, mut frames) = (0, 0);
     let (mut decode_time, mut convert_time) = (Duration::ZERO, Duration::ZERO);
     let cpu_start = process_cpu();
@@ -54,7 +59,7 @@ fn main() {
         match packet {
             Packet::Session { width, height } => {
                 println!("session {width}x{height}");
-                decoder = Some(H264Decoder::new(width, height).expect("decoder"));
+                decoder = Some(VideoDecoder::new(codec, width, height).expect("decoder"));
             }
             Packet::Config(c) => decoder.as_mut().unwrap().decode(&c, 0, &mut |_| {}).expect("config"),
             Packet::Frame { pts_us, data, .. } => {

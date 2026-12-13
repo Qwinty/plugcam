@@ -10,7 +10,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
@@ -22,7 +22,7 @@ use crate::pipeline::{AudioStatus, ExpectedHw, Pipeline, PipelineConfig, Pipelin
 use crate::platform::Os;
 use crate::preview::PreviewSlot;
 use crate::scrcpy::cameras::{self, CameraInfo, CaptureMode, FpsOption};
-use crate::scrcpy::protocol::ControlMessage;
+use crate::scrcpy::protocol::{Codec, ControlMessage};
 use crate::scrcpy::{server, zoom};
 use crate::settings::{OUTPUT_ASPECTS, OutputAspect, Settings, TIERS, WifiPhone, follow_crop};
 use crate::vcam::{self, VirtualCamera};
@@ -105,6 +105,8 @@ pub struct Snapshot {
     /// At the chosen resolution, 60 fps on this lens comes only from a high-speed session,
     /// behind a setting.
     pub high_speed_offered: bool,
+    /// This PC can decode H.265, so the settings show the codec picker.
+    pub hevc: bool,
     pub torch: bool,
     pub fps: f32,
     /// Bit rate the phone streams at, in bits per second; 0 when not streaming.
@@ -365,6 +367,10 @@ pub struct Controller {
     /// it was paired at. Used when the address the phone shows does not work (a VPN on it).
     paired: Mutex<Option<(Option<String>, String)>>,
     mica: bool,
+    /// Probed once when the window first asks for state (`window_snapshot`), so tray-idle
+    /// startup and polling never load Media Foundation; `decode::VideoDecoder::supports` also
+    /// caches the result for pipeline startup.
+    hevc: HevcProbe,
     /// Windows locale, e.g. `ru-RU`.
     system_locale: String,
 }
@@ -446,6 +452,7 @@ impl Controller {
             forgotten: Arc::new(Mutex::new(forgotten)),
             paired: Mutex::new(None),
             mica: platform::mica_supported(),
+            hevc: HevcProbe::new(),
             system_locale: sys_locale::get_locale().unwrap_or_default(),
         });
 
@@ -471,6 +478,12 @@ impl Controller {
     pub fn snapshot(&self) -> Snapshot {
         let st = self.state.lock().unwrap();
         self.build_snapshot(&st)
+    }
+
+    /// Snapshot for an open window: probes HEVC decode support once off the tray-idle path.
+    pub fn window_snapshot(&self) -> Snapshot {
+        self.hevc.resolve(|| crate::decode::VideoDecoder::supports(Codec::H265));
+        self.snapshot()
     }
 
     /// The phone and camera part of a bug report (see `super::report`).
@@ -608,6 +621,7 @@ impl Controller {
             fps_options,
             capture,
             high_speed_offered: selected.is_some_and(|c| cameras::sixty_needs_high_speed(c, target)),
+            hevc: self.hevc.cached(),
             torch: st.torch,
             fps: st.fps,
             bitrate: st.bitrate,
@@ -1746,6 +1760,22 @@ struct DeviceChanges {
     plain_probes: Vec<(String, Option<String>)>,
 }
 
+struct HevcProbe(OnceLock<bool>);
+
+impl HevcProbe {
+    fn new() -> Self {
+        Self(OnceLock::new())
+    }
+
+    fn cached(&self) -> bool {
+        self.0.get().copied().unwrap_or(false)
+    }
+
+    fn resolve(&self, probe: impl FnOnce() -> bool) -> bool {
+        *self.0.get_or_init(probe)
+    }
+}
+
 fn manual_bitrate(settings: &Settings) -> Option<u32> {
     settings.bitrate_mbps.is_some().then(|| settings.bitrate())
 }
@@ -1761,6 +1791,7 @@ fn camera_stream_changed(
         || old_mode != new_mode
         || old.bitrate() != new.bitrate()
         || old.bitrate_mbps != new.bitrate_mbps
+        || old.codec != new.codec
         || (old.vcam_width, old.vcam_height) != (new.vcam_width, new.vcam_height)
 }
 
@@ -2936,6 +2967,7 @@ mod tests {
             fps_options: Vec::new(),
             capture: None,
             high_speed_offered: false,
+            hevc: true,
             torch: false,
             fps: 0.0,
             bitrate: 0,
@@ -2957,6 +2989,24 @@ mod tests {
     }
 
     #[test]
+    fn hevc_probe_stays_lazy_until_window_requests_state() {
+        let probe = HevcProbe::new();
+        let mut calls = 0;
+        assert!(!probe.cached());
+        assert_eq!(calls, 0);
+        assert!(probe.resolve(|| {
+            calls += 1;
+            true
+        }));
+        assert!(probe.cached());
+        assert!(probe.resolve(|| {
+            calls += 1;
+            false
+        }));
+        assert_eq!(calls, 1);
+    }
+
+    #[test]
     fn toggling_auto_and_equal_manual_bitrate_restarts_camera() {
         let auto = Settings { bitrate_mbps: None, ..Settings::default() };
         let manual = Settings { bitrate_mbps: Some(12), ..Settings::default() };
@@ -2966,6 +3016,8 @@ mod tests {
         assert!(camera_stream_changed(&auto, &manual, None, None));
         assert!(camera_stream_changed(&manual, &auto, None, None));
         assert!(!camera_stream_changed(&auto, &auto, None, None));
+        let h265 = Settings { codec: Codec::H265, ..auto.clone() };
+        assert!(camera_stream_changed(&auto, &h265, None, None));
     }
 
     #[test]

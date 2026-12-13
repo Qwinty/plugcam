@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::frame::{ColorAdjust, Crop, shown_picture};
+use crate::scrcpy::protocol::Codec;
 use crate::scrcpy::server::{CameraParams, Facing, MicSource};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -88,6 +89,8 @@ pub struct Settings {
     pub crop_aspect: Option<CropAspect>,
     /// `None` = automatic, by resolution and fps.
     pub bitrate_mbps: Option<u32>,
+    /// The codec the phone's encoder uses: `h264` (default) or `h265`.
+    pub codec: Codec,
     /// The virtual camera's size, which also determines the capture target.
     pub vcam_width: u32,
     pub vcam_height: u32,
@@ -185,6 +188,7 @@ impl Default for Settings {
             crop: Crop::default(),
             crop_aspect: Some(CropAspect::Frame),
             bitrate_mbps: None,
+            codec: Codec::default(),
             vcam_width: 1920,
             vcam_height: 1080,
             launch_at_login: false,
@@ -343,6 +347,7 @@ impl Settings {
             fps: 30,
             high_speed: false,
             bit_rate: Some(self.bitrate()),
+            codec: self.codec,
             orientation: 0, // rotation is done on the PC, see `PipelineConfig::rotation`
             torch: false,
             zoom: None,
@@ -417,10 +422,16 @@ mod tests {
         let settings = serde_json::from_str::<Settings>(r#"{"fps":60,"facing":"front"}"#).unwrap().sanitized();
         assert_eq!(settings.fps, 60);
         assert_eq!(settings.facing, "front");
+        assert_eq!(settings.codec, Codec::H264);
         assert!(!settings.mic_enabled);
         assert_eq!(settings.mic_device, None);
         assert_eq!(settings.mic_gain, 100);
         assert_eq!(settings.mic_source, MicSource::Auto);
+
+        let h265 = serde_json::from_str::<Settings>(r#"{"codec":"h265","fps":60}"#).unwrap().sanitized();
+        assert_eq!(h265.codec, Codec::H265);
+        let bad = serde_json::from_str::<Settings>(r#"{"codec":null,"fps":60}"#).unwrap().sanitized();
+        assert_eq!((bad.codec, bad.fps), (Codec::H264, 60));
     }
 
     #[test]

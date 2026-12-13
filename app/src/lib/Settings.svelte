@@ -200,6 +200,22 @@
           <span class="value">{t("set.mbps", { v: bitrate })}</span>
         </div>
       {/if}
+      {#if snap.hevc}
+        <div class="row stack">
+          <span class="row-text">
+            <span>{t("set.codec")}</span>
+            <span class="row-hint">{t("set.codec.hint")}</span>
+          </span>
+          <Select
+            label={t("set.codec")}
+            value={s.codec}
+            onchange={(v) => api.updateSettings({ codec: v as "h264" | "h265" })}
+            options={[
+              { value: "h264", label: t("set.codec.h264") },
+              { value: "h265", label: t("set.codec.h265") },
+            ]} />
+        </div>
+      {/if}
       {#if snap.highSpeedOffered || s.allowHighSpeed}
         <Toggle
           id="set-high-speed"

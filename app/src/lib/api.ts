@@ -19,6 +19,8 @@ export interface Settings {
   /** What the crop frame keeps: the camera frame's shape, or any shape. */
   cropAspect: CropAspect;
   bitrateMbps: number | null;
+  /** The codec the phone encodes with. */
+  codec: "h264" | "h265";
   /** The chosen resolution: the virtual camera's size, and the capture size when the lens has it. */
   vcamWidth: number;
   vcamHeight: number;
@@ -211,6 +213,8 @@ export interface Snapshot {
   capture: CaptureMode | null;
   /** At the chosen resolution, 60 fps on this lens comes only from high-speed, behind a setting. */
   highSpeedOffered: boolean;
+  /** This PC can decode H.265, so the settings show the codec picker. */
+  hevc: boolean;
   torch: boolean;
   fps: number;
   /** Bits per second the phone streams at; 0 when not streaming. */

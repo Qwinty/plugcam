@@ -1,5 +1,6 @@
-//! H.264 → NV12 with the decoder built into Windows (Media Foundation `CMSH264DecoderMFT`),
-//! in low-latency mode so every access unit comes out as soon as it goes in.
+//! H.264 or H.265 → NV12 with the decoders built into Windows (Media Foundation
+//! `CMSH264DecoderMFT` and `CLSID_MSH265DecoderMFT`), in low-latency mode so every access unit
+//! comes out as soon as it goes in.
 //!
 //! The decoder runs on the GPU (DXVA through Direct3D 11) when it can: decoding 1080p on the
 //! CPU costs about 25 ms of processor time per frame, most of what streaming costs at all.
@@ -10,7 +11,7 @@
 
 use std::ffi::c_void;
 use std::mem::ManuallyDrop;
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use windows::Win32::Foundation::{HMODULE, RECT};
@@ -18,22 +19,52 @@ use windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_HARDWARE;
 use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT;
 use windows::Win32::Media::MediaFoundation::*;
-use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize};
-use windows::core::Interface;
+use windows::Win32::System::Com::{
+    CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize,
+};
+use windows::core::{GUID, Interface};
 
 use crate::frame::{ColorInfo, Nv12Frame, Prescale};
+use crate::scrcpy::protocol::Codec;
 
-/// When a GPU decoder last failed. Decoders opened within `GPU_RETRY` of that stay on the CPU,
-/// so a broken driver costs one reconnect, and a passing one (a GPU reset) is not for good.
-static GPU_FAILED_AT: Mutex<Option<Instant>> = Mutex::new(None);
+/// When each codec's GPU decoder last failed. Decoders opened within `GPU_RETRY` of that stay
+/// on the CPU for that codec only, so a broken driver costs one reconnect, a passing GPU reset
+/// is not for good, and an HEVC failure never forces H.264 onto the CPU.
+static GPU_FAILED_AT: Mutex<GpuCooldown> = Mutex::new(GpuCooldown::new());
+static HEVC_SUPPORTED: OnceLock<bool> = OnceLock::new();
 const GPU_RETRY: Duration = Duration::from_secs(10 * 60);
 
-fn gpu_failed_recently() -> bool {
-    GPU_FAILED_AT.lock().unwrap().is_some_and(|t| t.elapsed() < GPU_RETRY)
+struct GpuCooldown {
+    failed_at: [Option<Instant>; 2],
 }
 
-fn gpu_failed() {
-    *GPU_FAILED_AT.lock().unwrap() = Some(Instant::now());
+impl GpuCooldown {
+    const fn new() -> Self {
+        Self { failed_at: [None, None] }
+    }
+
+    const fn slot(codec: Codec) -> usize {
+        match codec {
+            Codec::H264 => 0,
+            Codec::H265 => 1,
+        }
+    }
+
+    fn failed_recently(&self, codec: Codec, now: Instant) -> bool {
+        self.failed_at[Self::slot(codec)].is_some_and(|t| now.saturating_duration_since(t) < GPU_RETRY)
+    }
+
+    fn record(&mut self, codec: Codec, now: Instant) {
+        self.failed_at[Self::slot(codec)] = Some(now);
+    }
+}
+
+fn gpu_failed_recently(codec: Codec) -> bool {
+    GPU_FAILED_AT.lock().unwrap().failed_recently(codec, Instant::now())
+}
+
+fn gpu_failed(codec: Codec) {
+    GPU_FAILED_AT.lock().unwrap().record(codec, Instant::now());
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -42,6 +73,8 @@ pub enum DecodeError {
     Windows(#[from] windows::core::Error),
     #[error("decoder produced no NV12 output type")]
     NoNv12,
+    #[error("the decoder rejected the {codec} input type: {source}")]
+    BadInput { codec: &'static str, source: windows::core::Error },
     #[error("decoded buffer is {got} bytes, expected at least {want}")]
     ShortBuffer { got: u32, want: usize },
 }
@@ -61,32 +94,46 @@ struct OutputFormat {
     provides_samples: bool,
 }
 
-pub struct H264Decoder {
+pub struct VideoDecoder {
     // Field order matters: COM objects must be released before `_runtime` shuts MF down.
     mft: IMFTransform,
     gpu: Option<Gpu>,
     output: Option<OutputFormat>,
     out_sample: Option<IMFSample>,
     prescale: Option<Prescale>,
+    codec: Codec,
     _runtime: MfRuntime,
 }
 
-impl H264Decoder {
+impl VideoDecoder {
     /// `width`/`height` come from the scrcpy session packet; the decoder confirms or corrects them.
     /// Uses the GPU unless it failed recently or `PLUGCAM_SOFTWARE_DECODE` is set.
-    pub fn new(width: u32, height: u32) -> Result<Self, DecodeError> {
-        let software = gpu_failed_recently() || std::env::var_os("PLUGCAM_SOFTWARE_DECODE").is_some();
+    pub fn new(codec: Codec, width: u32, height: u32) -> Result<Self, DecodeError> {
+        let software = gpu_failed_recently(codec) || std::env::var_os("PLUGCAM_SOFTWARE_DECODE").is_some();
         if !software {
-            match Self::open(width, height, true) {
+            match Self::open(codec, width, height, true) {
                 // Without a usable device `open` already fell back to the CPU.
                 Ok(d) => return Ok(d),
                 Err(e) => {
-                    log::warn!("GPU decoder: {e}; decoding on the CPU");
-                    gpu_failed();
+                    log::warn!("GPU {} decoder: {e}; decoding on the CPU", codec.as_str());
+                    gpu_failed(codec);
                 }
             }
         }
-        Self::open(width, height, false)
+        Self::open(codec, width, height, false)
+    }
+
+    /// True when Media Foundation has a decoder for `codec` on this PC (probed once).
+    pub fn supports(codec: Codec) -> bool {
+        match codec {
+            Codec::H264 => true,
+            Codec::H265 => *HEVC_SUPPORTED.get_or_init(|| {
+                let Ok(runtime) = MfRuntime::start() else { return false };
+                let ok = create_mft(Codec::H265).is_ok();
+                drop(runtime);
+                ok
+            }),
+        }
     }
 
     /// True when pictures are decoded on the GPU.
@@ -106,10 +153,10 @@ impl H264Decoder {
         self.prescale = prescale;
     }
 
-    fn open(width: u32, height: u32, use_gpu: bool) -> Result<Self, DecodeError> {
+    fn open(codec: Codec, width: u32, height: u32, use_gpu: bool) -> Result<Self, DecodeError> {
         let runtime = MfRuntime::start()?;
         unsafe {
-            let mft: IMFTransform = CoCreateInstance(&CMSH264DecoderMFT, None, CLSCTX_INPROC_SERVER)?;
+            let mft = create_mft(codec)?;
             if let Ok(attrs) = mft.GetAttributes() {
                 // Without this the decoder holds frames back for B-frame reordering.
                 attrs.SetUINT32(&CODECAPI_AVLowLatencyMode, 1)?;
@@ -127,14 +174,28 @@ impl H264Decoder {
                 None
             };
 
-            let input = MFCreateMediaType()?;
-            input.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)?;
-            input.SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_H264)?;
-            input.SetUINT64(&MF_MT_FRAME_SIZE, (width as u64) << 32 | height as u64)?;
-            input.SetUINT32(&MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive.0 as u32)?;
-            mft.SetInputType(0, &input, 0)?;
+            // The byte stream from the phone is Annex B; both subtypes accept it, but which
+            // one a decoder takes varies.
+            let mut last_err = None;
+            for subtype in input_subtypes(codec) {
+                let input = MFCreateMediaType()?;
+                input.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)?;
+                input.SetGUID(&MF_MT_SUBTYPE, subtype)?;
+                input.SetUINT64(&MF_MT_FRAME_SIZE, (width as u64) << 32 | height as u64)?;
+                input.SetUINT32(&MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive.0 as u32)?;
+                match mft.SetInputType(0, &input, 0) {
+                    Ok(()) => {
+                        last_err = None;
+                        break;
+                    }
+                    Err(e) => last_err = Some(e),
+                }
+            }
+            if let Some(source) = last_err {
+                return Err(DecodeError::BadInput { codec: codec.as_str(), source });
+            }
 
-            let mut decoder = Self { mft, gpu, output: None, out_sample: None, prescale: None, _runtime: runtime };
+            let mut decoder = Self { mft, gpu, output: None, out_sample: None, prescale: None, codec, _runtime: runtime };
             decoder.negotiate_output()?;
             decoder.mft.ProcessMessage(MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, 0)?;
             decoder.mft.ProcessMessage(MFT_MESSAGE_NOTIFY_START_OF_STREAM, 0)?;
@@ -148,8 +209,12 @@ impl H264Decoder {
     pub fn decode(&mut self, data: &[u8], pts_us: u64, on_frame: &mut dyn FnMut(&Nv12Frame)) -> Result<(), DecodeError> {
         let result = self.feed(data, pts_us, on_frame);
         if result.is_err() && self.gpu.is_some() {
-            log::warn!("GPU decoder failed; the next sessions decode on the CPU for a while");
-            gpu_failed();
+            log::warn!(
+                "GPU {} decoder failed; the next {} sessions decode on the CPU for a while",
+                self.codec.as_str(),
+                self.codec.as_str()
+            );
+            gpu_failed(self.codec);
         }
         result
     }
@@ -280,10 +345,8 @@ impl H264Decoder {
                 _ => (coded_width, coded_height),
             };
 
-            let full_range = unsafe { t.GetUINT32(&MF_MT_VIDEO_NOMINAL_RANGE) }
-                != Ok(MFNominalRange_16_235.0 as u32);
-            let bt709 = unsafe { t.GetUINT32(&MF_MT_YUV_MATRIX) }
-                .is_ok_and(|m| m == MFVideoTransferMatrix_BT709.0 as u32);
+            let full_range = unsafe { t.GetUINT32(&MF_MT_VIDEO_NOMINAL_RANGE) } != Ok(MFNominalRange_16_235.0 as u32);
+            let bt709 = is_bt709(self.codec, height, unsafe { t.GetUINT32(&MF_MT_YUV_MATRIX) }.ok());
             let info = unsafe { self.mft.GetOutputStreamInfo(0)? };
             log::debug!("output stream info: flags {:#x}, size {}, alignment {}", info.dwFlags, info.cbSize, info.cbAlignment);
             let provides_samples = info.dwFlags & MFT_OUTPUT_STREAM_PROVIDES_SAMPLES.0 as u32 != 0;
@@ -566,6 +629,63 @@ impl Gpu {
     }
 }
 
+/// The Media Foundation decoder for `codec`.
+fn create_mft(codec: Codec) -> windows::core::Result<IMFTransform> {
+    unsafe {
+        match codec {
+            Codec::H264 => CoCreateInstance(&CMSH264DecoderMFT, None, CLSCTX_INPROC_SERVER),
+            // The HEVC decoder (the "HEVC video extensions") registers per machine and version,
+            // so first try the known CLSID, then ask Media Foundation for one that eats HEVC.
+            Codec::H265 => CoCreateInstance(&CLSID_MSH265DecoderMFT, None, CLSCTX_INPROC_SERVER)
+                .or_else(|_| find_decoder(MFVideoFormat_HEVC))
+                .or_else(|_| find_decoder(MFVideoFormat_HEVC_ES)),
+        }
+    }
+}
+
+/// The first registered video decoder MFT that accepts `subtype`, whatever its CLSID.
+unsafe fn find_decoder(subtype: GUID) -> windows::core::Result<IMFTransform> {
+    unsafe {
+        let input = MFT_REGISTER_TYPE_INFO { guidMajorType: MFMediaType_Video, guidSubtype: subtype };
+        let mut activates: *mut Option<IMFActivate> = std::ptr::null_mut();
+        let mut count = 0u32;
+        // Synchronous and local MFTs only: the ProcessInput/ProcessOutput loop cannot drive an
+        // async or hardware MFT. Sorted so the preferred one comes first.
+        let flags = MFT_ENUM_FLAG_SYNCMFT | MFT_ENUM_FLAG_LOCALMFT | MFT_ENUM_FLAG_SORTANDFILTER;
+        MFTEnumEx(MFT_CATEGORY_VIDEO_DECODER, flags, Some(&input), None, &mut activates, &mut count)?;
+        let mut found = Err(windows::core::Error::new(windows::Win32::Foundation::E_FAIL, "no decoder for this codec"));
+        for i in 0..count {
+            // Take every activation, so the ones not tried are released too.
+            let activate = (*activates.add(i as usize)).take();
+            if found.is_err()
+                && let Some(a) = activate
+            {
+                found = a.ActivateObject::<IMFTransform>();
+            }
+        }
+        CoTaskMemFree(Some(activates as *const c_void));
+        found
+    }
+}
+
+/// Resolves the YUV matrix from `MF_MT_YUV_MATRIX`. The Microsoft HEVC decoder omits the
+/// attribute (or reports `Unknown`), where HD HEVC is filmed in BT.709; H.264 keeps BT.601.
+fn is_bt709(codec: Codec, height: u32, matrix: Option<u32>) -> bool {
+    match matrix {
+        Some(m) if m == MFVideoTransferMatrix_BT709.0 as u32 => true,
+        Some(m) if m != MFVideoTransferMatrix_Unknown.0 as u32 => false,
+        _ => codec == Codec::H265 && height >= 720,
+    }
+}
+
+/// Input subtypes to try for `codec`, in order: the stream is Annex B either way.
+fn input_subtypes(codec: Codec) -> &'static [GUID] {
+    match codec {
+        Codec::H264 => &[MFVideoFormat_H264],
+        Codec::H265 => &[MFVideoFormat_HEVC, MFVideoFormat_HEVC_ES],
+    }
+}
+
 fn input_sample(data: &[u8], pts_us: u64) -> windows::core::Result<IMFSample> {
     unsafe {
         let buffer = MFCreateMemoryBuffer(data.len() as u32)?;
@@ -609,5 +729,44 @@ impl Drop for MfRuntime {
                 CoUninitialize();
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gpu_cooldown_is_scoped_per_codec_and_expires() {
+        let mut cooldown = GpuCooldown::new();
+        let t0 = Instant::now();
+        cooldown.record(Codec::H265, t0);
+        assert!(cooldown.failed_recently(Codec::H265, t0 + Duration::from_secs(1)));
+        assert!(!cooldown.failed_recently(Codec::H264, t0 + Duration::from_secs(1)));
+        assert!(!cooldown.failed_recently(Codec::H265, t0 + GPU_RETRY));
+    }
+
+    #[test]
+    fn untagged_bt709_fallback_applies_only_to_hd_hevc() {
+        let bt709 = Some(MFVideoTransferMatrix_BT709.0 as u32);
+        let bt601 = Some(MFVideoTransferMatrix_BT601.0 as u32);
+        let unknown = Some(MFVideoTransferMatrix_Unknown.0 as u32);
+        let smpte240 = Some(MFVideoTransferMatrix_SMPTE240M.0 as u32);
+        assert!(is_bt709(Codec::H265, 1080, None));
+        assert!(is_bt709(Codec::H265, 720, unknown));
+        assert!(!is_bt709(Codec::H265, 480, None));
+        assert!(!is_bt709(Codec::H265, 1080, bt601));
+        assert!(!is_bt709(Codec::H265, 1080, smpte240));
+        assert!(is_bt709(Codec::H264, 480, bt709));
+        assert!(!is_bt709(Codec::H264, 1080, None));
+        assert!(!is_bt709(Codec::H264, 1080, unknown));
+    }
+
+    /// Not run by default: it probes this PC's decoders. Run with `cargo test -- --ignored`.
+    #[test]
+    #[ignore = "probes the decoders of this PC"]
+    fn reports_which_codecs_this_pc_decodes() {
+        println!("h264: {}", VideoDecoder::supports(Codec::H264));
+        println!("h265: {}", VideoDecoder::supports(Codec::H265));
     }
 }
