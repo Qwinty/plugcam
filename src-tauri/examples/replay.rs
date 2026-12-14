@@ -30,6 +30,13 @@ fn main() {
         println!("crop {crop:?}");
         converter.set_crop(crop);
     }
+    // PLUGCAM_ROTATION=90|180|270 and PLUGCAM_MIRROR=1 turn the picture like the settings do.
+    if let Ok(v) = std::env::var("PLUGCAM_ROTATION") {
+        converter.set_rotation(v.trim().parse().expect("PLUGCAM_ROTATION: degrees"));
+    }
+    if std::env::var("PLUGCAM_MIRROR").is_ok_and(|v| v != "0") {
+        converter.set_mirror(true);
+    }
     let (mut packets, mut frames) = (0, 0);
     let (mut decode_time, mut convert_time) = (Duration::ZERO, Duration::ZERO);
     let cpu_start = process_cpu();

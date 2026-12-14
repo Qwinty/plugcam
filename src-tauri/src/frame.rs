@@ -324,6 +324,11 @@ pub struct FrameConverter {
     packed_y: Vec<u8>,
     packed_uv: Vec<u8>,
     rotated: Vec<[u8; 3]>,
+    /// The NV12 planes turned (and mirrored) as shown, before converting.
+    turned_y: Vec<u8>,
+    turned_uv: Vec<[u8; 2]>,
+    /// The last rows of a picture with bars at its sides (see `convert`).
+    tail_bgr: Vec<u8>,
     resizer: Resizer,
 }
 
@@ -347,6 +352,9 @@ impl FrameConverter {
             packed_y: Vec::new(),
             packed_uv: Vec::new(),
             rotated: Vec::new(),
+            turned_y: Vec::new(),
+            turned_uv: Vec::new(),
+            tail_bgr: Vec::new(),
             resizer: Resizer::new(),
         }
     }
@@ -529,34 +537,83 @@ impl FrameConverter {
         let row_len = place.width as usize * 3;
         let out_row_len = self.out_width as usize * 3;
         let start = place.y as usize * out_row_len + place.x as usize * 3;
-        if self.rotation == 0 {
-            // yuvutils walks pairs of whole strides, then uses the remainder for an odd last row.
-            let len = if sh.is_multiple_of(2) {
-                out_row_len * sh as usize
-            } else {
-                out_row_len * (sh as usize - 1) + row_len
+
+        // A turned picture is turned while it is still NV12, 1.5 bytes a pixel against 3 of BGR,
+        // with the mirror folded in; then it converts straight into the frame like an upright one.
+        // Chroma comes in 2x2 blocks, so odd sizes turn the BGR picture below instead.
+        let turned = (self.rotation != 0 || self.mirror)
+            && sw.is_multiple_of(2)
+            && sh.is_multiple_of(2)
+            && yuv_columns_consistent();
+        let direct = if turned {
+            let (sw, sh) = (sw as usize, sh as usize);
+            orient(y_plane, sw, sw, sh, self.rotation, self.mirror, &mut self.turned_y);
+            let (pairs, _) = uv_plane.as_chunks::<2>();
+            orient(pairs, sw / 2, sw / 2, sh / 2, self.rotation, self.mirror, &mut self.turned_uv);
+            let (width, height) = (place.width, place.height);
+            Some((
+                YuvBiPlanarImage {
+                    y_plane: &self.turned_y,
+                    y_stride: width,
+                    uv_plane: self.turned_uv.as_flattened(),
+                    uv_stride: width,
+                    width,
+                    height,
+                },
+                false,
+            ))
+        } else if self.rotation == 0 {
+            Some((yuv.clone(), self.mirror))
+        } else {
+            None
+        };
+        if let Some((image, mirror)) = direct {
+            // yuvutils wants a whole stride for every pair of rows it writes, and only the
+            // remainder for an odd last row. A picture with bars at its sides that reaches the
+            // bottom of the frame has no whole stride after its last rows: those go through a
+            // small buffer.
+            let rows = image.height as usize;
+            let len = |rows: usize| if rows.is_multiple_of(2) { out_row_len * rows } else { out_row_len * (rows - 1) + row_len };
+            // An odd row count always fits, so a short one is even and at least 2.
+            let head = if start + len(rows) <= self.out.len() { rows } else { rows - 2 };
+            // yuvutils wants each plane exactly as long as the rows it converts.
+            let (ys, uvs) = (image.y_stride as usize, image.uv_stride as usize);
+            let rows_of = |from: usize, to: usize| YuvBiPlanarImage {
+                y_plane: &image.y_plane[ys * from..ys * to],
+                uv_plane: &image.uv_plane[uvs * from / 2..uvs * to.div_ceil(2)],
+                height: (to - from) as u32,
+                ..image
             };
-            if let Some(dst) = self.out.get_mut(start..start + len) {
-                yuvutils_rs::yuv_nv12_to_bgr(&yuv, dst, out_row_len as u32, range, matrix, YuvConversionMode::Balanced)?;
-                if self.mirror {
-                    for row in dst.chunks_mut(out_row_len) {
-                        row[..row_len].as_chunks_mut::<3>().0.reverse();
-                    }
-                }
-                return Ok(&self.out);
+            if head > 0 {
+                let part = rows_of(0, head);
+                let dst = &mut self.out[start..start + len(head)];
+                yuvutils_rs::yuv_nv12_to_bgr(&part, dst, out_row_len as u32, range, matrix, YuvConversionMode::Balanced)?;
             }
+            if head < rows {
+                let tail = rows_of(head, rows);
+                self.tail_bgr.resize(row_len * (rows - head), 0);
+                yuvutils_rs::yuv_nv12_to_bgr(&tail, &mut self.tail_bgr, row_len as u32, range, matrix, YuvConversionMode::Balanced)?;
+                for (i, row) in self.tail_bgr.chunks_exact(row_len).enumerate() {
+                    let at = start + (head + i) * out_row_len;
+                    self.out[at..at + row_len].copy_from_slice(row);
+                }
+            }
+            if mirror {
+                for i in 0..rows {
+                    let at = start + i * out_row_len;
+                    self.out[at..at + row_len].as_chunks_mut::<3>().0.reverse();
+                }
+            }
+            return Ok(&self.out);
         }
 
         self.src_bgr.resize(sw as usize * sh as usize * 3, 0);
         yuvutils_rs::yuv_nv12_to_bgr(&yuv, &mut self.src_bgr, sw * 3, range, matrix, YuvConversionMode::Balanced)?;
 
-        let picture: &[u8] = if self.rotation == 0 {
-            &self.src_bgr
-        } else {
-            let (pixels, _) = self.src_bgr.as_chunks::<3>();
-            rotate(pixels, sw as usize, sw as usize, sh as usize, self.rotation, &mut self.rotated);
-            self.rotated.as_flattened()
-        };
+        // Every upright picture returned on the direct path above, so only turned pictures reach here.
+        let (pixels, _) = self.src_bgr.as_chunks::<3>();
+        rotate(pixels, sw as usize, sw as usize, sh as usize, self.rotation, &mut self.rotated);
+        let picture = self.rotated.as_flattened();
 
         for (row_idx, row) in picture.chunks_exact(row_len).enumerate() {
             let row_start = start + row_idx * out_row_len;
@@ -619,6 +676,140 @@ fn rotate<T: Copy + Default>(src: &[T], stride: usize, w: usize, h: usize, degre
                 }
             }
         }
+    }
+}
+
+/// Turns a `w`x`h` plane (rows `stride` elements apart) clockwise by `degrees` (0, 90, 180 or
+/// 270) into a tight buffer, flipped left to right afterwards when `mirror`. The flip costs
+/// nothing: it only changes where each pixel goes.
+fn orient<T: Copy + Default>(src: &[T], stride: usize, w: usize, h: usize, degrees: u16, mirror: bool, dst: &mut Vec<T>) {
+    dst.clear();
+    if matches!(degrees, 0 | 180) {
+        // Rows stay rows: in reverse order when upside down, each reversed when it and the
+        // mirror do not cancel out.
+        let reverse = (degrees == 180) != mirror;
+        let mut copy = |row: &[T]| {
+            let at = dst.len();
+            dst.extend_from_slice(&row[..w]);
+            if reverse {
+                dst[at..].reverse();
+            }
+        };
+        if degrees == 180 {
+            src.chunks(stride).take(h).rev().for_each(&mut copy);
+        } else {
+            src.chunks(stride).take(h).for_each(&mut copy);
+        }
+        return;
+    }
+    // A quarter turn: the turned plane is `h` wide and `w` high. Its column `c` comes from
+    // source row `c` or `h - 1 - c`, its row `l` from source column `l` or `w - 1 - l`.
+    let flip_cols = (degrees == 90) != mirror;
+    let flip_lines = degrees == 270;
+    dst.resize(w * h, T::default());
+    let src = &src[..stride * (h - 1) + w];
+    let src_row = |c: usize| if flip_cols { h - 1 - c } else { c };
+    let dst_line = |x: usize| if flip_lines { w - 1 - x } else { x };
+    let (bw, bh) = (w / 8 * 8, h / 8 * 8);
+    for c0 in (0..bh).step_by(8) {
+        let rows: [usize; 8] = std::array::from_fn(|k| src_row(c0 + k) * stride);
+        for x0 in (0..bw).step_by(8) {
+            let lines: [usize; 8] = std::array::from_fn(|j| dst_line(x0 + j) * h + c0);
+            transpose8(src, &rows, x0, dst, &lines);
+        }
+    }
+    // What is left of the edges, a pixel at a time.
+    for c in 0..h {
+        let row = src_row(c) * stride;
+        let from = if c < bh { bw } else { 0 };
+        for x in from..w {
+            dst[dst_line(x) * h + c] = src[row + x];
+        }
+    }
+}
+
+/// Moves an 8x8 block: element `j` of source row `rows[k]` (from column `x0`) goes to
+/// `dst[lines[j] + k]`. With SSE2 for bytes and byte pairs, which is what NV12 planes hold.
+#[inline(always)]
+fn transpose8<T: Copy>(src: &[T], rows: &[usize; 8], x0: usize, dst: &mut [T], lines: &[usize; 8]) {
+    // Every index is checked once here, so the copies below may go without checks.
+    assert!(rows.iter().all(|&r| r + x0 + 8 <= src.len()) && lines.iter().all(|&l| l + 8 <= dst.len()));
+    #[cfg(target_arch = "x86_64")]
+    unsafe {
+        use std::arch::x86_64::*;
+        let s = src.as_ptr();
+        let d = dst.as_mut_ptr();
+        if size_of::<T>() == 1 {
+            let r: [__m128i; 8] = std::array::from_fn(|k| _mm_loadl_epi64(s.add(rows[k] + x0).cast()));
+            let t0 = _mm_unpacklo_epi8(r[0], r[1]);
+            let t1 = _mm_unpacklo_epi8(r[2], r[3]);
+            let t2 = _mm_unpacklo_epi8(r[4], r[5]);
+            let t3 = _mm_unpacklo_epi8(r[6], r[7]);
+            let u0 = _mm_unpacklo_epi16(t0, t1);
+            let u1 = _mm_unpackhi_epi16(t0, t1);
+            let u2 = _mm_unpacklo_epi16(t2, t3);
+            let u3 = _mm_unpackhi_epi16(t2, t3);
+            let v = [
+                _mm_unpacklo_epi32(u0, u2),
+                _mm_unpackhi_epi32(u0, u2),
+                _mm_unpacklo_epi32(u1, u3),
+                _mm_unpackhi_epi32(u1, u3),
+            ];
+            for (i, v) in v.into_iter().enumerate() {
+                _mm_storel_epi64(d.add(lines[2 * i]).cast(), v);
+                _mm_storel_epi64(d.add(lines[2 * i + 1]).cast(), _mm_srli_si128::<8>(v));
+            }
+            return;
+        }
+        if size_of::<T>() == 2 {
+            let r: [__m128i; 8] = std::array::from_fn(|k| _mm_loadu_si128(s.add(rows[k] + x0).cast()));
+            let t: [__m128i; 8] = std::array::from_fn(|i| {
+                let (a, b) = (r[i / 2 * 2], r[i / 2 * 2 + 1]);
+                if i % 2 == 0 { _mm_unpacklo_epi16(a, b) } else { _mm_unpackhi_epi16(a, b) }
+            });
+            let u = [
+                _mm_unpacklo_epi32(t[0], t[2]),
+                _mm_unpackhi_epi32(t[0], t[2]),
+                _mm_unpacklo_epi32(t[1], t[3]),
+                _mm_unpackhi_epi32(t[1], t[3]),
+                _mm_unpacklo_epi32(t[4], t[6]),
+                _mm_unpackhi_epi32(t[4], t[6]),
+                _mm_unpacklo_epi32(t[5], t[7]),
+                _mm_unpackhi_epi32(t[5], t[7]),
+            ];
+            for i in 0..4 {
+                _mm_storeu_si128(d.add(lines[2 * i]).cast(), _mm_unpacklo_epi64(u[i], u[i + 4]));
+                _mm_storeu_si128(d.add(lines[2 * i + 1]).cast(), _mm_unpackhi_epi64(u[i], u[i + 4]));
+            }
+            return;
+        }
+    }
+    for (k, &row) in rows.iter().enumerate() {
+        for (j, &line) in lines.iter().enumerate() {
+            dst[line + k] = src[row + x0 + j];
+        }
+    }
+}
+
+/// `yuvutils-rs` 0.8.3's SSE4.1 (non-AVX2) NV12 handler multiplies U by `v_cr_coeff` in its
+/// 8-pixel and tail loops (`src/sse/yuv_nv_to_rgba420.rs:221,322`), so moving pixels across
+/// columns before conversion changes output bytes on SSE4.1-only x86 CPUs. Drop once fixed upstream.
+#[cfg(any(target_arch = "x86", target_arch = "x86_64", test))]
+fn yuv_columns_consistent_for_x86(avx2: bool, sse41: bool) -> bool {
+    avx2 || !sse41
+}
+
+fn yuv_columns_consistent() -> bool {
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    {
+        yuv_columns_consistent_for_x86(
+            std::arch::is_x86_feature_detected!("avx2"),
+            std::arch::is_x86_feature_detected!("sse4.1"),
+        )
+    }
+    #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
+    {
+        true
     }
 }
 
@@ -742,6 +933,135 @@ mod tests {
     }
 
     #[test]
+    fn orient_matches_rotate_then_mirror() {
+        // Bytes and byte pairs, sizes with and without whole 8x8 blocks and edges left over,
+        // every turn with and without the mirror.
+        fn check<T: Copy + Default + PartialEq + std::fmt::Debug>(make: impl Fn(usize) -> T) {
+            for (w, h, stride) in [(5usize, 3usize, 6usize), (16, 8, 16), (21, 19, 24), (40, 24, 41)] {
+                let src: Vec<T> = (0..stride * h).map(&make).collect();
+                for degrees in [0u16, 90, 180, 270] {
+                    let mut want = Vec::new();
+                    if degrees == 0 {
+                        for row in src.chunks(stride) {
+                            want.extend_from_slice(&row[..w]);
+                        }
+                    } else {
+                        rotate(&src, stride, w, h, degrees, &mut want);
+                    }
+                    let width = if matches!(degrees, 0 | 180) { w } else { h };
+                    let mut got = Vec::new();
+                    orient(&src, stride, w, h, degrees, false, &mut got);
+                    assert_eq!(got, want, "{w}x{h} at {degrees}");
+                    for row in want.chunks_mut(width) {
+                        row.reverse();
+                    }
+                    orient(&src, stride, w, h, degrees, true, &mut got);
+                    assert_eq!(got, want, "{w}x{h} at {degrees} mirrored");
+                }
+            }
+        }
+        check(|i| i as u8);
+        check(|i| [i as u8, (i >> 8) as u8 ^ 0x5a]);
+    }
+
+    #[test]
+    fn turning_nv12_matches_turning_bgr() {
+        // A picture with detail in both planes, turned on the NV12 path, against the same
+        // picture converted upright and then turned and mirrored as BGR.
+        let (w, h) = (64u32, 36u32);
+        let y: Vec<u8> = (0..w * h).map(|i| ((i % w) * 3 + (i / w) * 5) as u8).collect();
+        let uv: Vec<u8> = (0..w * h / 2).map(|i| (i * 7 % 251) as u8).collect();
+        for (degrees, mirror) in [(0u16, true), (90, false), (90, true), (180, false), (180, true), (270, false), (270, true)] {
+            let (ow, oh) = shown_picture((w, h), degrees);
+            let mut a = FrameConverter::new(ow, oh);
+            a.set_rotation(degrees);
+            a.set_mirror(mirror);
+            let got = a.convert(&frame(w, h, &y, &uv)).unwrap().to_vec();
+            // The reference: convert upright, then turn and mirror the BGR pixels.
+            let mut b = FrameConverter::new(w, h);
+            let upright = b.convert(&frame(w, h, &y, &uv)).unwrap().to_vec();
+            let (pixels, _) = upright.as_chunks::<3>();
+            let mut turned = pixels.to_vec();
+            if degrees != 0 {
+                rotate(pixels, w as usize, w as usize, h as usize, degrees, &mut turned);
+            }
+            if mirror {
+                for row in turned.chunks_mut(ow as usize) {
+                    row.reverse();
+                }
+            }
+            assert_eq!(got, turned.as_flattened(), "{degrees} mirror {mirror}");
+        }
+    }
+
+    #[test]
+    fn pictures_with_bars_at_the_sides_match_an_upright_conversion() {
+        // A 64x36 picture with detail, placed between bars down to the bottom of the frame,
+        // upright and turned, with and without the mirror.
+        let (w, h) = (64u32, 36u32);
+        let y: Vec<u8> = (0..w * h).map(|i| ((i % w) * 3 + (i / w) * 5) as u8).collect();
+        let uv: Vec<u8> = (0..w * h / 2).map(|i| (i * 7 % 251) as u8).collect();
+        let upright = FrameConverter::new(w, h).convert(&frame(w, h, &y, &uv)).unwrap().to_vec();
+        for (degrees, mirror) in [(0u16, false), (0, true), (90, false), (270, true)] {
+            let (pw, ph) = shown_picture((w, h), degrees);
+            let (out_w, out_h) = (pw * 2 + 10, ph);
+            let mut conv = FrameConverter::new(out_w, out_h);
+            conv.set_rotation(degrees);
+            conv.set_mirror(mirror);
+            let out = conv.convert(&frame(w, h, &y, &uv)).unwrap();
+            let (pixels, _) = upright.as_chunks::<3>();
+            let mut want = pixels.to_vec();
+            if degrees != 0 {
+                rotate(pixels, w as usize, w as usize, h as usize, degrees, &mut want);
+            }
+            if mirror {
+                for row in want.chunks_mut(pw as usize) {
+                    row.reverse();
+                }
+            }
+            let x = (out_w - pw) / 2;
+            for (row, want_row) in want.chunks(pw as usize).enumerate() {
+                let at = (row * out_w as usize + x as usize) * 3;
+                assert_eq!(&out[at..at + pw as usize * 3], want_row.as_flattened(), "{degrees} mirror {mirror} row {row}");
+            }
+        }
+    }
+
+    #[test]
+    fn yuv_column_consistency_skips_nv12_turn_only_on_sse41_without_avx2() {
+        assert!(yuv_columns_consistent_for_x86(true, true));
+        assert!(yuv_columns_consistent_for_x86(true, false));
+        assert!(yuv_columns_consistent_for_x86(false, false));
+        assert!(!yuv_columns_consistent_for_x86(false, true));
+    }
+
+    #[test]
+    fn odd_rotated_picture_uses_bgr_fallback_and_matches_upright() {
+        let (w, h) = (17u32, 11u32);
+        let y: Vec<u8> = (0..w * h).map(|i| ((i % w) * 11 + (i / w) * 7) as u8).collect();
+        let uv: Vec<u8> = (0..w.div_ceil(2) * 2 * h.div_ceil(2)).map(|i| (80 + i * 5 % 120) as u8).collect();
+        let f = Nv12Frame { width: w, height: h, y: &y, y_stride: w, uv: &uv, uv_stride: w.div_ceil(2) * 2, color: ColorInfo::default(), prescaled: false };
+        let upright = FrameConverter::new(w, h).convert(&f).unwrap().to_vec();
+        for (degrees, mirror) in [(90u16, false), (90, true), (180, false), (270, true)] {
+            let (ow, oh) = shown_picture((w, h), degrees);
+            let mut conv = FrameConverter::new(ow, oh);
+            conv.set_rotation(degrees);
+            conv.set_mirror(mirror);
+            let got = conv.convert(&f).unwrap().to_vec();
+            assert!(!conv.src_bgr.is_empty(), "{degrees} mirror {mirror} should use BGR fallback");
+            let (pixels, _) = upright.as_chunks::<3>();
+            let mut want = Vec::new();
+            rotate(pixels, w as usize, w as usize, h as usize, degrees, &mut want);
+            if mirror {
+                for row in want.chunks_mut(ow as usize) {
+                    row.reverse();
+                }
+            }
+            assert_eq!(got, want.as_flattened(), "{degrees} mirror {mirror}");
+        }
+    }
+
+    #[test]
     fn rotation_turns_the_picture() {
         // 8x4, left half white: turned 90 degrees clockwise into a 4x8 frame, white is on top.
         let (w, h) = (8u32, 4u32);
@@ -820,21 +1140,56 @@ mod tests {
         let (w, h) = (1920u32, 1080u32);
         let (y, uv) = solid(w, h, [120, 100, 150]);
         let mut conv = FrameConverter::new(w, h);
-        for deg in [0u16, 90, 180] {
+        for (deg, mirror) in [(0u16, false), (0, true), (90, false), (180, false), (270, true)] {
             conv.set_rotation(deg);
+            conv.set_mirror(mirror);
             let t = std::time::Instant::now();
             for _ in 0..20 {
                 conv.convert(&frame(w, h, &y, &uv)).unwrap();
             }
-            println!("1080p at {deg}: {:.2} ms per frame", t.elapsed().as_secs_f64() * 1000.0 / 20.0);
+            println!("1080p at {deg}, mirror {mirror}: {:.2} ms per frame", t.elapsed().as_secs_f64() * 1000.0 / 20.0);
+        }
+        // What the GPU hands over for a phone held upright and cropped: 1080x1920, turned 270.
+        let (py, puv) = solid(1080, 1920, [120, 100, 150]);
+        let mut portrait = frame(1080, 1920, &py, &puv);
+        portrait.prescaled = true;
+        for mirror in [false, true] {
+            conv.set_rotation(270);
+            conv.set_mirror(mirror);
+            let t = std::time::Instant::now();
+            for _ in 0..20 {
+                conv.convert(&portrait).unwrap();
+            }
+            println!("1080p prescaled portrait at 270, mirror {mirror}: {:.2} ms per frame", t.elapsed().as_secs_f64() * 1000.0 / 20.0);
         }
         conv.set_rotation(0);
+        conv.set_mirror(false);
         conv.set_color(ColorAdjust { brightness: 20, contrast: 10, saturation: 10, warmth: 10 });
         let t = std::time::Instant::now();
         for _ in 0..20 {
             conv.convert(&frame(w, h, &y, &uv)).unwrap();
         }
         println!("1080p with color adjustments: {:.2} ms per frame", t.elapsed().as_secs_f64() * 1000.0 / 20.0);
+    }
+
+    /// `cargo test --release orient_speed -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn orient_speed() {
+        let (w, h) = (1080usize, 1920usize);
+        let y: Vec<u8> = (0..w * h).map(|i| i as u8).collect();
+        let uv: Vec<[u8; 2]> = (0..w * h / 4).map(|i| [i as u8, 1]).collect();
+        let (mut dy, mut duv) = (Vec::new(), Vec::new());
+        for round in 0..2 {
+            for (degrees, mirror) in [(0u16, true), (90, false), (90, true), (180, false), (270, false), (270, true)] {
+                let t = std::time::Instant::now();
+                for _ in 0..20 {
+                    orient(&y, w, w, h, degrees, mirror, &mut dy);
+                    orient(&uv, w / 2, w / 2, h / 2, degrees, mirror, &mut duv);
+                }
+                println!("round {round}: {degrees} mirror {mirror}: {:.2} ms", t.elapsed().as_secs_f64() * 1000.0 / 20.0);
+            }
+        }
     }
 
     /// 16x8 picture of four bands of Y: 0..4 = 40, 4..8 = 80, 8..12 = 160, 12..16 = 240.
@@ -978,7 +1333,8 @@ mod tests {
             ((1024, 576), (1024, 576), (0, 0), true),
             ((1080, 608), (1080, 720), (0, 56), true),
             ((1080, 607), (1080, 720), (0, 56), true),
-            ((720, 1080), (1080, 1080), (180, 0), false),
+            // Bars at the sides down to the bottom: the last two rows go through a small buffer.
+            ((720, 1080), (1080, 1080), (180, 0), true),
             ((720, 1079), (1080, 1079), (180, 0), true),
         ];
         for ((w, h), (out_w, out_h), (x, y), direct) in cases {
