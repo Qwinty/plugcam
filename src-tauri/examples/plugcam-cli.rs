@@ -148,6 +148,7 @@ fn run(args: Args) -> Result<(), String> {
             serial: args.serial,
             expected_hw: Default::default(),
             params: Some(args.camera.clone()),
+            manual_bitrate: args.camera.bit_rate,
             mic: None,
             keep_last_frame: false,
             mirror,

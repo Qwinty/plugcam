@@ -863,6 +863,7 @@ impl Controller {
             serial,
             expected_hw,
             params,
+            manual_bitrate: manual_bitrate(&st.settings),
             mic,
             keep_last_frame,
             mirror: st.settings.mirror,
@@ -1004,11 +1005,7 @@ impl Controller {
         let new_mode = mode(&new);
         let picture = new_mode.map(|m| m.size).unwrap_or_else(|| new.capture_target());
         follow_crop(old, &mut new, patch.contains_key("crop"), picture);
-        let camera_changed = old.facing != new.facing
-            || old.camera_id != new.camera_id
-            || mode(old) != new_mode
-            || old.bitrate() != new.bitrate()
-            || (old.vcam_width, old.vcam_height) != (new.vcam_width, new.vcam_height);
+        let camera_changed = camera_stream_changed(old, &new, mode(old), new_mode);
         let reopen_mic = st.mic_on && old.mic_device != new.mic_device;
         let restart = (st.camera_on && camera_changed)
             || (st.mic_on && (reopen_mic || old.mic_source != new.mic_source));
@@ -1747,6 +1744,24 @@ struct DeviceChanges {
     was_ready: bool,
     was_plain_usb_fallback: bool,
     plain_probes: Vec<(String, Option<String>)>,
+}
+
+fn manual_bitrate(settings: &Settings) -> Option<u32> {
+    settings.bitrate_mbps.is_some().then(|| settings.bitrate())
+}
+
+fn camera_stream_changed(
+    old: &Settings,
+    new: &Settings,
+    old_mode: Option<CaptureMode>,
+    new_mode: Option<CaptureMode>,
+) -> bool {
+    old.facing != new.facing
+        || old.camera_id != new.camera_id
+        || old_mode != new_mode
+        || old.bitrate() != new.bitrate()
+        || old.bitrate_mbps != new.bitrate_mbps
+        || (old.vcam_width, old.vcam_height) != (new.vcam_width, new.vcam_height)
 }
 
 fn settings_with_patch(
@@ -2939,6 +2954,18 @@ mod tests {
             language: "en".into(),
             system_language: "en".into(),
         }
+    }
+
+    #[test]
+    fn toggling_auto_and_equal_manual_bitrate_restarts_camera() {
+        let auto = Settings { bitrate_mbps: None, ..Settings::default() };
+        let manual = Settings { bitrate_mbps: Some(12), ..Settings::default() };
+        assert_eq!(auto.bitrate(), manual.bitrate());
+        assert_eq!(manual_bitrate(&auto), None);
+        assert_eq!(manual_bitrate(&manual), Some(manual.bitrate()));
+        assert!(camera_stream_changed(&auto, &manual, None, None));
+        assert!(camera_stream_changed(&manual, &auto, None, None));
+        assert!(!camera_stream_changed(&auto, &auto, None, None));
     }
 
     #[test]

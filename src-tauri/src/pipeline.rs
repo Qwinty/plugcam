@@ -42,7 +42,7 @@ const STATS_PERIOD: Duration = Duration::from_secs(5);
 
 /// Seconds between key frames over Wi-Fi, so skipping ahead after a hiccup takes under a second.
 const WIFI_KEY_FRAME_INTERVAL: u32 = 1;
-/// Starting bit rate over Wi-Fi (the "Economy" one), unless the user's is lower.
+/// Starting bit rate over Wi-Fi when the settings leave it automatic.
 const WIFI_START_BITRATE: u32 = 6_000_000;
 /// Each time the stream stalls or keeps falling behind, the next session gets this share of
 /// the bit rate, down to the floor.
@@ -98,6 +98,9 @@ pub struct PipelineConfig {
     /// Hardware-serial guard applied when streaming or reconnecting a plain-TCP (`ip:5555`) serial.
     pub expected_hw: ExpectedHw,
     pub params: Option<CameraParams>,
+    /// Manual bit rate picked by the user, in bits per second; `None` = automatic (Wi-Fi starts at
+    /// `WIFI_START_BITRATE`).
+    pub manual_bitrate: Option<u32>,
     pub mic: Option<PipelineMic>,
     pub keep_last_frame: bool,
     pub mirror: bool,
@@ -297,7 +300,7 @@ fn run(config: PipelineConfig, vcam: Option<VirtualCamera>, shared: &Shared, on_
     }
 
     let wanted = |serial: &str| config.wanted.as_ref().is_none_or(|w| w(serial));
-    let user_rate = config.params.as_ref().and_then(|camera| camera.bit_rate);
+    let user_rate = config.manual_bitrate;
     let mut wifi_rate = WifiRate::new(user_rate);
     // Wi-Fi sessions in a row that ended before `SHORT_SESSION`.
     let mut wifi_failures = 0u32;
@@ -594,11 +597,11 @@ fn follow_serial(target: &mut (Option<String>, ExpectedHw), old: &str, new: &str
     }
 }
 
-/// The bit rate Wi-Fi sessions ask for: a step down whenever the network cannot carry it, a step
-/// back up after `WIFI_SPEEDUP_AFTER` of streaming without trouble.
+/// The bit rate Wi-Fi sessions ask for: the user's choice as the top, a step down whenever the
+/// network cannot carry it, a step back up after `WIFI_SPEEDUP_AFTER` of streaming without trouble.
 struct WifiRate {
     current: u32,
-    /// The user's bit rate or `WIFI_START_BITRATE`, whichever is lower.
+    /// The user's bit rate, or `WIFI_START_BITRATE` when it is automatic.
     top: u32,
     /// Streaming time since the last change.
     clean: Duration,
@@ -606,7 +609,7 @@ struct WifiRate {
 
 impl WifiRate {
     fn new(user: Option<u32>) -> Self {
-        let top = user.unwrap_or(WIFI_START_BITRATE).min(WIFI_START_BITRATE);
+        let top = user.unwrap_or(WIFI_START_BITRATE);
         Self { current: top, top, clean: Duration::ZERO }
     }
 
@@ -1457,16 +1460,27 @@ mod tests {
     }
 
     #[test]
+    fn wifi_bit_rate_starts_where_the_user_asked() {
+        assert_eq!(WifiRate::new(Some(25_000_000)).current, 25_000_000);
+        assert_eq!(WifiRate::new(Some(4_500_000)).current, 4_500_000);
+        assert_eq!(WifiRate::new(Some(4_000_000)).current, 4_000_000);
+        assert_eq!(WifiRate::new(Some(500_000)).current, 500_000);
+        assert_eq!(WifiRate::new(None).current, WIFI_START_BITRATE);
+    }
+
+    #[test]
     fn wifi_bit_rate_steps_down_and_back_up() {
         let min = Duration::from_secs(60);
         let mut r = WifiRate::new(Some(12_000_000));
-        assert_eq!(r.current, WIFI_START_BITRATE);
+        assert_eq!(r.current, 12_000_000);
         r.session_ended(min, true);
-        assert_eq!(r.current, 4_200_000);
+        assert_eq!(r.current, 8_400_000);
         r.session_ended(min, true);
         r.session_ended(min, true);
-        assert_eq!(r.current, 2_058_000);
-        r.session_ended(min, true);
+        assert_eq!(r.current, 4_116_000);
+        for _ in 0..4 {
+            r.session_ended(min, true);
+        }
         assert_eq!(r.current, WIFI_MIN_BITRATE);
         assert!(!r.can_slow_down());
         r.session_ended(min, true);
@@ -1476,17 +1490,17 @@ mod tests {
         assert_eq!(r.current, WIFI_MIN_BITRATE);
         r.session_ended(min, false);
         assert_eq!(r.current, 2_857_143);
-        for _ in 0..3 {
+        for _ in 0..6 {
             r.session_ended(5 * min, false);
         }
-        assert_eq!(r.current, WIFI_START_BITRATE);
+        assert_eq!(r.current, 12_000_000);
         r.session_ended(60 * min, false);
-        assert_eq!(r.current, WIFI_START_BITRATE);
+        assert_eq!(r.current, 12_000_000);
         // Trouble starts the clean time over.
         r.session_ended(4 * min, false);
         r.session_ended(Duration::ZERO, true);
         r.session_ended(4 * min, false);
-        assert_eq!(r.current, 4_200_000);
+        assert_eq!(r.current, 8_400_000);
     }
 
     #[test]
