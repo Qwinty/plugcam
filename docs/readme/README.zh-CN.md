@@ -158,19 +158,20 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
 两种可能已具备的无应用方案：Android 14+ 手机若厂商开启了该模式（如 Pixel），本身可作 USB 摄像头；[scrcpy](https://github.com/Genymobile/scrcpy) 可在窗口中显示摄像头画面（Windows 上需借助 OBS 转为虚拟摄像头）。Plugcam 在 Windows 上暂未实现 Media Foundation 摄像头，因此 Microsoft Store 应用（如 Windows 相机）暂时看不到它。
 
 <details>
-<summary>与其他开源项目对比（VCamdroid、Android Webcam Project、BestCam、scrcpy）</summary>
+<summary>与其他开源项目对比（Telescope、Owlmic、VCamdroid、Android Webcam Project、BestCam、scrcpy）</summary>
 
-2026 年 9 月依据各项目 README 核对。其他项目支持更旧的 Android 版本或（BestCam）面向 Microsoft Store 的 Media Foundation；Plugcam 在手机零安装且无需 OBS 的情况下为 Windows 提供虚拟摄像头。
+2026 年 12 月依据各项目 README 核对。其他项目覆盖更旧的 Android 版本、Google Play 分发、Windows 11 Media Foundation 或音频效果；Plugcam 专注为 Windows 和 Linux 提供简洁轻量的桌面 GUI，手机端零安装且无需 OBS。
 
-| | Plugcam | [VCamdroid](https://github.com/darusc/VCamdroid) | [Android Webcam Project](https://github.com/soubhagyajit/Android-Webcam-Project) | [BestCam](https://github.com/OneLimeStudio/BestCam)（alpha） | [scrcpy](https://github.com/Genymobile/scrcpy) |
-|---|---|---|---|---|---|
-| 手机端应用 | 不需要 | 需要 | 需要 | 需要 | 不需要 |
-| 虚拟摄像头 | DirectShow（Windows），v4l2loopback（Linux） | DirectShow（Windows） | 是（Windows） | Media Foundation（Win 11 22H2+） | Windows 需 OBS；Linux 为摄像头 |
-| 连接方式 | USB、Wi-Fi | USB、Wi-Fi | USB、Wi-Fi | USB | USB、Wi-Fi |
-| Android | 12+（麦克风 11+） | 7.0+ | 8.0+ | 8.0+ | 摄像头 12+ |
-| 电脑端 | 带预览、控制和向导的应用 | 应用 | 应用 | Python 脚本；应用预告中 | 命令行；仅视频窗口 |
-| 安装 | Win 安装包/zip（自动更新）；`.deb`/AppImage | zip + 管理员运行 `install.bat` | 安装程序 | zip，无安装程序 | zip 或 winget |
-| 许可证 | Apache-2.0 | MIT | GPL-3.0 | GPL-2.0 | Apache-2.0 |
+| | Plugcam | [Telescope](https://github.com/LunarKittyy/Telescope) | [Owlmic](https://github.com/diveshpatil9104/owlmic) | [VCamdroid](https://github.com/darusc/VCamdroid) | [Android Webcam Project](https://github.com/soubhagyajit/Android-Webcam-Project) | [BestCam](https://github.com/OneLimeStudio/BestCam)（alpha） | [scrcpy](https://github.com/Genymobile/scrcpy) |
+|---|---|---|---|---|---|---|---|
+| 手机端应用 | **不需要** | APK（或浏览器摄像头） | APK | APK | 应用（Google Play） | APK | 不需要 |
+| 虚拟摄像头 | DirectShow（Win），v4l2loopback（Linux） | MF（Win 11）、DirectShow（Win 10）、v4l2loopback（Linux） | MF（Win 11）、DirectShow（Win 10）、v4l2loopback（Linux） | DirectShow（Windows） | DirectShow（Windows） | Media Foundation（Win 11 22H2+） | Windows 需 OBS；Linux 为 v4l2loopback |
+| 手机麦克风 | **支持**（VB-CABLE / PipeWire） | 支持 | 支持（WASAPI / PipeWire、RNNoise） | 不支持 | 不支持 | 不支持 | 声音传到电脑（作麦克风需虚拟线） |
+| 连接方式 | USB、Wi-Fi | USB、Wi-Fi | USB、Wi-Fi、Bluetooth（音频，仅 Windows） | USB、Wi-Fi | USB、Wi-Fi | USB | USB、Wi-Fi |
+| Android | 12+（麦克风 11+） | 8.0+（或通过浏览器用 iPhone） | 8.0+ | 7.0+ | 8.0+ | 8.0+ | 摄像头 12+ |
+| 电脑端 | **简洁的一键式 GUI**（含预览、调节和新手向导，Win + Linux） | 功能丰富的 GUI（含专业控制与插件，Win + Linux） | Windows 为 GUI 浮窗；Linux 为 CLI 与弹窗 | 基础 Windows GUI | Windows GUI | Windows 托盘应用（alpha） | 命令行；仅视频窗口 |
+| 安装 | Win 安装包/zip（自动更新）；Linux `.deb`/AppImage | Win 安装包/zip；Linux AppImage/tar.gz | Win 安装包；Linux `.deb`/`.rpm`/AppImage | zip + 管理员运行 `install.bat` | Windows 安装程序 | zip，无安装程序 | zip 或 winget |
+| 许可证 | Apache-2.0 | AGPL-3.0 | MIT | MIT | GPL-3.0 | GPL-2.0 | Apache-2.0 |
 
 </details>
 

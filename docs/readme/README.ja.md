@@ -158,19 +158,20 @@ Linux では更新は通知のみで、*更新 → ダウンロード* から Gi
 すでに手元にあるかもしれないアプリ不要の方法：Android 14+ ではメーカーが有効にしていれば単体 USB Web カメラ モードが使えます（Pixel は対応）。また [scrcpy](https://github.com/Genymobile/scrcpy) はカメラ映像をウィンドウ表示できます（Windows で Web カメラ化するには OBS が必要）。Windows 版 Plugcam は Media Foundation カメラ未対応のため、Windows 標準カメラなどの Microsoft Store アプリからはまだ見えません。
 
 <details>
-<summary>他のオープンソース プロジェクトとの比較（VCamdroid、Android Webcam Project、BestCam、scrcpy）</summary>
+<summary>ほかのオープンソースプロジェクトとの比較（Telescope、Owlmic、VCamdroid、Android Webcam Project、BestCam、scrcpy）</summary>
 
-2026 年 9 月に各プロジェクトの README で確認。古い Android 対応や（BestCam の）Microsoft Store 向け Media Foundation は他プロジェクトに強みがありますが、スマホにアプリ不要かつ OBS なしで Windows 仮想カメラを作れるのは Plugcam だけです。
+2026 年 12 月時点の各プロジェクトの README で確認。他のプロジェクトは古い Android バージョン、Google Play 配布、Windows 11 の Media Foundation、音声エフェクトなどを備えています。Plugcam はスマホにアプリを入れず OBS も不要な、Windows・Linux 向けのシンプルで軽量な GUI に特化しています。
 
-| | Plugcam | [VCamdroid](https://github.com/darusc/VCamdroid) | [Android Webcam Project](https://github.com/soubhagyajit/Android-Webcam-Project) | [BestCam](https://github.com/OneLimeStudio/BestCam)（アルファ） | [scrcpy](https://github.com/Genymobile/scrcpy) |
-|---|---|---|---|---|---|
-| スマホのアプリ | 不要 | 必要 | 必要 | 必要 | 不要 |
-| 仮想 Web カメラ | DirectShow（Win）、v4l2loopback（Linux） | DirectShow（Win） | 対応（Win） | Media Foundation（Win 11 22H2+） | Win は OBS 経由、Linux は Web カメラ |
-| 接続 | USB、Wi-Fi | USB、Wi-Fi | USB、Wi-Fi | USB | USB、Wi-Fi |
-| Android | 12+（マイク 11+） | 7.0+ | 8.0+ | 8.0+ | カメラ 12+ |
-| PC 側 | プレビュー・設定・ガイド付きアプリ | アプリ | アプリ | Python スクリプト（アプリ予定） | CLI（映像ウィンドウのみ） |
-| インストール | Win インストーラー/zip（自動更新）、`.deb`/AppImage | zip + 管理者 `install.bat` | インストーラー | zip のみ | zip または winget |
-| ライセンス | Apache-2.0 | MIT | GPL-3.0 | GPL-2.0 | Apache-2.0 |
+| | Plugcam | [Telescope](https://github.com/LunarKittyy/Telescope) | [Owlmic](https://github.com/diveshpatil9104/owlmic) | [VCamdroid](https://github.com/darusc/VCamdroid) | [Android Webcam Project](https://github.com/soubhagyajit/Android-Webcam-Project) | [BestCam](https://github.com/OneLimeStudio/BestCam)（アルファ） | [scrcpy](https://github.com/Genymobile/scrcpy) |
+|---|---|---|---|---|---|---|---|
+| スマホ側アプリ | **不要** | APK（またはブラウザカメラ） | APK | APK | アプリ（Google Play） | APK | 不要 |
+| 仮想 Web カメラ | DirectShow（Win）、v4l2loopback（Linux） | MF（Win 11）、DirectShow（Win 10）、v4l2loopback（Linux） | MF（Win 11）、DirectShow（Win 10）、v4l2loopback（Linux） | DirectShow（Windows） | DirectShow（Windows） | Media Foundation（Win 11 22H2+） | Windows は OBS 経由、Linux は v4l2loopback |
+| スマホのマイク | **対応**（VB-CABLE / PipeWire） | 対応 | 対応（WASAPI / PipeWire、RNNoise） | 非対応 | 非対応 | 非対応 | PC へ音声出力（マイク用途は仮想ケーブルが必要） |
+| 接続方法 | USB、Wi-Fi | USB、Wi-Fi | USB、Wi-Fi、Bluetooth（音声・Windows のみ） | USB、Wi-Fi | USB、Wi-Fi | USB | USB、Wi-Fi |
+| Android | 12+（マイクのみ 11+） | 8.0+（ブラウザで iPhone も可） | 8.0+ | 7.0+ | 8.0+ | 8.0+ | カメラは 12+ |
+| PC 側 | **シンプルなワンボタン GUI**（プレビュー・調整・初回ガイド付き、Win + Linux） | 多機能 GUI（Pro 設定・プラグイン対応、Win + Linux） | Windows は GUI、Linux は CLI とダイアログ | 基本的な Windows GUI | Windows GUI | Windows トレイアプリ（アルファ） | CLI（映像のみのウィンドウ） |
+| インストール | Win インストーラー/zip（自動更新）、Linux `.deb`/AppImage | Win インストーラー/zip、Linux AppImage/tar.gz | Win インストーラー、Linux `.deb`/`.rpm`/AppImage | zip + 管理者で `install.bat` | Windows インストーラー | zip（インストーラーなし） | zip または winget |
+| ライセンス | Apache-2.0 | AGPL-3.0 | MIT | MIT | GPL-3.0 | GPL-2.0 | Apache-2.0 |
 
 </details>
 

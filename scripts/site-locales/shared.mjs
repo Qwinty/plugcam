@@ -42,6 +42,8 @@ export const comparedApps = [
 ];
 
 export const comparedProjects = [
+  ['Telescope', 'https://github.com/LunarKittyy/Telescope'],
+  ['Owlmic', 'https://github.com/diveshpatil9104/owlmic'],
   ['VCamdroid', 'https://github.com/darusc/VCamdroid'],
   ['Android Webcam Project', 'https://github.com/soubhagyajit/Android-Webcam-Project'],
   ['BestCam', 'https://github.com/OneLimeStudio/BestCam'],

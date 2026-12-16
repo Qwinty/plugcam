@@ -495,20 +495,21 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <p class="note">Plugcam はバージョン 0.4.0 から、スマートフォンのマイクも送れます。Windows ではまだ Media Foundation カメラがないため、Windows のカメラ アプリのような Microsoft Store アプリには表示されません。</p>
 
       <h2 style="margin-top:40px">他のオープンソース プロジェクト</h2>
-      <p class="sub">この中で、スマートフォンに何もインストールせず、間に OBS も挟まずに Windows に Web カメラを追加できるのは Plugcam だけです。ほかのプロジェクトには、古い Android への対応、（BestCam では）Microsoft Store のアプリからも見えるカメラなど、Plugcam にない機能があります。Plugcam のベースである scrcpy はコマンドラインのツールで、Plugcam はそのカメラ機能をプレビューとコントロール付きのアプリにしています。2026 年 9 月に各プロジェクトの README で確認しました。</p>
+      <p class="sub">Plugcam は、スマホにアプリを入れず OBS も使わずに ADB 経由で Windows と Linux へシンプルなワンボタン Web カメラ＆マイクアプリを提供します（Telescope もアプリ不要のブラウザカメラに対応しています）。ほかのプロジェクトには古い Android 対応、Google Play 配布、Windows 11 の Media Foundation、音声エフェクトなどの強みがあります。ベースとなっている scrcpy はコマンドラインツールで、Plugcam はそれをプレビューと調整機能付きのワンボタン GUI にまとめています。2026 年 12 月に各プロジェクトの README で確認しました。</p>
       <div class="table">
         <table>
           <thead>
-            <tr><th></th><th class="us">Plugcam</th><th><a href="https://github.com/darusc/VCamdroid">VCamdroid</a></th><th><a href="https://github.com/soubhagyajit/Android-Webcam-Project">Android Webcam Project</a></th><th><a href="https://github.com/OneLimeStudio/BestCam">BestCam</a> (アルファ版)</th><th><a href="https://github.com/Genymobile/scrcpy">scrcpy</a></th></tr>
+            <tr><th></th><th class="us">Plugcam</th><th><a href="https://github.com/LunarKittyy/Telescope">Telescope</a></th><th><a href="https://github.com/diveshpatil9104/owlmic">Owlmic</a></th><th><a href="https://github.com/darusc/VCamdroid">VCamdroid</a></th><th><a href="https://github.com/soubhagyajit/Android-Webcam-Project">Android Webcam Project</a></th><th><a href="https://github.com/OneLimeStudio/BestCam">BestCam</a> (アルファ版)</th><th><a href="https://github.com/Genymobile/scrcpy">scrcpy</a></th></tr>
           </thead>
           <tbody>
-            <tr><th>スマートフォンのアプリ</th><td class="us">不要</td><td>必要</td><td>必要</td><td>必要</td><td>不要</td></tr>
-            <tr><th>仮想 Web カメラ</th><td class="us">対応: Windows は DirectShow、Linux は v4l2loopback</td><td>対応、DirectShow（Windows）</td><td>対応（Windows）</td><td>対応、Media Foundation（Windows 11 22H2 以降）</td><td>Windows では OBS などのウィンドウ キャプチャ ツール経由。Linux では Web カメラになる</td></tr>
-            <tr><th>接続</th><td class="us">USB、Wi-Fi</td><td>USB、Wi-Fi</td><td>USB、Wi-Fi</td><td>USB</td><td>USB、Wi-Fi</td></tr>
-            <tr><th>Android</th><td class="us">12 以降（マイクのみは 11 以降）</td><td>7.0 以降</td><td>8.0 以降</td><td>8.0 以降</td><td>カメラは 12 以降</td></tr>
-            <tr><th>PC 側</th><td class="us">プレビュー、各種コントロール、初期設定ガイド付きのアプリ</td><td>アプリ</td><td>アプリ</td><td>Python スクリプト（アプリは公開予定）</td><td>コマンドライン（ウィンドウには映像のみ）</td></tr>
-            <tr><th>インストール</th><td class="us">Windows はインストーラーまたは zip（自動アップデート）、Linux は .deb または AppImage</td><td>zip を展開し、install.bat を管理者として実行</td><td>インストーラー</td><td>zip（インストーラーなし）</td><td>zip または winget</td></tr>
-            <tr><th>ライセンス</th><td class="us">Apache-2.0</td><td>MIT</td><td>GPL-3.0</td><td>GPL-2.0</td><td>Apache-2.0</td></tr>
+            <tr><th>スマホ側アプリ</th><td class="us">不要</td><td>APK（またはブラウザカメラ）</td><td>APK</td><td>APK</td><td>アプリ（Google Play）</td><td>APK</td><td>不要</td></tr>
+            <tr><th>仮想 Web カメラ</th><td class="us">対応：DirectShow（Win）、v4l2loopback（Linux）</td><td>対応：MF（Win 11）、DirectShow（Win 10）、v4l2loopback（Linux）</td><td>対応：MF（Win 11）、DirectShow（Win 10）、v4l2loopback（Linux）</td><td>対応、DirectShow（Windows）</td><td>対応、DirectShow（Windows）</td><td>対応、Media Foundation（Windows 11 22H2+）</td><td>Windows は OBS 経由、Linux は v4l2loopback</td></tr>
+            <tr><th>スマホのマイク</th><td class="us">対応（Win は VB-CABLE、Linux は PipeWire/PulseAudio）</td><td>対応</td><td>対応（WASAPI / PipeWire、RNNoise）</td><td>非対応</td><td>非対応</td><td>非対応</td><td>PC へ音声出力（マイク用途は仮想ケーブルが必要）</td></tr>
+            <tr><th>接続方法</th><td class="us">USB、Wi-Fi</td><td>USB、Wi-Fi</td><td>USB、Wi-Fi、Bluetooth（音声・Windows のみ）</td><td>USB、Wi-Fi</td><td>USB、Wi-Fi</td><td>USB</td><td>USB、Wi-Fi</td></tr>
+            <tr><th>Android</th><td class="us">12+（マイクのみ 11+）</td><td>8.0+（ブラウザで iPhone も可）</td><td>8.0+</td><td>7.0+</td><td>8.0+</td><td>8.0+</td><td>カメラは 12+</td></tr>
+            <tr><th>PC 側</th><td class="us">シンプルなワンボタン GUI（プレビュー・調整・初回ガイド付き、Win + Linux）</td><td>多機能 GUI（Pro 設定・プラグイン対応、Win + Linux）</td><td>Windows は GUI、Linux は CLI とダイアログ</td><td>基本的な Windows GUI</td><td>Windows GUI</td><td>Windows トレイアプリ（アルファ）</td><td>コマンドライン（映像のみのウィンドウ）</td></tr>
+            <tr><th>インストール</th><td class="us">Windows インストーラーまたは zip（自動更新）、Linux .deb または AppImage</td><td>Windows インストーラーまたは zip、Linux AppImage または tar.gz</td><td>Windows インストーラー、Linux .deb / .rpm / AppImage</td><td>zip を展開して管理者として install.bat を実行</td><td>Windows インストーラー</td><td>zip（インストーラーなし）</td><td>zip または winget</td></tr>
+            <tr><th>ライセンス</th><td class="us">Apache-2.0</td><td>AGPL-3.0</td><td>MIT</td><td>MIT</td><td>GPL-3.0</td><td>GPL-2.0</td><td>Apache-2.0</td></tr>
           </tbody>
         </table>
       </div>

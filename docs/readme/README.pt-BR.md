@@ -158,19 +158,20 @@ Apps comerciais que as pessoas costumam testar primeiro (setembro de 2026; linha
 Duas opções sem app que você talvez já tenha: Android 14+ pode ter modo webcam USB nativo se ativado pelo fabricante (os Pixel têm), e o [scrcpy](https://github.com/Genymobile/scrcpy) mostra a câmera numa janela (exigindo OBS no Windows para virar webcam). No Windows ainda falta uma câmera Media Foundation, então apps da Microsoft Store como o app Câmera do Windows ainda não a enxergam.
 
 <details>
-<summary>Comparação com outros projetos de código aberto (VCamdroid, Android Webcam Project, BestCam, scrcpy)</summary>
+<summary>Comparação com outros projetos open source (Telescope, Owlmic, VCamdroid, Android Webcam Project, BestCam, scrcpy)</summary>
 
-Conferido no README de cada projeto em setembro de 2026. Outros cobrem versões mais antigas do Android ou (BestCam) Media Foundation para a Microsoft Store; o Plugcam entrega webcam no Windows sem app no celular e sem OBS.
+Conferido no README de cada projeto em dezembro de 2026. Os outros cobrem versões mais antigas do Android, Google Play, Media Foundation no Windows 11 ou efeitos de áudio; o Plugcam foca em uma interface gráfica simples e leve para Windows e Linux, sem instalar nada no celular e sem OBS.
 
-| | Plugcam | [VCamdroid](https://github.com/darusc/VCamdroid) | [Android Webcam Project](https://github.com/soubhagyajit/Android-Webcam-Project) | [BestCam](https://github.com/OneLimeStudio/BestCam) (alfa) | [scrcpy](https://github.com/Genymobile/scrcpy) |
-|---|---|---|---|---|---|
-| App no celular | nenhum | sim | sim | sim | nenhum |
-| Webcam virtual | DirectShow (Windows), v4l2loopback (Linux) | DirectShow (Windows) | sim (Windows) | Media Foundation (Win 11 22H2+) | via OBS no Windows; webcam no Linux |
-| Conexão | USB, Wi-Fi | USB, Wi-Fi | USB, Wi-Fi | USB | USB, Wi-Fi |
-| Android | 12+ (microfone: 11+) | 7.0+ | 8.0+ | 8.0+ | 12+ para a câmera |
-| No PC | app com prévia, controles e guia | app | app | script Python; app anunciado | linha de comando; só vídeo |
-| Instalação | instalador/zip (atualiza só); `.deb`/AppImage | zip + `install.bat` (admin) | instalador | zip, sem instalador | zip ou winget |
-| Licença | Apache-2.0 | MIT | GPL-3.0 | GPL-2.0 | Apache-2.0 |
+| | Plugcam | [Telescope](https://github.com/LunarKittyy/Telescope) | [Owlmic](https://github.com/diveshpatil9104/owlmic) | [VCamdroid](https://github.com/darusc/VCamdroid) | [Android Webcam Project](https://github.com/soubhagyajit/Android-Webcam-Project) | [BestCam](https://github.com/OneLimeStudio/BestCam) (alpha) | [scrcpy](https://github.com/Genymobile/scrcpy) |
+|---|---|---|---|---|---|---|---|
+| App no celular | **nenhum** | APK (ou câmera no navegador) | APK | APK | app (Google Play) | APK | nenhum |
+| Webcam virtual | DirectShow (Win), v4l2loopback (Linux) | MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux) | MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux) | DirectShow (Windows) | DirectShow (Windows) | Media Foundation (Win 11 22H2+) | via OBS (Win); v4l2loopback (Linux) |
+| Microfone do celular | **sim** (VB-CABLE / PipeWire) | sim | sim (WASAPI / PipeWire, RNNoise) | não | não | não | áudio no PC (precisa de cabo virtual) |
+| Conexão | USB, Wi-Fi | USB, Wi-Fi | USB, Wi-Fi, Bluetooth (áudio, Windows) | USB, Wi-Fi | USB, Wi-Fi | USB | USB, Wi-Fi |
+| Android | 12+ (mic: 11+) | 8.0+ (ou iPhone no navegador) | 8.0+ | 7.0+ | 8.0+ | 8.0+ | 12+ para câmera |
+| No PC | **GUI simples de um botão** com prévia, controles e guia inicial (Win + Linux) | GUI completa com controles Pro e plugins (Win + Linux) | GUI no Windows; CLI e diálogos no Linux | GUI básica (Windows) | GUI (Windows) | app na bandeja do Windows (alpha) | CLI; só janela de vídeo |
+| Instalação | instalador/zip Win (autoatualiza); `.deb`/AppImage no Linux | instalador/zip Win; AppImage/tar.gz no Linux | instalador Win; `.deb`/`.rpm`/AppImage no Linux | zip + `install.bat` (admin) | instalador Windows | zip, sem instalador | zip ou winget |
+| Licença | Apache-2.0 | AGPL-3.0 | MIT | MIT | GPL-3.0 | GPL-2.0 | Apache-2.0 |
 
 </details>
 

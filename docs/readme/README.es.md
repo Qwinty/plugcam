@@ -158,19 +158,20 @@ Apps comerciales que suelen probarse primero (septiembre de 2026; fila de micró
 Dos opciones sin app que quizá ya tengas: Android 14+ puede incluir modo webcam USB si el fabricante lo activó (los Pixel lo tienen), y [scrcpy](https://github.com/Genymobile/scrcpy) muestra la cámara en una ventana (en Windows requiere OBS para exponerla como webcam). En Windows a Plugcam aún le falta una cámara Media Foundation, así que las apps de Microsoft Store como Cámara de Windows todavía no la ven.
 
 <details>
-<summary>Comparación con otros proyectos de código abierto (VCamdroid, Android Webcam Project, BestCam, scrcpy)</summary>
+<summary>Comparación con otros proyectos de código abierto (Telescope, Owlmic, VCamdroid, Android Webcam Project, BestCam, scrcpy)</summary>
 
-Comprobado con el README de cada proyecto en septiembre de 2026. Otros cubren versiones más antiguas de Android o (BestCam) Media Foundation para Microsoft Store; Plugcam da a Windows una webcam sin app en el teléfono ni OBS.
+Comprobado con el README de cada proyecto en diciembre de 2026. Otros cubren versiones más antiguas de Android, Google Play, Media Foundation en Windows 11 o efectos de audio; Plugcam apuesta por una interfaz gráfica sencilla y ligera para Windows y Linux sin instalar nada en el teléfono ni usar OBS.
 
-| | Plugcam | [VCamdroid](https://github.com/darusc/VCamdroid) | [Android Webcam Project](https://github.com/soubhagyajit/Android-Webcam-Project) | [BestCam](https://github.com/OneLimeStudio/BestCam) (alfa) | [scrcpy](https://github.com/Genymobile/scrcpy) |
-|---|---|---|---|---|---|
-| App en el teléfono | ninguna | sí | sí | sí | ninguna |
-| Webcam virtual | DirectShow (Windows), v4l2loopback (Linux) | DirectShow (Windows) | sí (Windows) | Media Foundation (Win 11 22H2+) | vía OBS en Windows; webcam en Linux |
-| Conexión | USB, Wi-Fi | USB, Wi-Fi | USB, Wi-Fi | USB | USB, Wi-Fi |
-| Android | 12+ (micrófono: 11+) | 7.0+ | 8.0+ | 8.0+ | 12+ para la cámara |
-| En el PC | app con vista previa, controles y guía | app | app | script Python; app anunciada | línea de comandos; solo vídeo |
-| Instalación | instalador/zip (autoactualizable); `.deb`/AppImage | zip + `install.bat` (admin) | instalador | zip, sin instalador | zip o winget |
-| Licencia | Apache-2.0 | MIT | GPL-3.0 | GPL-2.0 | Apache-2.0 |
+| | Plugcam | [Telescope](https://github.com/LunarKittyy/Telescope) | [Owlmic](https://github.com/diveshpatil9104/owlmic) | [VCamdroid](https://github.com/darusc/VCamdroid) | [Android Webcam Project](https://github.com/soubhagyajit/Android-Webcam-Project) | [BestCam](https://github.com/OneLimeStudio/BestCam) (alfa) | [scrcpy](https://github.com/Genymobile/scrcpy) |
+|---|---|---|---|---|---|---|---|
+| App en el teléfono | **ninguna** | APK (o cámara en navegador) | APK | APK | app (Google Play) | APK | ninguna |
+| Webcam virtual | DirectShow (Win), v4l2loopback (Linux) | MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux) | MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux) | DirectShow (Windows) | DirectShow (Windows) | Media Foundation (Win 11 22H2+) | vía OBS (Win); v4l2loopback (Linux) |
+| Micrófono del teléfono | **sí** (VB-CABLE / PipeWire) | sí | sí (WASAPI / PipeWire, RNNoise) | no | no | no | audio al PC (requiere cable virtual) |
+| Conexión | USB, Wi-Fi | USB, Wi-Fi | USB, Wi-Fi, Bluetooth (audio, Windows) | USB, Wi-Fi | USB, Wi-Fi | USB | USB, Wi-Fi |
+| Android | 12+ (micrófono: 11+) | 8.0+ (o iPhone en navegador) | 8.0+ | 7.0+ | 8.0+ | 8.0+ | 12+ para cámara |
+| En el PC | **GUI sencilla de un botón** con vista previa, controles y guía inicial (Win + Linux) | GUI completa con controles Pro y plugins (Win + Linux) | GUI en Windows; CLI y diálogos en Linux | GUI básica (Windows) | GUI (Windows) | app de bandeja Windows (alfa) | CLI; solo ventana de vídeo |
+| Instalación | instalador/zip Win (autoactualiza); `.deb`/AppImage en Linux | instalador/zip Win; AppImage/tar.gz en Linux | instalador Win; `.deb`/`.rpm`/AppImage en Linux | zip + `install.bat` (admin) | instalador Windows | zip, sin instalador | zip o winget |
+| Licencia | Apache-2.0 | AGPL-3.0 | MIT | MIT | GPL-3.0 | GPL-2.0 | Apache-2.0 |
 
 </details>
 

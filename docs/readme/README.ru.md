@@ -158,19 +158,20 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
 Два варианта без приложения, которые уже могут быть у вас: Android 14+ иногда умеет работать как USB-веб-камера сам (на Pixel этот режим включён), а [scrcpy](https://github.com/Genymobile/scrcpy) показывает камеру в окне (в Windows для превращения окна в веб-камеру нужен OBS). В Windows у Plugcam пока нет камеры Media Foundation, поэтому приложения из Microsoft Store (например, «Камера» Windows) её не видят.
 
 <details>
-<summary>Сравнение с другими проектами с открытым кодом (VCamdroid, Android Webcam Project, BestCam, scrcpy)</summary>
+<summary>Сравнение с другими открытыми проектами (Telescope, Owlmic, VCamdroid, Android Webcam Project, BestCam, scrcpy)</summary>
 
-Сверено с README каждого проекта в сентябре 2026 года. Другие проекты поддерживают более старый Android или (BestCam) камеру Media Foundation для Microsoft Store; Plugcam даёт Windows веб-камеру без приложения на телефоне и без OBS.
+Сверено с README каждого проекта в декабре 2026 года. Другие проекты поддерживают более старые версии Android, публикацию в Google Play, встроенную Media Foundation в Windows 11 или аудиоэффекты; Plugcam делает ставку на простой, лёгкий GUI для Windows и Linux без приложения на телефоне и без OBS.
 
-| | Plugcam | [VCamdroid](https://github.com/darusc/VCamdroid) | [Android Webcam Project](https://github.com/soubhagyajit/Android-Webcam-Project) | [BestCam](https://github.com/OneLimeStudio/BestCam) (альфа) | [scrcpy](https://github.com/Genymobile/scrcpy) |
-|---|---|---|---|---|---|
-| Приложение на телефоне | не нужно | да | да | да | не нужно |
-| Виртуальная веб-камера | DirectShow (Windows), v4l2loopback (Linux) | DirectShow (Windows) | да (Windows) | Media Foundation (Windows 11 22H2+) | через OBS в Windows; веб-камера в Linux |
-| Подключение | USB, Wi-Fi | USB, Wi-Fi | USB, Wi-Fi | USB | USB, Wi-Fi |
-| Android | 12+ (микрофон: 11+) | 7.0+ | 8.0+ | 8.0+ | 12+ для камеры |
-| На компьютере | приложение с превью, настройками и мастером | приложение | приложение | скрипт Python, приложение обещают | командная строка, в окне только видео |
-| Установка | установщик или zip (обновляется сам); `.deb` или AppImage | zip и `install.bat` от администратора | установщик | zip, без установщика | zip или winget |
-| Лицензия | Apache-2.0 | MIT | GPL-3.0 | GPL-2.0 | Apache-2.0 |
+| | Plugcam | [Telescope](https://github.com/LunarKittyy/Telescope) | [Owlmic](https://github.com/diveshpatil9104/owlmic) | [VCamdroid](https://github.com/darusc/VCamdroid) | [Android Webcam Project](https://github.com/soubhagyajit/Android-Webcam-Project) | [BestCam](https://github.com/OneLimeStudio/BestCam) (альфа) | [scrcpy](https://github.com/Genymobile/scrcpy) |
+|---|---|---|---|---|---|---|---|
+| Приложение на телефоне | **не нужно** | APK (или камера в браузере) | APK | APK | приложение (Google Play) | APK | не нужно |
+| Виртуальная веб-камера | DirectShow (Win), v4l2loopback (Linux) | MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux) | MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux) | DirectShow (Windows) | DirectShow (Windows) | Media Foundation (Win 11 22H2+) | через OBS в Windows; v4l2loopback в Linux |
+| Микрофон телефона | **да** (VB-CABLE / PipeWire) | да | да (WASAPI / PipeWire, RNNoise) | нет | нет | нет | звук на ПК (для микрофона нужен кабель) |
+| Подключение | USB, Wi-Fi | USB, Wi-Fi | USB, Wi-Fi, Bluetooth (аудио, Windows) | USB, Wi-Fi | USB, Wi-Fi | USB | USB, Wi-Fi |
+| Android | 12+ (микрофон: 11+) | 8.0+ (или iPhone через браузер) | 8.0+ | 7.0+ | 8.0+ | 8.0+ | 12+ для камеры |
+| На компьютере | **простой GUI с одной кнопкой**, превью, настройками и мастером запуска (Win + Linux) | расширенный GUI с Pro-настройками и плагинами (Win + Linux) | GUI-окно в Windows; CLI и диалоги в Linux | базовый GUI (Windows) | GUI (Windows) | трей-приложение Windows (альфа) | CLI; окно только с видео |
+| Установка | установщик/архив Win (автообновления); `.deb`/AppImage для Linux | установщик/архив Win; AppImage/tar.gz для Linux | установщик Win; `.deb`/`.rpm`/AppImage для Linux | архив + `install.bat` (админ) | установщик Windows | архив без установщика | архив или winget |
+| Лицензия | Apache-2.0 | AGPL-3.0 | MIT | MIT | GPL-3.0 | GPL-2.0 | Apache-2.0 |
 
 </details>
 

@@ -7,7 +7,7 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { guides } from './site-locales/guides.mjs';
 import { localizedMicGuides } from './site-locales/mic-guides.mjs';
-import { locales, origin, release, repo } from './site-locales/shared.mjs';
+import { comparedProjects, locales, origin, release, repo } from './site-locales/shared.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const docs = join(here, '..', 'docs');
@@ -532,6 +532,25 @@ describe('release ratchet', () => {
     assert.equal(drift.status, 1);
     assert.match(drift.stderr, /site drift: docs\/index\.html\b/u);
     assert.doesNotMatch(drift.stderr, /docs\/ru\/index\.html/u);
+  });
+
+  it('every homepage OSS comparison table lists all comparedProjects with aligned columns', () => {
+    const expectedCols = comparedProjects.length + 2; // row label + Plugcam + each compared project
+    for (const loc of locales) {
+      const html = read(loc);
+      const tables = [...html.matchAll(/<table>([\s\S]*?)<\/table>/gu)].map(m => m[1]);
+      assert.equal(tables.length, 2, `${loc.hreflang} should have 2 comparison tables`);
+      const ossTable = tables[1];
+      for (const [name, url] of comparedProjects) {
+        assert.ok(ossTable.includes(`href="${url}"`) && ossTable.includes(name), `${loc.hreflang} OSS table missing ${name}`);
+      }
+      const rows = [...ossTable.matchAll(/<tr>([\s\S]*?)<\/tr>/gu)].map(m => m[1]);
+      assert.equal(rows.length, 9, `${loc.hreflang} OSS table should have header + 8 rows`);
+      for (const r of rows) {
+        const cells = r.match(/<t[hd]\b/gu) ?? [];
+        assert.equal(cells.length, expectedCols, `${loc.hreflang} OSS table row cell count mismatch`);
+      }
+    }
   });
 
   it('verify.config.json runs the site check and this test suite', () => {

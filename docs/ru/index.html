@@ -495,20 +495,21 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <p class="note">Plugcam передаёт и микрофон телефона, начиная с версии 0.4.0. В Windows ему пока не хватает камеры Media Foundation, поэтому приложения из Microsoft Store, такие как Windows Camera, его не видят.</p>
 
       <h2 style="margin-top:40px">Другие проекты с открытым кодом</h2>
-      <p class="sub">Из них только Plugcam делает веб-камеру для Windows, когда на телефоне ничего не установлено, а OBS в цепочке не нужен. Зато у остальных есть то, чего нет у Plugcam: поддержка более старых версий Android или (у BestCam) камера, которую видят приложения из Microsoft Store. scrcpy, на котором построен Plugcam, работает из командной строки, а Plugcam превращает его режим камеры в приложение с превью и настройками. Сверено с README каждого проекта в сентябре 2026 года.</p>
+      <p class="sub">Plugcam даёт Windows и Linux лёгкое настольное приложение для веб-камеры и микрофона по ADB без установки чего-либо на телефон и без OBS (у Telescope также есть режим камеры через браузер без приложения). У остальных есть свои плюсы: поддержка старых версий Android, Google Play, Media Foundation в Windows 11 или аудиоэффекты. scrcpy, на котором построен Plugcam, работает из командной строки, а Plugcam оборачивает его в простой GUI с одной кнопкой, превью и настройками. Сверено с README каждого проекта в декабре 2026 года.</p>
       <div class="table">
         <table>
           <thead>
-            <tr><th></th><th class="us">Plugcam</th><th><a href="https://github.com/darusc/VCamdroid">VCamdroid</a></th><th><a href="https://github.com/soubhagyajit/Android-Webcam-Project">Android Webcam Project</a></th><th><a href="https://github.com/OneLimeStudio/BestCam">BestCam</a> (альфа)</th><th><a href="https://github.com/Genymobile/scrcpy">scrcpy</a></th></tr>
+            <tr><th></th><th class="us">Plugcam</th><th><a href="https://github.com/LunarKittyy/Telescope">Telescope</a></th><th><a href="https://github.com/diveshpatil9104/owlmic">Owlmic</a></th><th><a href="https://github.com/darusc/VCamdroid">VCamdroid</a></th><th><a href="https://github.com/soubhagyajit/Android-Webcam-Project">Android Webcam Project</a></th><th><a href="https://github.com/OneLimeStudio/BestCam">BestCam</a> (альфа)</th><th><a href="https://github.com/Genymobile/scrcpy">scrcpy</a></th></tr>
           </thead>
           <tbody>
-            <tr><th>Приложение на телефоне</th><td class="us">не нужно</td><td>да</td><td>да</td><td>да</td><td>не нужно</td></tr>
-            <tr><th>Виртуальная веб-камера</th><td class="us">да: DirectShow в Windows, v4l2loopback в Linux</td><td>да, DirectShow (Windows)</td><td>да (Windows)</td><td>да, Media Foundation (Windows 11 22H2+)</td><td>через OBS или другую программу захвата окна в Windows; в Linux работает как веб-камера</td></tr>
-            <tr><th>Подключение</th><td class="us">USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB</td><td>USB, Wi-Fi</td></tr>
-            <tr><th>Android</th><td class="us">12+ (микрофон: 11+)</td><td>7.0+</td><td>8.0+</td><td>8.0+</td><td>12+ для камеры</td></tr>
-            <tr><th>На компьютере</th><td class="us">приложение с превью, настройками и мастером первого запуска</td><td>приложение</td><td>приложение</td><td>скрипт на Python, приложение обещают</td><td>командная строка, в окне только видео</td></tr>
-            <tr><th>Установка</th><td class="us">установщик или архив для Windows (обновляется сам); .deb или AppImage для Linux</td><td>архив и install.bat от имени администратора</td><td>установщик</td><td>архив без установщика</td><td>архив или winget</td></tr>
-            <tr><th>Лицензия</th><td class="us">Apache-2.0</td><td>MIT</td><td>GPL-3.0</td><td>GPL-2.0</td><td>Apache-2.0</td></tr>
+            <tr><th>Приложение на телефоне</th><td class="us">не нужно</td><td>APK (или камера в браузере)</td><td>APK</td><td>APK</td><td>приложение (Google Play)</td><td>APK</td><td>не нужно</td></tr>
+            <tr><th>Виртуальная веб-камера</th><td class="us">да: DirectShow (Windows), v4l2loopback (Linux)</td><td>да: MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux)</td><td>да: MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux)</td><td>да, DirectShow (Windows)</td><td>да, DirectShow (Windows)</td><td>да, Media Foundation (Windows 11 22H2+)</td><td>через OBS в Windows; v4l2loopback в Linux</td></tr>
+            <tr><th>Микрофон телефона</th><td class="us">да (VB-CABLE в Win; PipeWire/PulseAudio в Linux)</td><td>да</td><td>да (WASAPI / PipeWire, RNNoise)</td><td>нет</td><td>нет</td><td>нет</td><td>звук на ПК (для микрофона нужен кабель)</td></tr>
+            <tr><th>Подключение</th><td class="us">USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi, Bluetooth (аудио, Windows)</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB</td><td>USB, Wi-Fi</td></tr>
+            <tr><th>Android</th><td class="us">12+ (микрофон: 11+)</td><td>8.0+ (или iPhone через браузер)</td><td>8.0+</td><td>7.0+</td><td>8.0+</td><td>8.0+</td><td>12+ для камеры</td></tr>
+            <tr><th>На компьютере</th><td class="us">простой GUI с одной кнопкой, превью, настройками и мастером запуска (Win + Linux)</td><td>расширенный GUI с Pro-настройками и плагинами (Win + Linux)</td><td>GUI-окно в Windows; CLI и диалоги в Linux</td><td>базовый GUI (Windows)</td><td>GUI (Windows)</td><td>трей-приложение Windows (альфа)</td><td>командная строка, в окне только видео</td></tr>
+            <tr><th>Установка</th><td class="us">установщик или архив для Windows (обновляется сам); .deb или AppImage для Linux</td><td>установщик или архив для Windows; AppImage или tar.gz для Linux</td><td>установщик для Windows; .deb, .rpm или AppImage для Linux</td><td>архив и install.bat от имени администратора</td><td>установщик Windows</td><td>архив без установщика</td><td>архив или winget</td></tr>
+            <tr><th>Лицензия</th><td class="us">Apache-2.0</td><td>AGPL-3.0</td><td>MIT</td><td>MIT</td><td>GPL-3.0</td><td>GPL-2.0</td><td>Apache-2.0</td></tr>
           </tbody>
         </table>
       </div>

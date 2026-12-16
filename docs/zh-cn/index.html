@@ -495,20 +495,21 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <p class="note">从 0.4.0 版开始，Plugcam 也能传输手机麦克风。它在 Windows 上目前还缺少 Media Foundation 摄像头，因此 Windows 相机应用等 Microsoft Store 应用暂时看不到它。</p>
 
       <h2 style="margin-top:40px">其他开源项目</h2>
-      <p class="sub">在这些项目中，只有 Plugcam 能在手机上什么都不装、中间也不经过 OBS 的情况下为 Windows 提供摄像头。其他项目也有 Plugcam 没有的功能：支持更旧的 Android 版本，或者（BestCam）Microsoft Store 应用也能看到的摄像头。Plugcam 所基于的 scrcpy 是命令行工具，Plugcam 把它的摄像头模式做成了带预览和控制项的应用。信息于 2026 年 9 月依据各项目的 README 核对。</p>
+      <p class="sub">Plugcam 通过 ADB 在手机端零安装且不经过 OBS 的情况下，为 Windows 和 Linux 提供简洁的一键式桌面摄像头与麦克风应用（Telescope 也提供免装应用的浏览器摄像头模式）。其他项目各有侧重：旧版 Android 支持、Google Play 分发、Windows 11 Media Foundation 或音频处理效果。Plugcam 所基于的 scrcpy 是命令行工具，Plugcam 将其摄像头和麦克风模式封装成带预览与控制项的一键式 GUI。信息于 2026 年 12 月依据各项目 README 核对。</p>
       <div class="table">
         <table>
           <thead>
-            <tr><th></th><th class="us">Plugcam</th><th><a href="https://github.com/darusc/VCamdroid">VCamdroid</a></th><th><a href="https://github.com/soubhagyajit/Android-Webcam-Project">Android Webcam Project</a></th><th><a href="https://github.com/OneLimeStudio/BestCam">BestCam</a> (alpha)</th><th><a href="https://github.com/Genymobile/scrcpy">scrcpy</a></th></tr>
+            <tr><th></th><th class="us">Plugcam</th><th><a href="https://github.com/LunarKittyy/Telescope">Telescope</a></th><th><a href="https://github.com/diveshpatil9104/owlmic">Owlmic</a></th><th><a href="https://github.com/darusc/VCamdroid">VCamdroid</a></th><th><a href="https://github.com/soubhagyajit/Android-Webcam-Project">Android Webcam Project</a></th><th><a href="https://github.com/OneLimeStudio/BestCam">BestCam</a> (alpha)</th><th><a href="https://github.com/Genymobile/scrcpy">scrcpy</a></th></tr>
           </thead>
           <tbody>
-            <tr><th>手机端应用</th><td class="us">不需要</td><td>需要</td><td>需要</td><td>需要</td><td>不需要</td></tr>
-            <tr><th>虚拟摄像头</th><td class="us">是：Windows 用 DirectShow，Linux 用 v4l2loopback</td><td>是，DirectShow（Windows）</td><td>是（Windows）</td><td>是，Media Foundation（Windows 11 22H2+）</td><td>在 Windows 上需借助 OBS 或其他窗口捕获工具；在 Linux 上可作为摄像头</td></tr>
-            <tr><th>连接方式</th><td class="us">USB、Wi-Fi</td><td>USB、Wi-Fi</td><td>USB、Wi-Fi</td><td>USB</td><td>USB、Wi-Fi</td></tr>
-            <tr><th>Android</th><td class="us">12+（仅麦克风 11+）</td><td>7.0+</td><td>8.0+</td><td>8.0+</td><td>摄像头需要 12+</td></tr>
-            <tr><th>电脑端</th><td class="us">带预览、控制项和初始设置向导的应用</td><td>应用</td><td>应用</td><td>Python 脚本（应用尚未发布）</td><td>命令行，窗口里只有画面</td></tr>
-            <tr><th>安装</th><td class="us">Windows 安装程序或 zip（自动更新）；Linux .deb 或 AppImage</td><td>zip，再以管理员身份运行 install.bat</td><td>安装程序</td><td>zip，没有安装程序</td><td>zip 或 winget</td></tr>
-            <tr><th>许可证</th><td class="us">Apache-2.0</td><td>MIT</td><td>GPL-3.0</td><td>GPL-2.0</td><td>Apache-2.0</td></tr>
+            <tr><th>手机端应用</th><td class="us">不需要</td><td>APK（或浏览器摄像头）</td><td>APK</td><td>APK</td><td>应用（Google Play）</td><td>APK</td><td>不需要</td></tr>
+            <tr><th>虚拟摄像头</th><td class="us">是：DirectShow（Win），v4l2loopback（Linux）</td><td>是：MF（Win 11）、DirectShow（Win 10）、v4l2loopback（Linux）</td><td>是：MF（Win 11）、DirectShow（Win 10）、v4l2loopback（Linux）</td><td>是，DirectShow（Windows）</td><td>是，DirectShow（Windows）</td><td>是，Media Foundation（Windows 11 22H2+）</td><td>Windows 需 OBS；Linux 为 v4l2loopback</td></tr>
+            <tr><th>手机麦克风</th><td class="us">支持（Win 用 VB-CABLE；Linux 用 PipeWire/PulseAudio）</td><td>支持</td><td>支持（WASAPI / PipeWire、RNNoise）</td><td>不支持</td><td>不支持</td><td>不支持</td><td>声音传到电脑（作麦克风需虚拟线）</td></tr>
+            <tr><th>连接方式</th><td class="us">USB、Wi-Fi</td><td>USB、Wi-Fi</td><td>USB、Wi-Fi、Bluetooth（音频，仅 Windows）</td><td>USB、Wi-Fi</td><td>USB、Wi-Fi</td><td>USB</td><td>USB、Wi-Fi</td></tr>
+            <tr><th>Android</th><td class="us">12+（仅麦克风 11+）</td><td>8.0+（或通过浏览器用 iPhone）</td><td>8.0+</td><td>7.0+</td><td>8.0+</td><td>8.0+</td><td>摄像头需要 12+</td></tr>
+            <tr><th>电脑端</th><td class="us">简洁的一键式 GUI（含预览、控制项和初始向导，Win + Linux）</td><td>功能丰富的 GUI（含专业控制和插件，Win + Linux）</td><td>Windows 为 GUI 浮窗；Linux 为 CLI 与弹窗</td><td>基础 Windows GUI</td><td>Windows GUI</td><td>Windows 托盘应用（alpha）</td><td>命令行，窗口里只有画面</td></tr>
+            <tr><th>安装</th><td class="us">Windows 安装程序或 zip（自动更新）；Linux .deb 或 AppImage</td><td>Windows 安装程序或 zip；Linux AppImage 或 tar.gz</td><td>Windows 安装程序；Linux .deb、.rpm 或 AppImage</td><td>zip，再以管理员身份运行 install.bat</td><td>Windows 安装程序</td><td>zip，没有安装程序</td><td>zip 或 winget</td></tr>
+            <tr><th>许可证</th><td class="us">Apache-2.0</td><td>AGPL-3.0</td><td>MIT</td><td>MIT</td><td>GPL-3.0</td><td>GPL-2.0</td><td>Apache-2.0</td></tr>
           </tbody>
         </table>
       </div>
