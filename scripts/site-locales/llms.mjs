@@ -9,7 +9,7 @@ export function llmsTxt({ release: r, locales, origin, pageUrl, guides, localize
   const languages = `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
   return `# Plugcam
 
-> Plugcam is a free, open-source (Apache-2.0) graphical desktop app (GUI) that turns an Android phone into a Windows or Linux webcam and microphone over USB or Wi-Fi. No command line or phone app is required for everyday use (it runs scrcpy-server over adb while streaming and removes it on stop), no OBS is needed, and there are no watermarks.
+> Plugcam is a free, open-source (Apache-2.0) lightweight Rust graphical desktop app (GUI) that turns an Android phone into a Windows or Linux webcam and microphone over USB or Wi-Fi. An alternative to DroidCam, Iriun, iVCam and WO Mic: no command line or phone app is required for everyday use (it runs scrcpy-server over adb while streaming and removes it on stop), no OBS is needed, and there are no watermarks.
 
 - Latest version: ${r.version} (released ${r.updated}).
 - Interface: native-style graphical desktop application (GUI) with a live preview, one-button camera and microphone toggles, lens/zoom/crop/color controls, a first-run setup guide, Wi-Fi QR/code pairing, and a system tray icon — not a CLI tool.

@@ -26,11 +26,11 @@ export const localizedMicGuides = [
     footerUpdated: 'Обновлено {date}',
     guidesLabel: 'Руководства',
     guideLinks: { linux: 'Настройка Linux', mic: 'Микрофон Android на ПК', alt: 'Сравнение с DroidCam и WO Mic', trouble: 'Решение проблем' },
-    title: 'Android-телефон как микрофон для ПК (Windows и Linux) без приложения на телефоне',
-    description: 'Как использовать Android-телефон как микрофон для Windows или Linux по USB или Wi-Fi через Plugcam. Без APK на телефоне, без рекламы и лимитов. Бесплатная open-source альтернатива WO Mic и AudioRelay.',
+    title: 'Android-телефон как микрофон для ПК без APK | Plugcam',
+    description: 'Android-телефон как микрофон для Windows и Linux по USB/Wi-Fi через Plugcam. Без APK, рекламы и лимитов — open-source альтернатива WO Mic и AudioRelay.',
     ogTitle: 'Android-телефон как микрофон для ПК без приложения на телефоне',
     h1: 'Android-телефон как микрофон для ПК — без приложения на телефоне',
-    lead: 'Plugcam — графическое десктопное приложение (GUI), которое передаёт микрофон Android-телефона на Windows или Linux по USB или Wi-Fi: отдельно или вместе с веб-камерой. На телефон ничего не устанавливается. Режим «только микрофон» работает с Android 11, вместе с камерой — с Android 12.',
+    lead: 'Plugcam — графическое десктопное приложение (GUI), которое передаёт микрофон Android-телефона на Windows или Linux по USB или Wi-Fi: отдельно или вместе с веб-камерой. На телефон ничего не устанавливается. Режим "только микрофон" работает с Android 11, вместе с камерой — с Android 12.',
     llmsSummary: 'Russian guide: how to use an Android phone as a Windows or Linux PC microphone with Plugcam (no phone app, comparison with WO Mic and AudioRelay).',
     breadcrumb: 'Микрофон Android на ПК',
     faqHeading: 'Частые вопросы',
@@ -49,9 +49,9 @@ export const localizedMicGuides = [
 <ol>
   <li><a href="${RELEASES}">Установите Plugcam</a> (<a href="${SECURITY}">проверка загрузки</a>) и подключите телефон по USB или Wi-Fi.</li>
   <li>Нажмите кнопку микрофона. Если у вас уже установлен VB-CABLE, Voicemeeter или Steam Streaming Microphone, Plugcam использует его. Если нет — предложит в один клик установить официальный бесплатный драйвер VB-CABLE (с проверкой цифровой подписи). Ваши колонки и основной микрофон не собьются; Windows может попросить перезагрузку.</li>
-  <li>Оставьте камеру выключенной для режима «только микрофон» или включите оба устройства.</li>
+  <li>Оставьте камеру выключенной для режима "только микрофон" или включите оба устройства.</li>
   <li>В Zoom, Discord, OBS или браузере выберите <b>CABLE Output</b> (или ваш виртуальный кабель) в качестве микрофона.</li>
-  <li>Поговорите и проверьте уровень сигнала в «Настройки → Микрофон», при необходимости подстройте усиление.</li>
+  <li>Поговорите и проверьте уровень сигнала в "Настройки → Микрофон", при необходимости подстройте усиление.</li>
 </ol>
 <p>Если кабель уже занят другой программой, Plugcam предупредит, а не пустит голос в колонки. Microsoft Teams пока не проверялся.</p>`,
       },
@@ -67,8 +67,8 @@ export const localizedMicGuides = [
         h2: 'USB или Wi-Fi',
         html: `
 <ul>
-  <li><b>Кабель USB:</b> включите «Для разработчиков → Отладка по USB» на телефоне, подключите кабель передачи данных и нажмите <b>Разрешить</b>.</li>
-  <li><b>Wi-Fi:</b> в той же сети откройте <b>Телефоны и Wi-Fi</b> в Plugcam и один раз привяжите телефон по QR-коду или 6-значному коду («Отладка по Wi-Fi»). Дальше он подключается сам.</li>
+  <li><b>Кабель USB:</b> включите "Для разработчиков → Отладка по USB" на телефоне, подключите кабель передачи данных и нажмите <b>Разрешить</b>.</li>
+  <li><b>Wi-Fi:</b> в той же сети откройте <b>Телефоны и Wi-Fi</b> в Plugcam и один раз привяжите телефон по QR-коду или 6-значному коду ("Отладка по Wi-Fi"). Дальше он подключается сам.</li>
 </ul>
 <p>USB стабильнее для длинной записи, Wi-Fi удобнее для быстрых созвонов без провода.</p>`,
       },
@@ -123,8 +123,8 @@ export const localizedMicGuides = [
     footerUpdated: 'Actualizado el {date}',
     guidesLabel: 'Guías',
     guideLinks: { linux: 'Configuración en Linux', mic: 'Micrófono Android en el PC', alt: 'Alternativa a DroidCam y WO Mic', trouble: 'Solución de problemas' },
-    title: 'Usar tu móvil Android como micrófono para PC (Windows y Linux) sin instalar app',
-    description: 'Usa un celular Android como micrófono para Windows o Linux por USB o Wi-Fi con Plugcam. Sin app en el teléfono, sin anuncios ni límite de tiempo. Alternativa gratis y open source a WO Mic y AudioRelay.',
+    title: 'Android como micrófono para PC sin instalar app | Plugcam',
+    description: 'Usa tu Android como micrófono para Windows o Linux por USB/Wi-Fi con Plugcam. Sin app ni anuncios: alternativa gratis y open source a WO Mic y AudioRelay.',
     ogTitle: 'Usar el celular Android como micrófono para PC sin instalar app',
     h1: 'Usa tu móvil Android como micrófono para PC, sin instalar app en el teléfono',
     lead: 'Plugcam es una app de escritorio gráfica (GUI) que envía el micrófono de tu Android a Windows o Linux por USB o Wi-Fi, solo o junto con la cámara. No instala nada en el teléfono. El modo solo micrófono funciona desde Android 11 (con cámara, desde Android 12).',
@@ -215,8 +215,8 @@ export const localizedMicGuides = [
     footerUpdated: 'Atualizado em {date}',
     guidesLabel: 'Guias',
     guideLinks: { linux: 'Configuração no Linux', mic: 'Microfone Android no PC', alt: 'Alternativa ao DroidCam e WO Mic', trouble: 'Solução de problemas' },
-    title: 'Usar celular Android como microfone no PC (Windows e Linux) sem instalar app',
-    description: 'Use um celular Android como microfone no Windows ou Linux por USB ou Wi-Fi com o Plugcam. Sem app no celular, sem anúncios ou limite de tempo. Alternativa grátis e open source ao WO Mic e AudioRelay.',
+    title: 'Android como microfone no PC sem instalar app | Plugcam',
+    description: 'Use seu Android como microfone no Windows ou Linux por USB/Wi-Fi com o Plugcam. Sem app nem anúncios: alternativa open source ao WO Mic e AudioRelay.',
     ogTitle: 'Usar celular Android como microfone no PC sem app no celular',
     h1: 'Use seu celular Android como microfone no PC, sem instalar app no celular',
     lead: 'O Plugcam é um aplicativo desktop gráfico (GUI) que envia o microfone do seu Android para Windows ou Linux por USB ou Wi-Fi, sozinho ou junto com a webcam. Nada é instalado no celular. O modo só microfone funciona no Android 11+ (com câmera, Android 12+).',
@@ -307,8 +307,8 @@ export const localizedMicGuides = [
     footerUpdated: 'Diperbarui {date}',
     guidesLabel: 'Panduan',
     guideLinks: { linux: 'Penyiapan Linux', mic: 'Mikrofon Android di PC', alt: 'Alternatif DroidCam & WO Mic', trouble: 'Pemecahan masalah' },
-    title: 'Cara menjadikan HP Android sebagai mikrofon PC (Windows & Linux) tanpa aplikasi di HP',
-    description: 'Gunakan HP Android sebagai mikrofon untuk Windows atau Linux lewat USB atau Wi-Fi dengan Plugcam. Tanpa aplikasi di HP, tanpa iklan atau batas waktu. Alternatif gratis dan open source untuk WO Mic dan AudioRelay.',
+    title: 'HP Android Jadi Mikrofon PC Tanpa Aplikasi di HP | Plugcam',
+    description: 'Gunakan HP Android sebagai mikrofon Windows/Linux lewat USB atau Wi-Fi dengan Plugcam. Tanpa APK & iklan: alternatif open source WO Mic dan AudioRelay.',
     ogTitle: 'Cara menjadikan HP Android sebagai mikrofon PC tanpa aplikasi di HP',
     h1: 'Cara menjadikan HP Android sebagai mikrofon PC, tanpa aplikasi di HP',
     lead: 'Plugcam adalah aplikasi desktop grafis (GUI) yang mengirim mikrofon HP Android ke Windows atau Linux lewat USB atau Wi-Fi, sendiri atau bersama kamera. Tidak ada aplikasi yang dipasang di HP. Mode mikrofon saja berjalan di Android 11+ (dengan kamera: Android 12+).',
@@ -399,8 +399,8 @@ export const localizedMicGuides = [
     footerUpdated: 'Aktualisiert am {date}',
     guidesLabel: 'Anleitungen',
     guideLinks: { linux: 'Linux-Einrichtung', mic: 'Android-Mikrofon am PC', alt: 'DroidCam- & WO-Mic-Alternative', trouble: 'Fehlerbehebung' },
-    title: 'Android-Handy als PC-Mikrofon nutzen (Windows & Linux) – ohne App auf dem Handy',
-    description: 'Nutze ein Android-Handy per USB oder WLAN als Mikrofon für Windows oder Linux mit Plugcam. Keine App auf dem Smartphone, keine Werbung, kein Zeitlimit. Kostenlose Open-Source-Alternative zu WO Mic und AudioRelay.',
+    title: 'Android-Handy als PC-Mikrofon ohne Handy-App | Plugcam',
+    description: 'Android-Handy per USB/WLAN als Mikrofon für Windows & Linux mit Plugcam. Ohne Handy-App, Werbung & Zeitlimit — Open-Source-Alternative zu WO Mic & AudioRelay.',
     ogTitle: 'Android-Handy als PC-Mikrofon nutzen – ohne App auf dem Smartphone',
     h1: 'Android-Handy als PC-Mikrofon nutzen – ohne App auf dem Smartphone',
     lead: 'Plugcam ist eine grafische Desktop-App (GUI), die das Mikrofon deines Android-Handys per USB oder WLAN an Windows oder Linux überträgt – allein oder zusammen mit der Webcam. Auf dem Smartphone wird nichts installiert. Reiner Mikrofonmodus ab Android 11, mit Kamera ab Android 12.',

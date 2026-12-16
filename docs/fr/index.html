@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plugcam : utiliser son téléphone Android comme webcam et micro sous Windows et Linux (gratuit, open source)</title>
-<meta name="description" content="Plugcam est une application de bureau graphique (GUI) gratuite et open source qui transforme un téléphone Android en webcam et micro pour Windows et Linux en USB ou Wi-Fi. Sans appli sur le téléphone, sans ligne de commande, sans OBS ni filigrane. Alternative à DroidCam, Iriun, iVCam et WO Mic.">
+<title>Android comme webcam et micro PC (Gratuit, Open Source) | Plugcam</title>
+<meta name="description" content="Appli bureau légère en Rust (GUI) pour Windows et Linux : Android en webcam et micro (USB/Wi-Fi). Alternative libre à DroidCam, Iriun et WO Mic sans APK.">
 <link rel="canonical" href="https://qwinty.github.io/plugcam/fr/">
 <link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/">
 <link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/">
@@ -25,7 +25,7 @@
 <meta name="theme-color" content="#131417" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Plugcam : votre téléphone Android comme webcam et micro pour Windows et Linux">
-<meta property="og:description" content="Webcam et micro en USB ou en Wi-Fi, un bouton. Aucune appli sur le téléphone, pas d’OBS, pas de filigrane. Gratuit et open source.">
+<meta property="og:description" content="Appli Rust légère (USB/Wi-Fi) : webcam et micro sans appli mobile, OBS ni filigrane. Gratuit et open source.">
 <meta property="og:url" content="https://qwinty.github.io/plugcam/fr/">
 <meta property="og:image" content="https://qwinty.github.io/plugcam/screenshots/main-light-fr.png">
 <meta property="og:locale" content="fr_FR">
@@ -48,7 +48,7 @@
       "@type": "SoftwareApplication",
       "@id": "https://qwinty.github.io/plugcam/#app",
       "name": "Plugcam",
-      "description": "Application de bureau graphique (GUI) gratuite et open source qui transforme un téléphone Android en webcam et micro pour Windows ou Linux en USB ou Wi-Fi, sans appli mobile, sans OBS et sans filigrane.",
+      "description": "Appli bureau légère en Rust (GUI), gratuite et open source : Android en webcam et micro pour Windows et Linux en USB/Wi-Fi, sans APK, OBS ni filigrane.",
       "inLanguage": "fr",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Windows 10, Windows 11, Linux",
@@ -112,7 +112,7 @@
         },
         {
           "@type": "Question",
-          "name": "Existe-t-il une alternative gratuite et open source à DroidCam, Iriun ou iVCam ?",
+          "name": "Existe-t-il une alternative gratuite et open source à DroidCam, Iriun, iVCam ou WO Mic ?",
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Plugcam en est une. Il est open source sous Apache-2.0 et offre jusqu’à la 4K à 30 i/s, ou 60 i/s sur les téléphones compatibles, en USB ou en Wi-Fi, sans filigrane, publicité, limite de durée ni compte. Depuis la version 0.4.0, il envoie aussi le micro du téléphone. Voir la comparaison."
@@ -430,7 +430,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
     <div class="hero">
       <img class="logo" src="../assets/icon.svg" alt="" width="88" height="88">
       <h1>Votre téléphone Android comme webcam et micro pour Windows et Linux</h1>
-      <p class="lede">Une application de bureau graphique (GUI) pour Windows et Linux : caméra, micro ou les deux, en USB ou Wi-Fi, en un clic. Sans appli sur le téléphone, sans ligne de commande, sans OBS ni filigrane. Alternative gratuite et open source à DroidCam, Iriun, iVCam et WO Mic.</p>
+      <p class="lede">Une application de bureau graphique légère en Rust (GUI) pour Windows et Linux : caméra, micro ou les deux, en USB ou Wi-Fi, en un clic. Sans appli sur le téléphone, sans ligne de commande, sans OBS ni filigrane. Alternative gratuite et open source à DroidCam, Iriun, iVCam et WO Mic.</p>
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Télécharger Plugcam</a>
         <a class="btn" href="https://github.com/Qwinty/plugcam">Code source sur GitHub</a>
@@ -524,7 +524,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
           <p>Oui, c’est ce que fait Plugcam. Il lance la partie caméra de scrcpy sur le téléphone via le débogage USB le temps de la diffusion, et la retire quand vous arrêtez. Aucun APK n’est installé, et le téléphone n’a pas besoin d’être rooté, seulement d’Android 12 ou plus récent. Les téléphones sous Android 14 ou plus récent peuvent aussi avoir un mode webcam USB intégré, si le fabricant l’a activé (c’est le cas des Pixel).</p>
         </div>
         <div>
-          <h3>Existe-t-il une alternative gratuite et open source à DroidCam, Iriun ou iVCam ?</h3>
+          <h3>Existe-t-il une alternative gratuite et open source à DroidCam, Iriun, iVCam ou WO Mic ?</h3>
           <p>Plugcam en est une. Il est open source sous Apache-2.0 et offre jusqu’à la 4K à 30 i/s, ou 60 i/s sur les téléphones compatibles, en USB ou en Wi-Fi, sans filigrane, publicité, limite de durée ni compte. Depuis la version 0.4.0, il envoie aussi le micro du téléphone. Voir la <a href="#compare">comparaison</a>.</p>
         </div>
         <div>
@@ -579,7 +579,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
     <div class="footer-guides">Guides: <a href="../linux/" hreflang="en">Installation sous Linux</a> · <a href="../android-microphone/" hreflang="en">Micro Android sur le PC</a> · <a href="../droidcam-alternative/" hreflang="en">Alternative à DroidCam et WO Mic</a> · <a href="../troubleshooting/" hreflang="en">Dépannage</a> <span class="lang-note">(en anglais)</span></div>
     <div class="footer-meta">
       <span>Plugcam est un logiciel libre sous licence <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, par Maxim Esipov. Basé sur <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a> et <a href="https://github.com/cisco/openh264">OpenH264</a>.</span>
-      <span>Mis à jour le 12 décembre 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a> · <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md#code-signing-policy">Code signing policy</a></span>
+      <span>Mis à jour le 12 décembre 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a> · <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md#code-signing-policy">Politique de signature de code</a></span>
     </div>
   </footer>
 </div>

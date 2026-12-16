@@ -5,17 +5,17 @@ export default {
   months: ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'],
   dateFormat: '{d} {m} {y}',
 
-  title: 'Plugcam: Android telefonu Windows ve Linux için web kamerası ve mikrofon yapın (ücretsiz, açık kaynak)',
-  description: "Plugcam, Android telefonu USB veya Wi-Fi üzerinden Windows ve Linux için web kamerası ve mikrofona dönüştüren ücretsiz, açık kaynaklı grafik masaüstü uygulamasıdır (GUI). Telefona uygulama yok, komut satırı yok, OBS ve filigran yok. DroidCam, Iriun, iVCam ve WO Mic alternatifi.",
+  title: "Android Telefonu PC Webcam & Mikrofon Yap (Ücretsiz) | Plugcam",
+  description: "Windows ve Linux için hafif Rust masaüstü uygulaması (GUI): Android telefonu USB/Wi-Fi ile webcam ve mikrofon yapın. DroidCam, Iriun & WO Mic alternatifi.",
   ogTitle: 'Plugcam: Android telefonunuz Windows ve Linux için web kamerası ve mikrofon',
-  ogDescription: 'USB veya Wi-Fi üzerinden web kamerası ve mikrofon, tek düğme. Telefona uygulama kurmadan, OBS olmadan, filigransız. Ücretsiz ve açık kaynak.',
-  ldDescription: "Android telefonu USB veya Wi-Fi üzerinden Windows ya da Linux için web kamerası ve mikrofona dönüştüren ücretsiz, açık kaynaklı grafik masaüstü uygulaması (GUI). Telefona uygulama, OBS ve filigran gerekmez.",
+  ogDescription: "Hafif Rust uygulaması (USB/Wi-Fi): telefona uygulama, OBS ve filigran olmadan webcam ve mikrofon. Ücretsiz, açık kaynak.",
+  ldDescription: "Ücretsiz, açık kaynaklı hafif Rust masaüstü uygulaması (GUI): Android telefonu USB/Wi-Fi ile Windows ve Linux webcam/mikrofonu yapar; APK, OBS ve filigran yok.",
 
   langLabel: 'Dil',
   nav: { compare: 'Karşılaştırma', faq: 'SSS' },
 
   h1: 'Android telefonunuz Windows ve Linux için web kamerası ve mikrofon',
-  lede: "Windows ve Linux için grafik masaüstü uygulaması (GUI) — kamera, mikrofon ya da ikisi birden, USB veya Wi-Fi ile tek düğme. Telefona uygulama yok, komut satırı yok, OBS ve filigran yok. DroidCam, Iriun, iVCam ve WO Mic için ücretsiz, açık kaynaklı alternatif.",
+  lede: "Windows ve Linux için hafif Rust grafik masaüstü uygulaması (GUI) — kamera, mikrofon ya da ikisi birden, USB veya Wi-Fi ile tek düğme. Telefona uygulama yok, komut satırı yok, OBS ve filigran yok. DroidCam, Iriun, iVCam ve WO Mic için ücretsiz, açık kaynaklı alternatif.",
   download: 'Plugcam’i indir',
   source: 'Kaynak kodu GitHub’da',
   dl: {
@@ -88,7 +88,7 @@ export default {
     sub: 'En çok sorulanlara kısa yanıtlar.',
     items: [
       ['Android telefonu, telefona uygulama kurmadan Windows veya Linux’ta web kamerası olarak kullanabilir miyim?', 'Evet, Plugcam tam olarak bunu yapar. Siz yayın yaparken scrcpy’nin kamera kısmını telefonda USB hata ayıklama üzerinden başlatır, durduğunuzda kaldırır. Hiçbir APK kurulmaz; telefonun root olması gerekmez, yalnızca Android 12 veya daha yenisi yeterlidir. Android 14 veya daha yeni telefonlarda, üretici açtıysa yerleşik bir USB web kamerası kipi de olabilir (Pixel’lerde var).'],
-      ['DroidCam, Iriun veya iVCam için ücretsiz, açık kaynaklı bir alternatif var mı?', 'Plugcam böyle bir alternatif. Apache-2.0 altında açık kaynaktır ve USB ya da Wi-Fi üzerinden 30 fps’te 4K’ya, destekleyen telefonlarda 60 fps’ye kadar görüntü verir; filigran, reklam, süre sınırı ve hesap yoktur. 0.4.0 sürümünden beri telefonun mikrofonunu da gönderir. <a href="#compare">Karşılaştırmaya</a> bakın.'],
+      ['DroidCam, Iriun, iVCam veya WO Mic için ücretsiz, açık kaynaklı bir alternatif var mı?', 'Plugcam böyle bir alternatif. Apache-2.0 altında açık kaynaktır ve USB ya da Wi-Fi üzerinden 30 fps’te 4K’ya, destekleyen telefonlarda 60 fps’ye kadar görüntü verir; filigran, reklam, süre sınırı ve hesap yoktur. 0.4.0 sürümünden beri telefonun mikrofonunu da gönderir. <a href="#compare">Karşılaştırmaya</a> bakın.'],
       ['Plugcam Camera’yı hangi uygulamalar kullanabilir?', 'Windows’ta DirectShow kameralarını kullanan masaüstü uygulamaları ve tarayıcılar: Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge ve Firefox; dolayısıyla Google Meet gibi tarayıcı görüşmeleri de çalışır. Windows Kamera uygulaması gibi Microsoft Store uygulamaları kamerayı henüz görmez; onlar için bir Media Foundation kamerası planlanıyor. Microsoft Teams henüz denenmedi. Linux’ta Plugcam Camera bir V4L2 aygıtıdır (<code>v4l2loopback</code>), bu yüzden V4L2 kameralarını okuyan uygulamalar onu görür.'],
       ['OBS’ye ihtiyacım var mı?', 'Hayır. Plugcam kendi kamerasını kaydeder; masaüstü video uygulamaları onu doğrudan görür. Windows’ta yalın scrcpy ile penceresini OBS’de yakalayıp OBS’nin sanal kamerasını başlatmanız gerekirdi.'],
       ['Plugcam Wi-Fi üzerinden çalışır mı?', 'Evet, 0.2.0 sürümünden beri. “Telefonlar ve Wi-Fi”yi açın ve telefonu bir kez Geliştirici seçenekleri → Kablosuz hata ayıklama’daki QR koduyla veya altı haneli kodla eşleyin; ya da kabloya takılı bir telefonu Wi-Fi’ye geçirmek için “Kablodan”a basın. Eşlenen telefonlar ağda göründüklerinde kendiliğinden bağlanır. Wi-Fi üzerinde görüntü yarım saniyeden fazla geride kalmaz: Plugcam gecikmenin birikmesine izin vermek yerine öne atlar, ağ yetişemezse bit hızını düşürür.'],
@@ -114,5 +114,6 @@ export default {
   footer: {
     license: 'Plugcam, Maxim Esipov tarafından geliştirilen <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a> lisanslı özgür bir yazılımdır. <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a> ve <a href="https://github.com/cisco/openh264">OpenH264</a> üzerine kurulmuştur.',
     updated: 'Güncelleme: {date}',
+    codeSigning: "Kod imzalama politikası",
   },
 };

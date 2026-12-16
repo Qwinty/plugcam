@@ -4,17 +4,17 @@ export default {
   months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
   dateFormat: '{y}年{M}月{d}日',
 
-  title: 'Plugcam：把安卓手机变成 Windows 和 Linux 的摄像头和麦克风（免费开源，手机无需装 App）',
-  description: "Plugcam 是一款免费开源的图形界面桌面应用（GUI），通过 USB 或 Wi-Fi 将安卓手机变成 Windows 和 Linux 的摄像头与麦克风。手机无需装 App，无需命令行，不用 OBS，没有水印。DroidCam、Iriun、iVCam 和 WO Mic 的开源替代品。",
+  title: "把安卓手机变成电脑摄像头和麦克风（免费开源）| Plugcam",
+  description: "轻量级 Rust 图形桌面应用（Windows/Linux），USB 或 Wi-Fi 将安卓手机变摄像头和麦克风。无需手机装 App、不用 OBS、无水印，DroidCam、Iriun 与 WO Mic 免费开源替代。",
   ogTitle: 'Plugcam：把安卓手机变成 Windows 和 Linux 的摄像头和麦克风',
-  ogDescription: '通过 USB 或 Wi-Fi 传输摄像头和麦克风，一个按钮。手机上无需安装应用，不用 OBS，没有水印。免费开源。',
-  ldDescription: "免费开源的图形界面桌面应用（GUI），通过 USB 或 Wi-Fi 将安卓手机变成 Windows 或 Linux 的摄像头和麦克风，手机无需装应用，不用 OBS，没有水印。",
+  ogDescription: "轻量 Rust 应用（USB/Wi-Fi）：免手机 App、免 OBS、无水印，免费开源。",
+  ldDescription: "免费开源的轻量 Rust 桌面应用（GUI），USB/Wi-Fi 将安卓变 Windows/Linux 摄像头和麦克风，免 APK、免 OBS、无水印。",
 
   langLabel: '语言',
   nav: { compare: '对比', faq: '常见问题' },
 
   h1: '把安卓手机变成 Windows 和 Linux 的摄像头和麦克风',
-  lede: "面向 Windows 和 Linux 的图形界面桌面应用（GUI）——摄像头、麦克风或两者兼有，USB 或 Wi-Fi 一键开启。手机无需装 App，无需命令行，不用 OBS，没有水印。DroidCam、Iriun、iVCam 和 WO Mic 的免费开源替代品。",
+  lede: "面向 Windows 和 Linux 的轻量级 Rust 图形界面桌面应用（GUI）——摄像头、麦克风或两者兼有，USB 或 Wi-Fi 一键开启。手机无需装 App，无需命令行，不用 OBS，没有水印。DroidCam、Iriun、iVCam 和 WO Mic 的免费开源替代品。",
   download: '下载 Plugcam',
   source: '在 GitHub 查看源码',
   dl: {
@@ -87,7 +87,7 @@ export default {
     sub: '简短回答大家最常问的问题。',
     items: [
       ['手机不装软件，安卓手机能当 Windows 或 Linux 电脑的摄像头用吗？', '可以，这正是 Plugcam 的用途。传输画面时，它通过 USB 调试在手机上启动 scrcpy 的摄像头部分，停止后再将其移除。手机上不会安装任何 APK，也不需要 root，只要 Android 12 或更高版本即可。Android 14 及更高版本的手机，如果厂商开启了这一模式（Pixel 已开启），可能还自带 USB 摄像头模式。'],
-      ['有没有免费开源的 DroidCam、Iriun 或 iVCam 替代品？', 'Plugcam 就是一个。它以 Apache-2.0 许可开源，提供最高 4K、30 帧/秒的画面，支持的手机可达 60 帧/秒，可通过 USB 或 Wi-Fi 连接，没有水印、没有广告、没有时长限制，也无需账号。从 0.4.0 版开始，它也能传输手机麦克风。参见<a href="#compare">与同类软件对比</a>。'],
+      ['有没有免费开源的 DroidCam、Iriun、iVCam 或 WO Mic 替代品？', 'Plugcam 就是一个。它以 Apache-2.0 许可开源，提供最高 4K、30 帧/秒的画面，支持的手机可达 60 帧/秒，可通过 USB 或 Wi-Fi 连接，没有水印、没有广告、没有时长限制，也无需账号。从 0.4.0 版开始，它也能传输手机麦克风。参见<a href="#compare">与同类软件对比</a>。'],
       ['哪些软件能用 Plugcam Camera？', '在 Windows 上，是使用 DirectShow 摄像头的桌面软件和浏览器：Zoom、Discord、Telegram Desktop、OBS、Chrome、Edge 和 Firefox，因此 Google Meet 等网页通话也能用。Microsoft Store 应用（例如 Windows 相机应用）暂时看不到它；面向这些应用的 Media Foundation 摄像头已在计划中。Microsoft Teams 尚未测试。在 Linux 上，Plugcam Camera 是一个 V4L2 设备（<code>v4l2loopback</code>），所以能读取 V4L2 摄像头的软件都能看到它。'],
       ['需要装 OBS 吗？', '不需要。Plugcam 会注册自己的摄像头，桌面视频软件可以直接看到它。如果在 Windows 上只用 scrcpy，就得在 OBS 中捕获它的窗口，再开启 OBS 的虚拟摄像头。'],
       ['Plugcam 能用 Wi-Fi 无线连接吗？', '可以，从 0.2.0 版开始支持。打开“手机和 Wi-Fi”，用开发者选项 → 无线调试中的二维码或六位配对码配对一次手机；或者点击“通过数据线”，把已用数据线连接的手机切换到 Wi-Fi。配对过的手机出现在网络中时会自动连接。通过 Wi-Fi 传输时，画面延迟始终不超过约半秒：Plugcam 会直接跳到最新画面，而不是让延迟不断累积；网络跟不上时还会降低码率。'],
@@ -113,5 +113,6 @@ export default {
   footer: {
     license: 'Plugcam 是基于 <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a> 许可的自由软件，作者 Maxim Esipov。基于 <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>、<a href="https://github.com/tshino/softcam">Softcam</a> 和 <a href="https://github.com/cisco/openh264">OpenH264</a> 构建。',
     updated: '更新于 {date}',
+    codeSigning: "代码签名政策",
   },
 };

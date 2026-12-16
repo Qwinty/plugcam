@@ -334,7 +334,7 @@ ${faq}
     <div class="footer-guides">${c.guides.label}: <a href="${prefix}linux/" hreflang="en">${c.guides.linux}</a> · <a href="${micHref}" hreflang="${micHreflang}">${c.guides.mic}</a> · <a href="${prefix}droidcam-alternative/" hreflang="en">${c.guides.alt}</a> · <a href="${prefix}troubleshooting/" hreflang="en">${c.guides.trouble}</a>${c.guides.langNote ? ` <span class="lang-note">${c.guides.langNote}</span>` : ''}</div>
     <div class="footer-meta">
       <span>${c.footer.license}</span>
-      <span>${c.footer.updated} · <a href="${repo}">GitHub</a> · <a href="${repo}/blob/main/SECURITY.md#code-signing-policy">Code signing policy</a></span>
+      <span>${c.footer.updated} · <a href="${repo}">GitHub</a> · <a href="${repo}/blob/main/SECURITY.md#code-signing-policy">${c.footer.codeSigning}</a></span>
     </div>
   </footer>
 </div>

@@ -4,11 +4,11 @@ export default {
   months: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
   dateFormat: '{d}. {m} {y}',
 
-  title: 'Plugcam: Android-Handy als Webcam und Mikrofon für Windows und Linux nutzen (kostenlos, Open Source)',
-  description: "Plugcam ist eine kostenlose Open-Source-Desktop-App mit grafischer Oberfläche (GUI), die dein Android-Handy per USB oder WLAN zur Webcam und zum Mikrofon für Windows und Linux macht. Keine Handy-App, keine Kommandozeile, kein OBS, keine Wasserzeichen. Alternative zu DroidCam, Iriun, iVCam und WO Mic.",
+  title: "Android-Handy als PC-Webcam & Mikrofon (Open Source) | Plugcam",
+  description: "Leichte Rust-Desktop-App (GUI) für Windows & Linux: Android-Handy als Webcam & Mikrofon per USB/WLAN. DroidCam-, Iriun- & WO-Mic-Alternative ohne Handy-App.",
   ogTitle: 'Plugcam: Dein Android-Smartphone als Webcam und Mikrofon für Windows und Linux',
-  ogDescription: 'Webcam und Mikrofon per USB oder WLAN, ein Knopf. Keine App auf dem Smartphone, kein OBS, keine Wasserzeichen. Kostenlos und Open Source.',
-  ldDescription: "Kostenlose grafische Desktop-App (GUI), die ein Android-Smartphone per USB oder WLAN zur Webcam und zum Mikrofon für Windows oder Linux macht, ohne Handy-App, OBS oder Wasserzeichen.",
+  ogDescription: "Leichte Rust-App (USB/WLAN): Webcam & Mikrofon ohne Handy-App, OBS und Wasserzeichen. Kostenlos & Open Source.",
+  ldDescription: "Kostenlose, leichte Rust-Desktop-App (GUI): Android-Handy als Webcam & Mikrofon für Windows/Linux per USB/WLAN — ohne Handy-App, OBS & Wasserzeichen.",
 
   langLabel: 'Sprache',
   nav: { compare: 'Vergleich', faq: 'FAQ' },
@@ -22,7 +22,7 @@ export default {
   },
 
   h1: 'Dein Android-Handy als Webcam und Mikrofon für Windows und Linux',
-  lede: "Eine grafische Desktop-App (GUI) für Windows und Linux — Kamera, Mikrofon oder beides, per USB oder WLAN, ein Knopf. Keine App auf dem Smartphone, keine Kommandozeile, kein OBS, keine Wasserzeichen. Kostenlose Open-Source-Alternative zu DroidCam, Iriun, iVCam und WO Mic.",
+  lede: "Eine leichte grafische Rust-Desktop-App (GUI) für Windows und Linux — Kamera, Mikrofon oder beides, per USB oder WLAN, ein Knopf. Keine App auf dem Smartphone, keine Kommandozeile, kein OBS, keine Wasserzeichen. Kostenlose Open-Source-Alternative zu DroidCam, Iriun, iVCam und WO Mic.",
   download: 'Plugcam herunterladen',
   source: 'Quellcode auf GitHub',
   dl: {
@@ -95,7 +95,7 @@ export default {
     sub: 'Kurze Antworten auf das, was am häufigsten gefragt wird.',
     items: [
       ['Kann ich mein Android-Handy als Webcam für Windows oder Linux nutzen, ohne eine App auf dem Handy zu installieren?', 'Ja, genau das macht Plugcam. Es startet per USB-Debugging für die Dauer der Übertragung den Kamerateil von scrcpy auf dem Smartphone und entfernt ihn wieder, wenn du aufhörst. Es wird keine APK installiert, und das Smartphone braucht kein Root, nur Android 12 oder neuer. Smartphones mit Android 14 oder neuer haben eventuell auch einen eingebauten USB-Webcam-Modus, wenn der Hersteller ihn freigeschaltet hat (bei Pixel-Geräten ist das so).'],
-      ['Gibt es eine kostenlose Open-Source-Alternative zu DroidCam, Iriun oder iVCam?', 'Plugcam ist eine. Es ist Open Source unter Apache-2.0 und liefert bis zu 4K mit 30 fps, auf geeigneten Smartphones 60 fps, per USB oder WLAN, ohne Wasserzeichen, Werbung, Zeitlimit oder Konto. Seit Version 0.4.0 überträgt es auch das Mikrofon des Handys. Siehe <a href="#compare">Plugcam im Vergleich</a>.'],
+      ['Gibt es eine kostenlose Open-Source-Alternative zu DroidCam, Iriun, iVCam oder WO Mic?', 'Plugcam ist eine. Es ist Open Source unter Apache-2.0 und liefert bis zu 4K mit 30 fps, auf geeigneten Smartphones 60 fps, per USB oder WLAN, ohne Wasserzeichen, Werbung, Zeitlimit oder Konto. Seit Version 0.4.0 überträgt es auch das Mikrofon des Handys. Siehe <a href="#compare">Plugcam im Vergleich</a>.'],
       ['In welchen Programmen funktioniert Plugcam Camera?', 'Unter Windows in Desktop-Programmen und Browsern, die DirectShow-Kameras nutzen: Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge und Firefox, also funktionieren auch Browser-Anrufe wie Google Meet. Apps aus dem Microsoft Store, etwa die Windows-Kamera-App, sehen sie noch nicht; eine Media-Foundation-Kamera für sie ist geplant. Microsoft Teams wurde noch nicht getestet. Unter Linux ist Plugcam Camera ein V4L2-Gerät (<code>v4l2loopback</code>), sie erscheint also in allen Programmen, die V4L2-Kameras lesen.'],
       ['Brauche ich dafür OBS?', 'Nein. Plugcam registriert eine eigene Kamera, Video-Programme sehen sie also direkt. Mit scrcpy allein müsstest du unter Windows dessen Fenster in OBS aufnehmen und die virtuelle Kamera von OBS starten.'],
       ['Funktioniert Plugcam auch über WLAN?', 'Ja, seit Version 0.2.0. Öffne Smartphones und WLAN und kopple das Smartphone einmal per QR-Code oder sechsstelligem Code aus Entwickleroptionen → Kabelloses Debugging, oder drück Über Kabel, um ein Smartphone am Kabel ins WLAN zu holen. Gekoppelte Smartphones verbinden sich von selbst, sobald sie im Netzwerk auftauchen. Über WLAN hängt das Bild nie mehr als etwa eine halbe Sekunde hinterher: Plugcam springt nach vorn, statt die Verzögerung anwachsen zu lassen, und senkt die Bitrate, wenn das Netzwerk nicht mithält.'],
@@ -112,5 +112,6 @@ export default {
   footer: {
     license: 'Plugcam ist freie Software unter <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, von Maxim Esipov. Basiert auf <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a> und <a href="https://github.com/cisco/openh264">OpenH264</a>.',
     updated: 'Aktualisiert am {date}',
+    codeSigning: "Code-Signing-Richtlinie",
   },
 };

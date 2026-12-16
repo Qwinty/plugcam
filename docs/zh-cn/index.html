@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plugcam：把安卓手机变成 Windows 和 Linux 的摄像头和麦克风（免费开源，手机无需装 App）</title>
-<meta name="description" content="Plugcam 是一款免费开源的图形界面桌面应用（GUI），通过 USB 或 Wi-Fi 将安卓手机变成 Windows 和 Linux 的摄像头与麦克风。手机无需装 App，无需命令行，不用 OBS，没有水印。DroidCam、Iriun、iVCam 和 WO Mic 的开源替代品。">
+<title>把安卓手机变成电脑摄像头和麦克风（免费开源）| Plugcam</title>
+<meta name="description" content="轻量级 Rust 图形桌面应用（Windows/Linux），USB 或 Wi-Fi 将安卓手机变摄像头和麦克风。无需手机装 App、不用 OBS、无水印，DroidCam、Iriun 与 WO Mic 免费开源替代。">
 <link rel="canonical" href="https://qwinty.github.io/plugcam/zh-cn/">
 <link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/">
 <link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/">
@@ -25,7 +25,7 @@
 <meta name="theme-color" content="#131417" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Plugcam：把安卓手机变成 Windows 和 Linux 的摄像头和麦克风">
-<meta property="og:description" content="通过 USB 或 Wi-Fi 传输摄像头和麦克风，一个按钮。手机上无需安装应用，不用 OBS，没有水印。免费开源。">
+<meta property="og:description" content="轻量 Rust 应用（USB/Wi-Fi）：免手机 App、免 OBS、无水印，免费开源。">
 <meta property="og:url" content="https://qwinty.github.io/plugcam/zh-cn/">
 <meta property="og:image" content="https://qwinty.github.io/plugcam/screenshots/main-light-zh-CN.png">
 <meta property="og:locale" content="zh_CN">
@@ -48,7 +48,7 @@
       "@type": "SoftwareApplication",
       "@id": "https://qwinty.github.io/plugcam/#app",
       "name": "Plugcam",
-      "description": "免费开源的图形界面桌面应用（GUI），通过 USB 或 Wi-Fi 将安卓手机变成 Windows 或 Linux 的摄像头和麦克风，手机无需装应用，不用 OBS，没有水印。",
+      "description": "免费开源的轻量 Rust 桌面应用（GUI），USB/Wi-Fi 将安卓变 Windows/Linux 摄像头和麦克风，免 APK、免 OBS、无水印。",
       "inLanguage": "zh-Hans",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Windows 10, Windows 11, Linux",
@@ -112,7 +112,7 @@
         },
         {
           "@type": "Question",
-          "name": "有没有免费开源的 DroidCam、Iriun 或 iVCam 替代品？",
+          "name": "有没有免费开源的 DroidCam、Iriun、iVCam 或 WO Mic 替代品？",
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Plugcam 就是一个。它以 Apache-2.0 许可开源，提供最高 4K、30 帧/秒的画面，支持的手机可达 60 帧/秒，可通过 USB 或 Wi-Fi 连接，没有水印、没有广告、没有时长限制，也无需账号。从 0.4.0 版开始，它也能传输手机麦克风。参见与同类软件对比。"
@@ -430,7 +430,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
     <div class="hero">
       <img class="logo" src="../assets/icon.svg" alt="" width="88" height="88">
       <h1>把安卓手机变成 Windows 和 Linux 的摄像头和麦克风</h1>
-      <p class="lede">面向 Windows 和 Linux 的图形界面桌面应用（GUI）——摄像头、麦克风或两者兼有，USB 或 Wi-Fi 一键开启。手机无需装 App，无需命令行，不用 OBS，没有水印。DroidCam、Iriun、iVCam 和 WO Mic 的免费开源替代品。</p>
+      <p class="lede">面向 Windows 和 Linux 的轻量级 Rust 图形界面桌面应用（GUI）——摄像头、麦克风或两者兼有，USB 或 Wi-Fi 一键开启。手机无需装 App，无需命令行，不用 OBS，没有水印。DroidCam、Iriun、iVCam 和 WO Mic 的免费开源替代品。</p>
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">下载 Plugcam</a>
         <a class="btn" href="https://github.com/Qwinty/plugcam">在 GitHub 查看源码</a>
@@ -524,7 +524,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
           <p>可以，这正是 Plugcam 的用途。传输画面时，它通过 USB 调试在手机上启动 scrcpy 的摄像头部分，停止后再将其移除。手机上不会安装任何 APK，也不需要 root，只要 Android 12 或更高版本即可。Android 14 及更高版本的手机，如果厂商开启了这一模式（Pixel 已开启），可能还自带 USB 摄像头模式。</p>
         </div>
         <div>
-          <h3>有没有免费开源的 DroidCam、Iriun 或 iVCam 替代品？</h3>
+          <h3>有没有免费开源的 DroidCam、Iriun、iVCam 或 WO Mic 替代品？</h3>
           <p>Plugcam 就是一个。它以 Apache-2.0 许可开源，提供最高 4K、30 帧/秒的画面，支持的手机可达 60 帧/秒，可通过 USB 或 Wi-Fi 连接，没有水印、没有广告、没有时长限制，也无需账号。从 0.4.0 版开始，它也能传输手机麦克风。参见<a href="#compare">与同类软件对比</a>。</p>
         </div>
         <div>
@@ -579,7 +579,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
     <div class="footer-guides">指南: <a href="../linux/" hreflang="en">Linux 安装说明</a> · <a href="../android-microphone/" hreflang="en">Android 手机麦克风指南</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam 与 WO Mic 对比</a> · <a href="../troubleshooting/" hreflang="en">故障排查与兼容性</a> <span class="lang-note">（英文）</span></div>
     <div class="footer-meta">
       <span>Plugcam 是基于 <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a> 许可的自由软件，作者 Maxim Esipov。基于 <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>、<a href="https://github.com/tshino/softcam">Softcam</a> 和 <a href="https://github.com/cisco/openh264">OpenH264</a> 构建。</span>
-      <span>更新于 2026年12月12日 · <a href="https://github.com/Qwinty/plugcam">GitHub</a> · <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md#code-signing-policy">Code signing policy</a></span>
+      <span>更新于 2026年12月12日 · <a href="https://github.com/Qwinty/plugcam">GitHub</a> · <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md#code-signing-policy">代码签名政策</a></span>
     </div>
   </footer>
 </div>

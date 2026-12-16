@@ -4,17 +4,17 @@ export default {
   months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
   dateFormat: '{y}年{M}月{d}日',
 
-  title: 'Plugcam: Android スマホを Windows・Linux の Web カメラとマイクにする無料のオープンソース アプリ',
-  description: "Plugcam は、Android スマホを USB または Wi-Fi で Windows・Linux の Web カメラとマイクにする無料のオープンソース GUI デスクトップアプリです。スマホへのアプリ導入、コマンドライン、OBS、透かしは不要。DroidCam・Iriun・iVCam・WO Mic の代替になります。",
+  title: "AndroidスマホをPCのWebカメラ・マイクにする無料アプリ | Plugcam",
+  description: "軽量なRust製GUIデスクトップアプリ（Windows・Linux対応）。USB/Wi-FiでAndroidをWebカメラとマイクに。スマホアプリ・OBS・透かし不要のDroidCam・Iriun・WO Mic代替。",
   ogTitle: 'Plugcam: Android スマホを Windows・Linux の Web カメラとマイクに',
-  ogDescription: 'USB でも Wi-Fi でも、ボタン 1 つで Web カメラとマイクに。スマートフォンにアプリは不要、OBS も透かしもなし。無料のオープンソースです。',
-  ldDescription: "Android スマホを USB または Wi-Fi で Windows・Linux の Web カメラとマイクにする無料のオープンソース GUI デスクトップアプリ。スマホアプリ・OBS・透かし不要。",
+  ogDescription: "軽量 Rust 製アプリ（USB/Wi-Fi）：APK・OBS・透かし不要の Web カメラ＆マイク。無料オープンソース。",
+  ldDescription: "軽量 Rust 製 GUI デスクトップアプリ（無料・オープンソース）。USB/Wi-Fi で Android を Windows/Linux のカメラとマイクに（APK・OBS・透かし不要）。",
 
   langLabel: '言語',
   nav: { compare: '比較', faq: 'よくある質問' },
 
   h1: 'Android スマホを Windows と Linux の Web カメラとマイクに',
-  lede: "Windows と Linux 向けのグラフィカルなデスクトップアプリ（GUI）。USB でも Wi-Fi でもボタン 1 つでカメラ・マイクの両方に対応します。スマホにアプリ不要、コマンドライン不要、OBS や透かしもなし。DroidCam、Iriun、iVCam、WO Mic の無料オープンソース代替です。",
+  lede: "Windows と Linux 向けの軽量な Rust 製グラフィカルデスクトップアプリ（GUI）。USB でも Wi-Fi でもボタン 1 つでカメラ・マイクの両方に対応します。スマホにアプリ不要、コマンドライン不要、OBS や透かしもなし。DroidCam、Iriun、iVCam、WO Mic の無料オープンソース代替です。",
   download: 'Plugcam をダウンロード',
   source: 'GitHub でソースを見る',
   dl: {
@@ -87,7 +87,7 @@ export default {
     sub: 'よく聞かれることに、短くお答えします。',
     items: [
       ['スマホにアプリを入れずに Android を Windows や Linux の Web カメラにできますか？', 'はい、それが Plugcam の役割です。配信中だけ USB デバッグでスマートフォン上に scrcpy のカメラ部分を起動し、配信を止めると削除します。APK はインストールせず、root 化も不要で、必要なのは Android 12 以降だけです。Android 14 以降のスマートフォンには、メーカーが有効にしていれば USB Web カメラ モードが標準で備わっていることもあります（Pixel は対応）。'],
-      ['DroidCam、Iriun、iVCam の代わりになる無料のオープンソース アプリはありますか？', 'Plugcam がその 1 つです。Apache-2.0 のオープンソースで、最大 4K・30 fps（対応機種なら 60 fps）の映像を USB でも Wi-Fi でも、透かし、広告、時間制限、アカウントなしで使えます。バージョン 0.4.0 からは、スマートフォンのマイクも送れます。詳しくは<a href="#compare">他のアプリとの比較</a>をご覧ください。'],
+      ['DroidCam、Iriun、iVCam、WO Mic の代わりになる無料のオープンソース アプリはありますか？', 'Plugcam がその 1 つです。Apache-2.0 のオープンソースで、最大 4K・30 fps（対応機種なら 60 fps）の映像を USB でも Wi-Fi でも、透かし、広告、時間制限、アカウントなしで使えます。バージョン 0.4.0 からは、スマートフォンのマイクも送れます。詳しくは<a href="#compare">他のアプリとの比較</a>をご覧ください。'],
       ['Plugcam Camera はどのアプリで使えますか？', 'Windows では、DirectShow カメラを使うデスクトップ アプリとブラウザで使えます。Zoom、Discord、Telegram Desktop、OBS、Chrome、Edge、Firefox が対象で、Google Meet などのブラウザ通話でも使えます。Microsoft Store のアプリ（Windows のカメラ アプリなど）からはまだ見えません。これらのアプリ向けの Media Foundation カメラを予定しています。Microsoft Teams での動作はまだ確認していません。Linux では Plugcam Camera は V4L2 デバイス（<code>v4l2loopback</code>）なので、V4L2 カメラを読み取るアプリから見えます。'],
       ['OBS は必要ですか？', 'いいえ。Plugcam は独自のカメラを登録するので、デスクトップのビデオ アプリから直接見えます。Windows で scrcpy だけを使う場合は、そのウィンドウを OBS でキャプチャし、OBS の仮想カメラを起動する必要があります。'],
       ['Plugcam は Wi-Fi でも使えますか？', 'はい、バージョン 0.2.0 から使えます。スマートフォンと Wi-Fi を開き、開発者向けオプション → ワイヤレス デバッグ に表示される QR コードか 6 桁のコードで一度ペア設定するか、ケーブルから を押してケーブル接続中のスマートフォンを Wi-Fi に切り替えます。ペア設定済みのスマートフォンは、ネットワーク上に現れると自動で接続されます。Wi-Fi 経由でも映像の遅れは約 0.5 秒を超えません。Plugcam は遅延をためずに最新の映像まで一気に進め、ネットワークが追いつかないときはビットレートを下げます。'],
@@ -113,5 +113,6 @@ export default {
   footer: {
     license: 'Plugcam は <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a> のフリーソフトウェアです（作者: Maxim Esipov）。<a href="https://github.com/Genymobile/scrcpy">scrcpy</a>、<a href="https://github.com/tshino/softcam">Softcam</a>、<a href="https://github.com/cisco/openh264">OpenH264</a> をベースにしています。',
     updated: '更新: {date}',
+    codeSigning: "コード署名ポリシー",
   },
 };

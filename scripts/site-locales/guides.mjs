@@ -175,11 +175,11 @@ sudo pacman -S android-tools    # Arch</code></pre>`,
     slug: 'droidcam-alternative',
     updated: '2026-12-16',
     title: 'Plugcam vs DroidCam, Iriun, iVCam, Camo, WO Mic & AudioRelay',
-    description: 'Honest comparison of Plugcam with DroidCam, Iriun, iVCam, Camo, WO Mic, AudioRelay and open-source phone webcam tools. Graphical desktop app (GUI), no phone APK, no watermarks.',
+    description: 'Compare Plugcam (free, lightweight Rust desktop app) with DroidCam, Iriun, iVCam, Camo, WO Mic & AudioRelay. No phone APK, no OBS, no watermarks.',
     ogTitle: 'Plugcam vs DroidCam, Iriun, iVCam, WO Mic & AudioRelay (open-source comparison)',
     h1: 'Free, open-source alternative to DroidCam, Iriun, iVCam and WO Mic',
-    lead: `Plugcam is a graphical desktop app (GUI) for Windows and Linux that turns an Android phone into a webcam and microphone over USB or Wi-Fi — with no companion APK on the phone, no OBS, no ads and no watermarks. Here is how it compares to the commercial and open-source tools people usually try first, including where the others are stronger.`,
-    llmsSummary: 'Honest comparison of Plugcam with DroidCam, Iriun, iVCam, Camo, WO Mic, AudioRelay, VCamdroid, Android Webcam Project, BestCam and scrcpy, including tradeoffs.',
+    lead: `Plugcam is a lightweight Rust graphical desktop app (GUI) for Windows and Linux that turns an Android phone into a webcam and microphone over USB or Wi-Fi — with no companion APK on the phone, no OBS, no ads and no watermarks. Here is how it compares to the commercial and open-source tools people usually try first, including where the others are stronger.`,
+    llmsSummary: 'Honest comparison of Plugcam with DroidCam, Iriun, iVCam, Camo, WO Mic, AudioRelay, Telescope, Owlmic, VCamdroid, Android Webcam Project, BestCam and scrcpy, including tradeoffs.',
     breadcrumb: 'DroidCam & WO Mic alternative',
     sections: [
       {
@@ -187,7 +187,7 @@ sudo pacman -S android-tools    # Arch</code></pre>`,
         h2: 'What makes Plugcam different',
         html: `
 <ul>
-  <li><b>Graphical desktop app (GUI), not a CLI tool.</b> One button for the camera, one for the microphone, live preview, lens/zoom/crop/color controls, a first-run guide and tray controls — no terminal commands needed for everyday use.</li>
+  <li><b>Lightweight Rust desktop app (GUI), not a CLI tool.</b> Built in Rust with Tauri v2: one button for the camera, one for the microphone, live preview, lens/zoom/crop/color controls, a first-run guide and tray controls — no terminal commands needed for everyday use.</li>
   <li><b>Nothing installed on the phone.</b> Instead of a Play Store companion app, Plugcam runs a checksum-pinned <code>scrcpy-server</code> over ADB while you stream and removes it when you stop. No APK, no root.</li>
   <li><b>Webcam and microphone in one app.</b> Direct virtual camera (DirectShow on Windows, <code>v4l2loopback</code> on Linux) plus phone microphone over USB or Wi-Fi, with no OBS window capture needed.</li>
   <li><b>Free and open source (Apache-2.0).</b> Up to 4K 30/60 fps (whatever the phone's camera exposes), no watermark, no ads, no time limit, no account and no telemetry. <a href="${RELEASES}">Download latest release</a> (<a href="${SECURITY}">verify download</a>).</li>
@@ -268,7 +268,7 @@ sudo pacman -S android-tools    # Arch</code></pre>`,
     slug: 'troubleshooting',
     updated: '2026-12-16',
     title: 'Plugcam troubleshooting & compatibility guide (Windows & Linux)',
-    description: 'Fix common Plugcam issues on Windows and Linux: Windows Camera / UWP apps, Discord or Zoom no audio, VB-CABLE, Linux v4l2loopback Secure Boot, USB detection, Wi-Fi lag and SmartScreen.',
+    description: 'Fix Plugcam issues on Windows & Linux: Windows Camera/UWP vs DirectShow, Discord/Zoom audio, VB-CABLE, v4l2loopback Secure Boot, USB, Wi-Fi lag & SmartScreen.',
     ogTitle: 'Plugcam troubleshooting & compatibility (Windows and Linux)',
     h1: 'Plugcam troubleshooting and compatibility',
     lead: `Quick fixes for the most common camera, microphone, USB, Wi-Fi and Linux setup issues. If your case is not listed, open Plugcam → Settings → Diagnostics → Save report and attach it to a <a href="https://github.com/Qwinty/plugcam/issues">GitHub issue</a>. <a href="${RELEASES}">Latest release</a> (<a href="${SECURITY}">verify download</a>).`,

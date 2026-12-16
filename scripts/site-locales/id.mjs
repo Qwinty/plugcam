@@ -4,17 +4,17 @@ export default {
   months: ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'],
   dateFormat: '{d} {m} {y}',
 
-  title: 'Plugcam: HP Android jadi webcam dan mikrofon untuk Windows dan Linux (gratis, open source, tanpa aplikasi di HP)',
-  description: "Plugcam adalah aplikasi desktop grafis (GUI) gratis dan open source yang mengubah HP Android menjadi webcam dan mikrofon untuk Windows dan Linux lewat USB atau Wi-Fi. Tanpa aplikasi di HP, tanpa baris perintah, tanpa OBS, tanpa watermark. Alternatif DroidCam, Iriun, iVCam, dan WO Mic.",
+  title: "HP Android Jadi Webcam & Mikrofon PC (Gratis, FOSS) | Plugcam",
+  description: "Aplikasi desktop Rust ringan (GUI) untuk Windows & Linux: HP Android jadi webcam & mikrofon via USB/Wi-Fi. Alternatif DroidCam, Iriun & WO Mic tanpa APK.",
   ogTitle: 'Plugcam: HP Android jadi webcam dan mikrofon untuk Windows dan Linux',
-  ogDescription: 'Webcam dan mikrofon lewat USB atau Wi-Fi, satu tombol. Tanpa aplikasi di HP, tanpa OBS, tanpa watermark. Gratis dan open source.',
-  ldDescription: "Aplikasi desktop grafis (GUI) gratis dan open source yang mengubah HP Android menjadi webcam dan mikrofon untuk Windows atau Linux lewat USB atau Wi-Fi, tanpa aplikasi HP, tanpa OBS, dan tanpa watermark.",
+  ogDescription: "Aplikasi Rust ringan (USB/Wi-Fi): webcam & mikrofon tanpa APK, OBS, dan watermark. Gratis & open source.",
+  ldDescription: "Aplikasi desktop Rust ringan (GUI), gratis & open source: HP Android jadi webcam & mikrofon Windows/Linux via USB/Wi-Fi, tanpa APK, OBS, dan watermark.",
 
   langLabel: 'Bahasa',
   nav: { compare: 'Perbandingan', faq: 'FAQ' },
 
   h1: 'HP Android jadi webcam dan mikrofon untuk Windows dan Linux',
-  lede: "Aplikasi desktop grafis (GUI) untuk Windows dan Linux — kamera, mikrofon, atau keduanya, lewat USB atau Wi-Fi, satu tombol. Tanpa aplikasi di HP, tanpa baris perintah, tanpa OBS, tanpa watermark. Alternatif gratis dan open source untuk DroidCam, Iriun, iVCam, dan WO Mic.",
+  lede: "Aplikasi desktop grafis Rust ringan (GUI) untuk Windows dan Linux — kamera, mikrofon, atau keduanya, lewat USB atau Wi-Fi, satu tombol. Tanpa aplikasi di HP, tanpa baris perintah, tanpa OBS, tanpa watermark. Alternatif gratis dan open source untuk DroidCam, Iriun, iVCam, dan WO Mic.",
   download: 'Unduh Plugcam',
   source: 'Kode sumber di GitHub',
   dl: {
@@ -87,7 +87,7 @@ export default {
     sub: 'Jawaban singkat untuk pertanyaan yang paling sering muncul.',
     items: [
       ['Bagaimana cara memakai HP Android sebagai webcam di Windows atau Linux tanpa memasang aplikasi di HP?', 'Itulah yang dilakukan Plugcam. Selama streaming, Plugcam menjalankan bagian kamera scrcpy di HP lewat debugging USB dan menghapusnya saat Anda berhenti. Tidak ada APK yang dipasang, dan HP tidak perlu di-root, cukup Android 12 atau lebih baru. HP dengan Android 14 atau lebih baru mungkin juga punya mode webcam USB bawaan, jika pembuatnya mengaktifkannya (Pixel punya).'],
-      ['Apakah ada alternatif gratis dan open source untuk DroidCam, Iriun, atau iVCam?', 'Plugcam salah satunya. Plugcam open source di bawah Apache-2.0 dan memberi gambar sampai 4K pada 30 fps, atau 60 fps di HP yang mendukung, lewat USB atau Wi-Fi, tanpa watermark, iklan, batas waktu, atau akun. Sejak versi 0.4.0 Plugcam juga mengirim mikrofon HP. Lihat <a href="#compare">perbandingan</a>.'],
+      ['Apakah ada alternatif gratis dan open source untuk DroidCam, Iriun, iVCam, atau WO Mic?', 'Plugcam salah satunya. Plugcam open source di bawah Apache-2.0 dan memberi gambar sampai 4K pada 30 fps, atau 60 fps di HP yang mendukung, lewat USB atau Wi-Fi, tanpa watermark, iklan, batas waktu, atau akun. Sejak versi 0.4.0 Plugcam juga mengirim mikrofon HP. Lihat <a href="#compare">perbandingan</a>.'],
       ['Aplikasi apa saja yang bisa memakai Plugcam Camera?', 'Di Windows, aplikasi desktop dan browser yang memakai kamera DirectShow: Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, dan Firefox, jadi panggilan lewat browser seperti Google Meet juga bisa. Aplikasi dari Microsoft Store, seperti aplikasi Kamera Windows, belum bisa melihatnya; kamera Media Foundation untuk aplikasi itu sedang direncanakan. Microsoft Teams belum diperiksa. Di Linux, Plugcam Camera adalah perangkat V4L2 (<code>v4l2loopback</code>), jadi aplikasi yang membaca kamera V4L2 dapat melihatnya.'],
       ['Apakah saya butuh OBS?', 'Tidak. Plugcam mendaftarkan kameranya sendiri, jadi aplikasi video desktop langsung melihatnya. Dengan scrcpy saja di Windows, Anda harus menangkap jendelanya di OBS dan menyalakan kamera virtual OBS.'],
       ['Apakah Plugcam bisa lewat Wi-Fi?', 'Bisa, sejak versi 0.2.0. Buka Ponsel dan Wi-Fi, lalu pasangkan HP sekali dengan kode QR atau kode enam digit dari Opsi developer → Debugging nirkabel, atau tekan Dari kabel untuk memindahkan HP yang tersambung kabel ke Wi-Fi. HP yang sudah dipasangkan tersambung sendiri saat muncul di jaringan. Lewat Wi-Fi, gambar tidak pernah tertinggal lebih dari sekitar setengah detik: Plugcam melompat maju alih-alih membiarkan jeda menumpuk, dan menurunkan bitrate jika jaringan tidak sanggup.'],
@@ -113,5 +113,6 @@ export default {
   footer: {
     license: 'Plugcam adalah perangkat lunak bebas berlisensi <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, oleh Maxim Esipov. Dibangun di atas <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a>, dan <a href="https://github.com/cisco/openh264">OpenH264</a>.',
     updated: 'Diperbarui {date}',
+    codeSigning: "Kebijakan penandatanganan kode",
   },
 };

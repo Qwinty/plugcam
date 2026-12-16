@@ -4,11 +4,11 @@ export default {
   months: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
   dateFormat: '{d} de {m} de {y}',
 
-  title: 'Plugcam: usa tu móvil Android como webcam y micrófono en Windows y Linux (gratis y de código abierto)',
-  description: "Plugcam es una aplicación de escritorio gráfica (GUI) gratis y de código abierto que convierte tu Android en webcam y micrófono para Windows y Linux por USB o Wi-Fi. Sin app en el móvil, sin línea de comandos, sin OBS ni marcas de agua. Alternativa a DroidCam, Iriun, iVCam y WO Mic.",
+  title: "Móvil Android como webcam y micrófono para PC (Gratis) | Plugcam",
+  description: "App de escritorio ligera en Rust (GUI) para Windows y Linux: usa tu Android como webcam y micrófono por USB/Wi-Fi. Alternativa a DroidCam, Iriun y WO Mic.",
   ogTitle: 'Plugcam: tu teléfono Android como webcam y micrófono para Windows y Linux',
-  ogDescription: 'Webcam y micrófono por USB o Wi-Fi, un botón. Sin app en el teléfono, sin OBS, sin marcas de agua. Gratis y de código abierto.',
-  ldDescription: "Aplicación de escritorio gráfica (GUI) libre que convierte un teléfono Android en webcam y micrófono para Windows o Linux por USB o Wi-Fi, sin app en el teléfono, sin OBS y sin marcas de agua.",
+  ogDescription: "App ligera en Rust (USB/Wi-Fi): webcam y micro sin app móvil, OBS ni marcas de agua. Gratis y open source.",
+  ldDescription: "App de escritorio ligera en Rust (GUI), gratis y open source: Android como webcam y micro en Windows y Linux por USB/Wi-Fi, sin APK, OBS ni marcas de agua.",
 
   langLabel: 'Idioma',
   nav: { compare: 'Comparación', faq: 'Preguntas' },
@@ -22,7 +22,7 @@ export default {
   },
 
   h1: 'Tu móvil Android como webcam y micrófono para Windows y Linux',
-  lede: "Aplicación de escritorio gráfica (GUI) para Windows y Linux: cámara, micrófono o ambos, por USB o Wi-Fi, con un botón. Sin app en el teléfono, sin línea de comandos, sin OBS ni marcas de agua. Alternativa gratis y open source a DroidCam, Iriun, iVCam y WO Mic.",
+  lede: "Aplicación de escritorio gráfica ligera en Rust (GUI) para Windows y Linux: cámara, micrófono o ambos, por USB o Wi-Fi, con un botón. Sin app en el teléfono, sin línea de comandos, sin OBS ni marcas de agua. Alternativa gratis y open source a DroidCam, Iriun, iVCam y WO Mic.",
   download: 'Descargar Plugcam',
   source: 'Código en GitHub',
   dl: {
@@ -95,7 +95,7 @@ export default {
     sub: 'Respuestas breves a lo que más se pregunta.',
     items: [
       ['¿Cómo usar mi móvil Android como webcam en Windows o Linux sin instalar ninguna app en el móvil?', 'Eso es justo lo que hace Plugcam. Mientras transmites, ejecuta en el teléfono la parte de cámara de scrcpy mediante la depuración USB, y la quita cuando paras. No se instala ningún APK y el teléfono no necesita root, solo Android 12 o posterior. Los teléfonos con Android 14 o posterior quizá tengan además un modo de webcam USB integrado, si el fabricante lo activó (los Pixel lo tienen).'],
-      ['¿Hay alguna alternativa gratis y de código abierto a DroidCam, Iriun o iVCam?', 'Plugcam es una. Es de código abierto con licencia Apache-2.0 y da hasta 4K a 30 fps, o 60 fps en teléfonos compatibles, por USB o Wi-Fi, sin marca de agua, anuncios, límite de tiempo ni cuenta. Desde la versión 0.4.0 también envía el micrófono del teléfono. Consulta la <a href="#compare">comparación</a>.'],
+      ['¿Hay alguna alternativa gratis y de código abierto a DroidCam, Iriun, iVCam o WO Mic?', 'Plugcam es una. Es de código abierto con licencia Apache-2.0 y da hasta 4K a 30 fps, o 60 fps en teléfonos compatibles, por USB o Wi-Fi, sin marca de agua, anuncios, límite de tiempo ni cuenta. Desde la versión 0.4.0 también envía el micrófono del teléfono. Consulta la <a href="#compare">comparación</a>.'],
       ['¿Qué apps pueden usar Plugcam Camera?', 'En Windows, los programas de escritorio y navegadores que usan cámaras DirectShow: Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge y Firefox, así que también funcionan las llamadas desde el navegador, como Google Meet. Las apps de Microsoft Store, como la app Cámara de Windows, aún no la ven; está prevista una cámara Media Foundation para ellas. Microsoft Teams aún no se ha probado. En Linux, Plugcam Camera es un dispositivo V4L2 (<code>v4l2loopback</code>), así que la ven las apps que leen cámaras V4L2.'],
       ['¿Hace falta OBS?', 'No. Plugcam registra su propia cámara, así que los programas de vídeo de escritorio la ven directamente. Con scrcpy a secas en Windows tendrías que capturar su ventana en OBS e iniciar la cámara virtual de OBS.'],
       ['¿Plugcam funciona por Wi-Fi?', 'Sí, desde la versión 0.2.0. Abre Teléfonos y Wi-Fi y vincula el teléfono una vez con un código QR o un código de seis dígitos de Opciones para desarrolladores → Depuración inalámbrica, o pulsa Desde el cable para pasar a Wi-Fi un teléfono conectado por cable. Los teléfonos vinculados se conectan solos cuando aparecen en la red. Por Wi-Fi, la imagen nunca se queda más de medio segundo atrás, aproximadamente: Plugcam salta hacia delante en lugar de dejar que el retraso se acumule, y baja la tasa de bits si la red no da abasto.'],
@@ -112,5 +112,6 @@ export default {
   footer: {
     license: 'Plugcam es software libre con licencia <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, de Maxim Esipov. Basado en <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a> y <a href="https://github.com/cisco/openh264">OpenH264</a>.',
     updated: 'Actualizado el {date}',
+    codeSigning: "Política de firma de código",
   },
 };
