@@ -5,9 +5,9 @@
 <h1 align="center">Plugcam</h1>
 
 <p align="center">
-  <b>Your Android phone as a webcam and microphone for Windows and Linux.</b><br>
-  USB or Wi-Fi, one button. No app on the phone, no OBS, no watermarks.<br>
-  A free, open-source alternative to DroidCam, Iriun, and iVCam.
+  <b>Graphical desktop app (GUI) to use your Android phone as a webcam and microphone for Windows and Linux.</b><br>
+  USB or Wi-Fi, one button. No app on the phone, no command line, no OBS, no watermarks.<br>
+  A free, open-source alternative to DroidCam, Iriun, iVCam, and WO Mic.
 </p>
 
 <p align="center">
@@ -104,6 +104,8 @@ Updates on Linux notify you and open GitHub Releases when you click *Update → 
 | [Website](https://qwinty.github.io/plugcam/) | You want the full product overview and FAQ in 11 languages. |
 | [Android microphone guide](https://qwinty.github.io/plugcam/android-microphone/) | Setting up phone audio on Windows (VB-CABLE) or Linux (PipeWire/PulseAudio), or comparing WO Mic / AudioRelay. |
 | [Linux setup guide](https://qwinty.github.io/plugcam/linux/) | Installing `.deb` vs AppImage, configuring `v4l2loopback`, Secure Boot/MOK, or debugging Linux video/audio. |
+| [DroidCam & WO Mic alternative](https://qwinty.github.io/plugcam/droidcam-alternative/) | Full comparison against DroidCam, Iriun, iVCam, Camo, WO Mic, AudioRelay, and open-source peers. |
+| [Troubleshooting & compatibility](https://qwinty.github.io/plugcam/troubleshooting/) | Fixes for Windows Camera/UWP, Discord/Zoom audio, Secure Boot, USB detection, Wi-Fi lag, and SmartScreen. |
 | [SECURITY.md](SECURITY.md) | Verifying release checksums (`SHA256SUMS`), checking network behavior, or reporting a security vulnerability. |
 | [docs/llms.txt](docs/llms.txt) | You are an AI tool or agent needing a compact plain-text technical summary of Plugcam's capabilities and limits. |
 | [AGENTS.md](AGENTS.md) | Navigating the codebase: module owners, performance invariants, checks, and area runbooks (Linux/WSL, phone tests, releases, screenshots). |
@@ -234,6 +236,10 @@ No — Plugcam is for Android phones with Windows or Linux PCs. On a Mac with an
 ### Which Android phones work?
 
 Camera capture needs Android 12+ (a scrcpy requirement); microphone-only mode works on Android 11+. Built and tested primarily on a OnePlus 11R (Android 15) and Chrome; other Android 12+ phones should work the same way. If yours doesn't, file a compatibility report via [Issues](https://github.com/Qwinty/plugcam/issues/new/choose).
+
+### Is Plugcam a GUI for scrcpy?
+
+Plugcam is a standalone graphical desktop app (GUI) with a live preview, one-button camera and microphone toggles, lens/zoom/crop/color controls, Wi-Fi pairing, and a tray icon — no command line needed for everyday use. Under the hood it pushes `scrcpy-server` over ADB only to capture the phone without an APK, and adds its own native Rust decoder, DirectShow / `v4l2loopback` virtual camera, and virtual microphone.
 
 ### Is Plugcam safe?
 

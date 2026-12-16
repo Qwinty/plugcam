@@ -1,22 +1,30 @@
-// Strings may hold trusted inline HTML. Placeholders: {version} {win} {deb} {date} {langs} {linuxGuide} {micGuide}.
+// Strings may hold trusted inline HTML. Placeholders: {version} {win} {zip} {deb} {appImage} {date} {langs} {linuxGuide} {micGuide}.
 export default {
   size: { unit: 'MB', decimal: '.', sep: ' ' },
   months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
   dateFormat: '{y}年{M}月{d}日',
 
   title: 'Plugcam: Android スマホを Windows・Linux の Web カメラとマイクにする無料のオープンソース アプリ',
-  description: 'Plugcam は、Android スマートフォンを USB または Wi-Fi で Windows・Linux の Web カメラとマイクにするアプリです。スマートフォンにアプリは不要、OBS も透かしもなし。無料のオープンソース (Apache-2.0) で、scrcpy をベースにしています。DroidCam、Iriun、iVCam の代わりに使えます。',
+  description: "Plugcam は、Android スマホを USB または Wi-Fi で Windows・Linux の Web カメラとマイクにする無料のオープンソース GUI デスクトップアプリです。スマホへのアプリ導入、コマンドライン、OBS、透かしは不要。DroidCam・Iriun・iVCam・WO Mic の代替になります。",
   ogTitle: 'Plugcam: Android スマホを Windows・Linux の Web カメラとマイクに',
   ogDescription: 'USB でも Wi-Fi でも、ボタン 1 つで Web カメラとマイクに。スマートフォンにアプリは不要、OBS も透かしもなし。無料のオープンソースです。',
-  ldDescription: 'Android スマートフォンを USB または Wi-Fi で Windows・Linux の Web カメラとマイクにします。スマートフォンにアプリは不要で、OBS も透かしも使いません。scrcpy をベースにしています。',
+  ldDescription: "Android スマホを USB または Wi-Fi で Windows・Linux の Web カメラとマイクにする無料のオープンソース GUI デスクトップアプリ。スマホアプリ・OBS・透かし不要。",
 
   langLabel: '言語',
   nav: { compare: '比較', faq: 'よくある質問' },
 
   h1: 'Android スマホを Windows と Linux の Web カメラとマイクに',
-  lede: 'USB ケーブルでも Wi-Fi でも、ボタン 1 つ。カメラだけ、マイクだけ、両方、のどれでも使えます。スマートフォンにアプリは不要、OBS も透かしもなし。Plugcam は scrcpy をベースにした、DroidCam、Iriun、iVCam の代わりに使える無料のオープンソース アプリです。',
+  lede: "Windows と Linux 向けのグラフィカルなデスクトップアプリ（GUI）。USB でも Wi-Fi でもボタン 1 つでカメラ・マイクの両方に対応します。スマホにアプリ不要、コマンドライン不要、OBS や透かしもなし。DroidCam、Iriun、iVCam、WO Mic の無料オープンソース代替です。",
   download: 'Plugcam をダウンロード',
   source: 'GitHub でソースを見る',
+  dl: {
+    winExe: "Windows インストーラー ({win})",
+    winZip: "ポータブル .zip ({zip})",
+    linDeb: "Linux .deb ({deb})",
+    linAppImage: "AppImage ({appImage})",
+    all: "全リリースと SHA-256",
+    note: "Windows 版はコード未署名です — まず <a href=\"https://github.com/Qwinty/plugcam/blob/main/SECURITY.md\">SHA-256 を検証</a>してください。初回起動時に SmartScreen が表示されることがあります（詳細情報 → 実行）。",
+  },
   meta: 'バージョン {version} · Windows 版 {win}、Linux 向け .deb {deb} · Android 12 以降（マイクのみは 11 以降） · Apache-2.0',
   shotAlt: 'プレビュー領域と右側のカメラ・マイク・レンズ・色の調整コントロールを備えた Plugcam のメインウィンドウ',
 
@@ -87,10 +95,18 @@ export default {
       ['Plugcam は iPhone や Mac でも使えますか？', 'いいえ、Plugcam には Android スマートフォンと、Windows または Linux の PC が必要です。Mac と iPhone の組み合わせなら、連係カメラが標準で使えます。'],
       ['Plugcam に対応している Android スマホは？', 'カメラを使うには Android 12 以降が必要です（scrcpy がカメラを取り込めるのは Android 12 から）。マイクのみのモードは Android 11 以降で動作します。OnePlus 11R（Android 15）と Chrome で開発・テストしましたが、他のスマートフォンでも同じように動くはずです。スマートフォンによっては、他社アプリには映像を出さないレンズも一覧に含めます。Plugcam はそれを検出してそのレンズを隠し、メインカメラに切り替えます。お使いのスマートフォンやアプリで動かない場合は、機種名とアプリ名を添えて <a href="https://github.com/Qwinty/plugcam/issues">issue を作成</a>してください。Plugcam の 設定 → 診断 → レポートを保存 で、添付用のファイルを作れます。'],
       ['安全ですか？', 'はい。Plugcam にサーバーもテレメトリもなく、映像と音声はスマートフォンから PC へ直接送られるだけです。インターネットに接続するのは、GitHub でアップデートを確認するとき（オフにできます）と、ご希望の場合に VB-Audio から VB-CABLE をダウンロードするときだけです。Plugcam はまだコード署名されていないため、Windows に「Windows によって PC が保護されました」と表示されることがあります。その場合は <b>詳細情報 → 実行</b> をクリックしてください。コードは <a href="https://github.com/Qwinty/plugcam">GitHub</a> で公開されており、ダウンロードの確認方法は<a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">セキュリティ ポリシー</a>で説明しています。'],
+      ["Plugcam は scrcpy の GUI 版ですか？", "Plugcam は、ライブプレビュー、カメラ・マイクのワンボタン切り替え、レンズ・ズーム・クロップ・色調整、Wi-Fi ペアリング、トレイ常駐を備えた独立した GUI デスクトップアプリです。普段使いにコマンドラインは不要です。内部では APK なしで映像と音声を取得するためだけに ADB 経由で <code>scrcpy-server</code> を使い、Rust 製デコーダー、DirectShow / <code>v4l2loopback</code> 仮想カメラ、仮想マイクを独自に備えています。"],
     ],
   },
 
-  guides: { label: 'ガイド', linux: 'Linux のセットアップ', mic: 'PC で使う Android スマートフォンのマイク', langNote: '（英語）' },
+  guides: {
+    label: "ガイド",
+    linux: "Linux のセットアップ",
+    mic: "PC で使う Android マイク",
+    alt: "DroidCam・WO Mic との比較",
+    trouble: "トラブルシューティング",
+    langNote: "（英語）",
+  },
 
   final: 'お手持ちのスマートフォンで試してみてください',
   footer: {

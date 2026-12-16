@@ -5,9 +5,9 @@
 <h1 align="center">Plugcam</h1>
 
 <p align="center">
-  <b>Votre téléphone Android comme webcam et micro pour Windows et Linux.</b><br>
-  USB ou Wi-Fi, un bouton. Aucune appli sur le téléphone, pas d’OBS, pas de filigrane.<br>
-  Une alternative gratuite et open source à DroidCam, Iriun et iVCam.
+  <b>Application de bureau graphique (GUI) : votre téléphone Android comme webcam et micro pour Windows et Linux.</b><br>
+  USB ou Wi-Fi, un bouton. Aucune appli sur le téléphone, sans ligne de commande, pas d’OBS ni de filigrane.<br>
+  Une alternative gratuite et open source à DroidCam, Iriun, iVCam et WO Mic.
 </p>
 
 <p align="center">
@@ -218,6 +218,10 @@ Non — Plugcam est conçu pour les téléphones Android avec un PC Windows ou L
 ### Quels téléphones Android sont compatibles ?
 
 La caméra requiert Android 12+ (exigence de scrcpy) ; le mode micro seul fonctionne dès Android 11+. Développé et testé principalement sur un OnePlus 11R (Android 15) et Chrome ; les autres téléphones Android 12+ devraient fonctionner pareil. En cas de souci, signalez-le sur [Issues](https://github.com/Qwinty/plugcam/issues/new/choose).
+
+### Plugcam est-il une interface graphique (GUI) pour scrcpy ?
+
+Plugcam est une application de bureau graphique (GUI) autonome avec aperçu en direct, boutons caméra et micro, réglages d’objectif, zoom, recadrage et couleur, association Wi-Fi et icône dans la zone de notification — aucune ligne de commande n’est nécessaire au quotidien. En coulisses, il utilise `scrcpy-server` via ADB pour capturer sans APK, et ajoute son propre décodeur natif en Rust, sa caméra virtuelle DirectShow / `v4l2loopback` et son micro virtuel.
 
 ### Plugcam est-il sûr ?
 

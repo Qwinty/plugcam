@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plugcam: Android telefonu Windows ve Linux için web kamerası ve mikrofon yapın (ücretsiz, açık kaynak)</title>
-<meta name="description" content="Plugcam, bir Android telefonu USB veya Wi-Fi üzerinden Windows ya da Linux için web kamerasına ve mikrofona dönüştürür. Telefona uygulama kurmadan, OBS olmadan, filigransız. Ücretsiz ve açık kaynak (Apache-2.0), scrcpy tabanlı. DroidCam, Iriun ve iVCam alternatifi.">
+<meta name="description" content="Plugcam, Android telefonu USB veya Wi-Fi üzerinden Windows ve Linux için web kamerası ve mikrofona dönüştüren ücretsiz, açık kaynaklı grafik masaüstü uygulamasıdır (GUI). Telefona uygulama yok, komut satırı yok, OBS ve filigran yok. DroidCam, Iriun, iVCam ve WO Mic alternatifi.">
 <link rel="canonical" href="https://qwinty.github.io/plugcam/tr/">
 <link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/">
 <link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/">
@@ -48,7 +48,7 @@
       "@type": "SoftwareApplication",
       "@id": "https://qwinty.github.io/plugcam/#app",
       "name": "Plugcam",
-      "description": "Bir Android telefonu USB veya Wi-Fi üzerinden Windows ya da Linux için web kamerasına ve mikrofona dönüştürür; telefona uygulama kurmaya, OBS'ye ve filigrana gerek yoktur. scrcpy tabanlıdır.",
+      "description": "Android telefonu USB veya Wi-Fi üzerinden Windows ya da Linux için web kamerası ve mikrofona dönüştüren ücretsiz, açık kaynaklı grafik masaüstü uygulaması (GUI). Telefona uygulama, OBS ve filigran gerekmez.",
       "inLanguage": "tr",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Windows 10, Windows 11, Linux",
@@ -181,6 +181,14 @@
             "@type": "Answer",
             "text": "Evet. Plugcam’in sunucusu ve telemetrisi yoktur: video ve ses yalnızca telefonunuzdan bilgisayarınıza gider. Yalnızca GitHub’da güncellemeleri denetlemek için (kapatabilirsiniz) ve siz isterseniz VB-Audio’dan VB-CABLE indirmek için internete bağlanır. Plugcam henüz kod imzalı olmadığından Windows “Windows bilgisayarınızı korudu” uyarısı gösterebilir: Daha fazla bilgi → Yine de çalıştır seçeneğine tıklayın. Kod GitHub’da açıktır; güvenlik politikası indirmeyi nasıl doğrulayacağınızı açıklar."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "Plugcam, scrcpy için bir grafik arayüz (GUI) mü?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Plugcam; canlı önizleme, tek düğmeli kamera ve mikrofon denetimleri, lens/yakınlaştırma/kırpma/renk ayarları, Wi-Fi eşleştirme ve sistem tepsisi simgesi sunan bağımsız bir grafik masaüstü uygulamasıdır (GUI) — günlük kullanımda komut satırı gerekmez. Arka planda APK kurmadan görüntü ve ses almak için ADB üzerinden scrcpy-server kullanır; yerel Rust çözücüsü, DirectShow / v4l2loopback sanal kamerası ve sanal mikrofonunu kendisi sağlar."
+          }
         }
       ]
     }
@@ -288,7 +296,13 @@ h1 {
 .btn:hover { color: var(--text); border-color: var(--muted); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
-.meta { margin-top: 16px; font-size: 14px; color: var(--muted); }
+.dl-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 14px; font-size: 14px; color: var(--muted); }
+.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+.dl-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.dl-links .sep { color: var(--line); user-select: none; }
+.meta { margin-top: 12px; font-size: 14px; color: var(--muted); }
+.dl-note { margin: 6px auto 0; max-width: 56em; font-size: 13px; color: var(--muted); text-wrap: balance; }
+.dl-note a { white-space: nowrap; }
 
 .shot { margin: 16px auto 0; max-width: 960px; }
 .shot img {
@@ -416,12 +430,14 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
     <div class="hero">
       <img class="logo" src="../assets/icon.svg" alt="" width="88" height="88">
       <h1>Android telefonunuz Windows ve Linux için web kamerası ve mikrofon</h1>
-      <p class="lede">Kamera, mikrofon ya da ikisi birden, USB kablosu veya Wi-Fi ile, tek düğme. Telefona uygulama kurmadan, OBS olmadan, filigransız. Plugcam, scrcpy tabanlı; DroidCam, Iriun ve iVCam için ücretsiz, açık kaynaklı bir alternatiftir.</p>
+      <p class="lede">Windows ve Linux için grafik masaüstü uygulaması (GUI) — kamera, mikrofon ya da ikisi birden, USB veya Wi-Fi ile tek düğme. Telefona uygulama yok, komut satırı yok, OBS ve filigran yok. DroidCam, Iriun, iVCam ve WO Mic için ücretsiz, açık kaynaklı alternatif.</p>
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Plugcam’i indir</a>
         <a class="btn" href="https://github.com/Qwinty/plugcam">Kaynak kodu GitHub’da</a>
       </div>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-setup.exe">Windows yükleyici (6,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-portable.zip">Taşınabilir .zip (8,1 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.deb">Linux .deb (4,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.AppImage">AppImage (80,7 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.4.1">Tüm sürümler ve SHA-256</a></div>
       <p class="meta">Sürüm 0.4.1 · Windows’ta 6,4 MB, Linux’ta 4,4 MB .deb · Android 12+ (mikrofon: 11+) · Apache-2.0</p>
+      <p class="dl-note">Windows paketi henüz kod imzalı değil — önce <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">SHA-256 doğrulayın</a>; ilk açılışta SmartScreen uyarısı çıkabilir (Daha fazla bilgi → Yine de çalıştır).</p>
     </div>
 
     <div class="shot">
@@ -542,6 +558,10 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
           <h3>Güvenli mi?</h3>
           <p>Evet. Plugcam’in sunucusu ve telemetrisi yoktur: video ve ses yalnızca telefonunuzdan bilgisayarınıza gider. Yalnızca GitHub’da güncellemeleri denetlemek için (kapatabilirsiniz) ve siz isterseniz VB-Audio’dan VB-CABLE indirmek için internete bağlanır. Plugcam henüz kod imzalı olmadığından Windows “Windows bilgisayarınızı korudu” uyarısı gösterebilir: <b>Daha fazla bilgi → Yine de çalıştır</b> seçeneğine tıklayın. Kod <a href="https://github.com/Qwinty/plugcam">GitHub</a>’da açıktır; <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">güvenlik politikası</a> indirmeyi nasıl doğrulayacağınızı açıklar.</p>
         </div>
+        <div>
+          <h3>Plugcam, scrcpy için bir grafik arayüz (GUI) mü?</h3>
+          <p>Plugcam; canlı önizleme, tek düğmeli kamera ve mikrofon denetimleri, lens/yakınlaştırma/kırpma/renk ayarları, Wi-Fi eşleştirme ve sistem tepsisi simgesi sunan bağımsız bir grafik masaüstü uygulamasıdır (GUI) — günlük kullanımda komut satırı gerekmez. Arka planda APK kurmadan görüntü ve ses almak için ADB üzerinden <code>scrcpy-server</code> kullanır; yerel Rust çözücüsü, DirectShow / <code>v4l2loopback</code> sanal kamerası ve sanal mikrofonunu kendisi sağlar.</p>
+        </div>
       </div>
     </section>
 
@@ -550,11 +570,12 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Plugcam’i indir</a>
       </div>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-setup.exe">Windows yükleyici (6,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-portable.zip">Taşınabilir .zip (8,1 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.deb">Linux .deb (4,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.AppImage">AppImage (80,7 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.4.1">Tüm sürümler ve SHA-256</a></div>
     </div>
   </main>
 
   <footer>
-    <div class="footer-guides">Rehberler: <a href="../linux/" hreflang="en">Linux kurulumu</a> · <a href="../android-microphone/" hreflang="en">Bilgisayarda Android mikrofonu</a> <span class="lang-note">(İngilizce)</span></div>
+    <div class="footer-guides">Rehberler: <a href="../linux/" hreflang="en">Linux kurulumu</a> · <a href="../android-microphone/" hreflang="en">Bilgisayarda Android mikrofonu</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam ve WO Mic alternatifi</a> · <a href="../troubleshooting/" hreflang="en">Sorun giderme</a> <span class="lang-note">(İngilizce)</span></div>
     <div class="footer-meta">
       <span>Plugcam, Maxim Esipov tarafından geliştirilen <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a> lisanslı özgür bir yazılımdır. <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a> ve <a href="https://github.com/cisco/openh264">OpenH264</a> üzerine kurulmuştur.</span>
       <span>Güncelleme: 12 Aralık 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>

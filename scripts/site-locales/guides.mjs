@@ -171,4 +171,178 @@ sudo pacman -S android-tools    # Arch</code></pre>`,
       ['Can Plugcam share the virtual camera with OBS Virtual Camera?', 'Yes. If v4l2loopback already has a device such as OBS Virtual Camera, Plugcam reuses it once it is free. Stop OBS Virtual Camera output first if OBS is streaming to it.'],
     ],
   },
+  {
+    slug: 'droidcam-alternative',
+    updated: '2026-12-16',
+    title: 'Plugcam vs DroidCam, Iriun, iVCam, Camo, WO Mic & AudioRelay',
+    description: 'Honest comparison of Plugcam with DroidCam, Iriun, iVCam, Camo, WO Mic, AudioRelay and open-source phone webcam tools. Graphical desktop app (GUI), no phone APK, no watermarks.',
+    ogTitle: 'Plugcam vs DroidCam, Iriun, iVCam, WO Mic & AudioRelay (open-source comparison)',
+    h1: 'Free, open-source alternative to DroidCam, Iriun, iVCam and WO Mic',
+    lead: `Plugcam is a graphical desktop app (GUI) for Windows and Linux that turns an Android phone into a webcam and microphone over USB or Wi-Fi — with no companion APK on the phone, no OBS, no ads and no watermarks. Here is how it compares to the commercial and open-source tools people usually try first, including where the others are stronger.`,
+    llmsSummary: 'Honest comparison of Plugcam with DroidCam, Iriun, iVCam, Camo, WO Mic, AudioRelay, VCamdroid, Android Webcam Project, BestCam and scrcpy, including tradeoffs.',
+    breadcrumb: 'DroidCam & WO Mic alternative',
+    sections: [
+      {
+        id: 'summary',
+        h2: 'What makes Plugcam different',
+        html: `
+<ul>
+  <li><b>Graphical desktop app (GUI), not a CLI tool.</b> One button for the camera, one for the microphone, live preview, lens/zoom/crop/color controls, a first-run guide and tray controls — no terminal commands needed for everyday use.</li>
+  <li><b>Nothing installed on the phone.</b> Instead of a Play Store companion app, Plugcam runs a checksum-pinned <code>scrcpy-server</code> over ADB while you stream and removes it when you stop. No APK, no root.</li>
+  <li><b>Webcam and microphone in one app.</b> Direct virtual camera (DirectShow on Windows, <code>v4l2loopback</code> on Linux) plus phone microphone over USB or Wi-Fi, with no OBS window capture needed.</li>
+  <li><b>Free and open source (Apache-2.0).</b> Up to 4K 30/60 fps (whatever the phone's camera exposes), no watermark, no ads, no time limit, no account and no telemetry. <a href="${RELEASES}">Download latest release</a> (<a href="${SECURITY}">verify download</a>).</li>
+</ul>`,
+      },
+      {
+        id: 'webcam-apps',
+        h2: 'Plugcam vs DroidCam, Iriun, iVCam and Camo',
+        html: `
+<p>Free tiers change often, so each name links to the vendor's own page (webcam limits checked September 2026; microphone support checked December 2026).</p>
+<div class="table">
+<table>
+  <thead>
+    <tr><th></th><th class="us">Plugcam</th><th><a href="https://droidcam.app/">DroidCam</a></th><th><a href="https://iriun.com/">Iriun</a></th><th><a href="https://www.e2esoft.com/ivcam/">iVCam</a></th><th><a href="https://camo.com/pricing">Camo</a></th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Phone app required</th><td class="us">none</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+    <tr><th scope="row">Free picture</th><td class="us">up to 4K, 30 or 60 fps</td><td>640×480; HD has a watermark</td><td>up to 4K, with a watermark</td><td>watermark; 640×480 after trial</td><td>up to 720p</td></tr>
+    <tr><th scope="row">Ads</th><td class="us">none</td><td>yes</td><td>yes</td><td>yes</td><td>none</td></tr>
+    <tr><th scope="row">Phone microphone</th><td class="us">yes, USB or Wi-Fi (no ads or limit)</td><td>yes</td><td>yes</td><td>yes (trial limits apply)</td><td>yes (audio controls: macOS only)</td></tr>
+    <tr><th scope="row">Desktop OS</th><td class="us">Windows 10/11, Linux (x64)</td><td>Windows, Linux</td><td>Windows, macOS, Linux</td><td>Windows</td><td>Windows, macOS</td></tr>
+    <tr><th scope="row">Open source</th><td class="us">yes, Apache-2.0</td><td>PC client only</td><td>no</td><td>no</td><td>no</td></tr>
+  </tbody>
+</table>
+</div>`,
+      },
+      {
+        id: 'mic-apps',
+        h2: 'Plugcam vs WO Mic and AudioRelay (phone microphone)',
+        html: `
+<p>If you mainly want a phone microphone without ads, session limits or closed kernel drivers, see the dedicated <a href="../android-microphone/">Android microphone setup guide</a>. Short summary:</p>
+<div class="table compact">
+<table>
+  <thead>
+    <tr><th></th><th class="us">Plugcam</th><th><a href="https://wolicheng.com/womic/">WO Mic</a></th><th><a href="https://audiorelay.net/">AudioRelay</a></th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Phone app</th><td class="us">none</td><td>yes</td><td>yes</td></tr>
+    <tr><th scope="row">PC platforms</th><td class="us">Windows 10/11, Linux</td><td>Windows only (Linux dropped)</td><td>Windows, Linux, macOS</td></tr>
+    <tr><th scope="row">Limits &amp; ads</th><td class="us">none</td><td>freeware (closed driver)</td><td>ads and mic time limits on free tier</td></tr>
+    <tr><th scope="row">Open source</th><td class="us">yes, Apache-2.0</td><td>no</td><td>no</td></tr>
+  </tbody>
+</table>
+</div>`,
+      },
+      {
+        id: 'open-source',
+        h2: 'Plugcam vs other open-source projects (scrcpy, VCamdroid, AWP, BestCam)',
+        html: `
+<ul>
+  <li><b><a href="https://github.com/Genymobile/scrcpy">scrcpy</a>:</b> the command-line tool Plugcam builds on. Plain <code>scrcpy</code> has no GUI controls and on Windows needs OBS (or another window-capture tool) to appear as a webcam. Plugcam wraps camera &amp; mic capture in a desktop GUI with a native virtual camera and virtual microphone.</li>
+  <li><b><a href="https://github.com/darusc/VCamdroid">VCamdroid</a> &amp; <a href="https://github.com/soubhagyajit/Android-Webcam-Project">Android Webcam Project</a>:</b> both are open source and support older Android phones (7.0+ / 8.0+), but both require installing a companion app on the phone.</li>
+  <li><b><a href="https://github.com/OneLimeStudio/BestCam">BestCam</a> (alpha):</b> supports Windows 11 Media Foundation virtual camera (seen by Microsoft Store apps), but requires a phone app and USB only.</li>
+</ul>`,
+      },
+      {
+        id: 'when-not',
+        h2: 'Honest limitations: when another tool fits better',
+        html: `
+<ul>
+  <li><b>Older Android phones:</b> camera capture needs Android 12+ (upstream <code>scrcpy</code> requirement); microphone-only mode works from Android 11. For Android 7–10, use VCamdroid, Android Webcam Project or DroidCam.</li>
+  <li><b>iPhone or macOS:</b> Plugcam is Android + Windows/Linux only. On macOS with an iPhone, use Apple Continuity Camera; on Windows with an iPhone, try Camo, Iriun or DroidCam.</li>
+  <li><b>Microsoft Store / UWP camera apps on Windows:</b> Plugcam registers a DirectShow camera (seen by Zoom, Discord, OBS, Telegram Desktop, Chrome, Edge, Firefox and Google Meet), not a Media Foundation camera yet. See <a href="../troubleshooting/">Troubleshooting</a> for details.</li>
+  <li><b>Built-in Android 14+ USB webcam mode:</b> Pixel phones (and some other Android 14+ devices) include a basic USB webcam mode with zero PC software. Plugcam is still useful when you want Wi-Fi, microphone forwarding, lens switching, zoom, crop or color controls.</li>
+</ul>`,
+      },
+    ],
+    faq: [
+      ['Is Plugcam really free without a watermark?', 'Yes. Plugcam is open source under Apache-2.0 with no paid tier, no watermark, no ads, no time limit and no account.'],
+      ['Is Plugcam a command-line tool like scrcpy?', 'No. Plugcam is a graphical desktop app (GUI) with a preview window, one-button camera and microphone toggles, lens/zoom/crop/color controls and Wi-Fi pairing. It uses scrcpy-server internally over ADB so you do not need an APK on the phone.'],
+      ['Does Plugcam replace WO Mic as well as DroidCam?', 'For Android 11+ phones on Windows or Linux over USB or Wi-Fi, yes: Plugcam can stream the phone microphone on its own or together with the camera, with no phone app, ads or session limit. WO Mic still supports Bluetooth and older Android versions.'],
+      ['Does Plugcam work on Linux?', 'Yes, on 64-bit x86-64 Linux via .deb or AppImage, using v4l2loopback for the camera and PipeWire or PulseAudio for the microphone.'],
+    ],
+  },
+  {
+    slug: 'troubleshooting',
+    updated: '2026-12-16',
+    title: 'Plugcam troubleshooting & compatibility guide (Windows & Linux)',
+    description: 'Fix common Plugcam issues on Windows and Linux: Windows Camera / UWP apps, Discord or Zoom no audio, VB-CABLE, Linux v4l2loopback Secure Boot, USB detection, Wi-Fi lag and SmartScreen.',
+    ogTitle: 'Plugcam troubleshooting & compatibility (Windows and Linux)',
+    h1: 'Plugcam troubleshooting and compatibility',
+    lead: `Quick fixes for the most common camera, microphone, USB, Wi-Fi and Linux setup issues. If your case is not listed, open Plugcam → Settings → Diagnostics → Save report and attach it to a <a href="https://github.com/Qwinty/plugcam/issues">GitHub issue</a>. <a href="${RELEASES}">Latest release</a> (<a href="${SECURITY}">verify download</a>).`,
+    llmsSummary: 'Symptom-by-symptom troubleshooting and compatibility guide for Plugcam: Microsoft Store/Windows Camera vs DirectShow, Discord/Zoom audio & VB-CABLE, Linux v4l2loopback Secure Boot/MOK, USB detection, Wi-Fi lag, SmartScreen and broken Android lenses.',
+    breadcrumb: 'Troubleshooting',
+    sections: [
+      {
+        id: 'windows-camera-uwp',
+        h2: 'Windows Camera or Microsoft Store apps do not see Plugcam Camera',
+        html: `
+<p>On Windows, Plugcam registers a <b>DirectShow</b> virtual camera. Classic desktop apps and browsers see it directly: <b>Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, Firefox</b> and web calls such as Google Meet.</p>
+<p>Microsoft Store / UWP apps (including the built-in Windows Camera app) only read Media Foundation virtual cameras, which Plugcam does not provide yet. Test the camera in Chrome, Firefox, OBS or Discord instead.</p>
+<p>If desktop apps also do not list <b>Plugcam Camera</b> after installing, re-run the installer (or the portable setup step once as administrator) so the DirectShow filter is registered.</p>`,
+      },
+      {
+        id: 'no-audio-discord',
+        h2: 'Discord or Zoom sees the camera, but there is no microphone sound',
+        html: `
+<ul>
+  <li><b>Check the mic toggle in Plugcam.</b> The phone microphone is off by default. Click the microphone button next to the camera button (or toggle it in the tray).</li>
+  <li><b>Windows — pick the virtual cable output:</b> Plugcam sends audio into a virtual audio cable (VB-CABLE, Voicemeeter or Steam Streaming Microphone). In Discord, Zoom or OBS, choose <b>CABLE Output</b> (for VB-CABLE) or your cable's output device as the input microphone — not your regular headset mic.</li>
+  <li><b>Windows — cable busy or restart needed:</b> After installing VB-CABLE for the first time, Windows may need a reboot before apps see <code>CABLE Output</code>. If another app holds the cable exclusively, Plugcam warns instead of playing to your speakers.</li>
+  <li><b>Linux:</b> Pick <b>Plugcam Microphone</b> in your call app (created automatically through PipeWire or PulseAudio, no <code>sudo</code>).</li>
+  <li><b>Check Android version &amp; gain:</b> Microphone capture needs Android 11+ (camera needs 12+). Open Settings → Microphone in Plugcam and watch the level meter while speaking. See the <a href="../android-microphone/">Android microphone guide</a>.</li>
+</ul>`,
+      },
+      {
+        id: 'linux-secure-boot',
+        h2: 'Linux: v4l2loopback fails to load (Secure Boot / MOK) or /dev/video* denied',
+        html: `
+<ul>
+  <li><b>Secure Boot enabled:</b> <code>v4l2loopback-dkms</code> is an out-of-tree kernel module and must be signed before the kernel will load it. Complete the Machine Owner Key (MOK) enrollment prompt on the next reboot after installing <code>v4l2loopback-dkms</code>.</li>
+  <li><b>Permission denied on <code>/dev/video*</code>:</b> Add your user to the <code>video</code> group and log out and back in:
+  <pre><code>sudo usermod -aG video $USER</code></pre></li>
+  <li><b>OBS Virtual Camera conflict:</b> If OBS Virtual Camera is already active on the <code>v4l2loopback</code> device, stop OBS's virtual camera output first — Plugcam reuses the device once free.</li>
+  <li><b>AppImage missing <code>adb</code>:</b> The <code>.deb</code> package installs <code>adb</code> automatically, while the AppImage requires installing <code>adb</code> / <code>android-tools</code> via your distro package manager. Full steps in the <a href="../linux/">Linux setup guide</a>.</li>
+</ul>`,
+      },
+      {
+        id: 'usb-not-detected',
+        h2: 'Phone is not detected over USB',
+        html: `
+<ol>
+  <li>Enable <b>Developer options → USB debugging</b> on the phone.</li>
+  <li>Use a <b>data-capable USB cable</b> (many cheap charging cables lack data wires) and plug directly into a PC port.</li>
+  <li>Unlock the phone screen and tap <b>Allow</b> on the USB debugging RSA prompt.</li>
+  <li><b>Windows:</b> if the phone still does not show up in ADB, install the <a href="https://developer.android.com/studio/run/win-usb">Google USB Driver</a> or your phone maker's USB driver.</li>
+</ol>`,
+      },
+      {
+        id: 'wifi-issues',
+        h2: 'Wi-Fi pairing fails or video lags',
+        html: `
+<ul>
+  <li><b>Same network, no AP isolation:</b> The PC and phone must be on the same local subnet. Guest Wi-Fi or corporate networks often block peer-to-peer mDNS/TCP connections.</li>
+  <li><b>Pairing code:</b> Open Developer options → <b>Wireless debugging</b> on the phone (stay on the pairing dialog while scanning the QR code or typing the 6-digit code), or connect once by USB and click <b>From cable</b>.</li>
+  <li><b>Latency on weak Wi-Fi:</b> Plugcam drops stale frames so delay stays under roughly half a second, and lowers bit rate if the link cannot keep up. For long calls or 4K/60 fps, switch to USB or 5 GHz Wi-Fi.</li>
+</ul>`,
+      },
+      {
+        id: 'smartscreen-and-lenses',
+        h2: 'SmartScreen warning, broken camera lenses and Linux Wayland',
+        html: `
+<ul>
+  <li><b>Windows SmartScreen ("Windows protected your PC"):</b> Plugcam is open source and not yet signed with a paid Windows code-signing certificate, so SmartScreen warns by reputation. Verify the downloaded file against <code>SHA256SUMS</code> first as documented in <a href="${SECURITY}">SECURITY.md</a>, then click <b>More info → Run anyway</b>.</li>
+  <li><b>One of the phone's lenses shows no video:</b> Some phones expose logical lenses that refuse to stream to third-party capture processes. Plugcam waits briefly for the first frame, hides that broken lens for your phone model and switches back to the main lens automatically.</li>
+  <li><b>Blank window on Linux (NVIDIA + Wayland):</b> Launch Plugcam with <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code>.</li>
+  <li><b>No tray icon on GNOME:</b> Install the GNOME AppIndicator extension.</li>
+</ul>`,
+      },
+    ],
+    faq: [
+      ['Why does Windows Camera not show Plugcam Camera when Zoom and Discord do?', 'Windows Camera is a Microsoft Store (UWP) app that only lists Media Foundation virtual cameras. Plugcam currently provides a DirectShow virtual camera, which works in Zoom, Discord, OBS, Telegram Desktop, Chrome, Edge, Firefox and Google Meet.'],
+      ['Why does Discord see my camera but pick up no sound from the phone?', 'The phone microphone is off by default. Turn on the microphone button in Plugcam, and in Discord choose CABLE Output (Windows with VB-CABLE) or Plugcam Microphone (Linux) as your input device.'],
+      ['Why does v4l2loopback fail to load on Ubuntu or Fedora?', 'Most often Secure Boot is blocking the unsigned DKMS module. Complete the MOK enrollment screen after installing v4l2loopback-dkms, and make sure your user is in the video group.'],
+      ['How do I report a phone or app compatibility bug?', 'In Plugcam open Settings → Diagnostics → Save report and attach the file to a GitHub issue together with your phone model, Android version, OS and target video app.'],
+    ],
+  },
 ];

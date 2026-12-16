@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plugcam troubleshooting &amp; compatibility guide (Windows &amp; Linux)</title>
+<meta name="description" content="Fix common Plugcam issues on Windows and Linux: Windows Camera / UWP apps, Discord or Zoom no audio, VB-CABLE, Linux v4l2loopback Secure Boot, USB detection, Wi-Fi lag and SmartScreen.">
+<link rel="canonical" href="https://qwinty.github.io/plugcam/troubleshooting/">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/icon-256.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131417" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Plugcam troubleshooting &amp; compatibility (Windows and Linux)">
+<meta property="og:description" content="Fix common Plugcam issues on Windows and Linux: Windows Camera / UWP apps, Discord or Zoom no audio, VB-CABLE, Linux v4l2loopback Secure Boot, USB detection, Wi-Fi lag and SmartScreen.">
+<meta property="og:url" content="https://qwinty.github.io/plugcam/troubleshooting/">
+<meta property="og:image" content="https://qwinty.github.io/plugcam/screenshots/main-light-en.png">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Plugcam troubleshooting and compatibility",
+      "description": "Fix common Plugcam issues on Windows and Linux: Windows Camera / UWP apps, Discord or Zoom no audio, VB-CABLE, Linux v4l2loopback Secure Boot, USB detection, Wi-Fi lag and SmartScreen.",
+      "inLanguage": "en",
+      "dateModified": "2026-12-16",
+      "url": "https://qwinty.github.io/plugcam/troubleshooting/",
+      "author": {
+        "@type": "Person",
+        "name": "Maxim Esipov"
+      },
+      "publisher": {
+        "@type": "Person",
+        "name": "Maxim Esipov"
+      },
+      "about": {
+        "@id": "https://qwinty.github.io/plugcam/#app"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Plugcam",
+          "item": "https://qwinty.github.io/plugcam/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Troubleshooting",
+          "item": "https://qwinty.github.io/plugcam/troubleshooting/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "inLanguage": "en",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Why does Windows Camera not show Plugcam Camera when Zoom and Discord do?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Windows Camera is a Microsoft Store (UWP) app that only lists Media Foundation virtual cameras. Plugcam currently provides a DirectShow virtual camera, which works in Zoom, Discord, OBS, Telegram Desktop, Chrome, Edge, Firefox and Google Meet."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does Discord see my camera but pick up no sound from the phone?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The phone microphone is off by default. Turn on the microphone button in Plugcam, and in Discord choose CABLE Output (Windows with VB-CABLE) or Plugcam Microphone (Linux) as your input device."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does v4l2loopback fail to load on Ubuntu or Fedora?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Most often Secure Boot is blocking the unsigned DKMS module. Complete the MOK enrollment screen after installing v4l2loopback-dkms, and make sure your user is in the video group."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I report a phone or app compatibility bug?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In Plugcam open Settings → Diagnostics → Save report and attach the file to a GitHub issue together with your phone model, Android version, OS and target video app."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<style>
+:root {
+  --bg: #f7f7f8;
+  --surface: #ffffff;
+  --text: #1b1b1f;
+  --muted: #5d5f66;
+  --line: #e3e4e8;
+  --accent: #005fb8;
+  --accent-hover: #1a6fc0;
+  --on-accent: #ffffff;
+  --accent-soft: rgb(0 95 184 / 0.08);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 40px rgb(0 0 0 / 0.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131417;
+    --surface: #1c1d21;
+    --text: #ececef;
+    --muted: #a0a2aa;
+    --line: #2d2f35;
+    --accent: #60cdff;
+    --accent-hover: #86d9ff;
+    --on-accent: #0b1a26;
+    --accent-soft: rgb(96 205 255 / 0.1);
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 40px rgb(0 0 0 / 0.45);
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+a { color: var(--accent); text-underline-offset: 2px; }
+a:hover { color: var(--accent-hover); }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+@media (min-width: 720px) { .wrap { padding: 0 32px; } }
+
+header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 0; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 600; font-size: 18px; }
+.brand img { width: 28px; height: 28px; }
+nav { display: flex; gap: 20px; font-size: 15px; }
+nav a { color: var(--muted); text-decoration: none; }
+nav a:hover { color: var(--text); }
+@media (max-width: 480px) { nav .opt { display: none; } }
+.top-end { display: flex; align-items: center; gap: 16px; min-width: 0; }
+@media (min-width: 720px) { .top-end { gap: 20px; } }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.lang-switch { position: relative; font-size: 14px; }
+.lang-switch summary {
+  display: inline-flex; align-items: center; gap: 6px; list-style: none; cursor: pointer;
+  padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--muted); font-weight: 600; line-height: 1.4;
+  user-select: none; -webkit-user-select: none;
+}
+.lang-switch summary::-webkit-details-marker { display: none; }
+.lang-switch summary:hover, .lang-switch[open] summary { color: var(--text); border-color: var(--muted); }
+.lang-switch summary:focus-visible, .lang-switch a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lang-switch svg { width: 16px; height: 16px; flex: none; }
+.lang-switch .chev { width: 12px; height: 12px; transition: transform 0.15s; }
+.lang-switch[open] .chev { transform: rotate(180deg); }
+.lang-menu {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 10;
+  list-style: none; margin: 0; padding: 6px; min-width: 176px; max-width: calc(100vw - 32px);
+  max-height: min(70vh, 520px); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
+}
+.lang-menu a {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 12px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: 15px; white-space: nowrap;
+}
+.lang-menu a:hover { background: var(--accent-soft); color: var(--text); }
+.lang-menu a[aria-current="page"] { color: var(--accent); font-weight: 600; }
+.lang-menu a[aria-current="page"]::after { content: "✓"; font-size: 13px; }
+
+.hero { text-align: center; padding: 56px 0 40px; }
+.hero img.logo { width: 88px; height: 88px; margin-bottom: 20px; }
+h1 {
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: clamp(32px, 6vw, 52px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-weight: 650;
+  margin: 0 auto 18px;
+  max-width: 16em;
+  text-wrap: balance;
+}
+.lede { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 40em; margin: 0 auto 32px; text-wrap: pretty; }
+.cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 22px; border-radius: 8px;
+  font-weight: 600; font-size: 16px; text-decoration: none;
+  border: 1px solid var(--line); color: var(--text); background: var(--surface);
+}
+.btn:hover { color: var(--text); border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
+.dl-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 14px; font-size: 14px; color: var(--muted); }
+.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+.dl-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.dl-links .sep { color: var(--line); user-select: none; }
+.meta { margin-top: 12px; font-size: 14px; color: var(--muted); }
+.dl-note { margin: 6px auto 0; max-width: 56em; font-size: 13px; color: var(--muted); text-wrap: balance; }
+.dl-note a { white-space: nowrap; }
+
+.shot { margin: 16px auto 0; max-width: 960px; }
+.shot img {
+  display: block; width: 100%; height: auto;
+  border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+
+section { padding: 64px 0 0; }
+h2 { font-size: 28px; line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 8px; font-weight: 650; }
+.sub { color: var(--muted); margin: 0 0 28px; max-width: 44em; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.fact { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+.fact b { display: block; font-size: 17px; margin-bottom: 4px; }
+.fact span { color: var(--muted); font-size: 15px; }
+
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+ol.steps li { counter-increment: s; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+ol.steps li::before {
+  content: counter(s); display: inline-grid; place-items: center;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 14px; margin-bottom: 10px;
+}
+ol.steps b { display: block; margin-bottom: 4px; }
+ol.steps span { color: var(--muted); font-size: 15px; }
+
+.table { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin-bottom: 16px; }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 15px; }
+td { min-width: 120px; }
+th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child th, tr:last-child td { border-bottom: 0; }
+thead th { font-weight: 600; white-space: nowrap; }
+tbody th { font-weight: 500; color: var(--muted); white-space: nowrap; }
+td.us, th.us { background: var(--accent-soft); }
+thead th.us { color: var(--accent); }
+.note { color: var(--muted); font-size: 15px; max-width: 48em; }
+
+.faq { display: grid; gap: 0; border-top: 1px solid var(--line); }
+.faq div { padding: 22px 0; border-bottom: 1px solid var(--line); }
+.faq h3 { font-size: 18px; line-height: 1.35; margin: 0 0 6px; font-weight: 600; }
+.faq p { margin: 0; color: var(--muted); max-width: 48em; }
+code { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; font-size: 0.9em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+
+.final { text-align: center; padding: 72px 0 8px; }
+.final h2 { margin-bottom: 20px; }
+footer { padding: 48px 0 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
+footer a { color: var(--muted); }
+.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.footer-guides a { text-decoration: none; font-weight: 600; }
+.footer-guides a:hover { color: var(--text); text-decoration: underline; }
+.footer-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; flex: 1 0 100%; min-width: 0; }
+.footer-meta p { margin: 0; max-width: 48em; }
+
+.breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); padding: 8px 0 0; }
+.breadcrumb a { color: var(--muted); text-decoration: none; }
+.breadcrumb a:hover { color: var(--text); text-decoration: underline; }
+.breadcrumb [aria-current="page"] { color: var(--text); }
+.breadcrumb .sep { opacity: 0.6; }
+
+.guide-head { padding: 32px 0 8px; }
+.guide-head h1 { margin: 0 0 16px; max-width: 18em; font-size: clamp(30px, 5vw, 44px); text-align: left; }
+.guide-head .lede { margin: 0 0 24px; max-width: 44em; text-align: left; }
+.guide-head .cta { justify-content: flex-start; }
+.guide-head .meta { margin-top: 12px; }
+
+.guide-body { padding-bottom: 8px; }
+.guide-body section { padding: 40px 0 0; }
+.guide-body section[id] { scroll-margin-top: 16px; }
+.guide-body h2 { margin-bottom: 12px; }
+.guide-body h3 { font-size: 18px; line-height: 1.35; margin: 24px 0 6px; font-weight: 600; }
+.guide-body p, .guide-body ul, .guide-body ol { max-width: 48em; margin: 0 0 14px; overflow-wrap: break-word; }
+.guide-body ul, .guide-body ol { padding-left: 1.4em; }
+.guide-body li { margin: 0 0 6px; }
+.guide-body li > ul, .guide-body li > ol { margin-top: 6px; }
+.guide-body pre { max-width: 48em; margin: 0 0 16px; padding: 14px 16px; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font-size: 14px; line-height: 1.5; }
+.guide-body pre code { display: block; padding: 0; background: none; border-radius: 0; overflow-wrap: normal; white-space: pre; font-size: inherit; }
+.callout { max-width: 48em; margin: 0 0 16px; padding: 14px 18px; background: var(--accent-soft); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; }
+.callout > :last-child { margin-bottom: 0; }
+.guide-body .callout p { margin-bottom: 8px; }
+.guide-body .table { margin: 0 0 16px; }
+.table.compact table { min-width: 540px; }
+.table.compact tbody th { white-space: normal; min-width: 110px; }
+.table.compact td { min-width: 140px; }
+.guide-body .faq { max-width: 48em; }
+
+html:lang(ja) body { font-family: "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI", "Meiryo UI", "Hiragino Sans", "Noto Sans CJK JP", system-ui, sans-serif; line-break: strict; word-break: auto-phrase; }
+html:lang(zh-Hans) body { font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif; line-break: strict; }
+html:lang(ja) h1, html:lang(zh-Hans) h1 { font-family: inherit; letter-spacing: 0; line-height: 1.25; font-weight: 700; }
+html:lang(ja) h2, html:lang(zh-Hans) h2 { letter-spacing: 0; }
+html:lang(ja) .faq p, html:lang(zh-Hans) .faq p, html:lang(ja) .sub, html:lang(zh-Hans) .sub { line-height: 1.75; }
+html:lang(ja) code, html:lang(zh-Hans) code { word-break: normal; }
+html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../"><img src="../assets/icon.svg" alt="" width="28" height="28">Plugcam</a>
+    <div class="top-end">
+      <nav>
+        <a class="opt" href="../#compare">Compare</a>
+        <a class="opt" href="../#faq">FAQ</a>
+        <a href="https://github.com/Qwinty/plugcam">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../">Plugcam</a><span class="sep" aria-hidden="true">/</span><span aria-current="page">Troubleshooting</span></nav>
+
+    <div class="guide-head">
+      <h1>Plugcam troubleshooting and compatibility</h1>
+      <p class="lede">Quick fixes for the most common camera, microphone, USB, Wi-Fi and Linux setup issues. If your case is not listed, open Plugcam → Settings → Diagnostics → Save report and attach it to a <a href="https://github.com/Qwinty/plugcam/issues">GitHub issue</a>. <a href="https://github.com/Qwinty/plugcam/releases/latest">Latest release</a> (<a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">verify download</a>).</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Download Plugcam</a>
+        <a class="btn" href="../">Overview</a>
+      </div>
+    </div>
+
+    <div class="guide-body">
+      <section id="windows-camera-uwp">
+        <h2>Windows Camera or Microsoft Store apps do not see Plugcam Camera</h2>
+
+<p>On Windows, Plugcam registers a <b>DirectShow</b> virtual camera. Classic desktop apps and browsers see it directly: <b>Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, Firefox</b> and web calls such as Google Meet.</p>
+<p>Microsoft Store / UWP apps (including the built-in Windows Camera app) only read Media Foundation virtual cameras, which Plugcam does not provide yet. Test the camera in Chrome, Firefox, OBS or Discord instead.</p>
+<p>If desktop apps also do not list <b>Plugcam Camera</b> after installing, re-run the installer (or the portable setup step once as administrator) so the DirectShow filter is registered.</p>
+      </section>
+      <section id="no-audio-discord">
+        <h2>Discord or Zoom sees the camera, but there is no microphone sound</h2>
+
+<ul>
+  <li><b>Check the mic toggle in Plugcam.</b> The phone microphone is off by default. Click the microphone button next to the camera button (or toggle it in the tray).</li>
+  <li><b>Windows — pick the virtual cable output:</b> Plugcam sends audio into a virtual audio cable (VB-CABLE, Voicemeeter or Steam Streaming Microphone). In Discord, Zoom or OBS, choose <b>CABLE Output</b> (for VB-CABLE) or your cable's output device as the input microphone — not your regular headset mic.</li>
+  <li><b>Windows — cable busy or restart needed:</b> After installing VB-CABLE for the first time, Windows may need a reboot before apps see <code>CABLE Output</code>. If another app holds the cable exclusively, Plugcam warns instead of playing to your speakers.</li>
+  <li><b>Linux:</b> Pick <b>Plugcam Microphone</b> in your call app (created automatically through PipeWire or PulseAudio, no <code>sudo</code>).</li>
+  <li><b>Check Android version &amp; gain:</b> Microphone capture needs Android 11+ (camera needs 12+). Open Settings → Microphone in Plugcam and watch the level meter while speaking. See the <a href="../android-microphone/">Android microphone guide</a>.</li>
+</ul>
+      </section>
+      <section id="linux-secure-boot">
+        <h2>Linux: v4l2loopback fails to load (Secure Boot / MOK) or /dev/video* denied</h2>
+
+<ul>
+  <li><b>Secure Boot enabled:</b> <code>v4l2loopback-dkms</code> is an out-of-tree kernel module and must be signed before the kernel will load it. Complete the Machine Owner Key (MOK) enrollment prompt on the next reboot after installing <code>v4l2loopback-dkms</code>.</li>
+  <li><b>Permission denied on <code>/dev/video*</code>:</b> Add your user to the <code>video</code> group and log out and back in:
+  <pre><code>sudo usermod -aG video $USER</code></pre></li>
+  <li><b>OBS Virtual Camera conflict:</b> If OBS Virtual Camera is already active on the <code>v4l2loopback</code> device, stop OBS's virtual camera output first — Plugcam reuses the device once free.</li>
+  <li><b>AppImage missing <code>adb</code>:</b> The <code>.deb</code> package installs <code>adb</code> automatically, while the AppImage requires installing <code>adb</code> / <code>android-tools</code> via your distro package manager. Full steps in the <a href="../linux/">Linux setup guide</a>.</li>
+</ul>
+      </section>
+      <section id="usb-not-detected">
+        <h2>Phone is not detected over USB</h2>
+
+<ol>
+  <li>Enable <b>Developer options → USB debugging</b> on the phone.</li>
+  <li>Use a <b>data-capable USB cable</b> (many cheap charging cables lack data wires) and plug directly into a PC port.</li>
+  <li>Unlock the phone screen and tap <b>Allow</b> on the USB debugging RSA prompt.</li>
+  <li><b>Windows:</b> if the phone still does not show up in ADB, install the <a href="https://developer.android.com/studio/run/win-usb">Google USB Driver</a> or your phone maker's USB driver.</li>
+</ol>
+      </section>
+      <section id="wifi-issues">
+        <h2>Wi-Fi pairing fails or video lags</h2>
+
+<ul>
+  <li><b>Same network, no AP isolation:</b> The PC and phone must be on the same local subnet. Guest Wi-Fi or corporate networks often block peer-to-peer mDNS/TCP connections.</li>
+  <li><b>Pairing code:</b> Open Developer options → <b>Wireless debugging</b> on the phone (stay on the pairing dialog while scanning the QR code or typing the 6-digit code), or connect once by USB and click <b>From cable</b>.</li>
+  <li><b>Latency on weak Wi-Fi:</b> Plugcam drops stale frames so delay stays under roughly half a second, and lowers bit rate if the link cannot keep up. For long calls or 4K/60 fps, switch to USB or 5 GHz Wi-Fi.</li>
+</ul>
+      </section>
+      <section id="smartscreen-and-lenses">
+        <h2>SmartScreen warning, broken camera lenses and Linux Wayland</h2>
+
+<ul>
+  <li><b>Windows SmartScreen ("Windows protected your PC"):</b> Plugcam is open source and not yet signed with a paid Windows code-signing certificate, so SmartScreen warns by reputation. Verify the downloaded file against <code>SHA256SUMS</code> first as documented in <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">SECURITY.md</a>, then click <b>More info → Run anyway</b>.</li>
+  <li><b>One of the phone's lenses shows no video:</b> Some phones expose logical lenses that refuse to stream to third-party capture processes. Plugcam waits briefly for the first frame, hides that broken lens for your phone model and switches back to the main lens automatically.</li>
+  <li><b>Blank window on Linux (NVIDIA + Wayland):</b> Launch Plugcam with <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code>.</li>
+  <li><b>No tray icon on GNOME:</b> Install the GNOME AppIndicator extension.</li>
+</ul>
+      </section>
+      <section id="faq">
+        <h2>FAQ</h2>
+        <div class="faq">
+            <div>
+              <h3>Why does Windows Camera not show Plugcam Camera when Zoom and Discord do?</h3>
+              <p>Windows Camera is a Microsoft Store (UWP) app that only lists Media Foundation virtual cameras. Plugcam currently provides a DirectShow virtual camera, which works in Zoom, Discord, OBS, Telegram Desktop, Chrome, Edge, Firefox and Google Meet.</p>
+            </div>
+            <div>
+              <h3>Why does Discord see my camera but pick up no sound from the phone?</h3>
+              <p>The phone microphone is off by default. Turn on the microphone button in Plugcam, and in Discord choose CABLE Output (Windows with VB-CABLE) or Plugcam Microphone (Linux) as your input device.</p>
+            </div>
+            <div>
+              <h3>Why does v4l2loopback fail to load on Ubuntu or Fedora?</h3>
+              <p>Most often Secure Boot is blocking the unsigned DKMS module. Complete the MOK enrollment screen after installing v4l2loopback-dkms, and make sure your user is in the video group.</p>
+            </div>
+            <div>
+              <h3>How do I report a phone or app compatibility bug?</h3>
+              <p>In Plugcam open Settings → Diagnostics → Save report and attach the file to a GitHub issue together with your phone model, Android version, OS and target video app.</p>
+            </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="final">
+      <h2>Try it with your phone</h2>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Download Plugcam</a>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-guides">Guides: <a href="../linux/" hreflang="en">Linux setup</a> · <a href="../android-microphone/" hreflang="en">Android microphone on PC</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam & WO Mic alternative</a> · <a href="../troubleshooting/" hreflang="en" aria-current="page">Troubleshooting</a></div>
+    <div class="footer-meta">
+      <span>Plugcam is free software under <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, by Maxim Esipov.</span>
+      <span>Updated 16 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+    </div>
+  </footer>
+</div>
+</body>
+</html>

@@ -6,6 +6,13 @@
 <title>Use your Android phone as a PC microphone, no app needed</title>
 <meta name="description" content="Use an Android phone as a Windows or Linux microphone over USB or Wi-Fi with Plugcam. No app on the phone, no ads or time limits. Free, open source.">
 <link rel="canonical" href="https://qwinty.github.io/plugcam/android-microphone/">
+<link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/android-microphone/">
+<link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/android-microphone/">
+<link rel="alternate" hreflang="es" href="https://qwinty.github.io/plugcam/es/android-microphone/">
+<link rel="alternate" hreflang="pt-BR" href="https://qwinty.github.io/plugcam/pt-br/android-microphone/">
+<link rel="alternate" hreflang="id" href="https://qwinty.github.io/plugcam/id/android-microphone/">
+<link rel="alternate" hreflang="de" href="https://qwinty.github.io/plugcam/de/android-microphone/">
+<link rel="alternate" hreflang="x-default" href="https://qwinty.github.io/plugcam/android-microphone/">
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/icon-256.png">
 <meta name="color-scheme" content="light dark">
@@ -17,6 +24,11 @@
 <meta property="og:url" content="https://qwinty.github.io/plugcam/android-microphone/">
 <meta property="og:image" content="https://qwinty.github.io/plugcam/screenshots/main-light-en.png">
 <meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:locale:alternate" content="de_DE">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 {
@@ -192,7 +204,13 @@ h1 {
 .btn:hover { color: var(--text); border-color: var(--muted); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
-.meta { margin-top: 16px; font-size: 14px; color: var(--muted); }
+.dl-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 14px; font-size: 14px; color: var(--muted); }
+.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+.dl-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.dl-links .sep { color: var(--line); user-select: none; }
+.meta { margin-top: 12px; font-size: 14px; color: var(--muted); }
+.dl-note { margin: 6px auto 0; max-width: 56em; font-size: 13px; color: var(--muted); text-wrap: balance; }
+.dl-note a { white-space: nowrap; }
 
 .shot { margin: 16px auto 0; max-width: 960px; }
 .shot img {
@@ -297,6 +315,17 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         <a class="opt" href="../#faq">FAQ</a>
         <a href="https://github.com/Qwinty/plugcam">GitHub</a>
       </nav>
+      <details class="lang-switch">
+        <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg><span class="sr-only">Language: </span><span>EN</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <ul class="lang-menu">
+          <li><a href="./" hreflang="en" lang="en" aria-current="page">English</a></li>
+          <li><a href="../ru/android-microphone/" hreflang="ru" lang="ru">Русский</a></li>
+          <li><a href="../es/android-microphone/" hreflang="es" lang="es">Español</a></li>
+          <li><a href="../pt-br/android-microphone/" hreflang="pt-BR" lang="pt-BR">Português</a></li>
+          <li><a href="../id/android-microphone/" hreflang="id" lang="id">Bahasa Indonesia</a></li>
+          <li><a href="../de/android-microphone/" hreflang="de" lang="de">Deutsch</a></li>
+        </ul>
+      </details>
     </div>
   </header>
 
@@ -397,12 +426,22 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   </main>
 
   <footer>
-    <div class="footer-guides">Guides: <a href="../linux/" hreflang="en">Linux setup</a> · <a href="../android-microphone/" hreflang="en" aria-current="page">Android microphone on PC</a></div>
+    <div class="footer-guides">Guides: <a href="../linux/" hreflang="en">Linux setup</a> · <a href="../android-microphone/" hreflang="en" aria-current="page">Android microphone on PC</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam & WO Mic alternative</a> · <a href="../troubleshooting/" hreflang="en">Troubleshooting</a></div>
     <div class="footer-meta">
       <span>Plugcam is free software under <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, by Maxim Esipov.</span>
       <span>Updated 10 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
     </div>
   </footer>
 </div>
+<script>
+(function () {
+  var menu = document.querySelector('.lang-switch');
+  if (!menu) return;
+  document.addEventListener('click', function (e) { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); }
+  });
+})();
+</script>
 </body>
 </html>

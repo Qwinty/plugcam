@@ -1,5 +1,6 @@
-export function llmsTxt({ release: r, locales, origin, pageUrl, guides }) {
+export function llmsTxt({ release: r, locales, origin, pageUrl, guides, localizedGuides = [] }) {
   const guideLines = guides.map(g => `- [${g.breadcrumb}](${origin}${g.slug}/): ${g.llmsSummary}`);
+  const localizedGuideLines = localizedGuides.map(g => `- [${g.breadcrumb} (${g.english})](${origin}${g.path}): ${g.llmsSummary}`);
   const pages = locales.map(l => {
     const note = l.slug ? `the same page in ${l.english}` : 'features, comparison with other apps, FAQ';
     return `- [Website, ${l.endonym}](${pageUrl(l)}): ${note}`;
@@ -8,9 +9,10 @@ export function llmsTxt({ release: r, locales, origin, pageUrl, guides }) {
   const languages = `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
   return `# Plugcam
 
-> Plugcam turns an Android phone into a Windows or Linux webcam and microphone over USB or Wi-Fi. Nothing is installed on the phone (it runs scrcpy-server over adb while streaming), no OBS is needed, and there are no watermarks. Free and open source under Apache-2.0.
+> Plugcam is a free, open-source (Apache-2.0) graphical desktop app (GUI) that turns an Android phone into a Windows or Linux webcam and microphone over USB or Wi-Fi. No command line or phone app is required for everyday use (it runs scrcpy-server over adb while streaming and removes it on stop), no OBS is needed, and there are no watermarks.
 
 - Latest version: ${r.version} (released ${r.updated}).
+- Interface: native-style graphical desktop application (GUI) with a live preview, one-button camera and microphone toggles, lens/zoom/crop/color controls, a first-run setup guide, Wi-Fi QR/code pairing, and a system tray icon — not a CLI tool.
 - Platforms: Windows 10 and 11 (64-bit) and Linux (64-bit, \`.deb\` and AppImage, since 0.3.0); Android 12 or newer for the camera (Android 11 or newer for microphone-only mode), with USB debugging.
 - Connection: USB cable or Wi-Fi (since 0.2.0). Wi-Fi pairing by QR code or six-digit code (Wireless debugging), or one click to move a cable-connected phone to Wi-Fi; paired phones reconnect by themselves, a picked phone stays pinned instead of switching to another ADB device, and the delay is kept under about half a second.
 - Picture: up to 4K (depending on what the phone's camera captures) at 30 fps, or 60 fps on phones that support it, with 16:9, 4:3, 1:1 and 9:16 output aspect ratios, private crop editing, zoom, rotation, mirror and color controls. H.264 encoded on the phone; decoded on the GPU on Windows (Media Foundation) and on the CPU on Linux (OpenH264).
@@ -29,8 +31,8 @@ ${guideLines.join('\n')}
 - SmartScreen and signing: the Windows installer and executable are currently unsigned (no Windows code-signing certificate), so SmartScreen warns based on reputation, not on a detected problem.
 - Checksums: every release publishes SHA-256 checksums on the matching [GitHub release](https://github.com/Qwinty/plugcam/releases) page: \`SHA256SUMS\` from v0.3.0 onward, a per-file \`.sha256\` on v0.1.0 to v0.2.3.
 - Source: the full source is on GitHub under Apache-2.0, so you can inspect it or build Plugcam from source. See [SECURITY.md](https://github.com/Qwinty/plugcam/blob/main/SECURITY.md).
-- Network: no telemetry and no Plugcam servers. Update checks fetch \`latest.json\` from GitHub Releases at startup, daily while enabled, and on demand with Check now; they can be turned off in Settings.
-- Updates on Windows: clicking Update downloads the installer or portable ZIP and verifies its Tauri updater signature before installing. On Linux, an update only notifies and opens GitHub Releases.
+- Network: no telemetry and no Plugcam servers. Update checks request a per-platform manifest from GitHub Releases (\`latest-windows.json\`, \`latest-windows-portable.json\`, or \`latest-linux.json\`, falling back to \`latest.json\` when per-platform manifests are not published on that release) at startup, daily while enabled, and on demand with Check now; they can be turned off in Settings.
+- Updates on Windows: clicking Update downloads the installer or portable ZIP and verifies the package's Tauri updater signature (listed in the manifest) before installing. On Linux, an update only notifies and opens GitHub Releases.
 - VB-CABLE installer (Windows): when no existing virtual cable is found, clicking the microphone button opens a setup card first; Plugcam downloads the official 1.3 MB VB-CABLE ZIP from VB-Audio only after the user clicks the install button on that card, extracts it, and verifies the extracted installer's Authenticode signature and the VB-Audio publisher before running it. Windows default speakers and microphone are preserved. If a cable is busy, Plugcam warns instead of falling back to the speakers.
 
 ## Technical details
@@ -44,8 +46,9 @@ ${guideLines.join('\n')}
 ## Links
 
 ${pages.join('\n')}
+${localizedGuideLines.join('\n')}
 - [README](https://github.com/Qwinty/plugcam/blob/main/README.md): features, Windows and Linux setup, comparison with DroidCam, Iriun, iVCam, Camo, Phone Link and open-source projects, FAQ, build instructions
-- [Latest release](https://github.com/Qwinty/plugcam/releases/latest): Windows installer (\`Plugcam_x.y.z_x64-setup.exe\`), Windows portable zip, Linux \`.deb\` and Linux AppImage
+- [Latest release](https://github.com/Qwinty/plugcam/releases/latest): Windows installer (\`Plugcam_${r.version}_x64-setup.exe\`), Windows portable zip (\`Plugcam_${r.version}_x64-portable.zip\`), Linux \`.deb\` (\`Plugcam_${r.version}_amd64.deb\`) and Linux AppImage (\`Plugcam_${r.version}_amd64.AppImage\`)
 - [Source code](https://github.com/Qwinty/plugcam): Rust, Tauri, Svelte, C++ virtual camera
 - [Issues](https://github.com/Qwinty/plugcam/issues)
 `;

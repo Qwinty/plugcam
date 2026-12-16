@@ -1,4 +1,4 @@
-// Strings may hold trusted inline HTML. Placeholders: {version} {win} {deb} {date} {langs} {linuxGuide} {micGuide}.
+// Strings may hold trusted inline HTML. Placeholders: {version} {win} {zip} {deb} {appImage} {date} {langs} {linuxGuide} {micGuide}.
 // UI terms follow app/src/lib/locales/tr.ts.
 export default {
   size: { unit: 'MB', decimal: ',', sep: ' ' },
@@ -6,18 +6,26 @@ export default {
   dateFormat: '{d} {m} {y}',
 
   title: 'Plugcam: Android telefonu Windows ve Linux için web kamerası ve mikrofon yapın (ücretsiz, açık kaynak)',
-  description: 'Plugcam, bir Android telefonu USB veya Wi-Fi üzerinden Windows ya da Linux için web kamerasına ve mikrofona dönüştürür. Telefona uygulama kurmadan, OBS olmadan, filigransız. Ücretsiz ve açık kaynak (Apache-2.0), scrcpy tabanlı. DroidCam, Iriun ve iVCam alternatifi.',
+  description: "Plugcam, Android telefonu USB veya Wi-Fi üzerinden Windows ve Linux için web kamerası ve mikrofona dönüştüren ücretsiz, açık kaynaklı grafik masaüstü uygulamasıdır (GUI). Telefona uygulama yok, komut satırı yok, OBS ve filigran yok. DroidCam, Iriun, iVCam ve WO Mic alternatifi.",
   ogTitle: 'Plugcam: Android telefonunuz Windows ve Linux için web kamerası ve mikrofon',
   ogDescription: 'USB veya Wi-Fi üzerinden web kamerası ve mikrofon, tek düğme. Telefona uygulama kurmadan, OBS olmadan, filigransız. Ücretsiz ve açık kaynak.',
-  ldDescription: 'Bir Android telefonu USB veya Wi-Fi üzerinden Windows ya da Linux için web kamerasına ve mikrofona dönüştürür; telefona uygulama kurmaya, OBS\'ye ve filigrana gerek yoktur. scrcpy tabanlıdır.',
+  ldDescription: "Android telefonu USB veya Wi-Fi üzerinden Windows ya da Linux için web kamerası ve mikrofona dönüştüren ücretsiz, açık kaynaklı grafik masaüstü uygulaması (GUI). Telefona uygulama, OBS ve filigran gerekmez.",
 
   langLabel: 'Dil',
   nav: { compare: 'Karşılaştırma', faq: 'SSS' },
 
   h1: 'Android telefonunuz Windows ve Linux için web kamerası ve mikrofon',
-  lede: 'Kamera, mikrofon ya da ikisi birden, USB kablosu veya Wi-Fi ile, tek düğme. Telefona uygulama kurmadan, OBS olmadan, filigransız. Plugcam, scrcpy tabanlı; DroidCam, Iriun ve iVCam için ücretsiz, açık kaynaklı bir alternatiftir.',
+  lede: "Windows ve Linux için grafik masaüstü uygulaması (GUI) — kamera, mikrofon ya da ikisi birden, USB veya Wi-Fi ile tek düğme. Telefona uygulama yok, komut satırı yok, OBS ve filigran yok. DroidCam, Iriun, iVCam ve WO Mic için ücretsiz, açık kaynaklı alternatif.",
   download: 'Plugcam’i indir',
   source: 'Kaynak kodu GitHub’da',
+  dl: {
+    winExe: "Windows yükleyici ({win})",
+    winZip: "Taşınabilir .zip ({zip})",
+    linDeb: "Linux .deb ({deb})",
+    linAppImage: "AppImage ({appImage})",
+    all: "Tüm sürümler ve SHA-256",
+    note: "Windows paketi henüz kod imzalı değil — önce <a href=\"https://github.com/Qwinty/plugcam/blob/main/SECURITY.md\">SHA-256 doğrulayın</a>; ilk açılışta SmartScreen uyarısı çıkabilir (Daha fazla bilgi → Yine de çalıştır).",
+  },
   meta: 'Sürüm {version} · Windows’ta {win}, Linux’ta {deb} .deb · Android 12+ (mikrofon: 11+) · Apache-2.0',
   shotAlt: 'Önizleme alanı ve sağda kamera, mikrofon, lens ve renk denetimleriyle Plugcam ana penceresi',
 
@@ -88,10 +96,18 @@ export default {
       ['Plugcam iPhone ile veya macOS’ta çalışır mı?', 'Hayır, Plugcam için Android telefon ve Windows ya da Linux’lu bir bilgisayar gerekir. iPhone’lu bir Mac’te Sürekli Kamera zaten yerleşik.'],
       ['Plugcam hangi Android telefonlarla çalışır?', 'Kamera için Android 12 veya daha yenisi gerekir (scrcpy kamerayı ancak Android 12’den itibaren yakalayabilir); yalnızca mikrofon modu Android 11’den itibaren çalışır. OnePlus 11R (Android 15) ve Chrome ile geliştirilip denendi; diğer telefonlar da aynı şekilde çalışmalı. Bazı telefonlar üçüncü taraf uygulamalara görüntü vermeyen lensleri listeler; Plugcam bunu fark eder, o lensi gizler ve ana kameraya geçer. Telefonunuz ya da uygulamanız çalışmazsa telefon modeli ve uygulamayla birlikte <a href="https://github.com/Qwinty/plugcam/issues">bir issue açın</a>. Plugcam’de Ayarlar → Tanılama → Raporu kaydet, ekleyebileceğiniz bir dosya oluşturur.'],
       ['Güvenli mi?', 'Evet. Plugcam’in sunucusu ve telemetrisi yoktur: video ve ses yalnızca telefonunuzdan bilgisayarınıza gider. Yalnızca GitHub’da güncellemeleri denetlemek için (kapatabilirsiniz) ve siz isterseniz VB-Audio’dan VB-CABLE indirmek için internete bağlanır. Plugcam henüz kod imzalı olmadığından Windows “Windows bilgisayarınızı korudu” uyarısı gösterebilir: <b>Daha fazla bilgi → Yine de çalıştır</b> seçeneğine tıklayın. Kod <a href="https://github.com/Qwinty/plugcam">GitHub</a>’da açıktır; <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">güvenlik politikası</a> indirmeyi nasıl doğrulayacağınızı açıklar.'],
+      ["Plugcam, scrcpy için bir grafik arayüz (GUI) mü?", "Plugcam; canlı önizleme, tek düğmeli kamera ve mikrofon denetimleri, lens/yakınlaştırma/kırpma/renk ayarları, Wi-Fi eşleştirme ve sistem tepsisi simgesi sunan bağımsız bir grafik masaüstü uygulamasıdır (GUI) — günlük kullanımda komut satırı gerekmez. Arka planda APK kurmadan görüntü ve ses almak için ADB üzerinden <code>scrcpy-server</code> kullanır; yerel Rust çözücüsü, DirectShow / <code>v4l2loopback</code> sanal kamerası ve sanal mikrofonunu kendisi sağlar."],
     ],
   },
 
-  guides: { label: 'Rehberler', linux: 'Linux kurulumu', mic: 'Bilgisayarda Android mikrofonu', langNote: '(İngilizce)' },
+  guides: {
+    label: "Rehberler",
+    linux: "Linux kurulumu",
+    mic: "Bilgisayarda Android mikrofonu",
+    alt: "DroidCam ve WO Mic alternatifi",
+    trouble: "Sorun giderme",
+    langNote: "(İngilizce)",
+  },
 
   final: 'Telefonunuzla deneyin',
   footer: {

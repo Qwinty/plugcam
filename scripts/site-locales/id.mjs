@@ -1,22 +1,30 @@
-// Strings may hold trusted inline HTML. Placeholders: {version} {win} {deb} {date} {langs} {linuxGuide} {micGuide}.
+// Strings may hold trusted inline HTML. Placeholders: {version} {win} {zip} {deb} {appImage} {date} {langs} {linuxGuide} {micGuide}.
 export default {
   size: { unit: 'MB', decimal: ',', sep: ' ' },
   months: ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'],
   dateFormat: '{d} {m} {y}',
 
   title: 'Plugcam: HP Android jadi webcam dan mikrofon untuk Windows dan Linux (gratis, open source, tanpa aplikasi di HP)',
-  description: 'Plugcam mengubah HP Android menjadi webcam dan mikrofon untuk Windows atau Linux lewat USB atau Wi-Fi. Tanpa aplikasi di HP, tanpa OBS, tanpa watermark. Gratis dan open source (Apache-2.0), dibangun di atas scrcpy. Alternatif DroidCam, Iriun, dan iVCam.',
+  description: "Plugcam adalah aplikasi desktop grafis (GUI) gratis dan open source yang mengubah HP Android menjadi webcam dan mikrofon untuk Windows dan Linux lewat USB atau Wi-Fi. Tanpa aplikasi di HP, tanpa baris perintah, tanpa OBS, tanpa watermark. Alternatif DroidCam, Iriun, iVCam, dan WO Mic.",
   ogTitle: 'Plugcam: HP Android jadi webcam dan mikrofon untuk Windows dan Linux',
   ogDescription: 'Webcam dan mikrofon lewat USB atau Wi-Fi, satu tombol. Tanpa aplikasi di HP, tanpa OBS, tanpa watermark. Gratis dan open source.',
-  ldDescription: 'Mengubah HP Android menjadi webcam dan mikrofon untuk Windows atau Linux lewat USB atau Wi-Fi, tanpa aplikasi di HP, tanpa OBS, dan tanpa watermark. Dibangun di atas scrcpy.',
+  ldDescription: "Aplikasi desktop grafis (GUI) gratis dan open source yang mengubah HP Android menjadi webcam dan mikrofon untuk Windows atau Linux lewat USB atau Wi-Fi, tanpa aplikasi HP, tanpa OBS, dan tanpa watermark.",
 
   langLabel: 'Bahasa',
   nav: { compare: 'Perbandingan', faq: 'FAQ' },
 
   h1: 'HP Android jadi webcam dan mikrofon untuk Windows dan Linux',
-  lede: 'Kamera, mikrofon, atau keduanya, lewat kabel USB atau Wi-Fi, satu tombol. Tanpa aplikasi di HP, tanpa OBS, tanpa watermark. Plugcam adalah alternatif gratis dan open source untuk DroidCam, Iriun, dan iVCam, dibangun di atas scrcpy.',
+  lede: "Aplikasi desktop grafis (GUI) untuk Windows dan Linux — kamera, mikrofon, atau keduanya, lewat USB atau Wi-Fi, satu tombol. Tanpa aplikasi di HP, tanpa baris perintah, tanpa OBS, tanpa watermark. Alternatif gratis dan open source untuk DroidCam, Iriun, iVCam, dan WO Mic.",
   download: 'Unduh Plugcam',
   source: 'Kode sumber di GitHub',
+  dl: {
+    winExe: "Installer Windows ({win})",
+    winZip: "Portable .zip ({zip})",
+    linDeb: "Linux .deb ({deb})",
+    linAppImage: "AppImage ({appImage})",
+    all: "Semua rilis & SHA-256",
+    note: "Biner Windows belum bertanda tangan kode — <a href=\"https://github.com/Qwinty/plugcam/blob/main/SECURITY.md\">verifikasi SHA-256 terlebih dahulu</a>; SmartScreen mungkin memberi peringatan saat pertama dibuka (More info → Run anyway).",
+  },
   meta: 'Versi {version} · {win} di Windows, .deb {deb} di Linux · Android 12+ (mikrofon: 11+) · Apache-2.0',
   shotAlt: 'Jendela utama Plugcam dengan area pratinjau serta kontrol kamera, mikrofon, lensa, dan warna di sisi kanan',
 
@@ -87,10 +95,18 @@ export default {
       ['Apakah Plugcam bisa dipakai dengan iPhone atau di macOS?', 'Tidak, Plugcam membutuhkan HP Android dan PC Windows atau Linux. Di Mac dengan iPhone, Continuity Camera sudah tersedia bawaan.'],
       ['HP Android apa saja yang cocok dengan Plugcam?', 'Kamera membutuhkan Android 12 atau lebih baru, karena scrcpy baru bisa menangkap kamera mulai Android 12; mode mikrofon saja berjalan mulai Android 11. Plugcam dibuat dan diuji dengan OnePlus 11R (Android 15) dan Chrome; HP lain seharusnya bekerja dengan cara yang sama. Beberapa HP mencantumkan lensa yang tidak mau mengalirkan gambar ke aplikasi pihak ketiga; Plugcam menyadarinya, menyembunyikan lensa itu, dan beralih ke kamera utama. Jika HP atau aplikasi Anda tidak berfungsi, silakan <a href="https://github.com/Qwinty/plugcam/issues">buka issue</a> dengan menyebut model HP dan aplikasinya. Di Plugcam, Pengaturan → Diagnostik → Simpan laporan membuat berkas untuk dilampirkan.'],
       ['Apakah aman?', 'Ya. Plugcam tidak punya server dan tidak ada telemetri: video dan suara hanya berpindah dari HP ke PC Anda. Plugcam hanya online untuk memeriksa pembaruan di GitHub (bisa dimatikan) dan, jika Anda meminta, untuk mengunduh VB-CABLE dari VB-Audio. Windows mungkin menampilkan "Windows protected your PC" karena Plugcam belum ditandatangani kodenya: klik <b>More info → Run anyway</b>. Kodenya terbuka di <a href="https://github.com/Qwinty/plugcam">GitHub</a>, dan <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">kebijakan keamanan</a> menjelaskan cara memverifikasi unduhan.'],
+      ["Apakah Plugcam adalah GUI untuk scrcpy?", "Plugcam adalah aplikasi desktop grafis (GUI) mandiri dengan pratinjau langsung, tombol kamera dan mikrofon sekali klik, kontrol lensa/zoom/crop/warna, pemasangan Wi-Fi, dan ikon tray — tanpa perlu baris perintah untuk pemakaian sehari-hari. Di balik layar ia memakai <code>scrcpy-server</code> lewat ADB agar tidak perlu APK di HP, lalu menambahkan dekoder Rust bawaan, kamera virtual DirectShow / <code>v4l2loopback</code>, dan mikrofon virtual."],
     ],
   },
 
-  guides: { label: 'Panduan', linux: 'Penyiapan Linux', mic: 'Mikrofon Android di PC', langNote: '(dalam bahasa Inggris)' },
+  guides: {
+    label: "Panduan",
+    linux: "Penyiapan Linux",
+    mic: "Mikrofon Android di PC",
+    alt: "Alternatif DroidCam & WO Mic",
+    trouble: "Pemecahan masalah",
+    langNote: "(sebagian bahasa Inggris)",
+  },
 
   final: 'Coba dengan HP Anda',
   footer: {

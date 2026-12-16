@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plugcam: Android スマホを Windows・Linux の Web カメラとマイクにする無料のオープンソース アプリ</title>
-<meta name="description" content="Plugcam は、Android スマートフォンを USB または Wi-Fi で Windows・Linux の Web カメラとマイクにするアプリです。スマートフォンにアプリは不要、OBS も透かしもなし。無料のオープンソース (Apache-2.0) で、scrcpy をベースにしています。DroidCam、Iriun、iVCam の代わりに使えます。">
+<meta name="description" content="Plugcam は、Android スマホを USB または Wi-Fi で Windows・Linux の Web カメラとマイクにする無料のオープンソース GUI デスクトップアプリです。スマホへのアプリ導入、コマンドライン、OBS、透かしは不要。DroidCam・Iriun・iVCam・WO Mic の代替になります。">
 <link rel="canonical" href="https://qwinty.github.io/plugcam/ja/">
 <link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/">
 <link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/">
@@ -48,7 +48,7 @@
       "@type": "SoftwareApplication",
       "@id": "https://qwinty.github.io/plugcam/#app",
       "name": "Plugcam",
-      "description": "Android スマートフォンを USB または Wi-Fi で Windows・Linux の Web カメラとマイクにします。スマートフォンにアプリは不要で、OBS も透かしも使いません。scrcpy をベースにしています。",
+      "description": "Android スマホを USB または Wi-Fi で Windows・Linux の Web カメラとマイクにする無料のオープンソース GUI デスクトップアプリ。スマホアプリ・OBS・透かし不要。",
       "inLanguage": "ja",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Windows 10, Windows 11, Linux",
@@ -181,6 +181,14 @@
             "@type": "Answer",
             "text": "はい。Plugcam にサーバーもテレメトリもなく、映像と音声はスマートフォンから PC へ直接送られるだけです。インターネットに接続するのは、GitHub でアップデートを確認するとき（オフにできます）と、ご希望の場合に VB-Audio から VB-CABLE をダウンロードするときだけです。Plugcam はまだコード署名されていないため、Windows に「Windows によって PC が保護されました」と表示されることがあります。その場合は 詳細情報 → 実行 をクリックしてください。コードは GitHub で公開されており、ダウンロードの確認方法はセキュリティ ポリシーで説明しています。"
           }
+        },
+        {
+          "@type": "Question",
+          "name": "Plugcam は scrcpy の GUI 版ですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Plugcam は、ライブプレビュー、カメラ・マイクのワンボタン切り替え、レンズ・ズーム・クロップ・色調整、Wi-Fi ペアリング、トレイ常駐を備えた独立した GUI デスクトップアプリです。普段使いにコマンドラインは不要です。内部では APK なしで映像と音声を取得するためだけに ADB 経由で scrcpy-server を使い、Rust 製デコーダー、DirectShow / v4l2loopback 仮想カメラ、仮想マイクを独自に備えています。"
+          }
         }
       ]
     }
@@ -288,7 +296,13 @@ h1 {
 .btn:hover { color: var(--text); border-color: var(--muted); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
-.meta { margin-top: 16px; font-size: 14px; color: var(--muted); }
+.dl-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 14px; font-size: 14px; color: var(--muted); }
+.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+.dl-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.dl-links .sep { color: var(--line); user-select: none; }
+.meta { margin-top: 12px; font-size: 14px; color: var(--muted); }
+.dl-note { margin: 6px auto 0; max-width: 56em; font-size: 13px; color: var(--muted); text-wrap: balance; }
+.dl-note a { white-space: nowrap; }
 
 .shot { margin: 16px auto 0; max-width: 960px; }
 .shot img {
@@ -416,12 +430,14 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
     <div class="hero">
       <img class="logo" src="../assets/icon.svg" alt="" width="88" height="88">
       <h1>Android スマホを Windows と Linux の Web カメラとマイクに</h1>
-      <p class="lede">USB ケーブルでも Wi-Fi でも、ボタン 1 つ。カメラだけ、マイクだけ、両方、のどれでも使えます。スマートフォンにアプリは不要、OBS も透かしもなし。Plugcam は scrcpy をベースにした、DroidCam、Iriun、iVCam の代わりに使える無料のオープンソース アプリです。</p>
+      <p class="lede">Windows と Linux 向けのグラフィカルなデスクトップアプリ（GUI）。USB でも Wi-Fi でもボタン 1 つでカメラ・マイクの両方に対応します。スマホにアプリ不要、コマンドライン不要、OBS や透かしもなし。DroidCam、Iriun、iVCam、WO Mic の無料オープンソース代替です。</p>
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Plugcam をダウンロード</a>
         <a class="btn" href="https://github.com/Qwinty/plugcam">GitHub でソースを見る</a>
       </div>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-setup.exe">Windows インストーラー (6.4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-portable.zip">ポータブル .zip (8.1 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.deb">Linux .deb (4.4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.AppImage">AppImage (80.7 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.4.1">全リリースと SHA-256</a></div>
       <p class="meta">バージョン 0.4.1 · Windows 版 6.4 MB、Linux 向け .deb 4.4 MB · Android 12 以降（マイクのみは 11 以降） · Apache-2.0</p>
+      <p class="dl-note">Windows 版はコード未署名です — まず <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">SHA-256 を検証</a>してください。初回起動時に SmartScreen が表示されることがあります（詳細情報 → 実行）。</p>
     </div>
 
     <div class="shot">
@@ -542,6 +558,10 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
           <h3>安全ですか？</h3>
           <p>はい。Plugcam にサーバーもテレメトリもなく、映像と音声はスマートフォンから PC へ直接送られるだけです。インターネットに接続するのは、GitHub でアップデートを確認するとき（オフにできます）と、ご希望の場合に VB-Audio から VB-CABLE をダウンロードするときだけです。Plugcam はまだコード署名されていないため、Windows に「Windows によって PC が保護されました」と表示されることがあります。その場合は <b>詳細情報 → 実行</b> をクリックしてください。コードは <a href="https://github.com/Qwinty/plugcam">GitHub</a> で公開されており、ダウンロードの確認方法は<a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">セキュリティ ポリシー</a>で説明しています。</p>
         </div>
+        <div>
+          <h3>Plugcam は scrcpy の GUI 版ですか？</h3>
+          <p>Plugcam は、ライブプレビュー、カメラ・マイクのワンボタン切り替え、レンズ・ズーム・クロップ・色調整、Wi-Fi ペアリング、トレイ常駐を備えた独立した GUI デスクトップアプリです。普段使いにコマンドラインは不要です。内部では APK なしで映像と音声を取得するためだけに ADB 経由で <code>scrcpy-server</code> を使い、Rust 製デコーダー、DirectShow / <code>v4l2loopback</code> 仮想カメラ、仮想マイクを独自に備えています。</p>
+        </div>
       </div>
     </section>
 
@@ -550,11 +570,12 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Plugcam をダウンロード</a>
       </div>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-setup.exe">Windows インストーラー (6.4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-portable.zip">ポータブル .zip (8.1 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.deb">Linux .deb (4.4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.AppImage">AppImage (80.7 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.4.1">全リリースと SHA-256</a></div>
     </div>
   </main>
 
   <footer>
-    <div class="footer-guides">ガイド: <a href="../linux/" hreflang="en">Linux のセットアップ</a> · <a href="../android-microphone/" hreflang="en">PC で使う Android スマートフォンのマイク</a> <span class="lang-note">（英語）</span></div>
+    <div class="footer-guides">ガイド: <a href="../linux/" hreflang="en">Linux のセットアップ</a> · <a href="../android-microphone/" hreflang="en">PC で使う Android マイク</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam・WO Mic との比較</a> · <a href="../troubleshooting/" hreflang="en">トラブルシューティング</a> <span class="lang-note">（英語）</span></div>
     <div class="footer-meta">
       <span>Plugcam は <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a> のフリーソフトウェアです（作者: Maxim Esipov）。<a href="https://github.com/Genymobile/scrcpy">scrcpy</a>、<a href="https://github.com/tshino/softcam">Softcam</a>、<a href="https://github.com/cisco/openh264">OpenH264</a> をベースにしています。</span>
       <span>更新: 2026年12月12日 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>

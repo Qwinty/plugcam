@@ -1,28 +1,38 @@
-// Strings may hold trusted inline HTML. Placeholders: {version} {win} {deb} {date} {langs} {linuxGuide} {micGuide}.
+// Strings may hold trusted inline HTML. Placeholders: {version} {win} {zip} {deb} {appImage} {date} {langs} {linuxGuide} {micGuide}.
 export default {
   size: { unit: 'MB', decimal: ',', sep: ' ' },
   months: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
   dateFormat: '{d}. {m} {y}',
 
   title: 'Plugcam: Android-Handy als Webcam und Mikrofon für Windows und Linux nutzen (kostenlos, Open Source)',
-  description: 'Plugcam macht aus einem Android-Smartphone per USB oder WLAN eine Webcam und ein Mikrofon für Windows und Linux. Keine App auf dem Smartphone, kein OBS, keine Wasserzeichen. Kostenlos und Open Source (Apache-2.0), auf Basis von scrcpy. Eine Alternative zu DroidCam, Iriun und iVCam.',
+  description: "Plugcam ist eine kostenlose Open-Source-Desktop-App mit grafischer Oberfläche (GUI), die dein Android-Handy per USB oder WLAN zur Webcam und zum Mikrofon für Windows und Linux macht. Keine Handy-App, keine Kommandozeile, kein OBS, keine Wasserzeichen. Alternative zu DroidCam, Iriun, iVCam und WO Mic.",
   ogTitle: 'Plugcam: Dein Android-Smartphone als Webcam und Mikrofon für Windows und Linux',
   ogDescription: 'Webcam und Mikrofon per USB oder WLAN, ein Knopf. Keine App auf dem Smartphone, kein OBS, keine Wasserzeichen. Kostenlos und Open Source.',
-  ldDescription: 'Macht aus einem Android-Smartphone per USB oder WLAN eine Webcam und ein Mikrofon für Windows oder Linux, ohne App auf dem Smartphone, ohne OBS und ohne Wasserzeichen. Basiert auf scrcpy.',
+  ldDescription: "Kostenlose grafische Desktop-App (GUI), die ein Android-Smartphone per USB oder WLAN zur Webcam und zum Mikrofon für Windows oder Linux macht, ohne Handy-App, OBS oder Wasserzeichen.",
 
   langLabel: 'Sprache',
   nav: { compare: 'Vergleich', faq: 'FAQ' },
   guides: {
-    label: 'Anleitungen',
-    linux: 'Linux-Einrichtung',
-    mic: 'Android-Mikrofon am PC',
-    langNote: '(auf Englisch)',
+    label: "Anleitungen",
+    linux: "Linux-Einrichtung",
+    mic: "Android-Mikrofon am PC",
+    alt: "DroidCam- & WO-Mic-Alternative",
+    trouble: "Fehlerbehebung",
+    langNote: "(teils auf Englisch)",
   },
 
   h1: 'Dein Android-Handy als Webcam und Mikrofon für Windows und Linux',
-  lede: 'Kamera, Mikrofon oder beides, per USB-Kabel oder WLAN, ein Knopf. Keine App auf dem Smartphone, kein OBS, keine Wasserzeichen. Plugcam ist eine kostenlose Open-Source-Alternative zu DroidCam, Iriun und iVCam und basiert auf scrcpy.',
+  lede: "Eine grafische Desktop-App (GUI) für Windows und Linux — Kamera, Mikrofon oder beides, per USB oder WLAN, ein Knopf. Keine App auf dem Smartphone, keine Kommandozeile, kein OBS, keine Wasserzeichen. Kostenlose Open-Source-Alternative zu DroidCam, Iriun, iVCam und WO Mic.",
   download: 'Plugcam herunterladen',
   source: 'Quellcode auf GitHub',
+  dl: {
+    winExe: "Windows-Installer ({win})",
+    winZip: "Portables .zip ({zip})",
+    linDeb: "Linux .deb ({deb})",
+    linAppImage: "AppImage ({appImage})",
+    all: "Alle Releases & SHA-256",
+    note: "Windows-Build ohne Codesignatur — zuerst <a href=\"https://github.com/Qwinty/plugcam/blob/main/SECURITY.md\">SHA-256 prüfen</a>; SmartScreen warnt evtl. beim ersten Start (Weitere Informationen → Trotzdem ausführen).",
+  },
   meta: 'Version {version} · {win} unter Windows, {deb} als .deb unter Linux · Android 12+ (Mikrofon: 11+) · Apache-2.0',
   shotAlt: 'Das Plugcam-Hauptfenster mit Vorschaubereich und rechts den Reglern für Kamera, Mikrofon, Objektiv und Farbe',
 
@@ -93,6 +103,7 @@ export default {
       ['Funktioniert Plugcam mit dem iPhone oder unter macOS?', 'Nein, Plugcam braucht ein Android-Smartphone und einen PC mit Windows oder Linux. Auf dem Mac mit einem iPhone ist Continuity Camera schon eingebaut.'],
       ['Welche Android-Handys funktionieren mit Plugcam?', 'Für die Kamera braucht Plugcam Android 12 oder neuer, weil scrcpy die Kamera erst ab Android 12 aufnehmen kann; der reine Mikrofonmodus funktioniert ab Android 11. Entwickelt und getestet wurde es mit einem OnePlus 11R (Android 15) und Chrome; andere Smartphones sollten genauso funktionieren. Manche Smartphones listen Objektive, die sie an Drittprogramme nicht streamen; Plugcam merkt das, blendet das Objektiv aus und wechselt zur Hauptkamera. Wenn dein Smartphone oder deine App nicht funktioniert, <a href="https://github.com/Qwinty/plugcam/issues">eröffne bitte ein Issue</a> mit Smartphone-Modell und App. In Plugcam erstellt Einstellungen → Diagnose → Bericht speichern eine Datei, die du anhängen kannst.'],
       ['Ist das sicher?', 'Ja. Plugcam hat keine Server und keine Telemetrie: Video und Ton gehen nur von deinem Smartphone zu deinem PC. Online geht es nur, um auf GitHub nach Updates zu suchen (abschaltbar) und, auf deinen Wunsch, um VB-CABLE von VB-Audio herunterzuladen. Windows zeigt eventuell „Der Computer wurde durch Windows geschützt“, weil Plugcam noch nicht codesigniert ist: Klicke auf <b>Weitere Informationen → Trotzdem ausführen</b>. Der Code ist offen auf <a href="https://github.com/Qwinty/plugcam">GitHub</a>, und die <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">Sicherheitsrichtlinie</a> erklärt, wie du einen Download überprüfst.'],
+      ["Ist Plugcam eine GUI für scrcpy?", "Plugcam ist eine eigenständige grafische Desktop-App (GUI) mit Live-Vorschau, Kamera- und Mikrofon-Tasten, Objektiv-, Zoom-, Zuschnitt- und Farbreglern, WLAN-Kopplung und Tray-Symbol — im Alltag ist keine Kommandozeile nötig. Unter der Haube nutzt es <code>scrcpy-server</code> per ADB, um ohne APK auf das Handy zuzugreifen, und bringt einen eigenen nativen Rust-Dekoder, DirectShow-/<code>v4l2loopback</code>-Kamera sowie das virtuelle Mikrofon mit."],
     ],
   },
 

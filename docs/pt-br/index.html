@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plugcam: use o celular Android como webcam e microfone no Windows e no Linux (grátis e de código aberto)</title>
-<meta name="description" content="O Plugcam transforma um celular Android em webcam e microfone para Windows ou Linux, por USB ou Wi-Fi. Sem app no celular, sem OBS, sem marca d’água. Grátis e de código aberto (Apache-2.0), baseado no scrcpy. Uma alternativa ao DroidCam, Iriun e iVCam.">
+<meta name="description" content="O Plugcam é um aplicativo desktop gráfico (GUI) grátis e open source que transforma seu Android em webcam e microfone para Windows e Linux por USB ou Wi-Fi. Sem app no celular, sem linha de comando, sem OBS nem marca d’água. Alternativa ao DroidCam, Iriun, iVCam e WO Mic.">
 <link rel="canonical" href="https://qwinty.github.io/plugcam/pt-br/">
 <link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/">
 <link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/">
@@ -48,7 +48,7 @@
       "@type": "SoftwareApplication",
       "@id": "https://qwinty.github.io/plugcam/#app",
       "name": "Plugcam",
-      "description": "Transforma um celular Android em webcam e microfone para Windows ou Linux, por USB ou Wi-Fi, sem app no celular, sem OBS e sem marca d’água. Baseado no scrcpy.",
+      "description": "Aplicativo desktop gráfico (GUI) grátis e de código aberto que transforma um celular Android em webcam e microfone para Windows ou Linux por USB ou Wi-Fi, sem app no celular, sem OBS e sem marca d’água.",
       "inLanguage": "pt-BR",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Windows 10, Windows 11, Linux",
@@ -181,6 +181,14 @@
             "@type": "Answer",
             "text": "Sim. O Plugcam não tem servidores nem telemetria: vídeo e som vão apenas do seu celular para o seu PC. Ele só se conecta à internet para verificar atualizações no GitHub (dá para desativar) e, se você pedir, para baixar o VB-CABLE da VB-Audio. O Windows pode mostrar “O Windows protegeu seu computador”, porque o Plugcam ainda não tem assinatura de código: clique em Mais informações → Executar assim mesmo. O código é aberto no GitHub, e a política de segurança explica como verificar um download."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "O Plugcam é uma interface gráfica (GUI) para o scrcpy?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "O Plugcam é um aplicativo desktop gráfico (GUI) completo com prévia ao vivo, botões de câmera e microfone, controles de lente, zoom, corte e cor, pareamento Wi-Fi e ícone na bandeja — sem precisar de terminal no dia a dia. Por baixo dos panos, ele usa o scrcpy-server via ADB para capturar sem APK e traz seu próprio decodificador nativo em Rust, câmera virtual DirectShow / v4l2loopback e microfone virtual."
+          }
         }
       ]
     }
@@ -288,7 +296,13 @@ h1 {
 .btn:hover { color: var(--text); border-color: var(--muted); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
-.meta { margin-top: 16px; font-size: 14px; color: var(--muted); }
+.dl-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 14px; font-size: 14px; color: var(--muted); }
+.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+.dl-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.dl-links .sep { color: var(--line); user-select: none; }
+.meta { margin-top: 12px; font-size: 14px; color: var(--muted); }
+.dl-note { margin: 6px auto 0; max-width: 56em; font-size: 13px; color: var(--muted); text-wrap: balance; }
+.dl-note a { white-space: nowrap; }
 
 .shot { margin: 16px auto 0; max-width: 960px; }
 .shot img {
@@ -416,12 +430,14 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
     <div class="hero">
       <img class="logo" src="../assets/icon.svg" alt="" width="88" height="88">
       <h1>Seu celular Android como webcam e microfone no Windows e no Linux</h1>
-      <p class="lede">Câmera, microfone ou os dois, por cabo USB ou Wi-Fi, um botão. Sem app no celular, sem OBS, sem marca d’água. O Plugcam é uma alternativa grátis e de código aberto ao DroidCam, Iriun e iVCam, baseada no scrcpy.</p>
+      <p class="lede">Um aplicativo desktop gráfico (GUI) para Windows e Linux — câmera, microfone ou os dois, por USB ou Wi-Fi, com um botão. Sem app no celular, sem linha de comando, sem OBS nem marca d’água. Alternativa grátis e open source ao DroidCam, Iriun, iVCam e WO Mic.</p>
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Baixar o Plugcam</a>
         <a class="btn" href="https://github.com/Qwinty/plugcam">Código-fonte no GitHub</a>
       </div>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-setup.exe">Instalador Windows (6,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-portable.zip">Zip portátil (8,1 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.deb">Linux .deb (4,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.AppImage">AppImage (80,7 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.4.1">Todas as versões e SHA-256</a></div>
       <p class="meta">Versão 0.4.1 · 6,4 MB no Windows, 4,4 MB em .deb no Linux · Android 12+ (microfone: 11+) · Apache-2.0</p>
+      <p class="dl-note">Executável do Windows sem assinatura digital — <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">verifique primeiro o SHA-256</a>; o SmartScreen pode avisar na primeira abertura (Mais informações → Executar assim mesmo).</p>
     </div>
 
     <div class="shot">
@@ -524,7 +540,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>O Plugcam transmite o som?</h3>
-          <p>Sim, o microfone do celular, desde a versão 0.4.0. Clique no botão de microfone ao lado do botão da câmera, ou ative-o na bandeja, para enviar só a câmera (o padrão), a câmera e o microfone, ou só o microfone, por USB ou Wi-Fi. Ele vem desligado e, desligado, não gera nenhum processamento de áudio. No Windows, o som vai para um cabo virtual: o Plugcam encontra um que você já tenha ou instala sob demanda o VB-CABLE oficial (1,3 MB), e nos seus apps você escolhe a saída desse cabo como microfone (no VB-CABLE, <code>CABLE Output</code>). No Linux, o Plugcam cria um dispositivo <code>Plugcam Microphone</code> via PipeWire ou PulseAudio, sem <code>sudo</code>. Ele envia só o microfone do celular, não o som que o celular toca; o modo só microfone funciona a partir do Android 11 (a câmera exige Android 12 ou mais recente). Veja o <a href="../android-microphone/">guia de configuração do microfone Android</a>.</p>
+          <p>Sim, o microfone do celular, desde a versão 0.4.0. Clique no botão de microfone ao lado do botão da câmera, ou ative-o na bandeja, para enviar só a câmera (o padrão), a câmera e o microfone, ou só o microfone, por USB ou Wi-Fi. Ele vem desligado e, desligado, não gera nenhum processamento de áudio. No Windows, o som vai para um cabo virtual: o Plugcam encontra um que você já tenha ou instala sob demanda o VB-CABLE oficial (1,3 MB), e nos seus apps você escolhe a saída desse cabo como microfone (no VB-CABLE, <code>CABLE Output</code>). No Linux, o Plugcam cria um dispositivo <code>Plugcam Microphone</code> via PipeWire ou PulseAudio, sem <code>sudo</code>. Ele envia só o microfone do celular, não o som que o celular toca; o modo só microfone funciona a partir do Android 11 (a câmera exige Android 12 ou mais recente). Veja o <a href="android-microphone/">guia de configuração do microfone Android</a>.</p>
         </div>
         <div>
           <h3>O Plugcam funciona no Linux?</h3>
@@ -542,6 +558,10 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
           <h3>É seguro?</h3>
           <p>Sim. O Plugcam não tem servidores nem telemetria: vídeo e som vão apenas do seu celular para o seu PC. Ele só se conecta à internet para verificar atualizações no GitHub (dá para desativar) e, se você pedir, para baixar o VB-CABLE da VB-Audio. O Windows pode mostrar “O Windows protegeu seu computador”, porque o Plugcam ainda não tem assinatura de código: clique em <b>Mais informações → Executar assim mesmo</b>. O código é aberto no <a href="https://github.com/Qwinty/plugcam">GitHub</a>, e a <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">política de segurança</a> explica como verificar um download.</p>
         </div>
+        <div>
+          <h3>O Plugcam é uma interface gráfica (GUI) para o scrcpy?</h3>
+          <p>O Plugcam é um aplicativo desktop gráfico (GUI) completo com prévia ao vivo, botões de câmera e microfone, controles de lente, zoom, corte e cor, pareamento Wi-Fi e ícone na bandeja — sem precisar de terminal no dia a dia. Por baixo dos panos, ele usa o <code>scrcpy-server</code> via ADB para capturar sem APK e traz seu próprio decodificador nativo em Rust, câmera virtual DirectShow / <code>v4l2loopback</code> e microfone virtual.</p>
+        </div>
       </div>
     </section>
 
@@ -550,11 +570,12 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Baixar o Plugcam</a>
       </div>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-setup.exe">Instalador Windows (6,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-portable.zip">Zip portátil (8,1 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.deb">Linux .deb (4,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.AppImage">AppImage (80,7 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.4.1">Todas as versões e SHA-256</a></div>
     </div>
   </main>
 
   <footer>
-    <div class="footer-guides">Guias: <a href="../linux/" hreflang="en">Configuração no Linux</a> · <a href="../android-microphone/" hreflang="en">Microfone Android no PC</a> <span class="lang-note">(em inglês)</span></div>
+    <div class="footer-guides">Guias: <a href="../linux/" hreflang="en">Configuração no Linux</a> · <a href="android-microphone/" hreflang="pt-BR">Microfone Android no PC</a> · <a href="../droidcam-alternative/" hreflang="en">Alternativa ao DroidCam e WO Mic</a> · <a href="../troubleshooting/" hreflang="en">Solução de problemas</a> <span class="lang-note">(parte em inglês)</span></div>
     <div class="footer-meta">
       <span>O Plugcam é software livre sob a licença <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, de Maxim Esipov. Baseado no <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, no <a href="https://github.com/tshino/softcam">Softcam</a> e no <a href="https://github.com/cisco/openh264">OpenH264</a>.</span>
       <span>Atualizado em 12 de dezembro de 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>

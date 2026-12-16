@@ -5,9 +5,9 @@
 <h1 align="center">Plugcam</h1>
 
 <p align="center">
-  <b>Android スマートフォンを Windows と Linux の Web カメラとマイクに。</b><br>
-  USB でも Wi-Fi でも、ボタン 1 つ。スマートフォンにアプリは不要、OBS も透かしもなし。<br>
-  DroidCam、Iriun、iVCam の代わりに使える、無料のオープンソース アプリです。
+  <b>GUI デスクトップアプリ：Android スマートフォンを Windows と Linux の Web カメラとマイクに。</b><br>
+  USB でも Wi-Fi でも、ボタン 1 つ。スマートフォンにアプリ不要、コマンドライン不要、OBS も透かしもなし。<br>
+  DroidCam、Iriun、iVCam、WO Mic の代わりに使える、無料のオープンソース アプリです。
 </p>
 
 <p align="center">
@@ -218,6 +218,10 @@ Windows では DirectShow 対応のデスクトップ アプリやブラウザ�
 ### どの Android スマホに対応していますか？
 
 カメラには Android 12+（scrcpy の要件）、マイクのみモードは Android 11+ が必要です。主に OnePlus 11R（Android 15）と Chrome で開発・テストしており、他の Android 12+ 端末でも同様に動作するはずです。不具合があれば [Issues](https://github.com/Qwinty/plugcam/issues/new/choose) へご報告ください。
+
+### Plugcam は scrcpy の GUI 版ですか？
+
+Plugcam は、ライブプレビュー、カメラ・マイクのワンボタン切り替え、レンズ・ズーム・クロップ・色調整、Wi-Fi ペアリング、トレイ常駐を備えた独立した GUI デスクトップアプリです。普段使いにコマンドラインは不要です。内部では APK なしで映像と音声を取得するためだけに ADB 経由で `scrcpy-server` を使い、Rust 製デコーダー、DirectShow / `v4l2loopback` 仮想カメラ、仮想マイクを独自に備えています。
 
 ### Plugcam は安全ですか？
 

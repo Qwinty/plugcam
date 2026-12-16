@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plugcam: HP Android jadi webcam dan mikrofon untuk Windows dan Linux (gratis, open source, tanpa aplikasi di HP)</title>
-<meta name="description" content="Plugcam mengubah HP Android menjadi webcam dan mikrofon untuk Windows atau Linux lewat USB atau Wi-Fi. Tanpa aplikasi di HP, tanpa OBS, tanpa watermark. Gratis dan open source (Apache-2.0), dibangun di atas scrcpy. Alternatif DroidCam, Iriun, dan iVCam.">
+<meta name="description" content="Plugcam adalah aplikasi desktop grafis (GUI) gratis dan open source yang mengubah HP Android menjadi webcam dan mikrofon untuk Windows dan Linux lewat USB atau Wi-Fi. Tanpa aplikasi di HP, tanpa baris perintah, tanpa OBS, tanpa watermark. Alternatif DroidCam, Iriun, iVCam, dan WO Mic.">
 <link rel="canonical" href="https://qwinty.github.io/plugcam/id/">
 <link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/">
 <link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/">
@@ -48,7 +48,7 @@
       "@type": "SoftwareApplication",
       "@id": "https://qwinty.github.io/plugcam/#app",
       "name": "Plugcam",
-      "description": "Mengubah HP Android menjadi webcam dan mikrofon untuk Windows atau Linux lewat USB atau Wi-Fi, tanpa aplikasi di HP, tanpa OBS, dan tanpa watermark. Dibangun di atas scrcpy.",
+      "description": "Aplikasi desktop grafis (GUI) gratis dan open source yang mengubah HP Android menjadi webcam dan mikrofon untuk Windows atau Linux lewat USB atau Wi-Fi, tanpa aplikasi HP, tanpa OBS, dan tanpa watermark.",
       "inLanguage": "id",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Windows 10, Windows 11, Linux",
@@ -181,6 +181,14 @@
             "@type": "Answer",
             "text": "Ya. Plugcam tidak punya server dan tidak ada telemetri: video dan suara hanya berpindah dari HP ke PC Anda. Plugcam hanya online untuk memeriksa pembaruan di GitHub (bisa dimatikan) dan, jika Anda meminta, untuk mengunduh VB-CABLE dari VB-Audio. Windows mungkin menampilkan \"Windows protected your PC\" karena Plugcam belum ditandatangani kodenya: klik More info → Run anyway. Kodenya terbuka di GitHub, dan kebijakan keamanan menjelaskan cara memverifikasi unduhan."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "Apakah Plugcam adalah GUI untuk scrcpy?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Plugcam adalah aplikasi desktop grafis (GUI) mandiri dengan pratinjau langsung, tombol kamera dan mikrofon sekali klik, kontrol lensa/zoom/crop/warna, pemasangan Wi-Fi, dan ikon tray — tanpa perlu baris perintah untuk pemakaian sehari-hari. Di balik layar ia memakai scrcpy-server lewat ADB agar tidak perlu APK di HP, lalu menambahkan dekoder Rust bawaan, kamera virtual DirectShow / v4l2loopback, dan mikrofon virtual."
+          }
         }
       ]
     }
@@ -288,7 +296,13 @@ h1 {
 .btn:hover { color: var(--text); border-color: var(--muted); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
-.meta { margin-top: 16px; font-size: 14px; color: var(--muted); }
+.dl-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 14px; font-size: 14px; color: var(--muted); }
+.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+.dl-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.dl-links .sep { color: var(--line); user-select: none; }
+.meta { margin-top: 12px; font-size: 14px; color: var(--muted); }
+.dl-note { margin: 6px auto 0; max-width: 56em; font-size: 13px; color: var(--muted); text-wrap: balance; }
+.dl-note a { white-space: nowrap; }
 
 .shot { margin: 16px auto 0; max-width: 960px; }
 .shot img {
@@ -416,12 +430,14 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
     <div class="hero">
       <img class="logo" src="../assets/icon.svg" alt="" width="88" height="88">
       <h1>HP Android jadi webcam dan mikrofon untuk Windows dan Linux</h1>
-      <p class="lede">Kamera, mikrofon, atau keduanya, lewat kabel USB atau Wi-Fi, satu tombol. Tanpa aplikasi di HP, tanpa OBS, tanpa watermark. Plugcam adalah alternatif gratis dan open source untuk DroidCam, Iriun, dan iVCam, dibangun di atas scrcpy.</p>
+      <p class="lede">Aplikasi desktop grafis (GUI) untuk Windows dan Linux — kamera, mikrofon, atau keduanya, lewat USB atau Wi-Fi, satu tombol. Tanpa aplikasi di HP, tanpa baris perintah, tanpa OBS, tanpa watermark. Alternatif gratis dan open source untuk DroidCam, Iriun, iVCam, dan WO Mic.</p>
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Unduh Plugcam</a>
         <a class="btn" href="https://github.com/Qwinty/plugcam">Kode sumber di GitHub</a>
       </div>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-setup.exe">Installer Windows (6,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-portable.zip">Portable .zip (8,1 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.deb">Linux .deb (4,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.AppImage">AppImage (80,7 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.4.1">Semua rilis & SHA-256</a></div>
       <p class="meta">Versi 0.4.1 · 6,4 MB di Windows, .deb 4,4 MB di Linux · Android 12+ (mikrofon: 11+) · Apache-2.0</p>
+      <p class="dl-note">Biner Windows belum bertanda tangan kode — <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">verifikasi SHA-256 terlebih dahulu</a>; SmartScreen mungkin memberi peringatan saat pertama dibuka (More info → Run anyway).</p>
     </div>
 
     <div class="shot">
@@ -524,7 +540,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>Apakah Plugcam mengirim suara?</h3>
-          <p>Ya, mikrofon HP, sejak versi 0.4.0. Tekan tombol mikrofon di samping tombol kamera, atau ubah dari tray, untuk mengirim hanya kamera (bawaan), kamera dan mikrofon, atau hanya mikrofon, lewat USB atau Wi-Fi. Mikrofon mati secara bawaan, sehingga tidak ada beban audio. Di Windows, suara masuk ke kabel virtual: Plugcam mencari kabel yang sudah Anda punya atau memasang VB-CABLE resmi (1,3 MB) atas permintaan, lalu di aplikasi Anda memilih output kabel tersebut sebagai mikrofon (untuk VB-CABLE, <code>CABLE Output</code>). Di Linux, Plugcam menambahkan perangkat <code>Plugcam Microphone</code> lewat PipeWire atau PulseAudio, tanpa <code>sudo</code>. Yang dikirim hanya mikrofon HP, bukan suara yang diputar HP; mode mikrofon saja berjalan mulai Android 11 (kamera membutuhkan Android 12 atau lebih baru). Panduannya: <a href="../android-microphone/">mikrofon Android di PC (dalam bahasa Inggris)</a>.</p>
+          <p>Ya, mikrofon HP, sejak versi 0.4.0. Tekan tombol mikrofon di samping tombol kamera, atau ubah dari tray, untuk mengirim hanya kamera (bawaan), kamera dan mikrofon, atau hanya mikrofon, lewat USB atau Wi-Fi. Mikrofon mati secara bawaan, sehingga tidak ada beban audio. Di Windows, suara masuk ke kabel virtual: Plugcam mencari kabel yang sudah Anda punya atau memasang VB-CABLE resmi (1,3 MB) atas permintaan, lalu di aplikasi Anda memilih output kabel tersebut sebagai mikrofon (untuk VB-CABLE, <code>CABLE Output</code>). Di Linux, Plugcam menambahkan perangkat <code>Plugcam Microphone</code> lewat PipeWire atau PulseAudio, tanpa <code>sudo</code>. Yang dikirim hanya mikrofon HP, bukan suara yang diputar HP; mode mikrofon saja berjalan mulai Android 11 (kamera membutuhkan Android 12 atau lebih baru). Panduannya: <a href="android-microphone/">mikrofon Android di PC (dalam bahasa Inggris)</a>.</p>
         </div>
         <div>
           <h3>Apakah Plugcam bisa dipakai di Linux?</h3>
@@ -542,6 +558,10 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
           <h3>Apakah aman?</h3>
           <p>Ya. Plugcam tidak punya server dan tidak ada telemetri: video dan suara hanya berpindah dari HP ke PC Anda. Plugcam hanya online untuk memeriksa pembaruan di GitHub (bisa dimatikan) dan, jika Anda meminta, untuk mengunduh VB-CABLE dari VB-Audio. Windows mungkin menampilkan "Windows protected your PC" karena Plugcam belum ditandatangani kodenya: klik <b>More info → Run anyway</b>. Kodenya terbuka di <a href="https://github.com/Qwinty/plugcam">GitHub</a>, dan <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">kebijakan keamanan</a> menjelaskan cara memverifikasi unduhan.</p>
         </div>
+        <div>
+          <h3>Apakah Plugcam adalah GUI untuk scrcpy?</h3>
+          <p>Plugcam adalah aplikasi desktop grafis (GUI) mandiri dengan pratinjau langsung, tombol kamera dan mikrofon sekali klik, kontrol lensa/zoom/crop/warna, pemasangan Wi-Fi, dan ikon tray — tanpa perlu baris perintah untuk pemakaian sehari-hari. Di balik layar ia memakai <code>scrcpy-server</code> lewat ADB agar tidak perlu APK di HP, lalu menambahkan dekoder Rust bawaan, kamera virtual DirectShow / <code>v4l2loopback</code>, dan mikrofon virtual.</p>
+        </div>
       </div>
     </section>
 
@@ -550,11 +570,12 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Unduh Plugcam</a>
       </div>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-setup.exe">Installer Windows (6,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-portable.zip">Portable .zip (8,1 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.deb">Linux .deb (4,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.AppImage">AppImage (80,7 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.4.1">Semua rilis & SHA-256</a></div>
     </div>
   </main>
 
   <footer>
-    <div class="footer-guides">Panduan: <a href="../linux/" hreflang="en">Penyiapan Linux</a> · <a href="../android-microphone/" hreflang="en">Mikrofon Android di PC</a> <span class="lang-note">(dalam bahasa Inggris)</span></div>
+    <div class="footer-guides">Panduan: <a href="../linux/" hreflang="en">Penyiapan Linux</a> · <a href="android-microphone/" hreflang="id">Mikrofon Android di PC</a> · <a href="../droidcam-alternative/" hreflang="en">Alternatif DroidCam & WO Mic</a> · <a href="../troubleshooting/" hreflang="en">Pemecahan masalah</a> <span class="lang-note">(sebagian bahasa Inggris)</span></div>
     <div class="footer-meta">
       <span>Plugcam adalah perangkat lunak bebas berlisensi <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, oleh Maxim Esipov. Dibangun di atas <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a>, dan <a href="https://github.com/cisco/openh264">OpenH264</a>.</span>
       <span>Diperbarui 12 Desember 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>

@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { appLanguages, comparedApps, comparedProjects, locales, origin, release, repo } from './site-locales/shared.mjs';
 import { guides } from './site-locales/guides.mjs';
+import { localizedMicGuides } from './site-locales/mic-guides.mjs';
 import { llmsTxt } from './site-locales/llms.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -53,6 +54,27 @@ const faqEntities = items => items.map(([q, a]) => ({
 }));
 const screenshot = (suffix, scheme) => `screenshots/main-${scheme}-${suffix}.png`;
 
+const releaseDownloads = () => {
+  const v = release.version;
+  const base = `${repo}/releases/download/v${v}`;
+  return {
+    winExe: `${base}/Plugcam_${v}_x64-setup.exe`,
+    winZip: `${base}/Plugcam_${v}_x64-portable.zip`,
+    linDeb: `${base}/Plugcam_${v}_amd64.deb`,
+    linAppImage: `${base}/Plugcam_${v}_amd64.AppImage`,
+    tagUrl: `${repo}/releases/tag/v${v}`,
+  };
+};
+
+// All 6 language variants of the /android-microphone/ guide (EN + 5 localized).
+const micGuideLocales = [
+  { key: 'en', slug: '', path: 'android-microphone/', hreflang: 'en', code: 'EN', endonym: 'English', ogLocale: 'en_US' },
+  ...localizedMicGuides.map(g => ({
+    key: g.key, slug: g.slug, path: g.path, hreflang: g.hreflang, code: g.code, endonym: g.endonym, ogLocale: g.ogLocale,
+  })),
+];
+const localizedMicBySlug = new Map(localizedMicGuides.map(g => [g.slug, g]));
+
 function pngSize(path) {
   const b = readFileSync(path);
   return { width: b.readUInt32BE(16), height: b.readUInt32BE(20) };
@@ -82,12 +104,15 @@ function formatSize(mb, c) {
 async function loadContent(loc) {
   const { default: raw } = await import(`./site-locales/${loc.file}.mjs`);
   const prefix = loc.slug ? '../' : '';
+  const hasLocalMic = localizedMicBySlug.has(loc.slug);
   const ctx = {
     linuxGuide: `${prefix}linux/`,
-    micGuide: `${prefix}android-microphone/`,
+    micGuide: hasLocalMic ? 'android-microphone/' : `${prefix}android-microphone/`,
     version: release.version,
     win: formatSize(release.windowsInstallerMB, raw),
+    zip: formatSize(release.portableZipMB, raw),
     deb: formatSize(release.debMB, raw),
+    appImage: formatSize(release.appImageMB, raw),
     date: formatDate(release.updated, raw),
     langs: appLanguages,
   };
@@ -108,6 +133,10 @@ function renderPage(loc, c) {
   const shotLight = `${prefix}${screenshot(loc.shot, 'light')}`;
   const shotDark = `${prefix}${screenshot(loc.shot, 'dark')}`;
   const ogImage = `${origin}${screenshot(loc.shot, 'light')}`;
+  const dl = releaseDownloads();
+  const hasLocalMic = localizedMicBySlug.has(loc.slug);
+  const micHref = hasLocalMic ? 'android-microphone/' : `${prefix}android-microphone/`;
+  const micHreflang = hasLocalMic ? loc.hreflang : 'en';
 
   const appNode = {
     '@type': 'SoftwareApplication',
@@ -161,6 +190,14 @@ function renderPage(loc, c) {
     '      </ul>',
     '    </details>',
   ].join('\n');
+
+  const directLinks = [
+    `<a href="${dl.winExe}">${c.dl.winExe}</a>`,
+    `<a href="${dl.winZip}">${c.dl.winZip}</a>`,
+    `<a href="${dl.linDeb}">${c.dl.linDeb}</a>`,
+    `<a href="${dl.linAppImage}">${c.dl.linAppImage}</a>`,
+    `<a href="${dl.tagUrl}">${c.dl.all}</a>`,
+  ].join('<span class="sep" aria-hidden="true">·</span>');
 
   const faq = c.faq.items.map(([q, a]) => `        <div>\n          <h3>${q}</h3>\n          <p>${a}</p>\n        </div>`).join('\n');
   const projectHeads = comparedProjects.map(([name, u]) => (name === 'BestCam'
@@ -219,7 +256,9 @@ ${switcher.replace(/^/gm, '  ')}
         <a class="btn primary" href="${repo}/releases/latest">${c.download}</a>
         <a class="btn" href="${repo}">${c.source}</a>
       </div>
+      <div class="dl-links">${directLinks}</div>
       <p class="meta">${c.meta}</p>
+      <p class="dl-note">${c.dl.note}</p>
     </div>
 
     <div class="shot">
@@ -287,11 +326,12 @@ ${faq}
       <div class="cta">
         <a class="btn primary" href="${repo}/releases/latest">${c.download}</a>
       </div>
+      <div class="dl-links">${directLinks}</div>
     </div>
   </main>
 
   <footer>
-    <div class="footer-guides">${c.guides.label}: <a href="${prefix}linux/" hreflang="en">${c.guides.linux}</a> · <a href="${prefix}android-microphone/" hreflang="en">${c.guides.mic}</a>${c.guides.langNote ? ` <span class="lang-note">${c.guides.langNote}</span>` : ''}</div>
+    <div class="footer-guides">${c.guides.label}: <a href="${prefix}linux/" hreflang="en">${c.guides.linux}</a> · <a href="${micHref}" hreflang="${micHreflang}">${c.guides.mic}</a> · <a href="${prefix}droidcam-alternative/" hreflang="en">${c.guides.alt}</a> · <a href="${prefix}troubleshooting/" hreflang="en">${c.guides.trouble}</a>${c.guides.langNote ? ` <span class="lang-note">${c.guides.langNote}</span>` : ''}</div>
     <div class="footer-meta">
       <span>${c.footer.license}</span>
       <span>${c.footer.updated} · <a href="${repo}">GitHub</a></span>
@@ -306,9 +346,34 @@ ${closeMenuScript}
 `;
 }
 
+function renderMicSwitcher(currentKey, depthPrefix, langLabel) {
+  const cur = micGuideLocales.find(m => m.key === currentKey);
+  const hrefTo = m => (m.key === currentKey ? './' : `${depthPrefix}${m.path}`);
+  return [
+    '    <details class="lang-switch">',
+    `      <summary>${globe}<span class="sr-only">${esc(langLabel)}: </span><span>${cur.code}</span>${chevron}</summary>`,
+    '      <ul class="lang-menu">',
+    ...micGuideLocales.map(m => `        <li><a href="${hrefTo(m)}" hreflang="${m.hreflang}" lang="${m.hreflang}"${m.key === currentKey ? ' aria-current="page"' : ''}>${m.endonym}</a></li>`),
+    '      </ul>',
+    '    </details>',
+  ].join('\n');
+}
+
 function renderGuide(g) {
   const url = `${origin}${g.slug}/`;
   const ogImage = `${origin}${screenshot('en', 'light')}`;
+  const isMicCluster = g.slug === 'android-microphone';
+  const alternates = isMicCluster
+    ? [
+        ...micGuideLocales.map(m => `<link rel="alternate" hreflang="${m.hreflang}" href="${origin}${m.path}">`),
+        `<link rel="alternate" hreflang="x-default" href="${origin}android-microphone/">`,
+      ]
+    : [];
+  const ogAlternates = isMicCluster
+    ? micGuideLocales.filter(m => m.key !== 'en').map(m => `<meta property="og:locale:alternate" content="${m.ogLocale}">`)
+    : [];
+  const switcher = isMicCluster ? `\n${renderMicSwitcher('en', '../', 'Language').replace(/^/gm, '  ')}` : '';
+
   const ldJson = jsonLd({
     '@context': 'https://schema.org',
     '@graph': [
@@ -348,7 +413,7 @@ function renderGuide(g) {
 <title>${esc(g.title)}</title>
 <meta name="description" content="${esc(g.description)}">
 <link rel="canonical" href="${url}">
-<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+${alternates.length ? `${alternates.join('\n')}\n` : ''}<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/icon-256.png">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)">
@@ -359,7 +424,7 @@ function renderGuide(g) {
 <meta property="og:url" content="${url}">
 <meta property="og:image" content="${ogImage}">
 <meta property="og:locale" content="en_US">
-<meta name="twitter:card" content="summary_large_image">
+${ogAlternates.length ? `${ogAlternates.join('\n')}\n` : ''}<meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 ${ldJson}
 </script>
@@ -376,7 +441,7 @@ ${css}
         <a class="opt" href="../#compare">Compare</a>
         <a class="opt" href="../#faq">FAQ</a>
         <a href="${repo}">GitHub</a>
-      </nav>
+      </nav>${switcher}
     </div>
   </header>
 
@@ -405,26 +470,160 @@ ${sections.join('\n')}
   </main>
 
   <footer>
-    <div class="footer-guides">Guides: ${guideLink('linux', 'Linux setup')} · ${guideLink('android-microphone', 'Android microphone on PC')}</div>
+    <div class="footer-guides">Guides: ${guideLink('linux', 'Linux setup')} · ${guideLink('android-microphone', 'Android microphone on PC')} · ${guideLink('droidcam-alternative', 'DroidCam & WO Mic alternative')} · ${guideLink('troubleshooting', 'Troubleshooting')}</div>
     <div class="footer-meta">
       <span>Plugcam is free software under <a href="${repo}/blob/main/LICENSE">Apache-2.0</a>, by Maxim Esipov.</span>
       <span>Updated ${englishDate(g.updated)} · <a href="${repo}">GitHub</a></span>
     </div>
   </footer>
+</div>${isMicCluster ? `\n<script>\n${closeMenuScript}\n</script>` : ''}
+</body>
+</html>
+`;
+}
+
+function renderLocalizedMicGuide(g) {
+  const url = `${origin}${g.path}`;
+  const homeUrl = `${origin}${g.slug}/`;
+  const locMeta = locales.find(l => l.slug === g.slug);
+  const ogImage = `${origin}${screenshot(locMeta?.shot ?? 'en', 'light')}`;
+  const alternates = [
+    ...micGuideLocales.map(m => `<link rel="alternate" hreflang="${m.hreflang}" href="${origin}${m.path}">`),
+    `<link rel="alternate" hreflang="x-default" href="${origin}android-microphone/">`,
+  ];
+  const ogAlternates = micGuideLocales.filter(m => m.key !== g.key).map(m => `<meta property="og:locale:alternate" content="${m.ogLocale}">`);
+  const switcher = renderMicSwitcher(g.key, '../../', g.langLabel).replace(/^/gm, '  ');
+  const formattedDate = formatDate(g.updated, g);
+  const updatedLine = g.footerUpdated.replace('{date}', formattedDate);
+
+  const ldJson = jsonLd({
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'TechArticle',
+        headline: plainText(g.h1),
+        description: g.description,
+        inLanguage: g.hreflang,
+        dateModified: g.updated,
+        url,
+        author: { '@type': 'Person', name: 'Maxim Esipov' },
+        publisher: { '@type': 'Person', name: 'Maxim Esipov' },
+        about: { '@id': `${origin}#app` },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Plugcam', item: homeUrl },
+          { '@type': 'ListItem', position: 2, name: g.breadcrumb, item: url },
+        ],
+      },
+      ...(g.faq?.length ? [{ '@type': 'FAQPage', inLanguage: g.hreflang, mainEntity: faqEntities(g.faq) }] : []),
+    ],
+  });
+  const sections = g.sections.map(s => `      <section id="${esc(s.id)}">\n        <h2>${s.h2}</h2>\n${s.html}\n      </section>`);
+  if (g.faq?.length) {
+    const items = g.faq.map(([q, a]) => `            <div>\n              <h3>${esc(q)}</h3>\n              <p>${esc(a)}</p>\n            </div>`).join('\n');
+    sections.push(`      <section id="faq">\n        <h2>${esc(g.faqHeading)}</h2>\n        <div class="faq">\n${items}\n        </div>\n      </section>`);
+  }
+
+  return `<!doctype html>
+<html lang="${g.hreflang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(g.title)}</title>
+<meta name="description" content="${esc(g.description)}">
+<link rel="canonical" href="${url}">
+${alternates.join('\n')}
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/icon-256.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131417" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="${esc(g.ogTitle)}">
+<meta property="og:description" content="${esc(g.description)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${ogImage}">
+<meta property="og:locale" content="${g.ogLocale}">
+${ogAlternates.join('\n')}
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+${ldJson}
+</script>
+<style>
+${css}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../"><img src="../../assets/icon.svg" alt="" width="28" height="28">Plugcam</a>
+    <div class="top-end">
+      <nav>
+        <a class="opt" href="../#compare">${esc(g.nav.compare)}</a>
+        <a class="opt" href="../#faq">${esc(g.nav.faq)}</a>
+        <a href="${repo}">GitHub</a>
+      </nav>
+${switcher}
+    </div>
+  </header>
+
+  <main>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../">Plugcam</a><span class="sep" aria-hidden="true">/</span><span aria-current="page">${esc(g.breadcrumb)}</span></nav>
+
+    <div class="guide-head">
+      <h1>${g.h1}</h1>
+      <p class="lede">${g.lead}</p>
+      <div class="cta">
+        <a class="btn primary" href="${repo}/releases/latest">${esc(g.download)}</a>
+        <a class="btn" href="../">${esc(g.overview)}</a>
+      </div>
+    </div>
+
+    <div class="guide-body">
+${sections.join('\n')}
+    </div>
+
+    <div class="final">
+      <h2>${esc(g.final)}</h2>
+      <div class="cta">
+        <a class="btn primary" href="${repo}/releases/latest">${esc(g.download)}</a>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-guides">${esc(g.guidesLabel)}: <a href="../../linux/" hreflang="en">${esc(g.guideLinks.linux)}</a> · <a href="./" hreflang="${g.hreflang}" aria-current="page">${esc(g.guideLinks.mic)}</a> · <a href="../../droidcam-alternative/" hreflang="en">${esc(g.guideLinks.alt)}</a> · <a href="../../troubleshooting/" hreflang="en">${esc(g.guideLinks.trouble)}</a></div>
+    <div class="footer-meta">
+      <span>${g.footerLicense}</span>
+      <span>${updatedLine} · <a href="${repo}">GitHub</a></span>
+    </div>
+  </footer>
 </div>
+<script>
+${closeMenuScript}
+</script>
 </body>
 </html>
 `;
 }
 
 function renderSitemap() {
-  const mesh = [
+  const homeMesh = [
     ...locales.map(l => `    <xhtml:link rel="alternate" hreflang="${l.hreflang}" href="${pageUrl(l)}"/>`),
     `    <xhtml:link rel="alternate" hreflang="x-default" href="${origin}"/>`,
   ].join('\n');
-  const urls = locales.map(l => `  <url>\n    <loc>${pageUrl(l)}</loc>\n    <lastmod>${release.updated}</lastmod>\n${mesh}\n  </url>`);
-  const guideUrls = guides.map(g => `  <url>\n    <loc>${origin}${g.slug}/</loc>\n    <lastmod>${g.updated}</lastmod>\n  </url>`);
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...urls, ...guideUrls].join('\n')}\n</urlset>\n`;
+  const micMesh = [
+    ...micGuideLocales.map(m => `    <xhtml:link rel="alternate" hreflang="${m.hreflang}" href="${origin}${m.path}"/>`),
+    `    <xhtml:link rel="alternate" hreflang="x-default" href="${origin}android-microphone/"/>`,
+  ].join('\n');
+  const urls = locales.map(l => `  <url>\n    <loc>${pageUrl(l)}</loc>\n    <lastmod>${release.updated}</lastmod>\n${homeMesh}\n  </url>`);
+  const guideUrls = guides.map(g => (g.slug === 'android-microphone'
+    ? `  <url>\n    <loc>${origin}${g.slug}/</loc>\n    <lastmod>${g.updated}</lastmod>\n${micMesh}\n  </url>`
+    : `  <url>\n    <loc>${origin}${g.slug}/</loc>\n    <lastmod>${g.updated}</lastmod>\n  </url>`));
+  const localMicUrls = localizedMicGuides.map(g => `  <url>\n    <loc>${origin}${g.path}</loc>\n    <lastmod>${g.updated}</lastmod>\n${micMesh}\n  </url>`);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...urls, ...guideUrls, ...localMicUrls].join('\n')}\n</urlset>\n`;
 }
 
 /** Returns Map<path relative to docs/, file text> for everything this script owns. */
@@ -434,8 +633,9 @@ export async function buildSite() {
     files.set(loc.slug ? `${loc.slug}/index.html` : 'index.html', renderPage(loc, await loadContent(loc)));
   }
   for (const g of guides) files.set(`${g.slug}/index.html`, renderGuide(g));
+  for (const g of localizedMicGuides) files.set(`${g.path}index.html`, renderLocalizedMicGuide(g));
   files.set('sitemap.xml', renderSitemap());
-  files.set('llms.txt', llmsTxt({ release, locales, origin, pageUrl, guides }));
+  files.set('llms.txt', llmsTxt({ release, locales, origin, pageUrl, guides, localizedGuides: localizedMicGuides }));
   return files;
 }
 

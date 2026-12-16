@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cara menjadikan HP Android sebagai mikrofon PC (Windows &amp; Linux) tanpa aplikasi di HP</title>
+<meta name="description" content="Gunakan HP Android sebagai mikrofon untuk Windows atau Linux lewat USB atau Wi-Fi dengan Plugcam. Tanpa aplikasi di HP, tanpa iklan atau batas waktu. Alternatif gratis dan open source untuk WO Mic dan AudioRelay.">
+<link rel="canonical" href="https://qwinty.github.io/plugcam/id/android-microphone/">
+<link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/android-microphone/">
+<link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/android-microphone/">
+<link rel="alternate" hreflang="es" href="https://qwinty.github.io/plugcam/es/android-microphone/">
+<link rel="alternate" hreflang="pt-BR" href="https://qwinty.github.io/plugcam/pt-br/android-microphone/">
+<link rel="alternate" hreflang="id" href="https://qwinty.github.io/plugcam/id/android-microphone/">
+<link rel="alternate" hreflang="de" href="https://qwinty.github.io/plugcam/de/android-microphone/">
+<link rel="alternate" hreflang="x-default" href="https://qwinty.github.io/plugcam/android-microphone/">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/icon-256.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131417" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Cara menjadikan HP Android sebagai mikrofon PC tanpa aplikasi di HP">
+<meta property="og:description" content="Gunakan HP Android sebagai mikrofon untuk Windows atau Linux lewat USB atau Wi-Fi dengan Plugcam. Tanpa aplikasi di HP, tanpa iklan atau batas waktu. Alternatif gratis dan open source untuk WO Mic dan AudioRelay.">
+<meta property="og:url" content="https://qwinty.github.io/plugcam/id/android-microphone/">
+<meta property="og:image" content="https://qwinty.github.io/plugcam/screenshots/main-light-en.png">
+<meta property="og:locale" content="id_ID">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="de_DE">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Cara menjadikan HP Android sebagai mikrofon PC, tanpa aplikasi di HP",
+      "description": "Gunakan HP Android sebagai mikrofon untuk Windows atau Linux lewat USB atau Wi-Fi dengan Plugcam. Tanpa aplikasi di HP, tanpa iklan atau batas waktu. Alternatif gratis dan open source untuk WO Mic dan AudioRelay.",
+      "inLanguage": "id",
+      "dateModified": "2026-12-16",
+      "url": "https://qwinty.github.io/plugcam/id/android-microphone/",
+      "author": {
+        "@type": "Person",
+        "name": "Maxim Esipov"
+      },
+      "publisher": {
+        "@type": "Person",
+        "name": "Maxim Esipov"
+      },
+      "about": {
+        "@id": "https://qwinty.github.io/plugcam/#app"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Plugcam",
+          "item": "https://qwinty.github.io/plugcam/id/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Mikrofon Android di PC",
+          "item": "https://qwinty.github.io/plugcam/id/android-microphone/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "inLanguage": "id",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Apakah perlu memasang aplikasi di HP Android?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Tidak. Plugcam menjalankan server sementara lewat debugging USB selama streaming dan menghapusnya saat berhenti. Tanpa APK dan tanpa root."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apakah perlu VB-CABLE jika sudah pakai Voicemeeter atau Steam Streaming Microphone?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Tidak. Plugcam langsung memakai kabel virtual yang sudah terpasang."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apakah benar-benar gratis tanpa iklan dan batas waktu?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Ya, gratis dan open source (Apache-2.0), tanpa iklan, tanpa batas waktu, tanpa akun, dan tanpa telemetri."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<style>
+:root {
+  --bg: #f7f7f8;
+  --surface: #ffffff;
+  --text: #1b1b1f;
+  --muted: #5d5f66;
+  --line: #e3e4e8;
+  --accent: #005fb8;
+  --accent-hover: #1a6fc0;
+  --on-accent: #ffffff;
+  --accent-soft: rgb(0 95 184 / 0.08);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 40px rgb(0 0 0 / 0.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131417;
+    --surface: #1c1d21;
+    --text: #ececef;
+    --muted: #a0a2aa;
+    --line: #2d2f35;
+    --accent: #60cdff;
+    --accent-hover: #86d9ff;
+    --on-accent: #0b1a26;
+    --accent-soft: rgb(96 205 255 / 0.1);
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 40px rgb(0 0 0 / 0.45);
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+a { color: var(--accent); text-underline-offset: 2px; }
+a:hover { color: var(--accent-hover); }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+@media (min-width: 720px) { .wrap { padding: 0 32px; } }
+
+header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 0; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 600; font-size: 18px; }
+.brand img { width: 28px; height: 28px; }
+nav { display: flex; gap: 20px; font-size: 15px; }
+nav a { color: var(--muted); text-decoration: none; }
+nav a:hover { color: var(--text); }
+@media (max-width: 480px) { nav .opt { display: none; } }
+.top-end { display: flex; align-items: center; gap: 16px; min-width: 0; }
+@media (min-width: 720px) { .top-end { gap: 20px; } }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.lang-switch { position: relative; font-size: 14px; }
+.lang-switch summary {
+  display: inline-flex; align-items: center; gap: 6px; list-style: none; cursor: pointer;
+  padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--muted); font-weight: 600; line-height: 1.4;
+  user-select: none; -webkit-user-select: none;
+}
+.lang-switch summary::-webkit-details-marker { display: none; }
+.lang-switch summary:hover, .lang-switch[open] summary { color: var(--text); border-color: var(--muted); }
+.lang-switch summary:focus-visible, .lang-switch a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lang-switch svg { width: 16px; height: 16px; flex: none; }
+.lang-switch .chev { width: 12px; height: 12px; transition: transform 0.15s; }
+.lang-switch[open] .chev { transform: rotate(180deg); }
+.lang-menu {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 10;
+  list-style: none; margin: 0; padding: 6px; min-width: 176px; max-width: calc(100vw - 32px);
+  max-height: min(70vh, 520px); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
+}
+.lang-menu a {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 12px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: 15px; white-space: nowrap;
+}
+.lang-menu a:hover { background: var(--accent-soft); color: var(--text); }
+.lang-menu a[aria-current="page"] { color: var(--accent); font-weight: 600; }
+.lang-menu a[aria-current="page"]::after { content: "✓"; font-size: 13px; }
+
+.hero { text-align: center; padding: 56px 0 40px; }
+.hero img.logo { width: 88px; height: 88px; margin-bottom: 20px; }
+h1 {
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: clamp(32px, 6vw, 52px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-weight: 650;
+  margin: 0 auto 18px;
+  max-width: 16em;
+  text-wrap: balance;
+}
+.lede { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 40em; margin: 0 auto 32px; text-wrap: pretty; }
+.cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 22px; border-radius: 8px;
+  font-weight: 600; font-size: 16px; text-decoration: none;
+  border: 1px solid var(--line); color: var(--text); background: var(--surface);
+}
+.btn:hover { color: var(--text); border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
+.dl-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 14px; font-size: 14px; color: var(--muted); }
+.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+.dl-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.dl-links .sep { color: var(--line); user-select: none; }
+.meta { margin-top: 12px; font-size: 14px; color: var(--muted); }
+.dl-note { margin: 6px auto 0; max-width: 56em; font-size: 13px; color: var(--muted); text-wrap: balance; }
+.dl-note a { white-space: nowrap; }
+
+.shot { margin: 16px auto 0; max-width: 960px; }
+.shot img {
+  display: block; width: 100%; height: auto;
+  border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+
+section { padding: 64px 0 0; }
+h2 { font-size: 28px; line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 8px; font-weight: 650; }
+.sub { color: var(--muted); margin: 0 0 28px; max-width: 44em; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.fact { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+.fact b { display: block; font-size: 17px; margin-bottom: 4px; }
+.fact span { color: var(--muted); font-size: 15px; }
+
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+ol.steps li { counter-increment: s; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+ol.steps li::before {
+  content: counter(s); display: inline-grid; place-items: center;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 14px; margin-bottom: 10px;
+}
+ol.steps b { display: block; margin-bottom: 4px; }
+ol.steps span { color: var(--muted); font-size: 15px; }
+
+.table { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin-bottom: 16px; }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 15px; }
+td { min-width: 120px; }
+th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child th, tr:last-child td { border-bottom: 0; }
+thead th { font-weight: 600; white-space: nowrap; }
+tbody th { font-weight: 500; color: var(--muted); white-space: nowrap; }
+td.us, th.us { background: var(--accent-soft); }
+thead th.us { color: var(--accent); }
+.note { color: var(--muted); font-size: 15px; max-width: 48em; }
+
+.faq { display: grid; gap: 0; border-top: 1px solid var(--line); }
+.faq div { padding: 22px 0; border-bottom: 1px solid var(--line); }
+.faq h3 { font-size: 18px; line-height: 1.35; margin: 0 0 6px; font-weight: 600; }
+.faq p { margin: 0; color: var(--muted); max-width: 48em; }
+code { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; font-size: 0.9em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+
+.final { text-align: center; padding: 72px 0 8px; }
+.final h2 { margin-bottom: 20px; }
+footer { padding: 48px 0 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
+footer a { color: var(--muted); }
+.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.footer-guides a { text-decoration: none; font-weight: 600; }
+.footer-guides a:hover { color: var(--text); text-decoration: underline; }
+.footer-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; flex: 1 0 100%; min-width: 0; }
+.footer-meta p { margin: 0; max-width: 48em; }
+
+.breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); padding: 8px 0 0; }
+.breadcrumb a { color: var(--muted); text-decoration: none; }
+.breadcrumb a:hover { color: var(--text); text-decoration: underline; }
+.breadcrumb [aria-current="page"] { color: var(--text); }
+.breadcrumb .sep { opacity: 0.6; }
+
+.guide-head { padding: 32px 0 8px; }
+.guide-head h1 { margin: 0 0 16px; max-width: 18em; font-size: clamp(30px, 5vw, 44px); text-align: left; }
+.guide-head .lede { margin: 0 0 24px; max-width: 44em; text-align: left; }
+.guide-head .cta { justify-content: flex-start; }
+.guide-head .meta { margin-top: 12px; }
+
+.guide-body { padding-bottom: 8px; }
+.guide-body section { padding: 40px 0 0; }
+.guide-body section[id] { scroll-margin-top: 16px; }
+.guide-body h2 { margin-bottom: 12px; }
+.guide-body h3 { font-size: 18px; line-height: 1.35; margin: 24px 0 6px; font-weight: 600; }
+.guide-body p, .guide-body ul, .guide-body ol { max-width: 48em; margin: 0 0 14px; overflow-wrap: break-word; }
+.guide-body ul, .guide-body ol { padding-left: 1.4em; }
+.guide-body li { margin: 0 0 6px; }
+.guide-body li > ul, .guide-body li > ol { margin-top: 6px; }
+.guide-body pre { max-width: 48em; margin: 0 0 16px; padding: 14px 16px; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font-size: 14px; line-height: 1.5; }
+.guide-body pre code { display: block; padding: 0; background: none; border-radius: 0; overflow-wrap: normal; white-space: pre; font-size: inherit; }
+.callout { max-width: 48em; margin: 0 0 16px; padding: 14px 18px; background: var(--accent-soft); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; }
+.callout > :last-child { margin-bottom: 0; }
+.guide-body .callout p { margin-bottom: 8px; }
+.guide-body .table { margin: 0 0 16px; }
+.table.compact table { min-width: 540px; }
+.table.compact tbody th { white-space: normal; min-width: 110px; }
+.table.compact td { min-width: 140px; }
+.guide-body .faq { max-width: 48em; }
+
+html:lang(ja) body { font-family: "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI", "Meiryo UI", "Hiragino Sans", "Noto Sans CJK JP", system-ui, sans-serif; line-break: strict; word-break: auto-phrase; }
+html:lang(zh-Hans) body { font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif; line-break: strict; }
+html:lang(ja) h1, html:lang(zh-Hans) h1 { font-family: inherit; letter-spacing: 0; line-height: 1.25; font-weight: 700; }
+html:lang(ja) h2, html:lang(zh-Hans) h2 { letter-spacing: 0; }
+html:lang(ja) .faq p, html:lang(zh-Hans) .faq p, html:lang(ja) .sub, html:lang(zh-Hans) .sub { line-height: 1.75; }
+html:lang(ja) code, html:lang(zh-Hans) code { word-break: normal; }
+html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../"><img src="../../assets/icon.svg" alt="" width="28" height="28">Plugcam</a>
+    <div class="top-end">
+      <nav>
+        <a class="opt" href="../#compare">Perbandingan</a>
+        <a class="opt" href="../#faq">FAQ</a>
+        <a href="https://github.com/Qwinty/plugcam">GitHub</a>
+      </nav>
+      <details class="lang-switch">
+        <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg><span class="sr-only">Bahasa: </span><span>ID</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <ul class="lang-menu">
+          <li><a href="../../android-microphone/" hreflang="en" lang="en">English</a></li>
+          <li><a href="../../ru/android-microphone/" hreflang="ru" lang="ru">Русский</a></li>
+          <li><a href="../../es/android-microphone/" hreflang="es" lang="es">Español</a></li>
+          <li><a href="../../pt-br/android-microphone/" hreflang="pt-BR" lang="pt-BR">Português</a></li>
+          <li><a href="./" hreflang="id" lang="id" aria-current="page">Bahasa Indonesia</a></li>
+          <li><a href="../../de/android-microphone/" hreflang="de" lang="de">Deutsch</a></li>
+        </ul>
+      </details>
+    </div>
+  </header>
+
+  <main>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../">Plugcam</a><span class="sep" aria-hidden="true">/</span><span aria-current="page">Mikrofon Android di PC</span></nav>
+
+    <div class="guide-head">
+      <h1>Cara menjadikan HP Android sebagai mikrofon PC, tanpa aplikasi di HP</h1>
+      <p class="lede">Plugcam adalah aplikasi desktop grafis (GUI) yang mengirim mikrofon HP Android ke Windows atau Linux lewat USB atau Wi-Fi, sendiri atau bersama kamera. Tidak ada aplikasi yang dipasang di HP. Mode mikrofon saja berjalan di Android 11+ (dengan kamera: Android 12+).</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Unduh Plugcam</a>
+        <a class="btn" href="../">Ringkasan</a>
+      </div>
+    </div>
+
+    <div class="guide-body">
+      <section id="how-it-works">
+        <h2>Cara kerjanya</h2>
+
+<p>Plugcam punya tombol kamera dan mikrofon terpisah di jendela aplikasi dan di tray. Pakai salah satu atau keduanya; saat mikrofon mati, tidak ada beban audio sama sekali. Dilengkapi pengatur gain dengan limiter lembut dan pilihan preset mikrofon HP. Hanya mikrofon HP yang dikirim, bukan suara yang diputar di HP.</p>
+      </section>
+      <section id="windows">
+        <h2>Penyiapan di Windows</h2>
+
+<p>Windows belum punya mikrofon virtual bawaan, jadi Plugcam mengirim suara Anda ke kabel audio virtual.</p>
+<ol>
+  <li><a href="https://github.com/Qwinty/plugcam/releases/latest">Pasang Plugcam</a> (<a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">verifikasi unduhan</a>) lalu sambungkan HP lewat USB atau Wi-Fi.</li>
+  <li>Klik tombol mikrofon. Jika sudah ada VB-CABLE, Voicemeeter, atau Steam Streaming Microphone, Plugcam langsung memakainya. Jika belum, Plugcam menawarkan pemasangan VB-CABLE gratis resmi (tanda tangan diverifikasi dan speaker bawaan tetap aman; Windows mungkin meminta restart).</li>
+  <li>Biarkan kamera mati untuk mikrofon saja, atau nyalakan keduanya.</li>
+  <li>Di Discord, Zoom, OBS, atau browser, pilih <b>CABLE Output</b> (atau kabel virtual Anda) sebagai mikrofon.</li>
+  <li>Bicara dan atur gain di Pengaturan → Mikrofon.</li>
+</ol>
+      </section>
+      <section id="linux">
+        <h2>Penyiapan di Linux</h2>
+
+<p>Di Linux mikrofon tidak butuh <code>sudo</code> atau DKMS: perangkat <code>Plugcam Microphone</code> langsung muncul lewat PipeWire atau PulseAudio. Lihat juga <a href="../../linux/" hreflang="en">panduan Linux (EN)</a>.</p>
+      </section>
+      <section id="connection">
+        <h2>USB atau Wi-Fi</h2>
+
+<ul>
+  <li><b>Kabel USB:</b> aktifkan Opsi developer → Debugging USB di HP, colokkan kabel data, lalu ketuk <b>Izinkan</b>.</li>
+  <li><b>Wi-Fi:</b> di jaringan yang sama, buka <b>Ponsel dan Wi-Fi</b> di Plugcam lalu pasangkan sekali dengan kode QR atau kode 6 digit (Debugging nirkabel). Setelah itu tersambung otomatis.</li>
+</ul>
+      </section>
+      <section id="compare">
+        <h2>Perbandingan Plugcam dengan WO Mic dan AudioRelay</h2>
+
+<p>Diperiksa pada Desember 2026 dengan tautan ke situs resmi masing-masing.</p>
+<div class="table compact">
+<table>
+  <thead>
+    <tr><th></th><th class="us">Plugcam</th><th><a href="https://wolicheng.com/womic/">WO Mic</a></th><th><a href="https://audiorelay.net/">AudioRelay</a></th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Aplikasi di HP</th><td class="us">tidak ada</td><td>ada</td><td>ada (Android 5+)</td></tr>
+    <tr><th scope="row">PC</th><td class="us">Windows 10/11, Linux (x64)</td><td>hanya Windows (Linux dihentikan)</td><td>Windows, Linux, macOS</td></tr>
+    <tr><th scope="row">Batas &amp; iklan</th><td class="us">tanpa iklan &amp; tanpa batas waktu</td><td>freeware</td><td>ada iklan &amp; batas waktu di versi gratis</td></tr>
+    <tr><th scope="row">Open source</th><td class="us">ya, Apache-2.0</td><td>tidak</td><td>tidak</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note">WO Mic mendukung Bluetooth dan Android versi lama; AudioRelay juga bisa memutar suara PC ke HP dan mendukung macOS. Pilih Plugcam jika Anda tidak ingin memasang APK di HP, butuh open source tanpa iklan, atau ingin webcam dan mikrofon sekaligus.</p>
+      </section>
+      <section id="faq">
+        <h2>Pertanyaan umum</h2>
+        <div class="faq">
+            <div>
+              <h3>Apakah perlu memasang aplikasi di HP Android?</h3>
+              <p>Tidak. Plugcam menjalankan server sementara lewat debugging USB selama streaming dan menghapusnya saat berhenti. Tanpa APK dan tanpa root.</p>
+            </div>
+            <div>
+              <h3>Apakah perlu VB-CABLE jika sudah pakai Voicemeeter atau Steam Streaming Microphone?</h3>
+              <p>Tidak. Plugcam langsung memakai kabel virtual yang sudah terpasang.</p>
+            </div>
+            <div>
+              <h3>Apakah benar-benar gratis tanpa iklan dan batas waktu?</h3>
+              <p>Ya, gratis dan open source (Apache-2.0), tanpa iklan, tanpa batas waktu, tanpa akun, dan tanpa telemetri.</p>
+            </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="final">
+      <h2>Coba dengan HP Anda</h2>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Unduh Plugcam</a>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-guides">Panduan: <a href="../../linux/" hreflang="en">Penyiapan Linux</a> · <a href="./" hreflang="id" aria-current="page">Mikrofon Android di PC</a> · <a href="../../droidcam-alternative/" hreflang="en">Alternatif DroidCam &amp; WO Mic</a> · <a href="../../troubleshooting/" hreflang="en">Pemecahan masalah</a></div>
+    <div class="footer-meta">
+      <span>Plugcam adalah perangkat lunak bebas berlisensi <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, oleh Maxim Esipov.</span>
+      <span>Diperbarui 16 Desember 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+    </div>
+  </footer>
+</div>
+<script>
+(function () {
+  var menu = document.querySelector('.lang-switch');
+  if (!menu) return;
+  document.addEventListener('click', function (e) { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); }
+  });
+})();
+</script>
+</body>
+</html>

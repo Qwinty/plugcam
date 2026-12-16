@@ -1,22 +1,30 @@
-// Strings may hold trusted inline HTML. Placeholders: {version} {win} {deb} {date} {langs} {linuxGuide} {micGuide}.
+// Strings may hold trusted inline HTML. Placeholders: {version} {win} {zip} {deb} {appImage} {date} {langs} {linuxGuide} {micGuide}.
 export default {
   size: { unit: 'MB', decimal: '.', sep: ' ' },
   months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
   dateFormat: '{y}年{M}月{d}日',
 
   title: 'Plugcam：把安卓手机变成 Windows 和 Linux 的摄像头和麦克风（免费开源，手机无需装 App）',
-  description: 'Plugcam 通过 USB 或 Wi-Fi 把安卓手机变成 Windows 或 Linux 电脑的摄像头和麦克风。手机上无需安装应用，不用 OBS，没有水印。免费开源（Apache-2.0），基于 scrcpy。DroidCam、Iriun 和 iVCam 的替代品。',
+  description: "Plugcam 是一款免费开源的图形界面桌面应用（GUI），通过 USB 或 Wi-Fi 将安卓手机变成 Windows 和 Linux 的摄像头与麦克风。手机无需装 App，无需命令行，不用 OBS，没有水印。DroidCam、Iriun、iVCam 和 WO Mic 的开源替代品。",
   ogTitle: 'Plugcam：把安卓手机变成 Windows 和 Linux 的摄像头和麦克风',
   ogDescription: '通过 USB 或 Wi-Fi 传输摄像头和麦克风，一个按钮。手机上无需安装应用，不用 OBS，没有水印。免费开源。',
-  ldDescription: '通过 USB 或 Wi-Fi 把安卓手机变成 Windows 或 Linux 的摄像头和麦克风，手机上无需安装应用，不用 OBS，没有水印。基于 scrcpy。',
+  ldDescription: "免费开源的图形界面桌面应用（GUI），通过 USB 或 Wi-Fi 将安卓手机变成 Windows 或 Linux 的摄像头和麦克风，手机无需装应用，不用 OBS，没有水印。",
 
   langLabel: '语言',
   nav: { compare: '对比', faq: '常见问题' },
 
   h1: '把安卓手机变成 Windows 和 Linux 的摄像头和麦克风',
-  lede: '摄像头、麦克风或两者兼有，通过 USB 数据线或 Wi-Fi，一个按钮。手机上无需安装应用，不用 OBS，没有水印。Plugcam 是基于 scrcpy 的免费开源软件，可以替代 DroidCam、Iriun 和 iVCam。',
+  lede: "面向 Windows 和 Linux 的图形界面桌面应用（GUI）——摄像头、麦克风或两者兼有，USB 或 Wi-Fi 一键开启。手机无需装 App，无需命令行，不用 OBS，没有水印。DroidCam、Iriun、iVCam 和 WO Mic 的免费开源替代品。",
   download: '下载 Plugcam',
   source: '在 GitHub 查看源码',
+  dl: {
+    winExe: "Windows 安装程序 ({win})",
+    winZip: "便携版 .zip ({zip})",
+    linDeb: "Linux .deb ({deb})",
+    linAppImage: "AppImage ({appImage})",
+    all: "所有版本与 SHA-256",
+    note: "Windows 安装包暂未签名 — 请先<a href=\"https://github.com/Qwinty/plugcam/blob/main/SECURITY.md\">校验 SHA-256</a>；首次运行可能出现 SmartScreen 提示（更多信息 → 仍要运行）。",
+  },
   meta: '版本 {version} · Windows 版 {win}，Linux 版 .deb {deb} · Android 12+（仅麦克风 11+） · Apache-2.0',
   shotAlt: 'Plugcam 主窗口，左侧为预览区，右侧是摄像头、麦克风、镜头和色彩控制项',
 
@@ -87,10 +95,18 @@ export default {
       ['Plugcam 支持 iPhone 或 macOS 吗？', '不支持，Plugcam 需要安卓手机和装有 Windows 或 Linux 的电脑。在 Mac 上搭配 iPhone，可以直接使用系统内置的连续互通相机。'],
       ['Plugcam 支持哪些安卓手机？', '摄像头采集需要 Android 12 或更高版本（因为 scrcpy 从 Android 12 起才能采集摄像头）；仅麦克风模式支持 Android 11 及以上版本。它基于 OnePlus 11R（Android 15）和 Chrome 开发并测试，其他手机应该也能正常工作。有些手机会列出一些不向第三方应用输出画面的镜头；Plugcam 会发现这种情况，隐藏该镜头并切换到主摄。如果你的手机或软件无法正常工作，请<a href="https://github.com/Qwinty/plugcam/issues">提交 issue</a>，并注明手机型号和软件。在 Plugcam 中，设置 → 诊断 → 保存报告会生成一个可附加的文件。'],
       ['安全吗？', '安全。Plugcam 没有服务器，也没有遥测：视频和声音只从你的手机传到你的电脑。它只会在检查 GitHub 更新时联网（可以关闭），以及在你要求时从 VB-Audio 下载 VB-CABLE。由于 Plugcam 尚未进行代码签名，Windows 可能会提示“Windows 已保护你的电脑”：点击<b>更多信息 → 仍要运行</b>即可。代码已在 <a href="https://github.com/Qwinty/plugcam">GitHub</a> 上开源，<a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">安全政策</a>说明了如何验证下载的文件。'],
+      ["Plugcam 是 scrcpy 的图形界面（GUI）吗？", "Plugcam 是一款独立的图形界面桌面应用（GUI），带有实时预览、一键开关摄像头和麦克风、镜头/变焦/裁剪/色彩调节、Wi-Fi 配对与托盘图标，日常使用无需命令行。它在底层仅通过 ADB 运行 <code>scrcpy-server</code> 以实现手机免装 APK 采集，并内置原生 Rust 解码器、DirectShow / <code>v4l2loopback</code> 虚拟摄像头与虚拟麦克风。"],
     ],
   },
 
-  guides: { label: '指南', linux: 'Linux 安装说明', mic: '在电脑上使用 Android 手机麦克风', langNote: '（英文）' },
+  guides: {
+    label: "指南",
+    linux: "Linux 安装说明",
+    mic: "Android 手机麦克风指南",
+    alt: "DroidCam 与 WO Mic 对比",
+    trouble: "故障排查与兼容性",
+    langNote: "（英文）",
+  },
 
   final: '用你的手机试试看',
   footer: {

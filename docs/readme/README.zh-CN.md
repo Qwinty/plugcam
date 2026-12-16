@@ -5,9 +5,9 @@
 <h1 align="center">Plugcam</h1>
 
 <p align="center">
-  <b>把安卓手机变成 Windows 和 Linux 的摄像头和麦克风。</b><br>
-  USB 或 Wi-Fi，一个按钮。手机上无需安装应用，不用 OBS，没有水印。<br>
-  免费开源的 DroidCam、Iriun 和 iVCam 替代品。
+  <b>图形界面桌面应用（GUI）：把安卓手机变成 Windows 和 Linux 的摄像头和麦克风。</b><br>
+  USB 或 Wi-Fi，一个按钮。手机上无需安装应用，无需命令行，不用 OBS，没有水印。<br>
+  免费开源的 DroidCam、Iriun、iVCam 和 WO Mic 替代品。
 </p>
 
 <p align="center">
@@ -218,6 +218,10 @@ Windows 上支持读取 DirectShow 摄像头的桌面软件和浏览器：Zoom�
 ### 支持哪些安卓手机？
 
 摄像头需要 Android 12+（scrcpy 要求）；仅麦克风模式支持 Android 11+。主要在 OnePlus 11R（Android 15）与 Chrome 上开发测试，其他 Android 12+ 手机应可正常使用。如遇兼容问题，欢迎在 [Issues](https://github.com/Qwinty/plugcam/issues/new/choose) 反馈。
+
+### Plugcam 是 scrcpy 的图形界面（GUI）吗？
+
+Plugcam 是一款独立的图形界面桌面应用（GUI），带有实时预览、一键开关摄像头和麦克风、镜头/变焦/裁剪/色彩调节、Wi-Fi 配对与托盘图标，日常使用无需命令行。它在底层仅通过 ADB 运行 `scrcpy-server` 以实现手机免装 APK 采集，并内置原生 Rust 解码器、DirectShow / `v4l2loopback` 虚拟摄像头与虚拟麦克风。
 
 ### Plugcam 安全吗？
 
