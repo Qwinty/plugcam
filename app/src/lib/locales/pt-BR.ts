@@ -117,6 +117,7 @@ const ptBR: Messages = {
   "set.video": "Vídeo",
   "set.bitrate": "Taxa de bits",
   "set.bitrate.manual": "Taxa de bits manual",
+  "set.bitrate.auto.hint": "Ajustada automaticamente para a resolução e a conexão",
   "set.bitrate.hint": "Mais alta é mais nítida, mas precisa de um bom cabo ou Wi-Fi",
   "set.codec": "Codec de vídeo",
   "set.codec.h264": "H.264",

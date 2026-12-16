@@ -117,6 +117,7 @@ const ja: Messages = {
   "set.video": "ビデオ",
   "set.bitrate": "ビットレート",
   "set.bitrate.manual": "手動ビットレート",
+  "set.bitrate.auto.hint": "解像度と接続に合わせて自動で調整されます",
   "set.bitrate.hint": "高いほど鮮明ですが、良いケーブルや Wi-Fi が必要です",
   "set.codec": "映像コーデック",
   "set.codec.h264": "H.264",

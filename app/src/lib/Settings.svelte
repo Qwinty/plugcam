@@ -180,7 +180,7 @@
     <div class="card">
       <Toggle
         label={t("set.bitrate.manual")}
-        hint={t("set.bitrate.hint")}
+        hint={t(s.bitrateMbps !== null ? "set.bitrate.hint" : "set.bitrate.auto.hint")}
         checked={s.bitrateMbps !== null}
         onchange={(manual) => api.updateSettings({ bitrateMbps: manual ? 12 : null })} />
       {#if s.bitrateMbps !== null}

@@ -26,7 +26,8 @@ export const SCREENS = [
   { name: "settings-mic", fixture: "settingsMic", click: ["aside header .icon-btn", "aside header .icon-btn"], ready: [
     '[data-testid="mic-gain"] input[type="range"]',
     'aside select:has(option[value="unprocessed"])',
-  ], scroll: '[data-testid="mic-gain"]' },
+  ], scroll: '[data-testid="mic-gain"]',
+    shots: [{ name: "settings-video-auto", selector: "aside .section:has(.card)", width: 980 }] },
   { name: "phones-qr", fixture: "base", click: ["aside header .icon-btn", "aside header .phone"], ready: ".qr svg", scroll: "aside .section:has(.seg)",
     shots: [{ name: "phones-list", selector: "aside header", width: 980 }] },
   { name: "phones-code", click: ".seg button:nth-child(2)", ready: "input.code", scroll: "aside .section:has(.seg)" },
@@ -107,7 +108,7 @@ export const FIXTURES = {
   settingsMic(base) {
     return {
       ...base,
-      settings: { ...base.settings, micEnabled: true },
+      settings: { ...base.settings, bitrateMbps: null, micEnabled: true },
       micOn: true,
       mic: { ...base.mic, supported: true, status: { kind: "live" }, device: cable, devices: [cable], backend: "wasapi" },
     };

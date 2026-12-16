@@ -117,6 +117,7 @@ const ru: Messages = {
   "set.video": "Видео",
   "set.bitrate": "Битрейт",
   "set.bitrate.manual": "Ручной битрейт",
+  "set.bitrate.auto.hint": "Подбирается автоматически под разрешение и соединение",
   "set.bitrate.hint": "Больше — чётче картинка, но нужен хороший кабель или Wi-Fi",
   "set.codec": "Видеокодек",
   "set.codec.h264": "H.264",

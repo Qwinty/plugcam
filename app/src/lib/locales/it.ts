@@ -117,6 +117,7 @@ const it: Messages = {
   "set.video": "Video",
   "set.bitrate": "Bitrate",
   "set.bitrate.manual": "Bitrate manuale",
+  "set.bitrate.auto.hint": "Regolato automaticamente in base a risoluzione e connessione",
   "set.bitrate.hint": "Più alto è più nitido, ma serve un buon cavo o Wi-Fi",
   "set.codec": "Codec video",
   "set.codec.h264": "H.264",

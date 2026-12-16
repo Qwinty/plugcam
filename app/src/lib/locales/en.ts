@@ -117,6 +117,7 @@ const en = {
   "set.video": "Video",
   "set.bitrate": "Bit rate",
   "set.bitrate.manual": "Manual bit rate",
+  "set.bitrate.auto.hint": "Picked automatically for the resolution and connection",
   "set.bitrate.hint": "Higher is sharper but needs a good cable or Wi-Fi",
   "set.codec": "Video codec",
   "set.codec.h264": "H.264",
