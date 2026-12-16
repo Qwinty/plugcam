@@ -22,6 +22,17 @@ use crate::vmic::{self, InstallOutcome};
 
 /// Passed by the autostart entry so the app starts in the tray.
 const MINIMIZED_ARG: &str = "--minimized";
+const PREVIEW_PACKET_MAGIC: [u8; 4] = *b"PGEN";
+
+/// Prefixes a preview JPEG with its monotonic slot generation so the window can drop a
+/// pre-pause frame delayed across Tauri's async raw channel.
+fn frame_preview_packet(generation: u64, jpeg: &[u8]) -> Vec<u8> {
+    let mut packet = Vec::with_capacity(PREVIEW_PACKET_MAGIC.len() + size_of::<u64>() + jpeg.len());
+    packet.extend_from_slice(&PREVIEW_PACKET_MAGIC);
+    packet.extend_from_slice(&generation.to_le_bytes());
+    packet.extend_from_slice(jpeg);
+    packet
+}
 
 /// Where preview JPEGs go; replaced when the window reloads.
 #[derive(Default)]
@@ -170,6 +181,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_state,
             set_camera,
+            set_video_paused,
             set_mic,
             refresh_mic_devices,
             install_vb_cable,
@@ -267,7 +279,10 @@ fn start_preview_thread(app: AppHandle, controller: Arc<Controller>) {
             let mut buf = Vec::new();
             let holder = app.state::<PreviewChannel>();
             loop {
-                let Some((w, h)) = controller.preview.take(&mut buf, || encoder.release()) else { continue };
+                let Some((w, h, frame_gen)) = controller.preview.take(&mut buf, || encoder.release()) else { continue };
+                if controller.preview.generation() != frame_gen || controller.is_video_paused() {
+                    continue;
+                }
                 let channel = holder.0.lock().unwrap().clone();
                 let Some(ch) = channel else { continue };
                 encoder.set_max_width(controller.preview.width());
@@ -278,7 +293,11 @@ fn start_preview_thread(app: AppHandle, controller: Arc<Controller>) {
                         continue;
                     }
                 };
-                if ch.send(InvokeResponseBody::Raw(jpeg)).is_err() {
+                if controller.preview.generation() != frame_gen || controller.is_video_paused() {
+                    continue;
+                }
+                let packet = frame_preview_packet(frame_gen, &jpeg);
+                if ch.send(InvokeResponseBody::Raw(packet)).is_err() {
                     let channel = holder.0.lock().unwrap();
                     if channel.as_ref().is_some_and(|current| current.id() == ch.id()) {
                         controller.preview.set_enabled(false);
@@ -302,6 +321,12 @@ async fn set_camera(c: Ctl<'_>, on: bool) -> Result<(), String> {
     // Starting/stopping waits for threads and adb; keep it off the UI thread.
     let c = c.inner().clone();
     tauri::async_runtime::spawn_blocking(move || c.set_camera_on(on)).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn set_video_paused(c: Ctl<'_>, paused: bool) -> Result<(), String> {
+    let c = c.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || c.set_video_paused(paused)).await.map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -475,4 +500,20 @@ async fn save_report(c: Ctl<'_>) -> Result<String, String> {
 #[tauri::command]
 fn open_log_folder() -> Result<(), String> {
     report::open_log_folder()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn preview_packet_prefixes_magic_and_le_generation_before_jpeg() {
+        let jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10];
+        let generation = 0x0102_0304_0506_0708_u64;
+        let packet = frame_preview_packet(generation, &jpeg);
+        assert_eq!(packet.len(), 12 + jpeg.len());
+        assert_eq!(&packet[..4], b"PGEN");
+        assert_eq!(u64::from_le_bytes(packet[4..12].try_into().unwrap()), generation);
+        assert_eq!(&packet[12..], &jpeg);
+    }
 }

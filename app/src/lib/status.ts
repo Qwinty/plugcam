@@ -132,6 +132,7 @@ export function statusInfo(s: Snapshot): StatusInfo {
 
   switch (s.status.kind) {
     case "streaming":
+      if (s.videoPaused) return { tone: "warn", title: t("video.paused"), hint: t("video.paused.hint") };
       // The frame rate is on the chip over the video.
       return { tone: "live", title: t("status.streaming"), hint: micLive(s) ? t("status.mic.both") : "" };
     case "connecting":

@@ -159,6 +159,7 @@ fn run(args: Args) -> Result<(), String> {
             manual_bitrate: args.camera.bit_rate,
             mic: None,
             keep_last_frame: false,
+            video_paused: false,
             mirror,
             rotation: 0,
             color: Default::default(),

@@ -2,6 +2,9 @@
 
 import { invoke, Channel } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { decodePreviewPacket, type PreviewPacket } from "./previewGate";
+
+export { decodePreviewPacket, type PreviewPacket };
 
 export interface Settings {
   onboardingDone: boolean;
@@ -194,6 +197,10 @@ export type Os = "windows" | "linux";
 export interface Snapshot {
   settings: Settings;
   cameraOn: boolean;
+  /** The camera stays on but apps see a neutral slate instead of the picture; the microphone is untouched. */
+  videoPaused: boolean;
+  /** Monotonic preview generation; bumps on every preview clear so delayed pre-pause JPEGs are dropped. */
+  previewGeneration: number;
   micOn: boolean;
   mic: MicView;
   status: Status | null;
@@ -252,6 +259,7 @@ export interface Snapshot {
 
 export const getState = () => invoke<Snapshot>("get_state");
 export const setCamera = (on: boolean) => invoke<void>("set_camera", { on });
+export const setVideoPaused = (paused: boolean) => invoke<void>("set_video_paused", { paused });
 export const setMic = (on: boolean) => invoke<void>("set_mic", { on });
 export const refreshMicDevices = () => invoke<void>("refresh_mic_devices");
 export const installVbCable = (): Promise<InstallOutcome> => invoke("install_vb_cable");
@@ -315,14 +323,16 @@ export function onState(cb: (s: Snapshot) => void): Promise<UnlistenFn> {
   return listen<Snapshot>("state", (e) => cb(e.payload));
 }
 
-export function onPreviewClear(cb: () => void): Promise<UnlistenFn> {
-  return listen("preview-clear", () => cb());
+export function onPreviewClear(cb: (gen: number) => void): Promise<UnlistenFn> {
+  return listen<number>("preview-clear", (e) => {
+    cb(typeof e.payload === "number" && Number.isFinite(e.payload) ? e.payload : 0);
+  });
 }
 
-/** JPEG frames of the preview, as raw bytes. */
-export function subscribePreview(cb: (jpeg: ArrayBuffer) => void): Promise<void> {
+/** Generation-tagged JPEG frames of the preview, as raw bytes. */
+export function subscribePreview(cb: (frame: PreviewPacket) => void): Promise<void> {
   const channel = new Channel<ArrayBuffer>();
-  channel.onmessage = cb;
+  channel.onmessage = (raw) => cb(decodePreviewPacket(raw));
   return invoke("subscribe_preview", { channel });
 }
 

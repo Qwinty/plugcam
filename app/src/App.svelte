@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { Pause } from "@lucide/svelte";
   import * as api from "./lib/api";
   import type { Snapshot, UpdateView } from "./lib/api";
   import { setLanguage, setOs, t } from "./lib/i18n";
@@ -154,6 +155,8 @@
           <Preview
             cameraOn={snap.cameraOn}
             streaming={snap.cameraOn && snap.status?.kind === "streaming"}
+            paused={snap.cameraOn && snap.videoPaused}
+            previewGeneration={snap.previewGeneration}
             live={snap.fps > 0 ? t("live.fps", { fps: Math.round(snap.fps) }) : t("live")}
             {lag}
             empty={emptyStage(snap)}
@@ -165,7 +168,18 @@
             frame={[snap.settings.vcamWidth, snap.settings.vcamHeight]}
             picture={shownPicture(snap)}
             mic={micLive(snap) ? { name: micAppName(snap), meter: shownMeter } : null} />
-          <p class="apps">{appsLine(snap)}</p>
+          <div class="stage-bar">
+            <p class="apps">{appsLine(snap)}</p>
+            {#if snap.cameraOn && !snap.videoPaused}
+              <button
+                class="icon-btn outlined pause-btn"
+                title={t("video.pause")}
+                aria-label={t("video.pause")}
+                onclick={() => api.setVideoPaused(true).catch((e) => console.error("pausing the video:", e))}>
+                <Pause size={16} aria-hidden="true" />
+              </button>
+            {/if}
+          </div>
         </div>
         <aside>
           {#if screen === "settings"}
@@ -226,12 +240,24 @@
   .video > :global(.stage) {
     flex: 1;
   }
+  .stage-bar {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) 32px;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+  }
   .apps {
+    grid-column: 2;
+    min-width: 0;
     margin: 0;
     font-size: 12px;
     color: var(--text-2);
     text-align: center;
     text-wrap: balance;
+  }
+  .pause-btn {
+    grid-column: 3;
   }
   aside {
     overflow-y: auto;

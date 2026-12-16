@@ -304,6 +304,62 @@ pub(crate) fn shown_picture((w, h): (u32, u32), rotation: u16) -> (u32, u32) {
     if matches!(rotation, 90 | 270) { (h, w) } else { (w, h) }
 }
 
+/// The pause slate's background; matches the app's neutral stage color `#2a2a2a`.
+const SLATE_BACKGROUND: u8 = 0x2A;
+const SLATE_GLYPH: u8 = 0x70;
+
+/// Fills a BGR24 frame with a calm neutral gray and a muted "camera off" glyph in the middle:
+/// a camera body and lens struck through by a slash. No text and no branding, so any app can
+/// show it as is. Every pixel stays gray (`B == G == R`).
+pub(crate) fn paint_slate(out: &mut [u8], w: u32, h: u32) {
+    type P = (f32, f32);
+    let dot = |a: P, b: P| a.0 * b.0 + a.1 * b.1;
+    let sub = |a: P, b: P| (a.0 - b.0, a.1 - b.1);
+    let len = |a: P| a.0.hypot(a.1);
+    let coverage = |signed_distance: f32| (0.5 - signed_distance).clamp(0.0, 1.0);
+
+    out.fill(SLATE_BACKGROUND);
+    let s = w.min(h) as f32 * 0.2;
+    let (cx, cy) = (w as f32 / 2.0, h as f32 / 2.0);
+    let reach = s * 0.8;
+    let range = |center: f32, limit: u32| ((center - reach).floor().max(0.0) as u32)..(((center + reach).ceil() as u32).min(limit));
+
+    // Rounded camera body, lens triangle pointing at it, slash through the middle.
+    let (body_center, body_half, body_radius) = ((-0.15 * s, 0.0), (0.42 * s, 0.30 * s), 0.09 * s);
+    let lens = [(0.31 * s, 0.0), (0.57 * s, -0.20 * s), (0.57 * s, 0.20 * s)];
+    let lens_middle = ((lens[0].0 + lens[1].0 + lens[2].0) / 3.0, 0.0);
+    let (slash_from, slash_to) = ((-0.5 * s, -0.5 * s), (0.5 * s, 0.5 * s));
+    let slash_half = (0.04 * s).max(0.75);
+    let gap_half = slash_half + (0.05 * s).max(1.0);
+
+    for y in range(cy, h) {
+        for x in range(cx, w) {
+            let p = (x as f32 + 0.5 - cx, y as f32 + 0.5 - cy);
+            let q = sub(p, body_center);
+            let q = (q.0.abs() - body_half.0 + body_radius, q.1.abs() - body_half.1 + body_radius);
+            let body = len((q.0.max(0.0), q.1.max(0.0))) + q.0.max(q.1).min(0.0) - body_radius;
+            let lens_distance = (0..3)
+                .map(|i| {
+                    let (a, b) = (lens[i], lens[(i + 1) % 3]);
+                    let edge = sub(b, a);
+                    let normal = (edge.1 / len(edge), -edge.0 / len(edge));
+                    let outward = if dot(normal, sub(lens_middle, a)) > 0.0 { -1.0 } else { 1.0 };
+                    outward * dot(normal, sub(p, a))
+                })
+                .fold(f32::MIN, f32::max);
+
+            let along = sub(slash_to, slash_from);
+            let t = (dot(sub(p, slash_from), along) / dot(along, along)).clamp(0.0, 1.0);
+            let slash = len(sub(p, (slash_from.0 + along.0 * t, slash_from.1 + along.1 * t)));
+
+            let camera = coverage(body.min(lens_distance)) * (1.0 - coverage(slash - gap_half));
+            let level = f32::from(SLATE_GLYPH - SLATE_BACKGROUND) * camera.max(coverage(slash - slash_half));
+            let i = (y as usize * w as usize + x as usize) * 3;
+            out[i..i + 3].fill(SLATE_BACKGROUND + level.round() as u8);
+        }
+    }
+}
+
 pub struct FrameConverter {
     out_width: u32,
     out_height: u32,
@@ -311,6 +367,8 @@ pub struct FrameConverter {
     /// Clockwise degrees: 0, 90, 180 or 270.
     rotation: u16,
     placement: Option<Placement>,
+    /// Whether `out` currently holds the neutral pause slate (cleared by `convert` and `dim`).
+    holds_slate: bool,
     color: ColorAdjust,
     crop: Crop,
     luts: Option<ColorLuts>,
@@ -340,6 +398,7 @@ impl FrameConverter {
             mirror: false,
             rotation: 0,
             placement: None,
+            holds_slate: false,
             color: ColorAdjust::default(),
             crop: Crop::default(),
             luts: None,
@@ -421,13 +480,31 @@ impl FrameConverter {
         &self.out
     }
 
+    /// Whether `out` currently holds the neutral pause slate.
+    pub(crate) fn holds_slate(&self) -> bool {
+        self.holds_slate
+    }
+
     /// Darkens the last output frame in place; shown while the phone is disconnected.
     pub fn dim(&mut self) -> &[u8] {
+        self.holds_slate = false;
         self.out.iter_mut().for_each(|p| *p /= 3);
         &self.out
     }
 
+    /// Paints the neutral pause slate over the output frame when it is not already there. The
+    /// next `convert` repaints the bars, so no slate pixel survives around a resumed picture.
+    pub fn show_slate(&mut self) -> &[u8] {
+        if !self.holds_slate {
+            paint_slate(&mut self.out, self.out_width, self.out_height);
+            self.placement = None;
+            self.holds_slate = true;
+        }
+        &self.out
+    }
+
     pub fn convert(&mut self, frame: &Nv12Frame) -> Result<&[u8], FrameError> {
+        self.holds_slate = false;
         // The part of the picture that is kept; all of it unless cropped (or it already was).
         let (cx, cy, w, h) = if frame.prescaled {
             (0, 0, frame.width, frame.height)
@@ -1501,5 +1578,48 @@ mod tests {
             };
             assert_eq!(bars, c.bars, "{}: bars", c.name);
         }
+    }
+
+    #[test]
+    fn slate_is_neutral_with_centered_glyph() {
+        for (w, h) in [(1280, 720), (1920, 1080), (1080, 1920), (1080, 1080), (3840, 2160), (4, 4)] {
+            let mut out = vec![0u8; (w * h * 3) as usize];
+            paint_slate(&mut out, w, h);
+            assert_eq!(out.len(), (w * h * 3) as usize);
+            assert!(out.as_chunks::<3>().0.iter().all(|p| p[0] == p[1] && p[1] == p[2]), "{w}x{h} has a colored pixel");
+            for (x, y) in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)] {
+                assert_eq!(pixel(&out, w, x, y), [SLATE_BACKGROUND; 3], "{w}x{h} corner");
+            }
+            if w > 4 {
+                let center = pixel(&out, w, w / 2, h / 2)[0];
+                assert!(center > SLATE_BACKGROUND && center <= SLATE_GLYPH, "{w}x{h} center {center:#x}");
+                let glyph = out.as_chunks::<3>().0.iter().filter(|p| p[0] > SLATE_BACKGROUND).count();
+                assert!(glyph > 0 && glyph * 20 < (w * h) as usize, "{w}x{h}: {glyph} glyph pixels");
+            }
+        }
+    }
+
+    #[test]
+    fn convert_after_slate_repaints_bars() {
+        let (y, uv) = solid(12, 12, [255, 128, 128]);
+        let fresh = FrameConverter::new(16, 12).convert(&frame(12, 12, &y, &uv)).unwrap().to_vec();
+        let mut conv = FrameConverter::new(16, 12);
+        assert!(!conv.holds_slate());
+        conv.convert(&frame(12, 12, &y, &uv)).unwrap();
+        assert!(!conv.holds_slate());
+        let slate = conv.show_slate().to_vec();
+        assert!(conv.holds_slate());
+        assert_eq!(pixel(&slate, 16, 0, 6), [SLATE_BACKGROUND; 3]);
+        assert_eq!(conv.show_slate(), slate);
+        assert!(conv.holds_slate());
+        assert_eq!(conv.convert(&frame(12, 12, &y, &uv)).unwrap(), fresh);
+        assert!(!conv.holds_slate());
+        assert_eq!(pixel(&fresh, 16, 0, 6), [0, 0, 0]);
+        conv.show_slate();
+        assert!(conv.holds_slate());
+        conv.dim();
+        assert!(!conv.holds_slate());
+        assert_eq!(conv.show_slate(), slate);
+        assert!(conv.holds_slate());
     }
 }

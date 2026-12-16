@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 use crate::adb::{self, Adb, Device};
 use crate::audio::AudioBus;
 use crate::decode::VideoDecoder;
-use crate::frame::{ColorAdjust, Crop, FrameConverter, FrameError, Nv12Frame};
+use crate::frame::{ColorAdjust, Crop, FrameConverter, FrameError, Nv12Frame, Prescale};
 use crate::preview::{PreviewSlot, preview_size};
 use crate::scrcpy::protocol::{self, AudioHeader, Codec, ControlMessage, PacketHead};
 use crate::scrcpy::server::{self, CameraParams, MicSource, ServerError, Session, SessionConfig};
@@ -103,6 +103,8 @@ pub struct PipelineConfig {
     pub manual_bitrate: Option<u32>,
     pub mic: Option<PipelineMic>,
     pub keep_last_frame: bool,
+    /// Shows the neutral slate instead of the picture; can change while streaming.
+    pub video_paused: bool,
     pub mirror: bool,
     /// Clockwise degrees, turned on the PC so it can change without restarting the stream.
     pub rotation: u16,
@@ -175,6 +177,7 @@ pub struct Stats {
 
 struct Shared {
     stop: AtomicBool,
+    video_paused: AtomicBool,
     mirror: AtomicBool,
     rotation: AtomicU16,
     /// `ColorAdjust::to_bits`.
@@ -190,9 +193,81 @@ struct Shared {
     stats: Mutex<Stats>,
 }
 
+impl Shared {
+    fn paused(&self) -> bool {
+        self.video_paused.load(Ordering::SeqCst)
+    }
+}
+
+/// Serializes virtual camera writes against immediate pause transitions: pausing paints and
+/// publishes the neutral slate synchronously under the camera lock, and every live or dimmed send
+/// rechecks the flag under the same lock so an in-flight frame can never overwrite the slate.
+struct PauseVcam<V> {
+    vcam: Mutex<V>,
+}
+
+impl<V> PauseVcam<V> {
+    fn new(vcam: V) -> Self {
+        Self { vcam: Mutex::new(vcam) }
+    }
+
+    fn into_inner(self) -> Option<V> {
+        self.vcam.into_inner().ok()
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, V> {
+        self.vcam.lock().unwrap()
+    }
+
+    /// Sets `flag` and, when pausing, immediately publishes the neutral slate under the camera lock.
+    fn set_paused(
+        &self,
+        flag: &AtomicBool,
+        on: bool,
+        dims: impl FnOnce(&V) -> (u32, u32),
+        send: impl FnOnce(&V, &[u8]),
+    ) {
+        flag.store(on, Ordering::SeqCst);
+        if on {
+            let guard = self.vcam.lock().unwrap();
+            if flag.load(Ordering::SeqCst) {
+                let (w, h) = dims(&guard);
+                let mut slate = vec![0u8; w as usize * h as usize * 3];
+                crate::frame::paint_slate(&mut slate, w, h);
+                send(&guard, &slate);
+            }
+        }
+    }
+
+    /// Sends a live frame and runs `on_sent` only if `flag` is still unpaused under the camera
+    /// lock. Returns `false` if pause started before the frame could go out.
+    fn send_if_live(
+        &self,
+        flag: &AtomicBool,
+        frame: &[u8],
+        send: impl FnOnce(&V, &[u8]),
+        on_sent: impl FnOnce(),
+    ) -> bool {
+        let guard = self.vcam.lock().unwrap();
+        if flag.load(Ordering::SeqCst) {
+            return false;
+        }
+        send(&guard, frame);
+        on_sent();
+        true
+    }
+
+    fn with_pause_state<R>(&self, flag: &AtomicBool, f: impl FnOnce(&V, bool) -> R) -> R {
+        let guard = self.vcam.lock().unwrap();
+        let paused = flag.load(Ordering::SeqCst);
+        f(&guard, paused)
+    }
+}
+
 pub struct Pipeline {
     shared: Arc<Shared>,
-    thread: Option<JoinHandle<Option<VirtualCamera>>>,
+    vcam: Option<Arc<PauseVcam<VirtualCamera>>>,
+    thread: Option<JoinHandle<()>>,
 }
 
 impl Pipeline {
@@ -200,6 +275,7 @@ impl Pipeline {
         assert_eq!(config.params.is_some(), vcam.is_some(), "video needs both camera parameters and a virtual camera");
         let shared = Arc::new(Shared {
             stop: AtomicBool::new(false),
+            video_paused: AtomicBool::new(config.video_paused),
             mirror: AtomicBool::new(config.mirror),
             rotation: AtomicU16::new(config.rotation),
             color: AtomicU32::new(config.color.to_bits()),
@@ -210,12 +286,14 @@ impl Pipeline {
             control: Mutex::new(None),
             stats: Mutex::new(Stats::default()),
         });
+        let vcam = vcam.map(|v| Arc::new(PauseVcam::new(v)));
+        let thread_vcam = vcam.clone();
         let thread_shared = shared.clone();
         let thread = std::thread::Builder::new()
             .name("pipeline".into())
-            .spawn(move || run(config, vcam, &thread_shared, on_status))
+            .spawn(move || run(config, thread_vcam.as_deref(), &thread_shared, on_status))
             .expect("spawn pipeline thread");
-        Self { shared, thread: Some(thread) }
+        Self { shared, vcam, thread: Some(thread) }
     }
 
     /// Torch and zoom; fails when no phone is streaming.
@@ -223,6 +301,16 @@ impl Pipeline {
         match self.shared.control.lock().unwrap().as_mut() {
             Some(s) => s.write_all(&msg.serialize()),
             None => Err(io::Error::new(io::ErrorKind::NotConnected, "no phone is streaming")),
+        }
+    }
+
+    /// The virtual camera and preview show a neutral slate while on; the phone keeps streaming
+    /// and decoding so the picture is back with the next frame.
+    pub fn set_video_paused(&self, on: bool) {
+        if let Some(vcam) = &self.vcam {
+            vcam.set_paused(&self.shared.video_paused, on, |v| (v.width(), v.height()), VirtualCamera::send_frame);
+        } else {
+            self.shared.video_paused.store(on, Ordering::SeqCst);
         }
     }
 
@@ -266,7 +354,10 @@ impl Pipeline {
                 let _ = socket.shutdown(Shutdown::Both);
             }
         }
-        self.thread.take().and_then(|t| t.join().ok()).flatten()
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+        self.vcam.take().and_then(|vcam| Arc::try_unwrap(vcam).ok()).and_then(PauseVcam::into_inner)
     }
 }
 
@@ -276,7 +367,7 @@ impl Drop for Pipeline {
     }
 }
 
-fn run(config: PipelineConfig, vcam: Option<VirtualCamera>, shared: &Shared, on_status: impl Fn(&Status)) -> Option<VirtualCamera> {
+fn run(config: PipelineConfig, vcam: Option<&PauseVcam<VirtualCamera>>, shared: &Shared, on_status: impl Fn(&Status)) {
     let mut last_status = None;
     let mut status = |s: Status| {
         if last_status.as_ref() != Some(&s) {
@@ -286,14 +377,7 @@ fn run(config: PipelineConfig, vcam: Option<VirtualCamera>, shared: &Shared, on_
         }
     };
     let stopped = || shared.stop.load(Ordering::SeqCst);
-    let pause = |d: Duration| {
-        let until = Instant::now() + d;
-        while !stopped() && Instant::now() < until {
-            std::thread::sleep(Duration::from_millis(50));
-        }
-    };
-
-    let mut video = vcam.as_ref().map(|vcam| VideoOutput::new(vcam, config.keep_last_frame));
+    let mut video = vcam.map(|vcam| VideoOutput::new(vcam, shared, config.keep_last_frame));
     let mut vcam_gate = VcamGate::default();
     if let Some(mic) = &config.mic {
         (mic.on_audio)(AudioStatus::Starting);
@@ -316,12 +400,15 @@ fn run(config: PipelineConfig, vcam: Option<VirtualCamera>, shared: &Shared, on_
     let mut codec_policy = CodecPolicy::new(pc_h265);
 
     while !stopped() {
+        if let Some(video) = &mut video {
+            video.sync(shared);
+        }
         let (preferred, expected_hw) = shared.target.lock().unwrap().clone();
         if matches!(expected_hw, ExpectedHw::Unverified)
             && preferred.as_deref().is_some_and(wifi::is_plain)
         {
             status(Status::WaitingForDevice);
-            pause(Duration::from_secs(1));
+            wait(shared, &mut video, Duration::from_secs(1));
             continue;
         }
         let usable = |serial: &str| wanted(serial) && !too_old.contains(serial);
@@ -329,12 +416,12 @@ fn run(config: PipelineConfig, vcam: Option<VirtualCamera>, shared: &Shared, on_
             Ok(Some(device)) => device,
             Ok(None) => {
                 status(Status::WaitingForDevice);
-                pause(Duration::from_secs(1));
+                wait(shared, &mut video, Duration::from_secs(1));
                 continue;
             }
             Err(message) => {
                 status(Status::Error { message });
-                pause(RETRY_DELAY);
+                wait(shared, &mut video, RETRY_DELAY);
                 continue;
             }
         };
@@ -345,7 +432,7 @@ fn run(config: PipelineConfig, vcam: Option<VirtualCamera>, shared: &Shared, on_
             log::warn!("refusing plain-TCP {serial}: handset identity does not match picked phone");
             invalidate_transport_guard(&mut shared.target.lock().unwrap(), &serial, &expected_hw);
             status(Status::WaitingForDevice);
-            pause(Duration::from_secs(1));
+            wait(shared, &mut video, Duration::from_secs(1));
             continue;
         }
         let wifi = device.is_wifi();
@@ -414,7 +501,7 @@ fn run(config: PipelineConfig, vcam: Option<VirtualCamera>, shared: &Shared, on_
             log::warn!("{serial} is older than Android 12, not trying it again: {e}");
             too_old.insert(serial);
             if let Some(video) = &mut video {
-                video.dim();
+                video.disconnected(shared);
             }
             continue;
         }
@@ -424,17 +511,17 @@ fn run(config: PipelineConfig, vcam: Option<VirtualCamera>, shared: &Shared, on_
         }
         if !wifi {
             if let Some(video) = &mut video {
-                video.dim();
+                video.disconnected(shared);
             }
             match result {
-                Ok(()) | Err(StreamEnd::Congested | StreamEnd::CodecFallback { .. }) => pause(RETRY_DELAY),
+                Ok(()) | Err(StreamEnd::Congested | StreamEnd::CodecFallback { .. }) => wait(shared, &mut video, RETRY_DELAY),
                 Err(StreamEnd::NoPicture) => {
                     status(Status::NoPicture { serial });
-                    pause(NO_PICTURE_RETRY_DELAY);
+                    wait(shared, &mut video, NO_PICTURE_RETRY_DELAY);
                 }
                 Err(StreamEnd::Broken(e)) => {
                     status(Status::Error { message: e });
-                    pause(RETRY_DELAY);
+                    wait(shared, &mut video, RETRY_DELAY);
                 }
             }
             continue;
@@ -458,14 +545,21 @@ fn run(config: PipelineConfig, vcam: Option<VirtualCamera>, shared: &Shared, on_
             Ok(()) | Err(StreamEnd::Congested | StreamEnd::CodecFallback { .. }) => {}
             Err(StreamEnd::NoPicture) => {
                 if let Some(video) = &mut video {
-                    video.dim();
+                    video.disconnected(shared);
                 }
                 status(Status::NoPicture { serial });
-                pause(NO_PICTURE_RETRY_DELAY);
+                wait(shared, &mut video, NO_PICTURE_RETRY_DELAY);
             }
             Err(StreamEnd::Broken(_)) if !alive => {
                 let still_wanted = || !stopped() && wanted(&serial);
-                match bring_back(&config.adb, &serial, session_hw.as_deref(), &mut status, &pause, &still_wanted) {
+                match bring_back(
+                    &config.adb,
+                    &serial,
+                    session_hw.as_deref(),
+                    &mut status,
+                    &mut |d| wait(shared, &mut video, d),
+                    &still_wanted,
+                ) {
                     Some(back) => {
                         follow_serial(&mut shared.target.lock().unwrap(), &serial, &back, session_hw.as_deref());
                         last_serial = Some(back.clone()); // the same phone: keep its bit rate
@@ -475,7 +569,7 @@ fn run(config: PipelineConfig, vcam: Option<VirtualCamera>, shared: &Shared, on_
                             on_serial(&serial, &back);
                         }
                         if wifi_failures >= 2 {
-                            pause(retry_delay(wifi_failures));
+                            wait(shared, &mut video, retry_delay(wifi_failures));
                         }
                     }
                     None => {
@@ -483,7 +577,7 @@ fn run(config: PipelineConfig, vcam: Option<VirtualCamera>, shared: &Shared, on_
                         // A temporary Transport-bound pick ends when its live transport dies.
                         invalidate_transport_guard(&mut shared.target.lock().unwrap(), &serial, &expected_hw);
                         if let Some(video) = &mut video {
-                            video.dim();
+                            video.disconnected(shared);
                         }
                         status(Status::WaitingForDevice);
                     }
@@ -492,18 +586,29 @@ fn run(config: PipelineConfig, vcam: Option<VirtualCamera>, shared: &Shared, on_
             Err(StreamEnd::Broken(e)) => {
                 if wifi_failures >= 2 {
                     if let Some(video) = &mut video {
-                        video.dim();
+                        video.disconnected(shared);
                     }
                     status(Status::Error { message: e });
                 } else {
                     log::info!("Wi-Fi stream ended, starting again: {e}");
                 }
-                pause(retry_delay(wifi_failures));
+                wait(shared, &mut video, retry_delay(wifi_failures));
             }
         }
     }
     status(Status::Stopped);
-    vcam
+}
+
+/// Sleeps `d` in short steps, putting the pause slate on the virtual camera as soon as pause
+/// is pressed even while no phone is streaming.
+fn wait(shared: &Shared, video: &mut Option<VideoOutput<'_>>, d: Duration) {
+    let until = Instant::now() + d;
+    while !shared.stop.load(Ordering::SeqCst) && Instant::now() < until {
+        if let Some(video) = video {
+            video.sync(shared);
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
 }
 
 /// Connects a Wi-Fi phone that stopped answering again, a few times, as long as it is still
@@ -513,7 +618,7 @@ fn bring_back(
     serial: &str,
     session_hw: Option<&str>,
     status: &mut impl FnMut(Status),
-    pause: &impl Fn(Duration),
+    pause: &mut impl FnMut(Duration),
     still_wanted: &impl Fn() -> bool,
 ) -> Option<String> {
     for attempt in 1..=RECONNECT_TRIES {
@@ -889,35 +994,57 @@ fn deliver(
     converter: &mut FrameConverter,
     preview: &mut PreviewDelivery<'_>,
     uncropped: bool,
-    mut send_frame: impl FnMut(&[u8]),
+    mut send_frame: impl FnMut(&[u8], &mut dyn FnMut()),
 ) -> Result<Instant, FrameError> {
     let slot = preview.slot.filter(|slot| slot.is_enabled());
     let separate_preview = slot.is_some() && uncropped && converter.has_crop() && !picture.prescaled;
     if !separate_preview {
         preview.preview_conv = None;
     }
-    let bgr = converter.convert(picture)?;
-    send_frame(bgr);
-    let sent_at = Instant::now();
-    if let Some(slot) = slot {
-        let (vw, vh) = preview.output_size;
+    converter.convert(picture)?;
+    let (vw, vh) = preview.output_size;
+    let preview_frame = if slot.is_some() {
         if separate_preview {
             let (pw, ph) = preview_size(vw, vh);
             let preview_conv = preview.preview_conv.get_or_insert_with(|| FrameConverter::new(pw, ph));
             converter.copy_adjustments_to(preview_conv);
             match preview_conv.convert(picture) {
-                Ok(pbgr) => slot.offer(pbgr, pw, ph),
+                Ok(pbgr) => Some((pbgr, pw, ph)),
                 Err(e) if !preview.error_logged => {
                     log::warn!("uncropped preview: {e}");
                     preview.error_logged = true;
+                    None
                 }
-                Err(_) => {}
+                Err(_) => None,
             }
         } else {
-            slot.offer(bgr, vw, vh);
+            Some((converter.output(), vw, vh))
         }
+    } else {
+        None
+    };
+    let bgr = converter.output();
+    let mut offer_preview = || {
+        if let (Some(slot), Some((pbgr, pw, ph))) = (slot, preview_frame) {
+            slot.offer(pbgr, pw, ph);
+        }
+    };
+    send_frame(bgr, &mut offer_preview);
+    Ok(Instant::now())
+}
+
+/// Skips GPU crop and scale while paused (keeping decoder references intact) or while the crop
+/// editor needs the full uncropped picture, and restores the configured prescale on resume.
+fn prescale_for_frame(
+    paused: bool,
+    uncropped: bool,
+    picture_size: Option<(u32, u32)>,
+    compute: impl FnOnce(u32, u32) -> Option<Prescale>,
+) -> Option<Prescale> {
+    if paused || uncropped {
+        return None;
     }
-    Ok(sent_at)
+    picture_size.and_then(|(w, h)| compute(w, h))
 }
 
 #[derive(Default)]
@@ -956,22 +1083,66 @@ fn on_picture(
     sent.map(|_| ())
 }
 
+/// Sends the neutral slate once the pause flag is set and `converter` does not already hold it.
+fn sync_slate<V>(
+    vcam: &PauseVcam<V>,
+    flag: &AtomicBool,
+    converter: &mut FrameConverter,
+    send: impl FnOnce(&V, &[u8]),
+) {
+    if !flag.load(Ordering::SeqCst) || converter.holds_slate() {
+        return;
+    }
+    vcam.with_pause_state(flag, |cam, paused| {
+        if paused {
+            send(cam, converter.show_slate());
+        }
+    });
+}
+
+/// The frame to send when the phone is gone: dimmed picture, or the slate itself if paused.
+fn disconnected_frame(converter: &mut FrameConverter, paused: bool) -> &[u8] {
+    if paused { converter.show_slate() } else { converter.dim() }
+}
+
+/// The first frame of a new output: the slate if paused, black unless the last picture stays.
+fn opening_frame(converter: &mut FrameConverter, keep_last_frame: bool, paused: bool) -> Option<&[u8]> {
+    if paused {
+        Some(converter.show_slate())
+    } else {
+        (!keep_last_frame).then(|| converter.output())
+    }
+}
+
 struct VideoOutput<'a> {
-    vcam: &'a VirtualCamera,
+    vcam: &'a PauseVcam<VirtualCamera>,
+    output_size: (u32, u32),
     converter: FrameConverter,
 }
 
 impl<'a> VideoOutput<'a> {
-    fn new(vcam: &'a VirtualCamera, keep_last_frame: bool) -> Self {
-        let converter = FrameConverter::new(vcam.width(), vcam.height());
-        if !keep_last_frame {
-            vcam.send_frame(converter.output());
-        }
-        Self { vcam, converter }
+    fn new(vcam: &'a PauseVcam<VirtualCamera>, shared: &Shared, keep_last_frame: bool) -> Self {
+        let (w, h) = {
+            let cam = vcam.lock();
+            (cam.width(), cam.height())
+        };
+        let mut converter = FrameConverter::new(w, h);
+        vcam.with_pause_state(&shared.video_paused, |cam, paused| {
+            if let Some(frame) = opening_frame(&mut converter, keep_last_frame, paused) {
+                cam.send_frame(frame);
+            }
+        });
+        Self { vcam, output_size: (w, h), converter }
     }
 
-    fn dim(&mut self) {
-        self.vcam.send_frame(self.converter.dim());
+    fn sync(&mut self, shared: &Shared) {
+        sync_slate(self.vcam, &shared.video_paused, &mut self.converter, VirtualCamera::send_frame);
+    }
+
+    fn disconnected(&mut self, shared: &Shared) {
+        self.vcam.with_pause_state(&shared.video_paused, |cam, paused| {
+            cam.send_frame(disconnected_frame(&mut self.converter, paused));
+        });
     }
 }
 
@@ -1004,10 +1175,10 @@ fn stream_video(
     let mut stall_timeout_set = false;
     let mut catch_up = link.wifi.then(CatchUp::default);
     let mut audio_sync = config.mic.as_ref().filter(|_| session.audio.is_some()).map(|mic| (&mic.bus, LagMeter::default()));
-    let VideoOutput { vcam, converter } = output;
+    let VideoOutput { vcam, output_size, converter } = output;
     let mut preview = PreviewDelivery {
         slot: config.preview.as_deref(),
-        output_size: (vcam.width(), vcam.height()),
+        output_size: *output_size,
         preview_conv: None,
         error_logged: false,
     };
@@ -1054,6 +1225,7 @@ fn stream_video(
             }
             PacketHead::Frame { pts_us, key_frame } => {
                 let Some(d) = decoder.as_mut() else { continue };
+                sync_slate(vcam, &shared.video_paused, converter, VirtualCamera::send_frame);
                 if let Some(c) = catch_up.as_mut() {
                     match c.check(pts_us, key_frame, started) {
                         Verdict::Show => {}
@@ -1067,13 +1239,28 @@ fn stream_video(
                 converter.set_color(ColorAdjust::from_bits(shared.color.load(Ordering::Relaxed)));
                 converter.set_crop(Crop::from_bits(shared.crop.load(Ordering::Relaxed)));
                 let uncropped = preview.slot.is_some_and(PreviewSlot::wants_uncropped);
-                let prescale = if uncropped { None } else { d.picture_size().and_then(|(w, h)| converter.prescale(w, h)) };
+                let prescale = prescale_for_frame(shared.paused(), uncropped, d.picture_size(), |w, h| converter.prescale(w, h));
                 d.set_prescale(prescale);
+                // Decoding goes on while paused so the references stay intact and the picture is
+                // back with the next frame.
                 d.decode(&data, pts_us, &mut |picture| {
-                    let watched = vcam.is_connected() || preview.slot.is_some_and(PreviewSlot::is_enabled);
+                    let paused = shared.paused();
+                    let watched = !paused
+                        && (preview.slot.is_some_and(PreviewSlot::is_enabled) || vcam.lock().is_connected());
                     let sync = audio_sync.as_mut().map(|(bus, lag)| (lag, |ms| bus.set_video_latency_ms(ms)));
                     if let Err(e) = on_picture(progress, &mut period_frames, watched, Instant::now(), (pts_us, started), sync, || {
-                        deliver(picture, converter, &mut preview, uncropped, |bgr| vcam.send_frame(bgr))
+                        if paused {
+                            // The gate lets this through at the idle rate: the slate again, no conversion.
+                            vcam.with_pause_state(&shared.video_paused, |cam, still_paused| {
+                                if still_paused {
+                                    cam.send_frame(converter.show_slate());
+                                }
+                            });
+                            return Ok(Instant::now());
+                        }
+                        deliver(picture, converter, &mut preview, uncropped, |bgr, offer_preview| {
+                            vcam.send_if_live(&shared.video_paused, bgr, VirtualCamera::send_frame, offer_preview);
+                        })
                     }) {
                         frame_error = Some(e.to_string());
                     }
@@ -1318,27 +1505,28 @@ mod tests {
                 error_logged: false,
             };
             let mut received = Vec::new();
-            deliver(&picture, &mut converter, &mut preview, slot.wants_uncropped(), |bgr| {
+            deliver(&picture, &mut converter, &mut preview, slot.wants_uncropped(), |bgr, offer| {
                 received.extend_from_slice(bgr);
+                offer();
             })
             .unwrap();
             assert_eq!(received, expected_vcam);
             let mut preview_bytes = Vec::new();
-            let size = slot.take(&mut preview_bytes, || {});
+            let size = slot.take(&mut preview_bytes, || {}).map(|(w, h, _)| (w, h));
             if editing {
                 assert_eq!(size, Some((pw, ph)));
                 assert_eq!(preview_bytes, expected_uncropped);
                 assert!(preview.preview_conv.is_some());
                 slot.set_uncropped(false);
-                deliver(&picture, &mut converter, &mut preview, slot.wants_uncropped(), |_| {}).unwrap();
+                deliver(&picture, &mut converter, &mut preview, slot.wants_uncropped(), |_, offer| offer()).unwrap();
                 assert!(preview.preview_conv.is_none());
 
                 slot.set_uncropped(true);
-                deliver(&picture, &mut converter, &mut preview, slot.wants_uncropped(), |_| {}).unwrap();
+                deliver(&picture, &mut converter, &mut preview, slot.wants_uncropped(), |_, offer| offer()).unwrap();
                 assert!(preview.preview_conv.is_some());
                 let uncropped = slot.wants_uncropped();
                 slot.release();
-                deliver(&picture, &mut converter, &mut preview, uncropped, |_| {}).unwrap();
+                deliver(&picture, &mut converter, &mut preview, uncropped, |_, offer| offer()).unwrap();
                 assert!(preview.preview_conv.is_none());
             } else {
                 assert_eq!(size, Some((vw, vh)));
@@ -1695,5 +1883,233 @@ mod tests {
         let delays: Vec<u64> = (0..9).map(|n| retry_delay(n).as_millis() as u64).collect();
         assert_eq!(delays, [500, 500, 2_000, 4_000, 8_000, 15_000, 15_000, 15_000, 15_000]);
         assert_eq!(retry_delay(u32::MAX), NO_PICTURE_RETRY_DELAY);
+    }
+
+    const COLORED: [u8; 2] = [60, 200];
+
+    /// A saturated picture, so a leaked live or dimmed frame is never gray.
+    fn show_colored_picture(converter: &mut FrameConverter, w: u32, h: u32) -> Vec<u8> {
+        let y = vec![120u8; (w * h) as usize];
+        let uv = COLORED.repeat((w * h / 4) as usize);
+        let picture = Nv12Frame { width: w, height: h, y: &y, y_stride: w, uv: &uv, uv_stride: w, color: Default::default(), prescaled: false };
+        let live = converter.convert(&picture).unwrap().to_vec();
+        assert!(live.as_chunks::<3>().0.iter().any(|p| p[0] != p[1] || p[1] != p[2]), "the test picture must be colored");
+        live
+    }
+
+    fn is_neutral(frame: &[u8]) -> bool {
+        frame.as_chunks::<3>().0.iter().all(|p| p[0] == p[1] && p[1] == p[2])
+    }
+
+    #[test]
+    fn pause_shows_slate_at_once_and_disconnect_keeps_it() {
+        use std::cell::RefCell;
+
+        let (w, h) = (64, 36);
+        let mut converter = FrameConverter::new(w, h);
+        let live = show_colored_picture(&mut converter, w, h);
+        let flag = AtomicBool::new(false);
+        let vcam = PauseVcam::new(RefCell::new(Vec::<Vec<u8>>::new()));
+        let send = |frames: &RefCell<Vec<Vec<u8>>>, bgr: &[u8]| frames.borrow_mut().push(bgr.to_vec());
+
+        sync_slate(&vcam, &flag, &mut converter, send);
+        assert!(vcam.lock().borrow().is_empty());
+
+        flag.store(true, Ordering::SeqCst);
+        sync_slate(&vcam, &flag, &mut converter, send);
+        assert_eq!(vcam.lock().borrow().len(), 1, "the slate goes out when pause starts");
+        let shown = vcam.lock().borrow()[0].clone();
+        assert!(is_neutral(&shown));
+        assert_ne!(shown, live);
+        sync_slate(&vcam, &flag, &mut converter, send);
+        assert_eq!(vcam.lock().borrow().len(), 1, "the slate is sent once, not on every tick");
+        assert_eq!(disconnected_frame(&mut converter, true), shown);
+        assert_eq!(disconnected_frame(&mut converter, true), shown, "dimming never darkens the slate");
+
+        // Resume, then lose the phone: the last picture is dimmed as before.
+        flag.store(false, Ordering::SeqCst);
+        sync_slate(&vcam, &flag, &mut converter, send);
+        let live = show_colored_picture(&mut converter, w, h);
+        let dimmed = disconnected_frame(&mut converter, false).to_vec();
+        assert_eq!(dimmed, live.iter().map(|b| b / 3).collect::<Vec<_>>());
+        flag.store(true, Ordering::SeqCst);
+        sync_slate(&vcam, &flag, &mut converter, send);
+        assert_eq!(vcam.lock().borrow().len(), 2, "pausing again shows the slate again");
+        assert_eq!(vcam.lock().borrow()[1], shown);
+    }
+
+    #[test]
+    fn reconnect_while_paused_never_leaks_live_or_dim() {
+        let (w, h) = (64, 36);
+        let mut converter = FrameConverter::new(w, h);
+        show_colored_picture(&mut converter, w, h);
+        let expected = converter.show_slate().to_vec();
+        for attempt in 0..5 {
+            assert_eq!(disconnected_frame(&mut converter, true), expected, "disconnect {attempt}");
+        }
+
+        // Pause pressed right as the phone went away, before the slate was sent.
+        let mut converter = FrameConverter::new(w, h);
+        show_colored_picture(&mut converter, w, h);
+        assert_eq!(disconnected_frame(&mut converter, true), expected);
+
+        // A new output (rebuild with the camera kept) opens on the slate, whether or not the
+        // last picture is normally kept.
+        for keep_last_frame in [false, true] {
+            let mut converter = FrameConverter::new(w, h);
+            let first = opening_frame(&mut converter, keep_last_frame, true).expect("opens on the slate").to_vec();
+            assert!(is_neutral(&first));
+            assert_eq!(first, expected);
+        }
+        let mut converter = FrameConverter::new(w, h);
+        assert_eq!(opening_frame(&mut converter, false, false), Some(&vec![0u8; (w * h * 3) as usize][..]));
+        assert_eq!(opening_frame(&mut converter, true, false), None);
+    }
+
+    #[test]
+    fn resume_during_decode_then_pause_and_disconnect_never_leaks_live_pixels() {
+        use std::cell::RefCell;
+
+        let (w, h) = (64, 36);
+        let expected_slate = FrameConverter::new(w, h).show_slate().to_vec();
+        assert!(is_neutral(&expected_slate));
+
+        for reject_in_flight in [false, true] {
+            let mut converter = FrameConverter::new(w, h);
+            let flag = AtomicBool::new(true);
+            let vcam = PauseVcam::new(RefCell::new(Vec::<Vec<u8>>::new()));
+            let send = |frames: &RefCell<Vec<Vec<u8>>>, bgr: &[u8]| frames.borrow_mut().push(bgr.to_vec());
+
+            // Paused and synced: converter.out holds the neutral slate.
+            sync_slate(&vcam, &flag, &mut converter, send);
+            assert!(converter.holds_slate());
+
+            // User resumes while a packet is decoding, so the callback converts a live colored
+            // frame into converter.out.
+            vcam.set_paused(&flag, false, |_| (w, h), send);
+            let live = show_colored_picture(&mut converter, w, h);
+            assert!(!converter.holds_slate());
+
+            let pause_confirm_idx = if reject_in_flight {
+                // User pauses again synchronously before send_if_live acquires the lock.
+                vcam.set_paused(&flag, true, |_| (w, h), send);
+                let idx = vcam.lock().borrow().len() - 1;
+                assert!(!vcam.send_if_live(&flag, &live, send, || panic!("rejected send must not offer preview")));
+                idx
+            } else {
+                // Live frame publishes, then the phone stalls and the user pauses again without
+                // another packet arriving.
+                assert!(vcam.send_if_live(&flag, &live, send, || {}));
+                vcam.set_paused(&flag, true, |_| (w, h), send);
+                vcam.lock().borrow().len() - 1
+            };
+
+            // Phone disconnects without another packet (no sync_slate in between).
+            vcam.with_pause_state(&flag, |cam, paused| send(cam, disconnected_frame(&mut converter, paused)));
+            // Follow-up idle resend and repeated disconnects also stay on the exact neutral slate.
+            vcam.with_pause_state(&flag, |cam, still_paused| {
+                if still_paused {
+                    send(cam, converter.show_slate());
+                }
+            });
+            vcam.with_pause_state(&flag, |cam, paused| send(cam, disconnected_frame(&mut converter, paused)));
+
+            let guard = vcam.lock();
+            let frames = guard.borrow();
+            assert!(frames.len() >= pause_confirm_idx + 4);
+            for (offset, frame) in frames[pause_confirm_idx..].iter().enumerate() {
+                assert_eq!(frame, &expected_slate, "reject_in_flight={reject_in_flight}, frame +{offset}");
+            }
+        }
+    }
+
+    #[test]
+    fn paused_pictures_resend_at_idle_rate_and_resume_at_once() {
+        let at = clock();
+        let mut gate = VcamGate::default();
+        let mut progress = SessionProgress { serial: "test", delivered: false, vcam_gate: &mut gate };
+        let mut period_frames = 0;
+        let mut sent_at = Vec::new();
+
+        // Paused at 30 fps for a second and a half: nothing is watched, so the gate lets the
+        // slate through every 500 ms only.
+        for frame in 0..45u64 {
+            let ms = frame * 1000 / 30;
+            on_picture(&mut progress, &mut period_frames, false, at(ms), (ms * MS, at(ms)), None::<(&mut LagMeter, fn(f32))>, || {
+                sent_at.push(ms);
+                Ok(at(ms))
+            })
+            .unwrap();
+        }
+        assert_eq!(period_frames, 45, "paused pictures still count as decoded");
+        assert_eq!(sent_at, [0, 500, 1000]);
+
+        // Resume: the very next picture is watched, so it is delivered without waiting.
+        sent_at.clear();
+        on_picture(&mut progress, &mut period_frames, true, at(1501), (1501 * MS, at(1501)), None::<(&mut LagMeter, fn(f32))>, || {
+            sent_at.push(1501);
+            Ok(at(1501))
+        })
+        .unwrap();
+        assert_eq!(sent_at, [1501]);
+    }
+
+    #[test]
+    fn prescale_skipped_while_paused_and_restored_on_resume() {
+        let mut converter = FrameConverter::new(1280, 720);
+        converter.set_crop(Crop::percent(25.0, 25.0, 0.0, 0.0));
+        let expected = converter.prescale(1920, 1080).expect("cropped 1080p uses GPU prescale");
+
+        assert_eq!(
+            prescale_for_frame(true, false, Some((1920, 1080)), |_, _| panic!("must not compute prescale while paused")),
+            None
+        );
+        assert_eq!(
+            prescale_for_frame(false, true, Some((1920, 1080)), |_, _| panic!("must not compute prescale when uncropped")),
+            None
+        );
+        assert_eq!(prescale_for_frame(false, false, None, |w, h| converter.prescale(w, h)), None);
+        assert_eq!(
+            prescale_for_frame(false, false, Some((1920, 1080)), |w, h| converter.prescale(w, h)),
+            Some(expected)
+        );
+    }
+
+    #[test]
+    fn pause_publishes_slate_immediately_and_blocks_in_flight_live_frame() {
+        use std::cell::RefCell;
+
+        let (w, h) = (64, 36);
+        let mut converter = FrameConverter::new(w, h);
+        let live = show_colored_picture(&mut converter, w, h);
+        let expected_slate = converter.show_slate().to_vec();
+        let flag = AtomicBool::new(false);
+        let vcam = PauseVcam::new(RefCell::new(Vec::<Vec<u8>>::new()));
+        let send = |frames: &RefCell<Vec<Vec<u8>>>, bgr: &[u8]| frames.borrow_mut().push(bgr.to_vec());
+
+        // Live frame goes through and offers preview.
+        let mut preview_offers = 0;
+        assert!(vcam.send_if_live(&flag, &live, send, || preview_offers += 1));
+        assert_eq!(preview_offers, 1);
+        assert_eq!(vcam.lock().borrow().last().unwrap(), &live);
+
+        // Pausing publishes the neutral slate synchronously without waiting for a pipeline tick.
+        vcam.set_paused(&flag, true, |_| (w, h), send);
+        assert_eq!(vcam.lock().borrow().len(), 2);
+        assert!(is_neutral(vcam.lock().borrow().last().unwrap()));
+        assert_eq!(vcam.lock().borrow().last().unwrap(), &expected_slate);
+
+        // A live frame that was already in flight before pause is rejected and never overwrites
+        // the slate or offers a stale preview.
+        assert!(!vcam.send_if_live(&flag, &live, send, || preview_offers += 1));
+        assert_eq!(preview_offers, 1);
+        assert_eq!(vcam.lock().borrow().len(), 2);
+        assert_eq!(vcam.lock().borrow().last().unwrap(), &expected_slate);
+
+        // Resuming allows the next fresh frame through again.
+        vcam.set_paused(&flag, false, |_| (w, h), send);
+        assert!(vcam.send_if_live(&flag, &live, send, || preview_offers += 1));
+        assert_eq!(preview_offers, 2);
+        assert_eq!(vcam.lock().borrow().last().unwrap(), &live);
     }
 }

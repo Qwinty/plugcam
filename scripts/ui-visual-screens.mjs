@@ -18,8 +18,8 @@ export const VIEWPORTS = [
 export const SCREENS = [
   { name: "main", click: ".color .head", ready: ".color .sliders",
     shots: [{ name: "main-color", selector: ".color", width: 980 }] },
-  { name: "wifi-lag", fixture: "wifiLag", ready: [".chip-lag", ".chip .mic-glyph", ".crop-btn"] },
-  { name: "crop", fixture: "base", click: ".stage .crop-btn", ready: ".crop-overlay .frame" },
+  { name: "wifi-lag", fixture: "wifiLag", ready: [".chip-lag", ".chip .mic-glyph", ".crop-btn", ".stage-bar .pause-btn"] },
+  { name: "crop", fixture: "base", click: ".stage .crop-btn", ready: [".crop-overlay .frame", ".stage-bar .pause-btn"] },
   { name: "settings", click: [".crop-overlay .actions .btn:nth-child(2)", "aside header .icon-btn"], ready: "aside .panel:has(header h1) select",
     shots: [{ name: "settings-diagnostics", selector: "aside .section:has(button.link):has(.row button.btn)", width: 980 },
       { name: "settings-about", selector: "aside .section:has(button.link.first)", width: 980 }] },
@@ -36,6 +36,8 @@ export const SCREENS = [
     shots: [{ name: "camera-off-controls", selector: "aside .section:has(.hint)", width: 980 }] },
   { name: "mic-only", fixture: "micOnly", ready: ".mic-btn[aria-pressed=true]",
     shots: [{ name: "mic-only-controls", selector: "aside .section:has(.hint)", width: 980 }] },
+  { name: "video-paused", fixture: "videoPaused", ready: [".stage .paused", ".stage .paused .btn"] },
+  { name: "video-paused-mic", fixture: "videoPausedMic", ready: [".stage .paused .orb", ".stage .paused .btn"] },
   { name: "slowmo-link", fixture: "cameraOff", click: ".hint-action .wifi-link", ready: "#set-high-speed", reveal: true },
   { name: "phones-useOther", click: "aside header .icon-btn", afterClickFixture: "pickAway", ready: ".status-actions .wifi-link" },
   { name: "onboarding-1", click: [".status-actions .wifi-link", "aside header .icon-btn", "aside .link.first ~ button.link:last-child"],
@@ -69,6 +71,8 @@ export function createSnapshot(language, version) {
       language: null, checkUpdates: true, lastSeenVersion: version,
       phone: null, phoneName: null, detailedLog: false,
     },
+    videoPaused: false,
+    previewGeneration: 0,
     micOn: false, mic: { supported: false, status: { kind: "unsupported" }, device: null, devices: [], backend: null, install: { kind: "idle" } },
     cameraOn: true, status: { kind: "streaming", serial: device.serial, device: device.name, width: 1920, height: 1080 },
     device, devices: [device], wifiPhones: [{ id: "wifi-galaxy", name: "Galaxy S24 Ultra", serial: null, plain: false, picked: false }],
@@ -143,6 +147,20 @@ export const FIXTURES = {
       cameraOn: false,
       status: { kind: "listening", serial: device.serial, device: device.name },
     };
+  },
+  /**
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  videoPaused(base) {
+    return { ...base, videoPaused: true };
+  },
+  /**
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  videoPausedMic(base) {
+    return { ...FIXTURES.settingsMic(base), videoPaused: true };
   },
   /**
    * A Samsung phone plugged in with USB debugging still off: adb lists nothing yet.

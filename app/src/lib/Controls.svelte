@@ -490,7 +490,7 @@
         value={s.crop}
         aspect={s.cropAspect}
         outputAspect={snap.outputAspect}
-        {streaming}
+        streaming={streaming && !snap.videoPaused}
         disabled={!snap.cameraOn} />
       <ColorControls value={s.color} language={snap.language} disabled={!snap.cameraOn} />
     </div>

@@ -2,19 +2,22 @@
   // Live copy of what "Plugcam Camera" shows. Frames come as JPEG over a Tauri channel,
   // and only while the window is visible.
   import { onMount } from "svelte";
-  import { Video, LoaderCircle, Crop as CropIcon } from "@lucide/svelte";
-  import { subscribePreview, onPreviewClear, setPreviewActive, setPreviewWidth, setCropPreview } from "./api";
+  import { Video, VideoOff, LoaderCircle, Crop as CropIcon, Play } from "@lucide/svelte";
+  import { subscribePreview, onPreviewClear, setPreviewActive, setPreviewWidth, setCropPreview, setVideoPaused } from "./api";
   import type { Crop, CropAspect } from "./api";
   import type { Rotation } from "./cropGeometry";
   import CropOverlay from "./CropOverlay.svelte";
   import { cropEdit, startCropEdit, finishCropEdit } from "./cropEdit.svelte";
   import { t } from "./i18n";
+  import { createPreviewGate } from "./previewGate";
   import type { MicMeter } from "./status";
   import MicGlyph from "./MicGlyph.svelte";
 
   let {
     streaming,
     cameraOn,
+    paused,
+    previewGeneration = 0,
     live,
     lag,
     empty,
@@ -29,6 +32,10 @@
   }: {
     streaming: boolean;
     cameraOn: boolean;
+    /** The camera is on but its video is paused: apps and this stage show a neutral slate. */
+    paused: boolean;
+    /** Monotonic preview generation from the backend; advances on clear so delayed pre-pause JPEGs drop. */
+    previewGeneration?: number;
     /** Chip over the picture while streaming, e.g. "30 fps". */
     live: string;
     /** Wi-Fi lag in the live chip, or `null` when it does not apply. */
@@ -54,27 +61,38 @@
   } = $props();
 
   let canvas: HTMLCanvasElement;
+  let ctx: CanvasRenderingContext2D | null = null;
   let hasFrame = $state(false);
-  let drawing = false;
+  const previewGate = createPreviewGate();
+
+  function clearCanvas() {
+    if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    hasFrame = false;
+  }
 
   onMount(() => {
     // A CPU-backed canvas: with GPU decoding of 40 JPEGs a second WebView2's GPU process holds
     // about 500 MB more memory for nothing.
-    const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-    const subscribed = subscribePreview(async (jpeg) => {
-      if (drawing) return; // drop a frame rather than queue them
-      drawing = true;
+    ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+    previewGate.advanceGen(previewGeneration);
+    const subscribed = subscribePreview(async ({ gen, jpeg }) => {
+      const token = previewGate.begin(gen, cameraOn && !paused);
+      if (token === null) return; // drop rather than queue or decode while paused or stale
       try {
         const bitmap = await createImageBitmap(new Blob([jpeg], { type: "image/jpeg" }));
-        if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) {
-          canvas.width = bitmap.width;
-          canvas.height = bitmap.height;
+        try {
+          if (!previewGate.finish(token, cameraOn && !paused)) return;
+          if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) {
+            canvas.width = bitmap.width;
+            canvas.height = bitmap.height;
+          }
+          ctx!.drawImage(bitmap, 0, 0);
+          hasFrame = true;
+        } finally {
+          bitmap.close();
         }
-        ctx.drawImage(bitmap, 0, 0);
-        bitmap.close();
-        hasFrame = true;
       } finally {
-        drawing = false;
+        previewGate.end();
       }
     });
     // The window can be rebuilt (a language change) while the frame is open: the new stage
@@ -82,9 +100,8 @@
     subscribed.then(() => {
       if (cropEdit.active) setCropPreview(true);
     });
-    const unlisten = onPreviewClear(() => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      hasFrame = false;
+    const unlisten = onPreviewClear((gen) => {
+      if (previewGate.advanceGen(gen)) clearCanvas();
     });
     const onVisibility = () => setPreviewActive(!document.hidden);
     document.addEventListener("visibilitychange", onVisibility);
@@ -112,6 +129,8 @@
     };
     scale.addEventListener("change", onScale);
     return () => {
+      previewGate.clear();
+      ctx = null;
       sizer.disconnect();
       scale.removeEventListener("change", onScale);
       document.removeEventListener("visibilitychange", onVisibility);
@@ -119,27 +138,49 @@
     };
   });
 
+  // A frame that was still on its way when pause started must not show, even after resume.
   $effect(() => {
-    if (!cameraOn) hasFrame = false;
+    const advanced = previewGate.advanceGen(previewGeneration);
+    if (advanced || !cameraOn || paused) {
+      if (!advanced) previewGate.clear();
+      clearCanvas();
+    }
   });
 
-  // Nothing to draw the frame on once the camera is off.
+  // Nothing to draw the frame on once the camera is off or paused.
   $effect(() => {
-    if (!cameraOn && cropEdit.active) finishCropEdit(false);
+    if ((!cameraOn || paused) && cropEdit.active) finishCropEdit(false);
   });
+
+  const resume = () => setVideoPaused(false).catch((e) => console.error("resuming the video:", e));
 </script>
 
-<div class="stage" class:dim={cameraOn && !streaming && hasFrame}>
-  <canvas bind:this={canvas} width="960" height="540" class:hidden={!hasFrame}></canvas>
+{#snippet voiceOrb(m: { name: string; meter: MicMeter })}
+  <div class="chip"><span class="dot"></span>{t("live.mic")}</div>
+  <div class="orb" aria-hidden="true">
+    <span class="ring" style:scale={1 + m.meter.level * 0.5} style:opacity={0.2 + m.meter.level * 0.8}></span>
+    <span class="ring outline" style:scale={1.08 + m.meter.peak * 0.6} style:opacity={m.meter.peak * 0.9}></span>
+    <span class="orb-icon"><MicGlyph size={30} level={m.meter.level} hot={m.meter.hot} stage /></span>
+  </div>
+{/snippet}
 
-  {#if !hasFrame && !cameraOn && mic}
+<div class="stage" class:dim={cameraOn && !streaming && hasFrame}>
+  <canvas bind:this={canvas} width="960" height="540" class:hidden={!hasFrame || paused}></canvas>
+
+  {#if paused}
+    <div class="empty paused" class:voice={!!mic}>
+      {#if mic}
+        {@render voiceOrb(mic)}
+      {:else}
+        <VideoOff size={32} aria-hidden="true" />
+      {/if}
+      <span class="title">{t("video.paused")}</span>
+      <span class="hint">{mic ? t("video.paused.mic", { name: mic.name }) : t("video.paused.hint")}</span>
+      <button class="btn accent resume" onclick={resume}><Play size={16} aria-hidden="true" />{t("video.resume")}</button>
+    </div>
+  {:else if !hasFrame && !cameraOn && mic}
     <div class="empty voice">
-      <div class="chip"><span class="dot"></span>{t("live.mic")}</div>
-      <div class="orb" aria-hidden="true">
-        <span class="ring" style:scale={1 + mic.meter.level * 0.5} style:opacity={0.2 + mic.meter.level * 0.8}></span>
-        <span class="ring outline" style:scale={1.08 + mic.meter.peak * 0.6} style:opacity={mic.meter.peak * 0.9}></span>
-        <span class="orb-icon"><MicGlyph size={30} level={mic.meter.level} hot={mic.meter.hot} stage /></span>
-      </div>
+      {@render voiceOrb(mic)}
       <span class="title">{t("preview.mic.title")}</span>
       <span class="hint">{t("preview.mic.hint", { name: mic.name })}</span>
       <span class="sub">{t("preview.mic.sub")}</span>
@@ -158,7 +199,7 @@
     </div>
   {/if}
 
-  {#if streaming && hasFrame}
+  {#if streaming && hasFrame && !paused}
     {#if !cropEdit.active}
       <div class="chip" aria-hidden="true">
         <span class="dot"></span>{live}
@@ -289,6 +330,9 @@
   }
   .crop-btn:active {
     scale: 0.94;
+  }
+  .paused .resume {
+    margin-top: 8px;
   }
   .dot {
     width: 8px;

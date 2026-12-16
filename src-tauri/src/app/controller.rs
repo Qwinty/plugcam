@@ -83,6 +83,12 @@ pub struct MicView {
 pub struct Snapshot {
     pub settings: Settings,
     pub camera_on: bool,
+    /// The camera stays on but apps see a neutral slate; the microphone is untouched. Only
+    /// while `camera_on`, and not saved.
+    pub video_paused: bool,
+    /// Monotonic preview slot generation; bumps on every preview clear/release so the window can
+    /// drop pre-pause JPEGs delayed across Tauri's async raw channel.
+    pub preview_generation: u64,
     pub mic_on: bool,
     pub mic: MicView,
     pub status: Option<Status>,
@@ -292,6 +298,8 @@ struct PlainGuard<'a> {
 struct State {
     settings: Settings,
     camera_on: bool,
+    /// Session-only; cleared whenever the camera goes off.
+    video_paused: bool,
     mic_on: bool,
     vmic: Option<VirtualMic>,
     mic_devices: Vec<MicDevice>,
@@ -434,6 +442,7 @@ impl Controller {
             state: Mutex::new(State {
                 settings,
                 camera_on: false,
+                video_paused: false,
                 mic_on: false,
                 vmic: None,
                 mic_devices: vmic::devices(),
@@ -630,6 +639,8 @@ impl Controller {
         Snapshot {
             settings: st.settings.clone(),
             camera_on: st.camera_on,
+            video_paused: st.video_paused,
+            preview_generation: self.preview.generation(),
             mic_on: st.mic_on,
             mic: st.mic_view(),
             status: st.status.clone(),
@@ -696,6 +707,7 @@ impl Controller {
         if st.last_sent.as_ref().is_none_or(|old| {
             old.language != snap.language
                 || old.camera_on != snap.camera_on
+                || old.video_paused != snap.video_paused
                 || old.mic_on != snap.mic_on
                 || (snap.mic_on && old.mic.device != snap.mic.device)
         }) {
@@ -716,6 +728,30 @@ impl Controller {
         st.camera_on = on;
         st.notice = None;
         self.rebuild_pipeline(st);
+    }
+
+    /// Shows apps a neutral slate instead of the picture, or the picture again. The phone keeps
+    /// streaming, so resuming is instant.
+    pub fn set_video_paused(&self, paused: bool) -> Result<(), String> {
+        let _lifecycle = self.lifecycle.lock().unwrap();
+        let mut st = self.state.lock().unwrap();
+        if paused && !st.camera_on {
+            return Err("camera is off".into());
+        }
+        if st.video_paused == paused {
+            return Ok(());
+        }
+        st.video_paused = paused;
+        if let Some(pipeline) = &st.pipeline {
+            pipeline.set_video_paused(paused);
+        }
+        if paused {
+            // A frame already on its way to the window must not outlive the pause.
+            self.preview.set_uncropped(false);
+            self.preview_clear();
+        }
+        self.publish(&mut st);
+        Ok(())
     }
 
     pub fn set_mic_on(&self, on: bool) -> Result<(), String> {
@@ -913,6 +949,7 @@ impl Controller {
             manual_bitrate: manual_bitrate(&st.settings),
             mic,
             keep_last_frame,
+            video_paused: st.camera_on && st.video_paused,
             mirror: st.settings.mirror,
             rotation: st.settings.rotation,
             color: st.settings.color,
@@ -1146,6 +1183,10 @@ impl Controller {
         self.state.lock().unwrap().camera_on
     }
 
+    pub fn is_video_paused(&self) -> bool {
+        self.state.lock().unwrap().video_paused
+    }
+
     pub fn is_mic_on(&self) -> bool {
         self.state.lock().unwrap().mic_on
     }
@@ -1162,6 +1203,7 @@ impl Controller {
             let mut st = self.state.lock().unwrap();
             st.generation += 1;
             st.camera_on = false;
+            st.video_paused = false;
             st.mic_on = false;
             st.pipeline.take()
         };
@@ -1221,7 +1263,8 @@ impl Controller {
     }
 
     fn preview_clear(&self) {
-        let _ = self.app.emit("preview-clear", ());
+        let generation = self.preview.clear();
+        let _ = self.app.emit("preview-clear", generation);
     }
 
     /// Reconciles ADB updates immediately and uses the last list for periodic UI and audio checks.
@@ -1980,6 +2023,7 @@ fn run_rebuild<H: RebuildHost>(
     let mut st = state.lock().unwrap();
     let (vcam, keep_last_frame) = apply_prepared_vcam(&mut st, prepared);
     if !st.camera_on {
+        st.video_paused = false;
         st.running_camera = None;
         st.zoom = 1.0;
         st.zoom_sent = None;
@@ -2893,7 +2937,7 @@ fn pretty_name(raw: &str) -> String {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use crate::audio::MicLevel;
     use crate::scrcpy::server::MicSource;
@@ -3038,10 +3082,12 @@ mod tests {
         Device { serial: serial.into(), state: state.into(), model: Some("M".into()), transport_id: None }
     }
 
-    fn empty_snapshot() -> Snapshot {
+    pub(in crate::app) fn empty_snapshot() -> Snapshot {
         Snapshot {
             settings: Settings::default(),
             camera_on: false,
+            video_paused: false,
+            preview_generation: 0,
             mic_on: false,
             mic: test_state(Settings::default()).mic_view(),
             status: None,
@@ -3398,6 +3444,7 @@ mod tests {
         State {
             settings,
             camera_on: false,
+            video_paused: false,
             mic_on: false,
             vmic: None,
             mic_devices: Vec::new(),
@@ -4063,6 +4110,7 @@ mod tests {
             create_result: Option<Result<(), String>>,
             published: Vec<Option<Notice>>,
             started: Option<(Option<(u32, u32)>, bool)>,
+            started_paused: Option<bool>,
             preview_cleared: bool,
         }
 
@@ -4092,8 +4140,9 @@ mod tests {
                 self.preview_cleared = true;
             }
             fn mark_audio_gap(&mut self) {}
-            fn start(&mut self, _st: &mut State, vcam: Option<FakeVcam>, keep_last_frame: bool) {
+            fn start(&mut self, st: &mut State, vcam: Option<FakeVcam>, keep_last_frame: bool) {
                 self.started = Some((vcam.map(|v| v.size), keep_last_frame));
+                self.started_paused = Some(st.video_paused);
             }
             fn publish(&mut self, st: &mut State) {
                 self.published.push(st.notice.clone());
@@ -4115,6 +4164,7 @@ mod tests {
             create_result: Some(Ok(())),
             published: Vec::new(),
             started: None,
+            started_paused: None,
             preview_cleared: false,
         };
         run_rebuild(&state, state.lock().unwrap(), true, &mut host);
@@ -4136,6 +4186,7 @@ mod tests {
             create_result: Some(Err("camera busy".into())),
             published: Vec::new(),
             started: None,
+            started_paused: None,
             preview_cleared: false,
         };
         run_rebuild(&state, state.lock().unwrap(), true, &mut host);
@@ -4159,6 +4210,7 @@ mod tests {
             create_result: Some(Err("camera busy".into())),
             published: Vec::new(),
             started: None,
+            started_paused: None,
             preview_cleared: false,
         };
         run_rebuild(&state, state.lock().unwrap(), true, &mut host);
@@ -4178,11 +4230,66 @@ mod tests {
             create_result: None,
             published: Vec::new(),
             started: None,
+            started_paused: None,
             preview_cleared: false,
         };
         run_rebuild(&state, state.lock().unwrap(), true, &mut host);
         assert_eq!(host.started, Some((Some((1920, 1080)), true)));
         assert!(!host.preview_cleared);
         assert_eq!(host.published, vec![Some(Notice::LensHidden { id: "4".into() })]);
+    }
+
+    #[test]
+    fn rebuild_keeps_video_paused_while_the_camera_is_on_and_clears_it_when_off() {
+        struct Host(Option<bool>);
+        impl RebuildHost for Host {
+            type Vcam = ();
+            fn stop_old(&mut self, _old: Option<Pipeline>) -> Option<()> {
+                Some(())
+            }
+            fn vcam_dims(&self, _vcam: &()) -> (u32, u32) {
+                (1920, 1080)
+            }
+            fn vcam_connected(&self, _vcam: &()) -> bool {
+                false
+            }
+            fn create_vcam(&mut self, _w: u32, _h: u32) -> Result<(), String> {
+                Ok(())
+            }
+            fn clear_preview(&mut self) {}
+            fn mark_audio_gap(&mut self) {}
+            fn start(&mut self, st: &mut State, _vcam: Option<()>, _keep_last_frame: bool) {
+                self.0 = Some(st.camera_on && st.video_paused);
+            }
+            fn publish(&mut self, _st: &mut State) {}
+        }
+        let rebuild = |camera_on, mic_on, paused| {
+            let mut st = test_state(Settings::default());
+            (st.camera_on, st.mic_on, st.video_paused) = (camera_on, mic_on, paused);
+            let state = Mutex::new(st);
+            let mut host = Host(None);
+            run_rebuild(&state, state.lock().unwrap(), true, &mut host);
+            let paused = state.lock().unwrap().video_paused;
+            (paused, host.0)
+        };
+        // A mic toggle (or any other rebuild) with the camera on keeps the pause and hands it on.
+        assert_eq!(rebuild(true, true, true), (true, Some(true)));
+        assert_eq!(rebuild(true, false, true), (true, Some(true)));
+        assert_eq!(rebuild(true, true, false), (false, Some(false)));
+        // Camera off: the pause is gone even though a mic-only pipeline starts.
+        assert_eq!(rebuild(false, true, true), (false, Some(false)));
+        assert_eq!(rebuild(false, false, true), (false, None));
+    }
+
+    #[test]
+    fn snapshot_tells_the_window_the_video_is_paused() {
+        let mut snapshot = empty_snapshot();
+        assert_eq!(to_value(&snapshot).unwrap()["videoPaused"], false);
+        assert_eq!(to_value(&snapshot).unwrap()["previewGeneration"], 0);
+        snapshot.video_paused = true;
+        snapshot.preview_generation = 12;
+        assert_eq!(to_value(&snapshot).unwrap()["videoPaused"], true);
+        assert_eq!(to_value(&snapshot).unwrap()["previewGeneration"], 12);
+        assert_ne!(snapshot, empty_snapshot());
     }
 }

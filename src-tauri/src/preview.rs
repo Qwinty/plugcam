@@ -3,7 +3,7 @@
 //! virtual camera frame or a smaller uncropped view during crop editing. The preview thread
 //! scales the frame to the window's width and encodes the JPEG.
 
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant};
 
@@ -32,6 +32,9 @@ pub struct PreviewSlot {
     uncropped: AtomicBool,
     /// Width the window shows the picture at, in physical pixels; 0 = `MAX_WIDTH`.
     width: AtomicU32,
+    /// Bumped whenever the displayed preview is cleared, so frames already taken for encoding
+    /// are dropped before they can reach the window.
+    generation: AtomicU64,
     inner: Mutex<Slot>,
     ready: Condvar,
 }
@@ -58,11 +61,26 @@ impl PreviewSlot {
     pub fn release(&self) {
         let mut s = self.inner.lock().unwrap();
         self.set_enabled(false);
+        self.generation.fetch_add(1, Ordering::AcqRel);
         s.frame = Vec::new();
         s.fresh = false;
         s.release = true;
         s.last = None;
         self.ready.notify_one();
+    }
+
+    /// Drops any pending frame and invalidates frames already taken for encoding.
+    /// Returns the new monotonic generation.
+    pub fn clear(&self) -> u64 {
+        let mut s = self.inner.lock().unwrap();
+        let generation = self.generation.fetch_add(1, Ordering::AcqRel) + 1;
+        s.fresh = false;
+        s.last = None;
+        generation
+    }
+
+    pub fn generation(&self) -> u64 {
+        self.generation.load(Ordering::Acquire)
     }
 
     pub fn set_uncropped(&self, on: bool) {
@@ -99,7 +117,7 @@ impl PreviewSlot {
 
     /// Waits for a frame or release. Releases the consumer's buffers before swapping in a
     /// frame that arrived after a reopen.
-    pub fn take(&self, buf: &mut Vec<u8>, release_encoder: impl FnOnce()) -> Option<(u32, u32)> {
+    pub fn take(&self, buf: &mut Vec<u8>, release_encoder: impl FnOnce()) -> Option<(u32, u32, u64)> {
         let guard = self.inner.lock().unwrap();
         let mut s = self.ready.wait_while(guard, |s| !s.fresh && !s.release).unwrap();
         if std::mem::take(&mut s.release) {
@@ -111,7 +129,7 @@ impl PreviewSlot {
         }
         s.fresh = false;
         std::mem::swap(buf, &mut s.frame);
-        Some((s.width, s.height))
+        Some((s.width, s.height, self.generation.load(Ordering::Acquire)))
     }
 }
 
@@ -199,7 +217,7 @@ mod tests {
         slot.set_enabled(true);
         slot.offer(&[1; 12], 2, 2);
         slot.offer(&[2; 12], 2, 2); // too soon, dropped
-        assert_eq!(slot.take(&mut buf, || panic!("unexpected release")), Some((2, 2)));
+        assert_eq!(slot.take(&mut buf, || panic!("unexpected release")), Some((2, 2, 0)));
         assert_eq!(buf, [1; 12]);
         assert!(!slot.inner.lock().unwrap().fresh);
     }
@@ -256,10 +274,37 @@ mod tests {
         slot.offer(&[3; 18], 3, 2);
         let mut buf = vec![2; 12];
         let mut released = false;
-        assert_eq!(slot.take(&mut buf, || released = true), Some((3, 2)));
+        assert_eq!(slot.take(&mut buf, || released = true), Some((3, 2, 1)));
         assert!(released);
         assert_eq!(buf, [3; 18]);
         assert_eq!(slot.inner.lock().unwrap().frame.capacity(), 0);
+    }
+
+    #[test]
+    fn clear_drops_pending_frame_and_invalidates_taken_generation() {
+        let slot = PreviewSlot::default();
+        slot.set_enabled(true);
+        slot.offer(&[1; 12], 2, 2);
+        let gen_after_clear = slot.clear();
+        {
+            let state = slot.inner.lock().unwrap();
+            assert!(!state.fresh);
+            assert!(state.last.is_none());
+        }
+        assert_eq!(gen_after_clear, 1);
+        assert_eq!(slot.generation(), gen_after_clear);
+
+        // Next offer succeeds right away (throttle reset) and carries the current generation.
+        slot.offer(&[2; 12], 2, 2);
+        let mut buf = Vec::new();
+        assert_eq!(slot.take(&mut buf, || panic!("unexpected release")), Some((2, 2, gen_after_clear)));
+        assert_eq!(buf, [2; 12]);
+        assert_eq!(slot.generation(), gen_after_clear);
+
+        // Clearing while the taken frame is being encoded invalidates its generation.
+        let next_gen = slot.clear();
+        assert_eq!(next_gen, gen_after_clear + 1);
+        assert_eq!(slot.generation(), next_gen);
     }
 
     #[test]
