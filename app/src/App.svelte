@@ -54,6 +54,13 @@
     };
   });
 
+  // The setup guide is the only screen that looks at the USB bus; it lives here, not in the guide, so a
+  // language change that remounts it does not restart the look.
+  const wizardOpen = $derived(screen === "wizard");
+  $effect(() => {
+    api.setWizardOpen(wizardOpen);
+  });
+
   // The voice level is drawn only while the phone microphone is on: no subscription and no frame loop otherwise.
   const micOn = $derived(!!snap && snap.mic.supported && snap.micOn);
   let meter = $state<MicMeter>({ level: 0, peak: 0, hot: false });

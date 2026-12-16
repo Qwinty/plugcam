@@ -41,7 +41,13 @@ export const SCREENS = [
   { name: "onboarding-1", click: [".status-actions .wifi-link", "aside header .icon-btn", "aside .link.first ~ button.link:last-child"],
     ready: "main .page" },
   { name: "onboarding-2", click: ".page .nav .accent", ready: ".page .nav button:not(.accent)" },
-  { name: "onboarding-3", click: ".page .nav .accent", ready: ".page .live.ok" },
+  { name: "onboarding-3", click: ".page .nav .accent", ready: [".page .live.ok", ".page .why"] },
+  { name: "onboarding-3-seen", fixture: "samsungUsb", ready: ".page .live .spin" },
+  { name: "onboarding-samsung-2", click: ".page .nav button:not(.accent)", ready: [".page .brands", ".page .detected"] },
+  { name: "onboarding-samsung-1", click: ".page .nav button:not(.accent)", ready: [".page .brands", ".page .detected"] },
+  { name: "onboarding-xiaomi-1", fixture: "xiaomiUsb", ready: [".page .brands", ".page .detected"] },
+  { name: "onboarding-pixel-1", fixture: "pixelUsb", ready: [".page .brands", ".page .detected"] },
+  { name: "onboarding-pixel-2", click: ".page .nav .accent", ready: [".page .detected", ".page p.why"] },
 ];
 
 /** @satisfies {import("../app/src/lib/api.ts").DeviceView} */
@@ -86,7 +92,7 @@ export function createSnapshot(language, version) {
     torch: false, fps: 30, bitrate: 12_000_000, pickedWifi: false, zoom: 1, zoomRange: [0.5, 5],
     lagMs: null,
     problem: null, notice: null, portable: true, cameraMissing: false, mica: false,
-    os: "windows", language, systemLanguage: language,
+    os: "windows", usbVendor: null, language, systemLanguage: language,
   };
 }
 
@@ -137,6 +143,28 @@ export const FIXTURES = {
       cameraOn: false,
       status: { kind: "listening", serial: device.serial, device: device.name },
     };
+  },
+  /**
+   * A Samsung phone plugged in with USB debugging still off: adb lists nothing yet.
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  samsungUsb(base) {
+    return { ...base, device: null, devices: [], cameraOn: false, status: { kind: "waitingForDevice" }, usbVendor: "samsung" };
+  },
+  /**
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  xiaomiUsb(base) {
+    return { ...FIXTURES.samsungUsb(base), usbVendor: "xiaomi" };
+  },
+  /**
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  pixelUsb(base) {
+    return { ...FIXTURES.samsungUsb(base), usbVendor: "google" };
   },
   /**
    * @param {import("../app/src/lib/api.ts").Snapshot} base

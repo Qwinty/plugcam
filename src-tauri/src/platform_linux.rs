@@ -5,6 +5,21 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use super::UsbPhoneBrand;
+
+/// The first known phone maker among the USB devices plugged in now, from sysfs
+/// (`/sys/bus/usb/devices/*/idVendor`, e.g. `04e8`).
+pub fn usb_phone_brand() -> Option<UsbPhoneBrand> {
+    usb_phone_brand_in(Path::new("/sys/bus/usb/devices"))
+}
+
+fn usb_phone_brand_in(devices: &Path) -> Option<UsbPhoneBrand> {
+    std::fs::read_dir(devices).ok()?.flatten().find_map(|entry| {
+        let vendor = std::fs::read_to_string(entry.path().join("idVendor")).ok()?;
+        UsbPhoneBrand::from_vendor_id(u16::from_str_radix(vendor.trim(), 16).ok()?)
+    })
+}
+
 /// e.g. `Ubuntu 24.04.3 LTS (Linux 6.6.87.2-microsoft-standard-WSL2)`.
 pub fn os_name() -> String {
     let release = ["/etc/os-release", "/usr/lib/os-release"]
@@ -174,6 +189,23 @@ fn describe_gpu(vendor: &str, device: &str, driver: Option<&str>) -> Option<Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_a_phone_maker_in_sysfs() {
+        let root = std::env::temp_dir().join(format!("plugcam-usb-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        for (dir, vendor) in [("usb1", "1d6b\n"), ("1-2", "046d\n"), ("1-3", "2717\n")] {
+            std::fs::create_dir_all(root.join(dir)).unwrap();
+            std::fs::write(root.join(dir).join("idVendor"), vendor).unwrap();
+        }
+        // An interface entry has no idVendor file.
+        std::fs::create_dir_all(root.join("1-3:1.0")).unwrap();
+        assert_eq!(usb_phone_brand_in(&root), Some(UsbPhoneBrand::Xiaomi));
+        std::fs::remove_dir_all(root.join("1-3")).unwrap();
+        assert_eq!(usb_phone_brand_in(&root), None);
+        assert_eq!(usb_phone_brand_in(&root.join("missing")), None);
+        let _ = std::fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn reads_pretty_name_of_os_release() {

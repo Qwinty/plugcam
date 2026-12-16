@@ -105,6 +105,7 @@ function installMock(snapshots, update, qrSvg, makePreview) {
     },
     set_preview_width: () => {},
     set_preview_active: () => {},
+    set_wizard_open: () => {},
     subscribe_mic_level: () => {},
     refresh_mic_devices: () => {},
     set_crop_preview: sendFrame,

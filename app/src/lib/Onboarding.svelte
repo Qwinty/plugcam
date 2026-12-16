@@ -1,9 +1,10 @@
 <script lang="ts">
   import * as api from "./api";
-  import type { Snapshot } from "./api";
+  import type { Snapshot, UsbPhoneBrand } from "./api";
   import { t } from "./i18n";
   import { isNoPermissions, micAppName } from "./status";
-  import { Check, CircleAlert, CircleCheck, Info, ExternalLink, LoaderCircle } from "@lucide/svelte";
+  import { ADVANCE_DELAY_MS, initialAutoAdvance, observe, onPauseEnd } from "./wizardAdvance";
+  import { Check, CircleAlert, CircleCheck, Info, ExternalLink, LoaderCircle, Usb } from "@lucide/svelte";
 
   let { snap, ondone }: { snap: Snapshot; ondone: () => void } = $props();
 
@@ -13,6 +14,44 @@
   const noPermissions = $derived(!!snap.device && isNoPermissions(snap.device.state));
   const titles = ["wiz.1.title", "wiz.2.title", "wiz.3.title", "wiz.4.title"] as const;
   const texts = ["wiz.1.text", "wiz.2.text", "wiz.3.text", "wiz.4.text"] as const;
+
+  // Where the Settings path differs: the brand picks which text steps 1 and 2 show.
+  type Brand = "android" | "samsung" | "xiaomi" | "pixel";
+  const BRANDS: { id: Brand; label: string }[] = [
+    { id: "android", label: "Android" },
+    { id: "samsung", label: "Samsung" },
+    { id: "xiaomi", label: "Xiaomi" },
+    { id: "pixel", label: "Pixel / OnePlus" },
+  ];
+  const BRAND_TEXTS = {
+    samsung: ["wiz.1.text.samsung", "wiz.2.text.samsung"],
+    xiaomi: ["wiz.1.text.xiaomi", "wiz.2.text.xiaomi"],
+    pixel: ["wiz.1.text.pixel", "wiz.2.text.pixel"],
+  } as const;
+  const OF_USB_VENDOR: Partial<Record<UsbPhoneBrand, Brand>> = {
+    samsung: "samsung",
+    xiaomi: "xiaomi",
+    google: "pixel",
+    onePlus: "pixel",
+  };
+  const USB_VENDOR_NAMES: Record<UsbPhoneBrand, string> = {
+    samsung: "Samsung",
+    xiaomi: "Xiaomi",
+    google: "Google",
+    onePlus: "OnePlus",
+    motorola: "Motorola",
+    huawei: "Huawei",
+    sony: "Sony",
+  };
+
+  // What the user picked wins over what the USB bus suggests.
+  let picked = $state<Brand | null>(null);
+  const detected = $derived(snap.usbVendor ? (OF_USB_VENDOR[snap.usbVendor] ?? null) : null);
+  const brand = $derived(picked ?? detected ?? "android");
+  const stepText = $derived.by(() => {
+    if (step > 2) return texts[step - 1];
+    return brand === "android" ? texts[step - 1] : BRAND_TEXTS[brand][step - 1];
+  });
 
   // The optional fourth step sets up the phone microphone where Windows needs a virtual cable and none is installed.
   const cableReady = $derived(snap.mic.devices.length > 0);
@@ -26,6 +65,25 @@
     const outcome = await api.installVbCable().catch(() => null);
     if (outcome === "installed") await api.refreshMicDevices();
   }
+
+  // A phone that becomes usable while step 3 is on screen moves the guide on after a moment to see it
+  // is found: to the microphone step, or finishing when there is none (see wizardAdvance.ts).
+  let auto = initialAutoAdvance;
+  let pause: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => {
+    const { state, action } = observe(auto, { connected, step });
+    auto = state;
+    if (action === "cancel") clearTimeout(pause);
+    if (action === "arm") {
+      pause = setTimeout(() => {
+        auto = { ...auto, pending: false };
+        const next = onPauseEnd({ connected, step, offersMic });
+        if (next === "next") step++;
+        else if (next === "finish") finish();
+      }, ADVANCE_DELAY_MS);
+    }
+  });
+  $effect(() => () => clearTimeout(pause));
 
   function finish() {
     api.updateSettings({ onboardingDone: true });
@@ -94,7 +152,20 @@
     </div>
 
     <h1>{t(titles[step - 1])}</h1>
-    <p>{t(texts[step - 1])}</p>
+    {#if step <= 2}
+      <div class="brands" role="radiogroup" aria-label={t("wiz.brand.label")}>
+        {#each BRANDS as b (b.id)}
+          <button type="button" role="radio" aria-checked={b.id === brand} class:on={b.id === brand} onclick={() => (picked = b.id)}>{b.label}</button>
+        {/each}
+      </div>
+      {#if detected && brand === detected}
+        <span class="detected"><Usb size={14} />{t("wiz.brand.detected")}</span>
+      {/if}
+    {/if}
+    <p>{t(stepText)}</p>
+    {#if step === 2 && brand === "pixel"}
+      <p class="why">{t("wiz.2.webcam")}</p>
+    {/if}
 
     {#if step === 3}
       <div class="live" class:ok={connected}>
@@ -107,11 +178,17 @@
         {:else if noPermissions}
           <Info size={16} />
           <span>{t("status.noPermissions.hint")}</span>
+        {:else if snap.usbVendor}
+          <LoaderCircle size={16} class="spin" />
+          <span>{t("wiz.3.seen", { brand: USB_VENDOR_NAMES[snap.usbVendor] })}</span>
         {:else}
           <LoaderCircle size={16} class="spin" />
           <span>{t("status.noPhone")}</span>
         {/if}
       </div>
+      {#if connected && !offersMic}
+        <p class="why">{t("wiz.3.ready")}</p>
+      {/if}
       {#if !connected && snap.os === "windows"}
         <button class="text-btn ext" onclick={() => api.openUrl("https://developer.android.com/studio/run/win-usb")}>
           {t("wiz.3.driver")} <ExternalLink size={14} />
@@ -295,6 +372,45 @@
     text-wrap: pretty;
   }
   .why {
+    font-size: 12px;
+    color: var(--text-2);
+  }
+  .brands {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .brands button {
+    min-height: 28px;
+    padding: 3px 8px;
+    border: 1px solid var(--stroke);
+    border-radius: 14px;
+    background: var(--control);
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition-property: background-color, color;
+    transition-duration: 150ms;
+  }
+  .brands button:hover:not(.on) {
+    background: var(--control-hover);
+  }
+  .brands button.on {
+    border-color: transparent;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .brands button:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 1px;
+  }
+  .detected {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: -4px;
     font-size: 12px;
     color: var(--text-2);
   }

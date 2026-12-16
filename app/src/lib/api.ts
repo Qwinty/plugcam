@@ -185,6 +185,9 @@ export type Notice =
   | { kind: "startFailed"; message: string }
   | { kind: "sizeChanged"; width: number; height: number };
 
+/** The maker of a phone seen on the USB bus; a hint for the setup wizard. */
+export type UsbPhoneBrand = "samsung" | "xiaomi" | "google" | "onePlus" | "motorola" | "huawei" | "sony";
+
 /** The system Plugcam runs on; a few texts and setup steps differ. */
 export type Os = "windows" | "linux";
 
@@ -239,6 +242,8 @@ export interface Snapshot {
   cameraMissing: boolean;
   mica: boolean;
   os: Os;
+  /** A phone's maker seen over USB while no phone works yet; only looked up with the window open. */
+  usbVendor: UsbPhoneBrand | null;
   /** The language in use. */
   language: string;
   /** What "same as the system" resolves to. */
@@ -262,6 +267,8 @@ export const showHiddenLenses = () => invoke<void>("show_hidden_lenses");
 export const REPO_URL = "https://github.com/Qwinty/plugcam";
 export const openUrl = (url: string) => invoke<void>("open_url", { url });
 export const setPreviewActive = (active: boolean) => invoke<void>("set_preview_active", { active });
+/** The first-run guide is on screen: only then does the app look at the USB bus for the phone's maker. */
+export const setWizardOpen = (open: boolean) => invoke<void>("set_wizard_open", { open });
 /** How wide the picture is shown, in physical pixels, so no wider JPEGs are made. */
 export const setPreviewWidth = (width: number) => invoke<void>("set_preview_width", { width });
 export const setCameraRegistered = (on: boolean) => invoke<void>("set_camera_registered", { on });

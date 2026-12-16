@@ -92,6 +92,10 @@ fn window_active(window: &Window) -> bool {
 fn set_window_active(app: &AppHandle, active: bool) {
     let c = app.state::<Arc<Controller>>();
     c.preview.set_enabled(active);
+    if active && c.wizard_open() {
+        // Look for a phone's USB maker right away rather than at the next poll.
+        c.kick_device_watch();
+    }
     app.state::<MicChannel>().set_active(app, &c, active);
 }
 
@@ -138,6 +142,7 @@ pub fn run() {
                 app.state::<MicChannel>().clear(app, &controller);
                 if controller.snapshot().settings.close_to_tray {
                     controller.preview.set_enabled(false);
+                    controller.set_wizard_open(false);
                 } else {
                     api.prevent_close();
                     quit(app);
@@ -156,6 +161,7 @@ pub fn run() {
                 *channel = None;
                 controller.preview.set_uncropped(false);
                 controller.preview.release();
+                controller.set_wizard_open(false);
                 drop(channel);
                 app.state::<MicChannel>().clear(app, &controller);
             }
@@ -178,6 +184,7 @@ pub fn run() {
             subscribe_preview,
             set_crop_preview,
             set_preview_active,
+            set_wizard_open,
             set_preview_width,
             open_url,
             set_camera_registered,
@@ -376,6 +383,12 @@ fn set_crop_preview(c: Ctl, active: bool) {
 #[tauri::command]
 fn set_preview_active(window: Window, active: bool) {
     set_window_active(window.app_handle(), active && window_active(&window));
+}
+
+/// The window reports when the first-run guide opens or closes: only then is the USB bus looked at.
+#[tauri::command]
+fn set_wizard_open(c: Ctl, open: bool) {
+    c.set_wizard_open(open);
 }
 
 /// How wide the window shows the preview, in physical pixels.

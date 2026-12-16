@@ -8,7 +8,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
@@ -19,7 +19,7 @@ use tauri::{AppHandle, Emitter};
 use crate::adb::{self, Adb, Device, DeviceEvent, MdnsKind, MdnsService};
 use crate::audio::{AudioBus, MeterSlot};
 use crate::pipeline::{AudioStatus, ExpectedHw, Pipeline, PipelineConfig, PipelineMic, Status};
-use crate::platform::Os;
+use crate::platform::{Os, UsbPhoneBrand};
 use crate::preview::PreviewSlot;
 use crate::scrcpy::cameras::{self, CameraInfo, CaptureMode, FpsOption};
 use crate::scrcpy::protocol::{Codec, ControlMessage};
@@ -129,6 +129,9 @@ pub struct Snapshot {
     pub notice: Option<Notice>,
     /// The OS the app runs on; the window words some texts by it.
     pub os: platform::Os,
+    /// The maker of a phone plugged in over USB that adb does not list as usable yet. Looked up
+    /// only while the window is open and no phone works, so the tray stays idle.
+    pub usb_vendor: Option<UsbPhoneBrand>,
     /// Running from a portable folder rather than installed.
     pub portable: bool,
     /// The virtual camera still has to be registered on Windows or created on Linux.
@@ -335,6 +338,7 @@ struct State {
     zoom_range: Option<(f32, f32)>,
     problem: Option<String>,
     camera_missing: bool,
+    usb_vendor: Option<UsbPhoneBrand>,
     notice: Option<Notice>,
     last_sent: Option<Snapshot>,
 }
@@ -342,6 +346,27 @@ struct State {
 struct DeviceWatch {
     events: Sender<DeviceEvent>,
     _tracker: adb::DeviceTracker,
+}
+
+/// Whether the first-run setup guide is on screen. Only then does the app look at the USB bus, so
+/// the main and settings screens, a minimized window and the tray never pay for it.
+#[derive(Default)]
+struct WizardGate(AtomicBool);
+
+impl WizardGate {
+    /// Returns whether the guide just opened, so a look can start right away.
+    fn set(&self, open: bool) -> bool {
+        let was_open = self.0.swap(open, Ordering::AcqRel);
+        open && !was_open
+    }
+
+    fn is_open(&self) -> bool {
+        self.0.load(Ordering::Acquire)
+    }
+
+    fn scan_wanted(&self, window_active: bool) -> bool {
+        window_active && self.is_open()
+    }
 }
 
 pub struct Controller {
@@ -356,6 +381,9 @@ pub struct Controller {
     settings_path: PathBuf,
     status_tx: Sender<(u64, Event)>,
     device_watch: Mutex<Option<DeviceWatch>>,
+    /// Without adb there is no device watch; this wakes the USB look-up thread instead.
+    usb_kick: Mutex<Option<Sender<DeviceEvent>>>,
+    wizard: WizardGate,
     /// The QR code on screen, tagged so a wait for an older one gives up.
     qr: Mutex<Option<(u64, QrPairing)>>,
     qr_counter: AtomicU64,
@@ -391,6 +419,7 @@ impl Controller {
         };
         let (status_tx, status_rx) = mpsc::channel::<(u64, Event)>();
         let (device_tx, device_rx) = mpsc::channel();
+        let usb_kick = adb.is_none().then(|| device_tx.clone());
         let device_watch = adb.as_ref().map(|adb| DeviceWatch {
             _tracker: adb.track_devices(device_tx.clone(), DEVICE_POLL),
             events: device_tx,
@@ -436,6 +465,7 @@ impl Controller {
                 zoom_range: None,
                 problem,
                 camera_missing,
+                usb_vendor: None,
                 notice: None,
                 last_sent: None,
             }),
@@ -447,6 +477,8 @@ impl Controller {
             settings_path,
             status_tx,
             device_watch: Mutex::new(device_watch),
+            usb_kick: Mutex::new(usb_kick),
+            wizard: WizardGate::default(),
             qr: Mutex::new(None),
             qr_counter: AtomicU64::new(0),
             forgotten: Arc::new(Mutex::new(forgotten)),
@@ -645,6 +677,7 @@ impl Controller {
             problem: st.problem.clone(),
             notice: st.notice.clone(),
             os: platform::OS,
+            usb_vendor: st.usb_vendor,
             portable: portable::is_portable(),
             camera_missing: st.camera_missing,
             mica: self.mica,
@@ -1121,6 +1154,8 @@ impl Controller {
     pub fn shutdown(&self) {
         let watch = self.device_watch.lock().unwrap().take();
         drop(watch);
+        // Lets the look-up thread of the no-adb case end.
+        drop(self.usb_kick.lock().unwrap().take());
         let _lifecycle = self.lifecycle.lock().unwrap();
         self.preview.set_uncropped(false);
         let old = {
@@ -1191,16 +1226,50 @@ impl Controller {
 
     /// Reconciles ADB updates immediately and uses the last list for periodic UI and audio checks.
     fn watch_devices(self: Arc<Self>, rx: Receiver<DeviceEvent>) {
-        let Some(adb) = &self.adb else { return };
+        let Some(adb) = &self.adb else { return self.watch_usb_only(rx) };
         let mut devices_cache = Vec::new();
         while wait_for_reconcile(&rx, &mut devices_cache, DEVICE_POLL) {
             self.reconcile_devices(adb, &devices_cache);
         }
     }
 
-    fn kick_device_watch(&self) {
+    /// Without adb the setup guide can still tell which phone maker is plugged in. Sleeps until the
+    /// guide opens, looks every poll while it stays open, and sleeps again once it closes.
+    fn watch_usb_only(self: Arc<Self>, rx: Receiver<DeviceEvent>) {
+        while rx.recv().is_ok() {
+            while self.usb_scan_wanted() {
+                let mut st = self.state.lock().unwrap();
+                st.refresh_usb_vendor(true, &[], platform::usb_phone_brand);
+                self.publish(&mut st);
+                drop(st);
+                if let Err(RecvTimeoutError::Disconnected) = rx.recv_timeout(DEVICE_POLL) {
+                    return;
+                }
+            }
+        }
+    }
+
+    /// The window tells when the setup guide opens or closes; opening starts a look at once.
+    pub fn set_wizard_open(&self, open: bool) {
+        if self.wizard.set(open) {
+            self.kick_device_watch();
+        }
+    }
+
+    pub fn wizard_open(&self) -> bool {
+        self.wizard.is_open()
+    }
+
+    fn usb_scan_wanted(&self) -> bool {
+        self.wizard.scan_wanted(self.preview.is_enabled())
+    }
+
+    pub fn kick_device_watch(&self) {
         if let Some(watch) = self.device_watch.lock().unwrap().as_ref() {
             let _ = watch.events.send(DeviceEvent::Kick);
+        }
+        if let Some(tx) = self.usb_kick.lock().unwrap().as_ref() {
+            let _ = tx.send(DeviceEvent::Kick);
         }
     }
 
@@ -1216,6 +1285,7 @@ impl Controller {
         }
         let DeviceChanges { was_ready, was_plain_usb_fallback, plain_probes } =
             st.reconcile_device_list(devices, &self.forgotten.lock().unwrap(), Instant::now());
+        st.refresh_usb_vendor(self.usb_scan_wanted(), devices, platform::usb_phone_brand);
         for (serial, transport_id) in plain_probes {
             let (c, adb) = (self.clone(), adb.clone());
             std::thread::spawn(move || c.probe_plain_hw(&adb, &serial, transport_id));
@@ -1748,6 +1818,25 @@ fn wait_for_reconcile(rx: &Receiver<DeviceEvent>, devices_cache: &mut Vec<Device
             Err(TryRecvError::Disconnected) => return false,
         }
     }
+}
+
+impl State {
+    /// Updates the USB maker hint, only while a look is wanted (the setup guide is open in an active
+    /// window): otherwise it is left alone and the USB bus is not scanned.
+    fn refresh_usb_vendor(&mut self, scan_wanted: bool, devices: &[Device], scan: impl FnOnce() -> Option<UsbPhoneBrand>) {
+        if scan_wanted {
+            self.usb_vendor = usb_vendor_hint(devices, scan);
+        }
+    }
+}
+
+/// The USB maker hint for the setup wizard: asked for only while no phone is usable, so a phone
+/// that works never costs a USB scan.
+fn usb_vendor_hint(devices: &[Device], scan: impl FnOnce() -> Option<UsbPhoneBrand>) -> Option<UsbPhoneBrand> {
+    if devices.iter().any(Device::is_ready) {
+        return None;
+    }
+    scan()
 }
 
 fn auto_connect_delay(failures: u32) -> Duration {
@@ -2980,6 +3069,7 @@ mod tests {
             problem: None,
             notice: None,
             os: platform::OS,
+            usb_vendor: None,
             portable: portable::is_portable(),
             camera_missing: false,
             mica: false,
@@ -3027,6 +3117,47 @@ mod tests {
         assert_eq!(json["os"], expected);
         assert_eq!(json["cameraMissing"], false);
         assert_eq!(json["portable"], portable::is_portable());
+    }
+
+    #[test]
+    fn usb_vendor_is_only_scanned_while_no_phone_works() {
+        let found = || Some(UsbPhoneBrand::Samsung);
+        assert_eq!(usb_vendor_hint(&[], found), Some(UsbPhoneBrand::Samsung));
+        assert_eq!(usb_vendor_hint(&[device("R58M1", "unauthorized")], found), Some(UsbPhoneBrand::Samsung));
+        assert_eq!(usb_vendor_hint(&[device("R58M1", "device")], || panic!("a working phone needs no scan")), None);
+        assert_eq!(to_value(empty_snapshot()).unwrap().get("usbVendor"), Some(&Value::Null));
+    }
+
+    #[test]
+    fn usb_vendor_updates_without_adb_and_only_while_scanning_is_wanted() {
+        // No adb: the device list is always empty, so only the wish to look decides.
+        let mut st = test_state(Settings::default());
+        st.refresh_usb_vendor(true, &[], || Some(UsbPhoneBrand::Xiaomi));
+        assert_eq!(st.usb_vendor, Some(UsbPhoneBrand::Xiaomi));
+        st.refresh_usb_vendor(true, &[], || None);
+        assert_eq!(st.usb_vendor, None);
+
+        st.usb_vendor = Some(UsbPhoneBrand::Google);
+        st.refresh_usb_vendor(false, &[], || panic!("nothing wanted, so no scan of the USB bus"));
+        assert_eq!(st.usb_vendor, Some(UsbPhoneBrand::Google));
+    }
+
+    #[test]
+    fn usb_scan_needs_the_wizard_open_not_just_the_window() {
+        let gate = WizardGate::default();
+        // Main or settings screen in an open window: no scan.
+        assert!(!gate.scan_wanted(true));
+        // The guide opens: the first call asks for an immediate look, a repeat does not.
+        assert!(gate.set(true));
+        assert!(!gate.set(true));
+        assert!(gate.scan_wanted(true));
+        // Minimized or in the tray while the guide is open: no scan.
+        assert!(!gate.scan_wanted(false));
+        // Done or Skip with the window still open: scanning stops.
+        assert!(!gate.set(false));
+        assert!(!gate.scan_wanted(true));
+        // Reopening asks for a look again.
+        assert!(gate.set(true));
     }
 
     #[test]
@@ -3298,6 +3429,7 @@ mod tests {
             zoom_range: None,
             problem: None,
             camera_missing: false,
+            usb_vendor: None,
             notice: None,
             last_sent: None,
         }
