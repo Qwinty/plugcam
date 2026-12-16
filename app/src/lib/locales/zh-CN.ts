@@ -116,7 +116,7 @@ const zhCN: Messages = {
   "notice.close": "关闭",
   "set.video": "视频",
   "set.bitrate": "码率",
-  "set.bitrate.auto": "自动",
+  "set.bitrate.manual": "手动码率",
   "set.bitrate.hint": "越高越清晰，但需要好的数据线或 Wi-Fi",
   "set.codec": "视频编码",
   "set.codec.h264": "H.264",

@@ -116,7 +116,7 @@ const tr: Messages = {
   "notice.close": "Kapat",
   "set.video": "Video",
   "set.bitrate": "Bit hızı",
-  "set.bitrate.auto": "Otomatik",
+  "set.bitrate.manual": "Manuel bit hızı",
   "set.bitrate.hint": "Yüksek değer daha net görüntü verir ama iyi bir kablo veya Wi-Fi ister",
   "set.codec": "Video kodeği",
   "set.codec.h264": "H.264",

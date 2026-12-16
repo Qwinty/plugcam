@@ -116,7 +116,7 @@ const en = {
   "notice.close": "Close",
   "set.video": "Video",
   "set.bitrate": "Bit rate",
-  "set.bitrate.auto": "Auto",
+  "set.bitrate.manual": "Manual bit rate",
   "set.bitrate.hint": "Higher is sharper but needs a good cable or Wi-Fi",
   "set.codec": "Video codec",
   "set.codec.h264": "H.264",

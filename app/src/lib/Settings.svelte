@@ -179,10 +179,10 @@
     <h2>{t("set.video")}</h2>
     <div class="card">
       <Toggle
-        label={`${t("set.bitrate")}: ${t("set.bitrate.auto")}`}
+        label={t("set.bitrate.manual")}
         hint={t("set.bitrate.hint")}
-        checked={s.bitrateMbps === null}
-        onchange={(auto) => api.updateSettings({ bitrateMbps: auto ? null : 12 })} />
+        checked={s.bitrateMbps !== null}
+        onchange={(manual) => api.updateSettings({ bitrateMbps: manual ? 12 : null })} />
       {#if s.bitrateMbps !== null}
         <div class="row slider">
           <input

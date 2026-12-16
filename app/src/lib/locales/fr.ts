@@ -116,7 +116,7 @@ const fr: Messages = {
   "notice.close": "Fermer",
   "set.video": "Vidéo",
   "set.bitrate": "Débit",
-  "set.bitrate.auto": "Auto",
+  "set.bitrate.manual": "Débit manuel",
   "set.bitrate.hint": "Plus élevé, c’est plus net, mais il faut un bon câble ou un bon Wi-Fi",
   "set.codec": "Codec vidéo",
   "set.codec.h264": "H.264",

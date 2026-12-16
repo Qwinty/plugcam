@@ -116,7 +116,7 @@ const pl: Messages = {
   "notice.close": "Zamknij",
   "set.video": "Wideo",
   "set.bitrate": "Przepływność",
-  "set.bitrate.auto": "Automatyczna",
+  "set.bitrate.manual": "Ręczna przepływność",
   "set.bitrate.hint": "Wyższa daje ostrzejszy obraz, ale wymaga dobrego kabla lub Wi-Fi",
   "set.codec": "Kodek wideo",
   "set.codec.h264": "H.264",

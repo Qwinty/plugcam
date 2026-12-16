@@ -116,7 +116,7 @@ const ko: Messages = {
   "notice.close": "닫기",
   "set.video": "비디오",
   "set.bitrate": "비트레이트",
-  "set.bitrate.auto": "자동",
+  "set.bitrate.manual": "수동 비트레이트",
   "set.bitrate.hint": "높을수록 선명하지만 좋은 케이블이나 Wi-Fi가 필요합니다",
   "set.codec": "비디오 코덱",
   "set.codec.h264": "H.264",

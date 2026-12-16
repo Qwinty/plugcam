@@ -116,7 +116,7 @@ const uk: Messages = {
   "notice.close": "Закрити",
   "set.video": "Відео",
   "set.bitrate": "Бітрейт",
-  "set.bitrate.auto": "Авто",
+  "set.bitrate.manual": "Ручний бітрейт",
   "set.bitrate.hint": "Більше — чіткіше зображення, але потрібен добрий кабель або Wi-Fi",
   "set.codec": "Відеокодек",
   "set.codec.h264": "H.264",

@@ -116,7 +116,7 @@ const ja: Messages = {
   "notice.close": "閉じる",
   "set.video": "ビデオ",
   "set.bitrate": "ビットレート",
-  "set.bitrate.auto": "自動",
+  "set.bitrate.manual": "手動ビットレート",
   "set.bitrate.hint": "高いほど鮮明ですが、良いケーブルや Wi-Fi が必要です",
   "set.codec": "映像コーデック",
   "set.codec.h264": "H.264",
