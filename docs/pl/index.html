@@ -495,20 +495,21 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <p class="note">Plugcam wysyła też mikrofon telefonu, od wersji 0.4.0. W Windows nadal brakuje mu kamery Media Foundation, więc aplikacje ze sklepu Microsoft Store, takie jak Aparat w Windows, jeszcze jej nie widzą.</p>
 
       <h2 style="margin-top:40px">Inne projekty open source</h2>
-      <p class="sub">Spośród nich tylko Plugcam daje Windows kamerę internetową bez niczego zainstalowanego na telefonie i bez OBS po drodze. Pozostałe mają coś, czego Plugcam nie ma: obsługę starszych wersji Androida albo (BestCam) kamerę widoczną dla aplikacji ze Sklepu Microsoft. scrcpy, na którym opiera się Plugcam, jest narzędziem wiersza poleceń; Plugcam zamienia jego tryb kamery w aplikację z podglądem i ustawieniami. Sprawdzone z README każdego projektu we wrześniu 2026.</p>
+      <p class="sub">Plugcam daje Windows i Linuxowi prostą jednoprzyciskową aplikację desktopową do kamery i mikrofonu przez ADB bez instalowania czegokolwiek na telefonie i bez OBS (Telescope oferuje też tryb kamery w przeglądarce bez aplikacji na telefonie). Pozostałe oferują starsze wersje Androida, Google Play, Media Foundation w Windows 11 lub efekty audio. scrcpy, na którym opiera się Plugcam, jest narzędziem wiersza poleceń; Plugcam zamyka jego tryb kamery i mikrofonu w jednoprzyciskowym GUI z podglądem i ustawieniami. Sprawdzone w README każdego projektu w grudniu 2026.</p>
       <div class="table">
         <table>
           <thead>
-            <tr><th></th><th class="us">Plugcam</th><th><a href="https://github.com/darusc/VCamdroid">VCamdroid</a></th><th><a href="https://github.com/soubhagyajit/Android-Webcam-Project">Android Webcam Project</a></th><th><a href="https://github.com/OneLimeStudio/BestCam">BestCam</a> (alfa)</th><th><a href="https://github.com/Genymobile/scrcpy">scrcpy</a></th></tr>
+            <tr><th></th><th class="us">Plugcam</th><th><a href="https://github.com/LunarKittyy/Telescope">Telescope</a></th><th><a href="https://github.com/diveshpatil9104/owlmic">Owlmic</a></th><th><a href="https://github.com/darusc/VCamdroid">VCamdroid</a></th><th><a href="https://github.com/soubhagyajit/Android-Webcam-Project">Android Webcam Project</a></th><th><a href="https://github.com/OneLimeStudio/BestCam">BestCam</a> (alfa)</th><th><a href="https://github.com/Genymobile/scrcpy">scrcpy</a></th></tr>
           </thead>
           <tbody>
-            <tr><th>Aplikacja na telefonie</th><td class="us">brak</td><td>tak</td><td>tak</td><td>tak</td><td>brak</td></tr>
-            <tr><th>Wirtualna kamera internetowa</th><td class="us">tak: DirectShow w Windows, v4l2loopback w Linuksie</td><td>tak, DirectShow (Windows)</td><td>tak (Windows)</td><td>tak, Media Foundation (Windows 11 22H2+)</td><td>w Windows przez OBS lub inne narzędzie do przechwytywania okna; w Linuksie jako kamera internetowa</td></tr>
-            <tr><th>Połączenie</th><td class="us">USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB</td><td>USB, Wi-Fi</td></tr>
-            <tr><th>Android</th><td class="us">12+ (mikrofon: 11+)</td><td>7.0+</td><td>8.0+</td><td>8.0+</td><td>12+ dla kamery</td></tr>
-            <tr><th>Na komputerze</th><td class="us">aplikacja z podglądem, ustawieniami i przewodnikiem pierwszego uruchomienia</td><td>aplikacja</td><td>aplikacja</td><td>skrypt w Pythonie; aplikacja zapowiedziana</td><td>wiersz poleceń; okno pokazuje tylko obraz</td></tr>
-            <tr><th>Instalacja</th><td class="us">instalator lub zip dla Windows (sam się aktualizuje); .deb lub AppImage dla Linuksa</td><td>zip, potem install.bat jako administrator</td><td>instalator</td><td>zip, bez instalatora</td><td>zip lub winget</td></tr>
-            <tr><th>Licencja</th><td class="us">Apache-2.0</td><td>MIT</td><td>GPL-3.0</td><td>GPL-2.0</td><td>Apache-2.0</td></tr>
+            <tr><th>Aplikacja na telefonie</th><td class="us">brak</td><td>APK (lub kamera w przeglądarce)</td><td>APK</td><td>APK</td><td>aplikacja (Google Play)</td><td>APK</td><td>brak</td></tr>
+            <tr><th>Wirtualna kamera</th><td class="us">tak: DirectShow (Windows), v4l2loopback (Linux)</td><td>tak: MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux)</td><td>tak: MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux)</td><td>tak, DirectShow (Windows)</td><td>tak, DirectShow (Windows)</td><td>tak, Media Foundation (Windows 11 22H2+)</td><td>przez OBS w Windows; v4l2loopback w Linux</td></tr>
+            <tr><th>Mikrofon telefonu</th><td class="us">tak (VB-CABLE w Win; PipeWire/PulseAudio w Linux)</td><td>tak</td><td>tak (WASAPI / PipeWire, RNNoise)</td><td>nie</td><td>nie</td><td>nie</td><td>dźwięk na PC (do mikrofonu potrzebny wirtualny kabel)</td></tr>
+            <tr><th>Połączenie</th><td class="us">USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi, Bluetooth (audio, Windows)</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB</td><td>USB, Wi-Fi</td></tr>
+            <tr><th>Android</th><td class="us">12+ (mikrofon: 11+)</td><td>8.0+ (lub iPhone w przeglądarce)</td><td>8.0+</td><td>7.0+</td><td>8.0+</td><td>8.0+</td><td>12+ dla kamery</td></tr>
+            <tr><th>Na komputerze</th><td class="us">proste jednoprzyciskowe GUI z podglądem, kontrolkami i kreatorem (Win + Linux)</td><td>rozbudowane GUI z kontrolkami Pro i wtyczkami (Win + Linux)</td><td>panel GUI w Windows; CLI i okna dialogowe w Linux</td><td>podstawowe GUI (Windows)</td><td>GUI (Windows)</td><td>aplikacja w zasobniku Windows (alpha)</td><td>wiersz poleceń; okno pokazuje tylko obraz</td></tr>
+            <tr><th>Instalacja</th><td class="us">instalator lub zip Windows (autoaktualizacje); .deb lub AppImage Linux</td><td>instalator lub zip Windows; AppImage lub tar.gz Linux</td><td>instalator Windows; .deb, .rpm lub AppImage Linux</td><td>zip, potem install.bat jako administrator</td><td>instalator Windows</td><td>zip, bez instalatora</td><td>zip lub winget</td></tr>
+            <tr><th>Licencja</th><td class="us">Apache-2.0</td><td>AGPL-3.0</td><td>MIT</td><td>MIT</td><td>GPL-3.0</td><td>GPL-2.0</td><td>Apache-2.0</td></tr>
           </tbody>
         </table>
       </div>

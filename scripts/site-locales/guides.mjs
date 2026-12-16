@@ -235,12 +235,14 @@ sudo pacman -S android-tools    # Arch</code></pre>`,
       },
       {
         id: 'open-source',
-        h2: 'Plugcam vs other open-source projects (scrcpy, VCamdroid, AWP, BestCam)',
+        h2: 'Plugcam vs other open-source projects (scrcpy, Telescope, Owlmic, VCamdroid, AWP, BestCam)',
         html: `
 <ul>
-  <li><b><a href="https://github.com/Genymobile/scrcpy">scrcpy</a>:</b> the command-line tool Plugcam builds on. Plain <code>scrcpy</code> has no GUI controls and on Windows needs OBS (or another window-capture tool) to appear as a webcam. Plugcam wraps camera &amp; mic capture in a desktop GUI with a native virtual camera and virtual microphone.</li>
-  <li><b><a href="https://github.com/darusc/VCamdroid">VCamdroid</a> &amp; <a href="https://github.com/soubhagyajit/Android-Webcam-Project">Android Webcam Project</a>:</b> both are open source and support older Android phones (7.0+ / 8.0+), but both require installing a companion app on the phone.</li>
-  <li><b><a href="https://github.com/OneLimeStudio/BestCam">BestCam</a> (alpha):</b> supports Windows 11 Media Foundation virtual camera (seen by Microsoft Store apps), but requires a phone app and USB only.</li>
+  <li><b><a href="https://github.com/Genymobile/scrcpy">scrcpy</a>:</b> the command-line tool Plugcam builds on. Plain <code>scrcpy</code> has no GUI controls and on Windows needs OBS (or another window-capture tool) to appear as a webcam. Plugcam wraps camera &amp; mic capture in a minimal desktop GUI with a native virtual camera and virtual microphone.</li>
+  <li><b><a href="https://github.com/LunarKittyy/Telescope">Telescope</a>:</b> a feature-rich Rust app for Windows and Linux with Pro camera controls, multi-phone support, plugins and Windows 11 Media Foundation output, licensed under AGPL-3.0. It requires a companion APK (or browser camera) and ships a larger setup with optional ML packs.</li>
+  <li><b><a href="https://github.com/diveshpatil9104/owlmic">Owlmic</a>:</b> a compact MIT-licensed Rust tool focused on phone microphone (RNNoise, AEC, plus Windows-only Bluetooth audio backup) and 1080p60 webcam on Windows and Linux. It requires a companion APK and uses a CLI/dialog workflow on Linux rather than a full desktop GUI.</li>
+  <li><b><a href="https://github.com/darusc/VCamdroid">VCamdroid</a> &amp; <a href="https://github.com/soubhagyajit/Android-Webcam-Project">Android Webcam Project</a>:</b> both are Windows-only open-source webcams supporting older Android phones (7.0+ / 8.0+) without phone microphone support; both require a companion phone app (VCamdroid also installs via a manual zip and administrator <code>install.bat</code>).</li>
+  <li><b><a href="https://github.com/OneLimeStudio/BestCam">BestCam</a> (alpha):</b> supports Windows 11 Media Foundation virtual camera (seen by Microsoft Store apps) via a Windows tray app distributed as a ZIP without an installer, but requires a phone app and USB only.</li>
 </ul>`,
       },
       {
@@ -248,7 +250,7 @@ sudo pacman -S android-tools    # Arch</code></pre>`,
         h2: 'Honest limitations: when another tool fits better',
         html: `
 <ul>
-  <li><b>Older Android phones:</b> camera capture needs Android 12+ (upstream <code>scrcpy</code> requirement); microphone-only mode works from Android 11. For Android 7–10, use VCamdroid, Android Webcam Project or DroidCam.</li>
+  <li><b>Older Android phones:</b> camera capture needs Android 12+ (upstream <code>scrcpy</code> requirement); microphone-only mode works from Android 11. For older versions, use VCamdroid (Android 7+), Android Webcam Project (Android 8+) or DroidCam.</li>
   <li><b>iPhone or macOS:</b> Plugcam is Android + Windows/Linux only. On macOS with an iPhone, use Apple Continuity Camera; on Windows with an iPhone, try Camo, Iriun or DroidCam.</li>
   <li><b>Microsoft Store / UWP camera apps on Windows:</b> Plugcam registers a DirectShow camera (seen by Zoom, Discord, OBS, Telegram Desktop, Chrome, Edge, Firefox and Google Meet), not a Media Foundation camera yet. See <a href="../troubleshooting/">Troubleshooting</a> for details.</li>
   <li><b>Built-in Android 14+ USB webcam mode:</b> Pixel phones (and some other Android 14+ devices) include a basic USB webcam mode with zero PC software. Plugcam is still useful when you want Wi-Fi, microphone forwarding, lens switching, zoom, crop or color controls.</li>

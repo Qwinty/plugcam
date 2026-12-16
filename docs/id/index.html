@@ -495,20 +495,21 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <p class="note">Plugcam juga mengirim mikrofon HP sejak versi 0.4.0. Yang masih kurang di Windows adalah kamera Media Foundation, sehingga aplikasi Microsoft Store seperti aplikasi Kamera Windows belum bisa melihatnya.</p>
 
       <h2 style="margin-top:40px">Proyek open source lainnya</h2>
-      <p class="sub">Dari semuanya, hanya Plugcam yang memberi Windows sebuah webcam tanpa memasang apa pun di HP dan tanpa OBS di tengahnya. Proyek lain punya hal yang tidak dimiliki Plugcam: dukungan versi Android yang lebih lama, atau (BestCam) kamera yang terlihat oleh aplikasi Microsoft Store. scrcpy, yang menjadi dasar Plugcam, adalah alat baris perintah; Plugcam menjadikan mode kameranya sebuah aplikasi dengan pratinjau dan kontrol. Diperiksa dengan README tiap proyek pada September 2026.</p>
+      <p class="sub">Plugcam memberi Windows dan Linux aplikasi desktop webcam dan mikrofon satu tombol lewat ADB tanpa menginstal apa pun di ponsel dan tanpa OBS (Telescope juga punya mode kamera browser tanpa aplikasi ponsel). Proyek lain unggul di Android versi lama, distribusi Google Play, Media Foundation Windows 11, atau efek audio. scrcpy yang menjadi dasar Plugcam adalah alat baris perintah; Plugcam membungkusnya menjadi GUI satu tombol dengan pratinjau dan kontrol. Diperiksa dari README tiap proyek pada Desember 2026.</p>
       <div class="table">
         <table>
           <thead>
-            <tr><th></th><th class="us">Plugcam</th><th><a href="https://github.com/darusc/VCamdroid">VCamdroid</a></th><th><a href="https://github.com/soubhagyajit/Android-Webcam-Project">Android Webcam Project</a></th><th><a href="https://github.com/OneLimeStudio/BestCam">BestCam</a> (alfa)</th><th><a href="https://github.com/Genymobile/scrcpy">scrcpy</a></th></tr>
+            <tr><th></th><th class="us">Plugcam</th><th><a href="https://github.com/LunarKittyy/Telescope">Telescope</a></th><th><a href="https://github.com/diveshpatil9104/owlmic">Owlmic</a></th><th><a href="https://github.com/darusc/VCamdroid">VCamdroid</a></th><th><a href="https://github.com/soubhagyajit/Android-Webcam-Project">Android Webcam Project</a></th><th><a href="https://github.com/OneLimeStudio/BestCam">BestCam</a> (alfa)</th><th><a href="https://github.com/Genymobile/scrcpy">scrcpy</a></th></tr>
           </thead>
           <tbody>
-            <tr><th>Aplikasi di HP</th><td class="us">tidak ada</td><td>ya</td><td>ya</td><td>ya</td><td>tidak ada</td></tr>
-            <tr><th>Webcam virtual</th><td class="us">ya: DirectShow di Windows, v4l2loopback di Linux</td><td>ya, DirectShow (Windows)</td><td>ya (Windows)</td><td>ya, Media Foundation (Windows 11 22H2+)</td><td>di Windows lewat OBS atau alat perekam jendela lain; webcam di Linux</td></tr>
-            <tr><th>Koneksi</th><td class="us">USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB</td><td>USB, Wi-Fi</td></tr>
-            <tr><th>Android</th><td class="us">12+ (mikrofon: 11+)</td><td>7.0+</td><td>8.0+</td><td>8.0+</td><td>12+ untuk kamera</td></tr>
-            <tr><th>Di PC</th><td class="us">aplikasi dengan pratinjau, kontrol, dan panduan awal</td><td>aplikasi</td><td>aplikasi</td><td>skrip Python; aplikasi diumumkan</td><td>baris perintah; jendela hanya menampilkan video</td></tr>
-            <tr><th>Instalasi</th><td class="us">installer atau zip Windows (memperbarui diri); .deb atau AppImage untuk Linux</td><td>zip, lalu install.bat sebagai administrator</td><td>installer</td><td>zip, tanpa installer</td><td>zip atau winget</td></tr>
-            <tr><th>Lisensi</th><td class="us">Apache-2.0</td><td>MIT</td><td>GPL-3.0</td><td>GPL-2.0</td><td>Apache-2.0</td></tr>
+            <tr><th>Aplikasi di ponsel</th><td class="us">tidak ada</td><td>APK (atau kamera browser)</td><td>APK</td><td>APK</td><td>aplikasi (Google Play)</td><td>APK</td><td>tidak ada</td></tr>
+            <tr><th>Webcam virtual</th><td class="us">ya: DirectShow (Windows), v4l2loopback (Linux)</td><td>ya: MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux)</td><td>ya: MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux)</td><td>ya, DirectShow (Windows)</td><td>ya, DirectShow (Windows)</td><td>ya, Media Foundation (Windows 11 22H2+)</td><td>lewat OBS di Windows; v4l2loopback di Linux</td></tr>
+            <tr><th>Mikrofon ponsel</th><td class="us">ya (VB-CABLE di Win; PipeWire/PulseAudio di Linux)</td><td>ya</td><td>ya (WASAPI / PipeWire, RNNoise)</td><td>tidak</td><td>tidak</td><td>tidak</td><td>audio ke PC (butuh kabel virtual untuk mic)</td></tr>
+            <tr><th>Koneksi</th><td class="us">USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi, Bluetooth (audio, Windows)</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB</td><td>USB, Wi-Fi</td></tr>
+            <tr><th>Android</th><td class="us">12+ (mikrofon: 11+)</td><td>8.0+ (atau iPhone lewat browser)</td><td>8.0+</td><td>7.0+</td><td>8.0+</td><td>8.0+</td><td>12+ untuk kamera</td></tr>
+            <tr><th>Di PC</th><td class="us">GUI satu tombol yang simpel dengan pratinjau, kontrol, dan panduan awal (Win + Linux)</td><td>GUI kaya fitur dengan kontrol Pro dan plugin (Win + Linux)</td><td>GUI flyout Windows; CLI & dialog di Linux</td><td>GUI Windows dasar</td><td>GUI Windows</td><td>aplikasi tray Windows (alpha)</td><td>baris perintah; jendela hanya menampilkan video</td></tr>
+            <tr><th>Pemasangan</th><td class="us">installer atau zip Windows (pembaruan otomatis); .deb atau AppImage Linux</td><td>installer atau zip Windows; AppImage atau tar.gz Linux</td><td>installer Windows; .deb, .rpm, atau AppImage Linux</td><td>zip, lalu jalankan install.bat sebagai administrator</td><td>installer Windows</td><td>zip, tanpa installer</td><td>zip atau winget</td></tr>
+            <tr><th>Lisensi</th><td class="us">Apache-2.0</td><td>AGPL-3.0</td><td>MIT</td><td>MIT</td><td>GPL-3.0</td><td>GPL-2.0</td><td>Apache-2.0</td></tr>
           </tbody>
         </table>
       </div>

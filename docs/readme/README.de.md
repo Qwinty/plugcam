@@ -158,19 +158,20 @@ Apps, die man meist zuerst ausprobiert (Stand September 2026; Mikrofonzeile Deze
 Zwei app-freie Optionen, die du vielleicht schon hast: Android 14+ bietet teils einen eigenen USB-Webcam-Modus (bei Pixel-Geräten aktiv), und [scrcpy](https://github.com/Genymobile/scrcpy) zeigt die Kamera in einem Fenster (unter Windows braucht es OBS als Webcam-Brücke). Unter Windows fehlt Plugcam noch eine Media-Foundation-Kamera, sodass Microsoft-Store-Apps wie die Windows-Kamera-App sie noch nicht sehen.
 
 <details>
-<summary>Vergleich mit weiteren Open-Source-Projekten (VCamdroid, Android Webcam Project, BestCam, scrcpy)</summary>
+<summary>Vergleich mit weiteren Open-Source-Projekten (Telescope, Owlmic, VCamdroid, Android Webcam Project, BestCam, scrcpy)</summary>
 
-Abgeglichen mit dem jeweiligen README im September 2026. Andere Projekte unterstützen ältere Android-Versionen oder (BestCam) Media Foundation für Microsoft-Store-Apps; Plugcam liefert Windows eine Webcam ohne Handy-App und ohne OBS.
+Abgeglichen mit dem jeweiligen README im Dezember 2026. Andere Projekte bieten ältere Android-Versionen, Google Play, Media Foundation unter Windows 11 oder Audioeffekte; Plugcam setzt auf eine schlichte, leichte GUI für Windows und Linux ganz ohne Handy-App und ohne OBS.
 
-| | Plugcam | [VCamdroid](https://github.com/darusc/VCamdroid) | [Android Webcam Project](https://github.com/soubhagyajit/Android-Webcam-Project) | [BestCam](https://github.com/OneLimeStudio/BestCam) (Alpha) | [scrcpy](https://github.com/Genymobile/scrcpy) |
-|---|---|---|---|---|---|
-| App auf dem Smartphone | keine | ja | ja | ja | keine |
-| Virtuelle Webcam | DirectShow (Windows), v4l2loopback (Linux) | DirectShow (Windows) | ja (Windows) | Media Foundation (Win 11 22H2+) | per OBS unter Windows; Webcam unter Linux |
-| Verbindung | USB, WLAN | USB, WLAN | USB, WLAN | USB | USB, WLAN |
-| Android | 12+ (Mikrofon: 11+) | 7.0+ | 8.0+ | 8.0+ | 12+ für die Kamera |
-| Auf dem PC | App mit Vorschau, Reglern und Assistent | App | App | Python-Skript, App angekündigt | Kommandozeile, nur Videofenster |
-| Installation | Win-Installer/Zip (Auto-Update); `.deb`/AppImage | Zip + `install.bat` (Admin) | Installer | Zip, kein Installer | Zip oder winget |
-| Lizenz | Apache-2.0 | MIT | GPL-3.0 | GPL-2.0 | Apache-2.0 |
+| | Plugcam | [Telescope](https://github.com/LunarKittyy/Telescope) | [Owlmic](https://github.com/diveshpatil9104/owlmic) | [VCamdroid](https://github.com/darusc/VCamdroid) | [Android Webcam Project](https://github.com/soubhagyajit/Android-Webcam-Project) | [BestCam](https://github.com/OneLimeStudio/BestCam) (Alpha) | [scrcpy](https://github.com/Genymobile/scrcpy) |
+|---|---|---|---|---|---|---|---|
+| App auf dem Smartphone | **keine** | APK (oder Browser-Kamera) | APK | APK | App (Google Play) | APK | keine |
+| Virtuelle Webcam | DirectShow (Win), v4l2loopback (Linux) | MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux) | MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux) | DirectShow (Windows) | DirectShow (Windows) | Media Foundation (Win 11 22H2+) | via OBS (Win); v4l2loopback (Linux) |
+| Handy-Mikrofon | **ja** (VB-CABLE / PipeWire) | ja | ja (WASAPI / PipeWire, RNNoise) | nein | nein | nein | Ton an PC (virtuelles Kabel nötig) |
+| Verbindung | USB, WLAN | USB, WLAN | USB, WLAN, Bluetooth (Audio, Windows) | USB, WLAN | USB, WLAN | USB | USB, WLAN |
+| Android | 12+ (Mikrofon: 11+) | 8.0+ (oder iPhone im Browser) | 8.0+ | 7.0+ | 8.0+ | 8.0+ | 12+ für Kamera |
+| Auf dem PC | **schlichte Ein-Klick-GUI** mit Vorschau, Reglern & Assistent (Win + Linux) | umfangreiche GUI mit Pro-Reglern & Plugins (Win + Linux) | Windows-GUI-Flyout; Linux-CLI & Dialoge | einfache Windows-GUI | Windows-GUI | Windows-Tray-App (Alpha) | CLI; nur Videofenster |
+| Installation | Win-Installer/Zip (Auto-Update); Linux `.deb`/AppImage | Win-Installer/Zip; Linux AppImage/tar.gz | Win-Installer; Linux `.deb`/`.rpm`/AppImage | Zip + `install.bat` (Admin) | Windows-Installer | Zip, kein Installer | Zip oder winget |
+| Lizenz | Apache-2.0 | AGPL-3.0 | MIT | MIT | GPL-3.0 | GPL-2.0 | Apache-2.0 |
 
 </details>
 

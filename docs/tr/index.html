@@ -495,20 +495,21 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <p class="note">Plugcam, 0.4.0 sürümünden beri telefonun mikrofonunu da gönderir. Windows’ta hâlâ eksiği bir Media Foundation kamerasıdır; bu yüzden Windows Kamera gibi Microsoft Store uygulamaları onu henüz görmez.</p>
 
       <h2 style="margin-top:40px">Diğer açık kaynak projeler</h2>
-      <p class="sub">Bunlar arasında Windows’a telefona hiçbir şey kurmadan ve araya OBS girmeden web kamerası kazandıran yalnızca Plugcam. Diğerlerinde Plugcam’de olmayan şeyler var: daha eski Android sürümleri veya (BestCam’de) Microsoft Store uygulamalarının görebildiği bir kamera. Plugcam’in dayandığı scrcpy bir komut satırı aracıdır; Plugcam onun kamera kipini önizlemeli ve denetimli bir uygulamaya dönüştürür. Eylül 2026’da her projenin README’siyle karşılaştırıldı.</p>
+      <p class="sub">Plugcam, Windows ve Linux için telefona hiçbir şey kurmadan ve araya OBS sokmadan ADB üzerinden tek tuşlu sade bir masaüstü web kamerası ve mikrofon uygulaması sunar (Telescope da uygulama gerektirmeyen bir tarayıcı kamera modu sunar). Diğerleri daha eski Android sürümleri, Google Play dağıtımı, Windows 11 Media Foundation veya ses efektleri sunar. Plugcam’in dayandığı scrcpy bir komut satırı aracıdır; Plugcam bunu önizleme ve denetimli tek tuşlu bir GUI’ye dönüştürür. Aralık 2026’da her projenin README’siyle karşılaştırıldı.</p>
       <div class="table">
         <table>
           <thead>
-            <tr><th></th><th class="us">Plugcam</th><th><a href="https://github.com/darusc/VCamdroid">VCamdroid</a></th><th><a href="https://github.com/soubhagyajit/Android-Webcam-Project">Android Webcam Project</a></th><th><a href="https://github.com/OneLimeStudio/BestCam">BestCam</a> (alfa)</th><th><a href="https://github.com/Genymobile/scrcpy">scrcpy</a></th></tr>
+            <tr><th></th><th class="us">Plugcam</th><th><a href="https://github.com/LunarKittyy/Telescope">Telescope</a></th><th><a href="https://github.com/diveshpatil9104/owlmic">Owlmic</a></th><th><a href="https://github.com/darusc/VCamdroid">VCamdroid</a></th><th><a href="https://github.com/soubhagyajit/Android-Webcam-Project">Android Webcam Project</a></th><th><a href="https://github.com/OneLimeStudio/BestCam">BestCam</a> (alfa)</th><th><a href="https://github.com/Genymobile/scrcpy">scrcpy</a></th></tr>
           </thead>
           <tbody>
-            <tr><th>Telefondaki uygulama</th><td class="us">yok</td><td>var</td><td>var</td><td>var</td><td>yok</td></tr>
-            <tr><th>Sanal web kamerası</th><td class="us">evet: Windows’ta DirectShow, Linux’ta v4l2loopback</td><td>evet, DirectShow (Windows)</td><td>evet (Windows)</td><td>evet, Media Foundation (Windows 11 22H2+)</td><td>Windows’ta OBS veya başka bir pencere yakalama aracıyla; Linux’ta web kamerası</td></tr>
-            <tr><th>Bağlantı</th><td class="us">USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB</td><td>USB, Wi-Fi</td></tr>
-            <tr><th>Android</th><td class="us">12+ (mikrofon: 11+)</td><td>7.0+</td><td>8.0+</td><td>8.0+</td><td>kamera için 12+</td></tr>
-            <tr><th>Bilgisayarda</th><td class="us">önizleme, denetimler ve ilk kurulum rehberi olan uygulama</td><td>uygulama</td><td>uygulama</td><td>Python betiği; uygulama duyuruldu</td><td>komut satırı; pencere yalnızca videoyu gösterir</td></tr>
-            <tr><th>Kurulum</th><td class="us">Windows yükleyicisi veya zip (kendini günceller); Linux .deb veya AppImage</td><td>zip, sonra install.bat’ı yönetici olarak çalıştırın</td><td>yükleyici</td><td>zip, yükleyici yok</td><td>zip veya winget</td></tr>
-            <tr><th>Lisans</th><td class="us">Apache-2.0</td><td>MIT</td><td>GPL-3.0</td><td>GPL-2.0</td><td>Apache-2.0</td></tr>
+            <tr><th>Telefondaki uygulama</th><td class="us">yok</td><td>APK (veya tarayıcı kamerası)</td><td>APK</td><td>APK</td><td>uygulama (Google Play)</td><td>APK</td><td>yok</td></tr>
+            <tr><th>Sanal web kamerası</th><td class="us">evet: DirectShow (Windows), v4l2loopback (Linux)</td><td>evet: MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux)</td><td>evet: MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux)</td><td>evet, DirectShow (Windows)</td><td>evet, DirectShow (Windows)</td><td>evet, Media Foundation (Windows 11 22H2+)</td><td>Windows’ta OBS ile; Linux’ta v4l2loopback</td></tr>
+            <tr><th>Telefon mikrofonu</th><td class="us">evet (Win’de VB-CABLE; Linux’ta PipeWire/PulseAudio)</td><td>evet</td><td>evet (WASAPI / PipeWire, RNNoise)</td><td>hayır</td><td>hayır</td><td>hayır</td><td>PC’ye ses (mikrofon için sanal kablo gerekir)</td></tr>
+            <tr><th>Bağlantı</th><td class="us">USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi, Bluetooth (ses, Windows)</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB</td><td>USB, Wi-Fi</td></tr>
+            <tr><th>Android</th><td class="us">12+ (mikrofon: 11+)</td><td>8.0+ (veya tarayıcıyla iPhone)</td><td>8.0+</td><td>7.0+</td><td>8.0+</td><td>8.0+</td><td>kamera için 12+</td></tr>
+            <tr><th>Bilgisayarda</th><td class="us">önizleme, denetimler ve ilk kurulum rehberli sade tek tuşlu GUI (Win + Linux)</td><td>Pro denetimli ve eklentili kapsamlı GUI (Win + Linux)</td><td>Windows GUI açılır penceresi; Linux’ta CLI ve pencereler</td><td>temel Windows GUI</td><td>Windows GUI</td><td>Windows sistem tepsisi uygulaması (alpha)</td><td>komut satırı; pencere yalnızca videoyu gösterir</td></tr>
+            <tr><th>Kurulum</th><td class="us">Windows yükleyicisi veya zip (kendini günceller); Linux .deb veya AppImage</td><td>Windows yükleyicisi veya zip; Linux AppImage veya tar.gz</td><td>Windows yükleyicisi; Linux .deb, .rpm veya AppImage</td><td>zip, sonra install.bat’ı yönetici olarak çalıştırın</td><td>Windows yükleyicisi</td><td>zip, yükleyici yok</td><td>zip veya winget</td></tr>
+            <tr><th>Lisans</th><td class="us">Apache-2.0</td><td>AGPL-3.0</td><td>MIT</td><td>MIT</td><td>GPL-3.0</td><td>GPL-2.0</td><td>Apache-2.0</td></tr>
           </tbody>
         </table>
       </div>

@@ -496,20 +496,21 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <p class="note">Plugcam also sends the phone's microphone, since version 0.4.0. What it still lacks on Windows is a Media Foundation camera, so Microsoft Store apps such as the Windows Camera app don't see it yet.</p>
 
       <h2 style="margin-top:40px">Other open-source projects</h2>
-      <p class="sub">Of these, only Plugcam gives Windows a webcam with nothing installed on the phone and no OBS in between. The others have things Plugcam doesn't: older Android versions, or (BestCam) a camera that Microsoft Store apps can see. scrcpy, which Plugcam builds on, is a command-line tool; Plugcam puts its camera mode into an app with a preview and controls. Checked against each project's README in September 2026.</p>
+      <p class="sub">Plugcam gives Windows and Linux a minimal one-button desktop webcam and microphone app over ADB with nothing installed on the phone and no OBS in between (Telescope also offers a browser-camera mode without a phone app). Others cover older Android versions, Google Play distribution, Windows 11 Media Foundation, or audio effects. scrcpy, which Plugcam builds on, is a command-line tool; Plugcam wraps its camera and mic capture in a one-button app with preview and controls. Checked against each project's README in December 2026.</p>
       <div class="table">
         <table>
           <thead>
-            <tr><th></th><th class="us">Plugcam</th><th><a href="https://github.com/darusc/VCamdroid">VCamdroid</a></th><th><a href="https://github.com/soubhagyajit/Android-Webcam-Project">Android Webcam Project</a></th><th><a href="https://github.com/OneLimeStudio/BestCam">BestCam</a> (alpha)</th><th><a href="https://github.com/Genymobile/scrcpy">scrcpy</a></th></tr>
+            <tr><th></th><th class="us">Plugcam</th><th><a href="https://github.com/LunarKittyy/Telescope">Telescope</a></th><th><a href="https://github.com/diveshpatil9104/owlmic">Owlmic</a></th><th><a href="https://github.com/darusc/VCamdroid">VCamdroid</a></th><th><a href="https://github.com/soubhagyajit/Android-Webcam-Project">Android Webcam Project</a></th><th><a href="https://github.com/OneLimeStudio/BestCam">BestCam</a> (alpha)</th><th><a href="https://github.com/Genymobile/scrcpy">scrcpy</a></th></tr>
           </thead>
           <tbody>
-            <tr><th>App on the phone</th><td class="us">none</td><td>yes</td><td>yes</td><td>yes</td><td>none</td></tr>
-            <tr><th>Virtual webcam</th><td class="us">yes: DirectShow on Windows, v4l2loopback on Linux</td><td>yes, DirectShow (Windows)</td><td>yes (Windows)</td><td>yes, Media Foundation (Windows 11 22H2+)</td><td>through OBS or another window-capture tool on Windows; a webcam on Linux</td></tr>
-            <tr><th>Connection</th><td class="us">USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB</td><td>USB, Wi-Fi</td></tr>
-            <tr><th>Android</th><td class="us">12+ (mic: 11+)</td><td>7.0+</td><td>8.0+</td><td>8.0+</td><td>12+ for the camera</td></tr>
-            <tr><th>On the PC</th><td class="us">app with a preview, controls and a first-run guide</td><td>app</td><td>app</td><td>Python script; app announced</td><td>command line; the window shows only the video</td></tr>
-            <tr><th>Install</th><td class="us">Windows installer or zip (updates itself); Linux .deb or AppImage</td><td>zip, then install.bat as administrator</td><td>installer</td><td>zip, no installer</td><td>zip or winget</td></tr>
-            <tr><th>License</th><td class="us">Apache-2.0</td><td>MIT</td><td>GPL-3.0</td><td>GPL-2.0</td><td>Apache-2.0</td></tr>
+            <tr><th>App on the phone</th><td class="us">none</td><td>APK (or browser camera)</td><td>APK</td><td>APK</td><td>app (Google Play)</td><td>APK</td><td>none</td></tr>
+            <tr><th>Virtual webcam</th><td class="us">yes: DirectShow (Windows), v4l2loopback (Linux)</td><td>yes: MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux)</td><td>yes: MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux)</td><td>yes, DirectShow (Windows)</td><td>yes, DirectShow (Windows)</td><td>yes, Media Foundation (Windows 11 22H2+)</td><td>through OBS on Windows; v4l2loopback on Linux</td></tr>
+            <tr><th>Phone microphone</th><td class="us">yes (VB-CABLE on Win; PipeWire/PulseAudio on Linux)</td><td>yes</td><td>yes (WASAPI / PipeWire, RNNoise)</td><td>no</td><td>no</td><td>no</td><td>audio to PC (needs virtual cable for mic)</td></tr>
+            <tr><th>Connection</th><td class="us">USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi, Bluetooth (audio, Windows)</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB</td><td>USB, Wi-Fi</td></tr>
+            <tr><th>Android</th><td class="us">12+ (mic: 11+)</td><td>8.0+ (or iPhone via browser)</td><td>8.0+</td><td>7.0+</td><td>8.0+</td><td>8.0+</td><td>12+ for the camera</td></tr>
+            <tr><th>On the PC</th><td class="us">simple one-button GUI with preview, controls and first-run guide (Win + Linux)</td><td>feature-rich GUI with Pro controls and plugins (Win + Linux)</td><td>Windows GUI flyout; Linux CLI & native dialogs</td><td>basic Windows GUI</td><td>Windows GUI</td><td>Windows tray app (alpha)</td><td>command line; video-only window</td></tr>
+            <tr><th>Install</th><td class="us">Windows installer or zip (auto-updates); Linux .deb or AppImage</td><td>Windows installer or zip; Linux AppImage or tar.gz</td><td>Windows installer; Linux .deb, .rpm or AppImage</td><td>zip, then install.bat as administrator</td><td>Windows installer</td><td>zip, no installer</td><td>zip or winget</td></tr>
+            <tr><th>License</th><td class="us">Apache-2.0</td><td>AGPL-3.0</td><td>MIT</td><td>MIT</td><td>GPL-3.0</td><td>GPL-2.0</td><td>Apache-2.0</td></tr>
           </tbody>
         </table>
       </div>

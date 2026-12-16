@@ -176,19 +176,20 @@ Commercial apps people usually try first (checked September 2026; microphone row
 Two built-in/app-free alternatives: Android 14+ phones may include a USB webcam mode if enabled by the maker (Pixels do), and [scrcpy](https://github.com/Genymobile/scrcpy) shows the camera in a window (requiring OBS on Windows to expose it as a webcam). What Plugcam still lacks on Windows is a Media Foundation camera, so Microsoft Store apps such as Windows Camera don't see it yet.
 
 <details>
-<summary>Compare with other open-source projects (VCamdroid, Android Webcam Project, BestCam, scrcpy)</summary>
+<summary>Compare with other open-source projects (Telescope, Owlmic, VCamdroid, Android Webcam Project, BestCam, scrcpy)</summary>
 
-Checked against each project's README in September 2026. Others cover older Android versions or (BestCam) Media Foundation for Microsoft Store apps; Plugcam gives Windows a virtual webcam with nothing installed on the phone and no OBS.
+Checked against each project's README in December 2026. Others cover older Android versions, Google Play distribution, built-in Media Foundation on Windows 11, or audio effects; Plugcam focuses on a minimal, lightweight GUI for Windows and Linux with nothing installed on the phone and no OBS.
 
-| | Plugcam | [VCamdroid](https://github.com/darusc/VCamdroid) | [Android Webcam Project](https://github.com/soubhagyajit/Android-Webcam-Project) | [BestCam](https://github.com/OneLimeStudio/BestCam) (alpha) | [scrcpy](https://github.com/Genymobile/scrcpy) |
-|---|---|---|---|---|---|
-| App on the phone | none | yes | yes | yes | none |
-| Virtual webcam | DirectShow (Windows), v4l2loopback (Linux) | DirectShow (Windows) | yes (Windows) | Media Foundation (Win 11 22H2+) | via OBS on Windows; webcam on Linux |
-| Connection | USB, Wi-Fi | USB, Wi-Fi | USB, Wi-Fi | USB | USB, Wi-Fi |
-| Android | 12+ (mic: 11+) | 7.0+ | 8.0+ | 8.0+ | 12+ for camera |
-| On the PC | app with preview, controls, first-run guide | app | app | Python script; app announced | CLI; video-only window |
-| Install | Win installer/zip (auto-updates); Linux `.deb`/AppImage | zip + `install.bat` (admin) | installer | zip, no installer | zip or winget |
-| License | Apache-2.0 | MIT | GPL-3.0 | GPL-2.0 | Apache-2.0 |
+| | Plugcam | [Telescope](https://github.com/LunarKittyy/Telescope) | [Owlmic](https://github.com/diveshpatil9104/owlmic) | [VCamdroid](https://github.com/darusc/VCamdroid) | [Android Webcam Project](https://github.com/soubhagyajit/Android-Webcam-Project) | [BestCam](https://github.com/OneLimeStudio/BestCam) (alpha) | [scrcpy](https://github.com/Genymobile/scrcpy) |
+|---|---|---|---|---|---|---|---|
+| App on the phone | **none** | APK (or browser camera) | APK | APK | app (Google Play) | APK | none |
+| Virtual webcam | DirectShow (Win), v4l2loopback (Linux) | MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux) | MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux) | DirectShow (Windows) | DirectShow (Windows) | Media Foundation (Win 11 22H2+) | via OBS on Windows; v4l2loopback on Linux |
+| Phone microphone | **yes** (VB-CABLE / PipeWire) | yes | yes (WASAPI / PipeWire, RNNoise) | no | no | no | audio to PC (needs virtual cable) |
+| Connection | USB, Wi-Fi | USB, Wi-Fi | USB, Wi-Fi, Bluetooth (audio, Windows) | USB, Wi-Fi | USB, Wi-Fi | USB | USB, Wi-Fi |
+| Android | 12+ (mic: 11+) | 8.0+ (or iPhone via browser) | 8.0+ | 7.0+ | 8.0+ | 8.0+ | 12+ for camera |
+| On the PC | **simple one-button GUI** with preview, controls & first-run guide (Win + Linux) | feature-rich GUI with Pro controls & plugins (Win + Linux) | Windows GUI flyout; Linux CLI & native dialogs | basic Windows GUI | Windows GUI | Windows tray app (alpha) | CLI; video-only window |
+| Install | Win installer/zip (auto-updates); Linux `.deb`/AppImage | Win installer/zip; Linux AppImage/tar.gz | Win installer; Linux `.deb`/`.rpm`/AppImage | zip + `install.bat` (admin) | Windows installer | zip, no installer | zip or winget |
+| License | Apache-2.0 | AGPL-3.0 | MIT | MIT | GPL-3.0 | GPL-2.0 | Apache-2.0 |
 
 </details>
 
