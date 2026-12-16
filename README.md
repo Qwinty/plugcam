@@ -106,7 +106,7 @@ Updates on Linux notify you and open GitHub Releases when you click *Update → 
 | [Linux setup guide](https://qwinty.github.io/plugcam/linux/) | Installing `.deb` vs AppImage, configuring `v4l2loopback`, Secure Boot/MOK, or debugging Linux video/audio. |
 | [DroidCam & WO Mic alternative](https://qwinty.github.io/plugcam/droidcam-alternative/) | Full comparison against DroidCam, Iriun, iVCam, Camo, WO Mic, AudioRelay, and open-source peers. |
 | [Troubleshooting & compatibility](https://qwinty.github.io/plugcam/troubleshooting/) | Fixes for Windows Camera/UWP, Discord/Zoom audio, Secure Boot, USB detection, Wi-Fi lag, and SmartScreen. |
-| [SECURITY.md](SECURITY.md) | Verifying release checksums (`SHA256SUMS`), checking network behavior, or reporting a security vulnerability. |
+| [SECURITY.md](SECURITY.md) | Verifying release checksums (`SHA256SUMS`), [Code signing policy](SECURITY.md#code-signing-policy), network behavior, or reporting a security vulnerability. |
 | [docs/llms.txt](docs/llms.txt) | You are an AI tool or agent needing a compact plain-text technical summary of Plugcam's capabilities and limits. |
 | [AGENTS.md](AGENTS.md) | Navigating the codebase: module owners, performance invariants, checks, and area runbooks (Linux/WSL, phone tests, releases, screenshots). |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Filing a bug/compatibility report or opening a pull request (`pnpm verify`). |
@@ -298,7 +298,7 @@ Changing the code? Start with [AGENTS.md](AGENTS.md) — it maps each directory 
 
 ## Privacy & security
 
-Plugcam has no servers and no telemetry: video and audio stay between your phone and PC over USB or local Wi-Fi. Its only network requests are an optional daily GitHub release check for updates (toggleable in Settings) and, on Windows only when you ask, downloading the official VB-CABLE package from VB-Audio. Checksum verification, SmartScreen details, and vulnerability reporting are in [SECURITY.md](SECURITY.md).
+Plugcam has no servers and no telemetry: video and audio stay between your phone and PC over USB or local Wi-Fi. Its only network requests are an optional daily GitHub release check for updates (toggleable in Settings) and, on Windows only when you ask, downloading the official VB-CABLE package from VB-Audio. Checksum verification, SmartScreen details, vulnerability reporting, and our [Code signing policy](SECURITY.md#code-signing-policy) (free code signing via SignPath.io / SignPath Foundation, onboarding in progress) are in [SECURITY.md](SECURITY.md).
 
 ## License
 
