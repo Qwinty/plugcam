@@ -6,6 +6,49 @@ use fast_image_resize::pixels::{U8, U8x2};
 use fast_image_resize::{FilterType, PixelTrait, ResizeAlg, ResizeOptions, Resizer};
 use yuvutils_rs::{YuvBiPlanarImage, YuvConversionMode, YuvRange, YuvStandardMatrix};
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum PixelFormat {
+    Bgr24,
+    Nv12,
+}
+
+impl PixelFormat {
+    pub const fn frame_len(self, w: u32, h: u32) -> usize {
+        match self {
+            Self::Bgr24 => (w as usize) * (h as usize) * 3,
+            Self::Nv12 => (w as usize) * (h as usize) * 3 / 2,
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct FrameShape {
+    pub width: u32,
+    pub height: u32,
+    pub format: PixelFormat,
+}
+
+pub const NV12_BLACK: (u8, u8) = (16, 128);
+pub const NV12_SLATE_Y: u8 = 52;
+pub const NV12_GLYPH_Y: u8 = 112;
+
+pub fn black_frame(shape: FrameShape) -> Vec<u8> {
+    let mut frame = vec![0; shape.format.frame_len(shape.width, shape.height)];
+    fill_black(&mut frame, shape.format);
+    frame
+}
+
+fn fill_black(frame: &mut [u8], format: PixelFormat) {
+    match format {
+        PixelFormat::Bgr24 => frame.fill(0),
+        PixelFormat::Nv12 => {
+            let (y, uv) = frame.split_at_mut(frame.len() / 3 * 2);
+            y.fill(NV12_BLACK.0);
+            uv.fill(NV12_BLACK.1);
+        }
+    }
+}
+
 /// How the YUV values are to be read. Phones (OnePlus 11R included) send full-range BT.601,
 /// which is also the fallback when the decoder does not report it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -245,6 +288,34 @@ impl ColorLuts {
     }
 }
 
+/// `ColorLuts` for NV12 output, which is always limited range: full-range input is folded
+/// into the tables (Y to 16..=235, U and V to 16..=240), so one lookup does both jobs.
+struct Nv12Luts {
+    key: (ColorAdjust, bool),
+    y: [u8; 256],
+    u: [u8; 256],
+    v: [u8; 256],
+}
+
+impl Nv12Luts {
+    fn new(adjust: ColorAdjust, full_range: bool) -> Self {
+        let base = ColorLuts::new(adjust, full_range);
+        let luma = |i: usize| {
+            let y = base.y.map_or(i as u8, |lut| lut[i]);
+            if full_range { (16.0 + f32::from(y) * 219.0 / 255.0).round() as u8 } else { y }
+        };
+        let chroma = |lut: &[u8; 256], i: usize| {
+            if full_range { (128.0 + (f32::from(lut[i]) - 128.0) * 224.0 / 255.0).round() as u8 } else { lut[i] }
+        };
+        Self {
+            key: (adjust, full_range),
+            y: std::array::from_fn(luma),
+            u: std::array::from_fn(|i| chroma(&base.u, i)),
+            v: std::array::from_fn(|i| chroma(&base.v, i)),
+        }
+    }
+}
+
 /// A borrowed NV12 picture: Y plane, then interleaved UV at half resolution.
 pub struct Nv12Frame<'a> {
     pub width: u32,
@@ -360,9 +431,29 @@ pub(crate) fn paint_slate(out: &mut [u8], w: u32, h: u32) {
     }
 }
 
+pub fn slate(shape: FrameShape) -> Vec<u8> {
+    if shape.format == PixelFormat::Bgr24 {
+        let mut out = vec![0; shape.format.frame_len(shape.width, shape.height)];
+        paint_slate(&mut out, shape.width, shape.height);
+        return out;
+    }
+    assert!(shape.width.is_multiple_of(2) && shape.height.is_multiple_of(2), "NV12 frames must have even dimensions");
+    let mut bgr = vec![0; PixelFormat::Bgr24.frame_len(shape.width, shape.height)];
+    paint_slate(&mut bgr, shape.width, shape.height);
+    let y_len = shape.width as usize * shape.height as usize;
+    let mut out = vec![0; PixelFormat::Nv12.frame_len(shape.width, shape.height)];
+    for (i, pixel) in bgr.as_chunks::<3>().0.iter().enumerate() {
+        let level = pixel[0].saturating_sub(SLATE_BACKGROUND);
+        out[i] = NV12_SLATE_Y.saturating_add(((u16::from(level) * u16::from(NV12_GLYPH_Y - NV12_SLATE_Y)) / u16::from(SLATE_GLYPH - SLATE_BACKGROUND)) as u8);
+    }
+    out[y_len..].fill(128);
+    out
+}
+
 pub struct FrameConverter {
     out_width: u32,
     out_height: u32,
+    format: PixelFormat,
     mirror: bool,
     /// Clockwise degrees: 0, 90, 180 or 270.
     rotation: u16,
@@ -372,6 +463,9 @@ pub struct FrameConverter {
     color: ColorAdjust,
     crop: Crop,
     luts: Option<ColorLuts>,
+    nv12_luts: Option<Nv12Luts>,
+    /// The output at preview size as BGR, for `render_preview`.
+    preview_bgr: Vec<u8>,
     adjusted_y: Vec<u8>,
     adjusted_uv: Vec<u8>,
     src_bgr: Vec<u8>,
@@ -392,9 +486,18 @@ pub struct FrameConverter {
 
 impl FrameConverter {
     pub fn new(out_width: u32, out_height: u32) -> Self {
+        Self::with_format(out_width, out_height, PixelFormat::Bgr24)
+    }
+
+    pub fn with_format(out_width: u32, out_height: u32, format: PixelFormat) -> Self {
+        assert!(out_width > 0 && out_height > 0);
+        if format == PixelFormat::Nv12 {
+            assert!(out_width.is_multiple_of(2) && out_height.is_multiple_of(2), "NV12 frames must have even dimensions");
+        }
         Self {
             out_width,
             out_height,
+            format,
             mirror: false,
             rotation: 0,
             placement: None,
@@ -402,12 +505,14 @@ impl FrameConverter {
             color: ColorAdjust::default(),
             crop: Crop::default(),
             luts: None,
+            nv12_luts: None,
+            preview_bgr: Vec::new(),
             adjusted_y: Vec::new(),
             adjusted_uv: Vec::new(),
             src_bgr: Vec::new(),
             scaled_y: Vec::new(),
             scaled_uv: Vec::new(),
-            out: vec![0; out_width as usize * out_height as usize * 3],
+            out: black_frame(FrameShape { width: out_width, height: out_height, format }),
             packed_y: Vec::new(),
             packed_uv: Vec::new(),
             rotated: Vec::new(),
@@ -416,6 +521,22 @@ impl FrameConverter {
             tail_bgr: Vec::new(),
             resizer: Resizer::new(),
         }
+    }
+
+    pub fn shape(&self) -> FrameShape {
+        FrameShape { width: self.out_width, height: self.out_height, format: self.format }
+    }
+
+    pub fn set_output(&mut self, shape: FrameShape) {
+        if shape.format == PixelFormat::Nv12 {
+            assert!(shape.width.is_multiple_of(2) && shape.height.is_multiple_of(2), "NV12 frames must have even dimensions");
+        }
+        self.out_width = shape.width;
+        self.out_height = shape.height;
+        self.format = shape.format;
+        self.out = black_frame(shape);
+        self.placement = None;
+        self.holds_slate = false;
     }
 
     pub fn set_mirror(&mut self, mirror: bool) {
@@ -454,7 +575,15 @@ impl FrameConverter {
         if cropped && fills(w, h, self.out_width, self.out_height) {
             return Placement { width: self.out_width, height: self.out_height, x: 0, y: 0 };
         }
-        fit(w, h, self.out_width, self.out_height)
+        let mut placement = fit(w, h, self.out_width, self.out_height);
+        if self.format == PixelFormat::Nv12 {
+            // NV12 chroma comes in 2x2 blocks, so the picture sits on even pixels.
+            placement.width = (placement.width & !1).max(2);
+            placement.height = (placement.height & !1).max(2);
+            placement.x = ((self.out_width - placement.width) / 2) & !1;
+            placement.y = ((self.out_height - placement.height) / 2) & !1;
+        }
+        placement
     }
 
     /// What a decoder should do to a `width`x`height` picture before `convert`: crop it and
@@ -480,6 +609,34 @@ impl FrameConverter {
         &self.out
     }
 
+    /// Scales the NV12 output down to `width`x`height` and converts only that small picture to
+    /// BGR for the preview; read it with `preview_output`. Everything the camera shows (bars,
+    /// slate, dimmed picture) is in it.
+    pub(crate) fn render_preview(&mut self, width: u32, height: u32) -> Result<(), FrameError> {
+        assert_eq!(self.format, PixelFormat::Nv12, "BGR output is its own preview");
+        let r = &mut self.resizer;
+        let y_len = self.out_width as usize * self.out_height as usize;
+        let (y, uv) = self.out.split_at(y_len);
+        resize_plane::<U8>(r, y, (self.out_width, self.out_height), (0, 0, self.out_width, self.out_height), &mut self.scaled_y, (width, height))?;
+        let (cw, ch) = (self.out_width / 2, self.out_height / 2);
+        resize_plane::<U8x2>(r, uv, (cw, ch), (0, 0, cw, ch), &mut self.scaled_uv, (width.div_ceil(2), height.div_ceil(2)))?;
+        let image = YuvBiPlanarImage {
+            y_plane: &self.scaled_y,
+            y_stride: width,
+            uv_plane: &self.scaled_uv,
+            uv_stride: width.div_ceil(2) * 2,
+            width,
+            height,
+        };
+        self.preview_bgr.resize(width as usize * height as usize * 3, 0);
+        yuvutils_rs::yuv_nv12_to_bgr(&image, &mut self.preview_bgr, width * 3, YuvRange::Limited, YuvStandardMatrix::Bt709, YuvConversionMode::Balanced)?;
+        Ok(())
+    }
+
+    pub(crate) fn preview_output(&self) -> &[u8] {
+        &self.preview_bgr
+    }
+
     /// Whether `out` currently holds the neutral pause slate.
     pub(crate) fn holds_slate(&self) -> bool {
         self.holds_slate
@@ -488,7 +645,17 @@ impl FrameConverter {
     /// Darkens the last output frame in place; shown while the phone is disconnected.
     pub fn dim(&mut self) -> &[u8] {
         self.holds_slate = false;
-        self.out.iter_mut().for_each(|p| *p /= 3);
+        if self.format == PixelFormat::Bgr24 {
+            self.out.iter_mut().for_each(|p| *p /= 3);
+        } else {
+            let y_len = self.out_width as usize * self.out_height as usize;
+            for y in &mut self.out[..y_len] {
+                *y = 16 + y.saturating_sub(16) / 3;
+            }
+            for c in &mut self.out[y_len..] {
+                *c = (128 + (i16::from(*c) - 128) / 3) as u8;
+            }
+        }
         &self.out
     }
 
@@ -496,7 +663,7 @@ impl FrameConverter {
     /// next `convert` repaints the bars, so no slate pixel survives around a resumed picture.
     pub fn show_slate(&mut self) -> &[u8] {
         if !self.holds_slate {
-            paint_slate(&mut self.out, self.out_width, self.out_height);
+            self.out = slate(self.shape());
             self.placement = None;
             self.holds_slate = true;
         }
@@ -516,7 +683,7 @@ impl FrameConverter {
         let place = self.place(w, h, cropped);
         if self.placement != Some(place) {
             // Bars are only painted when the geometry changes; frames overwrite the picture area.
-            self.out.fill(0);
+            fill_black(&mut self.out, self.format);
             self.placement = Some(place);
         }
 
@@ -565,6 +732,24 @@ impl FrameConverter {
                 (y_plane, uv_plane)
             }
         };
+
+        if self.format == PixelFormat::Nv12 {
+            let key = (self.color, frame.color.full_range);
+            if self.nv12_luts.as_ref().is_none_or(|l| l.key != key) {
+                self.nv12_luts = Some(Nv12Luts::new(key.0, key.1));
+            }
+            let (y_plane, uv_plane) = if self.rotation != 0 || self.mirror {
+                let (sw, sh) = (sw as usize, sh as usize);
+                orient(y_plane, sw, sw, sh, self.rotation, self.mirror, &mut self.turned_y);
+                orient(uv_plane.as_chunks::<2>().0, sw / 2, sw / 2, sh / 2, self.rotation, self.mirror, &mut self.turned_uv);
+                (&self.turned_y[..], self.turned_uv.as_flattened())
+            } else {
+                (y_plane, uv_plane)
+            };
+            let luts = self.nv12_luts.as_ref().unwrap();
+            write_nv12(&mut self.out, self.out_width, place, (y_plane, uv_plane), luts, !frame.color.bt709);
+            return Ok(&self.out);
+        }
 
         // Adjust the colors on the scaled NV12 planes: fewer pixels than the source, and half
         // the bytes of BGR.
@@ -707,7 +892,58 @@ impl FrameConverter {
         }
         Ok(&self.out)
     }
+
 }
+
+/// Writes an oriented, tightly packed NV12 picture into `place` of the NV12 `out` frame through
+/// `luts`. A BT.601 source is moved to BT.709 per 2x2 block: the luma shift and the new chroma
+/// both come from the block's own chroma, so they stay linear.
+fn write_nv12(out: &mut [u8], out_width: u32, place: Placement, (y, uv): (&[u8], &[u8]), luts: &Nv12Luts, bt601: bool) {
+    let (ow, pw, ph) = (out_width as usize, place.width as usize, place.height as usize);
+    let (x0, y0) = (place.x as usize, place.y as usize);
+    let (out_y, out_uv) = out.split_at_mut(out.len() / 3 * 2);
+    for b in 0..ph / 2 {
+        let (top, bottom) = y[2 * b * pw..(2 * b + 2) * pw].split_at(pw);
+        let uv_row = &uv[b * pw..(b + 1) * pw];
+        let (first, rest) = out_y[(y0 + 2 * b) * ow + x0..].split_at_mut(ow);
+        let (d0, d1) = (&mut first[..pw], &mut rest[..pw]);
+        let d_uv = &mut out_uv[(y0 / 2 + b) * ow + x0..][..pw];
+        if !bt601 {
+            for (d, &s) in d0.iter_mut().zip(top) {
+                *d = luts.y[s as usize];
+            }
+            for (d, &s) in d1.iter_mut().zip(bottom) {
+                *d = luts.y[s as usize];
+            }
+            for (d, c) in d_uv.as_chunks_mut::<2>().0.iter_mut().zip(uv_row.as_chunks::<2>().0) {
+                *d = [luts.u[c[0] as usize], luts.v[c[1] as usize]];
+            }
+            continue;
+        }
+        for x in 0..pw / 2 {
+            let u = i32::from(luts.u[uv_row[2 * x] as usize]) - 128;
+            let v = i32::from(luts.v[uv_row[2 * x + 1] as usize]) - 128;
+            // BT.709 luma of the same color, as a shift of the BT.601 luma (16.16 fixed point).
+            let shift = (BT601_TO_709_Y_U * u + BT601_TO_709_Y_V * v + 32768) >> 16;
+            let luma = |s: u8| (i32::from(luts.y[s as usize]) - shift).clamp(16, 235) as u8;
+            let at = 2 * x;
+            (d0[at], d0[at + 1]) = (luma(top[at]), luma(top[at + 1]));
+            (d1[at], d1[at + 1]) = (luma(bottom[at]), luma(bottom[at + 1]));
+            let chroma = |c: i32| (128 + ((c + 32768) >> 16)).clamp(16, 240) as u8;
+            d_uv[at] = chroma(BT601_TO_709_U_U * u + BT601_TO_709_U_V * v);
+            d_uv[at + 1] = chroma(BT601_TO_709_V_V * v + BT601_TO_709_V_U * u);
+        }
+    }
+}
+
+// Limited-range BT.601 YCbCr to limited-range BT.709, in 16.16 fixed point: the BT.601 R, G, B
+// of a (Y, U, V) are fed to the BT.709 matrix and the result is linear in U and V.
+const BT601_TO_709_Y_U: i32 = 7573;
+const BT601_TO_709_Y_V: i32 = 13627;
+const BT601_TO_709_U_U: i32 = 66758;
+const BT601_TO_709_U_V: i32 = 7511;
+const BT601_TO_709_V_V: i32 = 67194;
+const BT601_TO_709_V_U: i32 = 4919;
 
 /// Scales the `rect` (x, y, width, height) of a plane of `P` pixels, `src_size` pixels wide
 /// (the stride) and high, into `dst` at `dst_size`.
@@ -1597,6 +1833,255 @@ mod tests {
                 assert!(glyph > 0 && glyph * 20 < (w * h) as usize, "{w}x{h}: {glyph} glyph pixels");
             }
         }
+    }
+
+    const RED: [u8; 3] = [76, 85, 255];
+    const GREEN: [u8; 3] = [150, 44, 21];
+    const BLUE: [u8; 3] = [29, 255, 107];
+    const GRAY: [u8; 3] = [128, 128, 128];
+
+    /// A full-range BT.601 picture of four colored quadrants (red, green / blue, gray).
+    fn quadrants(w: u32, h: u32) -> (Vec<u8>, Vec<u8>) {
+        let color = |x: u32, y: u32| match (x < w / 2, y < h / 2) {
+            (true, true) => RED,
+            (false, true) => GREEN,
+            (true, false) => BLUE,
+            (false, false) => GRAY,
+        };
+        let y_plane = (0..w * h).map(|i| color(i % w, i / w)[0]).collect();
+        let uv = (0..w * h / 4).flat_map(|i| {
+            let c = color(i % (w / 2) * 2, i / (w / 2) * 2);
+            [c[1], c[2]]
+        });
+        (y_plane, uv.collect())
+    }
+
+    fn nv12_converter(w: u32, h: u32) -> FrameConverter {
+        FrameConverter::with_format(w, h, PixelFormat::Nv12)
+    }
+
+    /// What a player shows for an NV12 virtual camera frame: limited-range BT.709.
+    fn decode_nv12(frame: &[u8], w: u32, h: u32) -> Vec<u8> {
+        let y_len = (w * h) as usize;
+        let image = YuvBiPlanarImage { y_plane: &frame[..y_len], y_stride: w, uv_plane: &frame[y_len..], uv_stride: w, width: w, height: h };
+        let mut bgr = vec![0; y_len * 3];
+        yuvutils_rs::yuv_nv12_to_bgr(&image, &mut bgr, w * 3, YuvRange::Limited, YuvStandardMatrix::Bt709, YuvConversionMode::Balanced).unwrap();
+        bgr
+    }
+
+    fn close_to(a: [u8; 3], b: [u8; 3], tolerance: u8) -> bool {
+        a.iter().zip(b).all(|(&x, y)| x.abs_diff(y) <= tolerance)
+    }
+
+    /// Compares `got` with `want` on the flat parts of the picture, those whose neighbors three
+    /// pixels away look the same: at a hard color edge NV12 shifts luma by the block's own
+    /// chroma, so the two decodes differ there by design. Returns (compared, differing).
+    fn compare_flat(got: &[u8], want: &[u8], (w, h): (u32, u32), tolerance: u8) -> (usize, usize) {
+        let at = |buf: &[u8], x: u32, y: u32| pixel(buf, w, x, y);
+        let (mut compared, mut off) = (0, 0);
+        for y in 3..h - 3 {
+            for x in 3..w - 3 {
+                let here = at(want, x, y);
+                let flat = [(3, 0), (0, 3), (-3, 0), (0, -3)].iter().all(|&(dx, dy)| close_to(here, at(want, (x as i32 + dx) as u32, (y as i32 + dy) as u32), tolerance));
+                if flat {
+                    compared += 1;
+                    off += usize::from(!close_to(at(got, x, y), here, tolerance));
+                }
+            }
+        }
+        (compared, off)
+    }
+
+    /// Converts `frame` to `out_w`x`out_h` as BGR and as NV12 with the same settings, and checks
+    /// the NV12 frame shows the same picture.
+    fn assert_nv12_matches_bgr(frame: &Nv12Frame, (out_w, out_h): (u32, u32), setup: impl Fn(&mut FrameConverter), what: &str) {
+        let mut bgr = FrameConverter::new(out_w, out_h);
+        let mut nv12 = nv12_converter(out_w, out_h);
+        setup(&mut bgr);
+        setup(&mut nv12);
+        let want = bgr.convert(frame).unwrap().to_vec();
+        let got = decode_nv12(nv12.convert(frame).unwrap(), out_w, out_h);
+        let (compared, off) = compare_flat(&got, &want, (out_w, out_h), 6);
+        assert!(compared * 4 >= (out_w * out_h) as usize, "{what}: only {compared} flat pixels");
+        assert_eq!(off, 0, "{what}: {off} of {compared} flat pixels differ");
+    }
+
+    #[test]
+    fn plugcam_output_sizes_are_even() {
+        for tier in crate::settings::TIERS {
+            for aspect in crate::settings::OUTPUT_ASPECTS {
+                let (w, h) = aspect.vcam_size(tier);
+                assert!(w % 2 == 0 && h % 2 == 0, "{aspect:?} at {tier}: {w}x{h}");
+            }
+        }
+    }
+
+    #[test]
+    fn nv12_matches_bgr_at_every_output_size() {
+        let (y, uv) = quadrants(320, 180);
+        let picture = frame(320, 180, &y, &uv);
+        for tier in crate::settings::TIERS {
+            for aspect in crate::settings::OUTPUT_ASPECTS {
+                let size = aspect.vcam_size(tier);
+                assert_nv12_matches_bgr(&picture, size, |_| {}, &format!("{aspect:?} at {tier}"));
+            }
+        }
+    }
+
+    #[test]
+    fn nv12_matches_bgr_for_every_turn_mirror_and_crop() {
+        let (y, uv) = quadrants(64, 36);
+        let picture = frame(64, 36, &y, &uv);
+        for rotation in [0, 90, 180, 270] {
+            for mirror in [false, true] {
+                for crop in [Crop::default(), Crop::percent(25.0, 0.0, 10.0, 25.0)] {
+                    let setup = |c: &mut FrameConverter| {
+                        c.set_rotation(rotation);
+                        c.set_mirror(mirror);
+                        c.set_crop(crop);
+                    };
+                    assert_nv12_matches_bgr(&picture, (64, 36), setup, &format!("{rotation} mirror {mirror} {crop:?}"));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn nv12_matches_bgr_with_picture_adjustments() {
+        let (y, uv) = quadrants(64, 36);
+        let picture = frame(64, 36, &y, &uv);
+        let adjustments = [
+            ColorAdjust { brightness: 40, ..Default::default() },
+            ColorAdjust { contrast: -30, ..Default::default() },
+            ColorAdjust { saturation: -100, ..Default::default() },
+            ColorAdjust { saturation: 60, warmth: 50, ..Default::default() },
+        ];
+        for adjust in adjustments {
+            assert_nv12_matches_bgr(&picture, (64, 36), |c| c.set_color(adjust), &format!("{adjust:?}"));
+        }
+    }
+
+    #[test]
+    fn nv12_letterbox_bars_are_black() {
+        // A square picture in a 16x12 frame: a 2-pixel bar either side of 12 columns.
+        let (y, uv) = solid(12, 12, [255, 128, 128]);
+        let mut converter = nv12_converter(16, 12);
+        let out = converter.convert(&frame(12, 12, &y, &uv)).unwrap();
+        assert_eq!(out.len(), PixelFormat::Nv12.frame_len(16, 12));
+        for row in 0..12 {
+            let luma = &out[row * 16..(row + 1) * 16];
+            assert_eq!((&luma[..2], &luma[14..]), (&[16u8, 16][..], &[16u8, 16][..]));
+            assert!(luma[2..14].iter().all(|&v| v == 235), "row {row}");
+        }
+        for row in 0..6 {
+            let chroma = &out[192 + row * 16..192 + (row + 1) * 16];
+            assert_eq!((&chroma[..2], &chroma[14..]), (&[128u8, 128][..], &[128u8, 128][..]));
+        }
+    }
+
+    #[test]
+    fn nv12_black_frame_is_limited_range_black() {
+        let shape = FrameShape { width: 16, height: 12, format: PixelFormat::Nv12 };
+        let black = black_frame(shape);
+        assert_eq!(black.len(), 16 * 12 * 3 / 2);
+        assert!(black[..192].iter().all(|&v| v == NV12_BLACK.0));
+        assert!(black[192..].iter().all(|&v| v == NV12_BLACK.1));
+        assert_eq!(nv12_converter(16, 12).output(), black);
+        assert_eq!(black_frame(FrameShape { format: PixelFormat::Bgr24, ..shape }), vec![0; 16 * 12 * 3]);
+    }
+
+    #[test]
+    fn bt601_limited_red_decodes_as_red_in_bt709() {
+        let (y, uv) = solid(8, 4, [81, 90, 240]);
+        let mut input = frame(8, 4, &y, &uv);
+        input.color = ColorInfo { full_range: false, bt709: false };
+        let out = nv12_converter(8, 4).convert(&input).unwrap().to_vec();
+        let p = pixel(&decode_nv12(&out, 8, 4), 8, 2, 2);
+        assert!(close_to(p, [0, 0, 255], 2), "decoded BGR {p:?}");
+    }
+
+    #[test]
+    fn bt709_limited_input_passes_through_and_full_range_is_folded() {
+        let (y, uv) = solid(8, 4, [62, 102, 240]);
+        let mut limited = frame(8, 4, &y, &uv);
+        limited.color = ColorInfo { full_range: false, bt709: true };
+        let out = nv12_converter(8, 4).convert(&limited).unwrap().to_vec();
+        assert!(out[..32].iter().all(|&v| v == 62));
+        assert_eq!(&out[32..36], &[102, 240, 102, 240]);
+
+        // Full range 0..=255 lands on 16..=235 for Y and 16..=240 for U and V.
+        for (full, folded) in [([255, 128, 128], [235, 128, 128]), ([0, 128, 128], [16, 128, 128]), ([128, 0, 255], [126, 16, 240])] {
+            let (y, uv) = solid(8, 4, full);
+            let mut input = frame(8, 4, &y, &uv);
+            input.color = ColorInfo { full_range: true, bt709: true };
+            let out = nv12_converter(8, 4).convert(&input).unwrap().to_vec();
+            assert_eq!([out[0], out[32], out[33]], folded, "{full:?}");
+        }
+    }
+
+    #[test]
+    fn nv12_slate_has_the_bgr_slate_mask_on_neutral_chroma() {
+        let (w, h) = (320, 180);
+        let mut bgr = vec![0; (w * h * 3) as usize];
+        paint_slate(&mut bgr, w, h);
+        let shape = FrameShape { width: w, height: h, format: PixelFormat::Nv12 };
+        let nv12 = slate(shape);
+        assert_eq!(nv12.len(), shape.format.frame_len(w, h));
+        let y_len = (w * h) as usize;
+        for (i, px) in bgr.as_chunks::<3>().0.iter().enumerate() {
+            assert_eq!(nv12[i] > NV12_SLATE_Y, px[0] > SLATE_BACKGROUND, "pixel {i}");
+            assert!((NV12_SLATE_Y..=NV12_GLYPH_Y).contains(&nv12[i]));
+        }
+        assert_eq!(nv12[..y_len].iter().min(), Some(&NV12_SLATE_Y));
+        assert_eq!(nv12[..y_len].iter().max(), Some(&NV12_GLYPH_Y));
+        assert!(nv12[y_len..].iter().all(|&c| c == 128));
+        assert_eq!(nv12_converter(w, h).show_slate(), nv12);
+    }
+
+    #[test]
+    fn nv12_dim_darkens_toward_black_and_keeps_black() {
+        let mut converter = nv12_converter(8, 4);
+        converter.dim();
+        assert_eq!(converter.output(), black_frame(converter.shape()));
+
+        let (y, uv) = solid(8, 4, [235, 90, 200]);
+        let mut input = frame(8, 4, &y, &uv);
+        input.color = ColorInfo { full_range: false, bt709: true };
+        converter.convert(&input).unwrap();
+        let dimmed = converter.dim();
+        assert_eq!((dimmed[0], dimmed[32], dimmed[33]), (16 + 219 / 3, 128 - 38 / 3, 128 + 72 / 3));
+    }
+
+    #[test]
+    fn set_output_changes_the_shape_and_forgets_the_slate() {
+        let mut converter = nv12_converter(8, 4);
+        converter.show_slate();
+        assert!(converter.holds_slate());
+        let shape = FrameShape { width: 16, height: 8, format: PixelFormat::Nv12 };
+        converter.set_output(shape);
+        assert_eq!(converter.shape(), shape);
+        assert!(!converter.holds_slate());
+        assert_eq!(converter.output(), black_frame(shape));
+
+        let bgr = FrameShape { width: 4, height: 2, format: PixelFormat::Bgr24 };
+        converter.set_output(bgr);
+        assert_eq!((converter.shape(), converter.output().len()), (bgr, 24));
+    }
+
+    #[test]
+    fn nv12_preview_is_a_small_bgr_picture_of_what_the_camera_shows() {
+        let (y, uv) = quadrants(320, 180);
+        let mut converter = nv12_converter(320, 180);
+        converter.convert(&frame(320, 180, &y, &uv)).unwrap();
+        converter.render_preview(160, 90).unwrap();
+        let preview = converter.preview_output();
+        assert_eq!(preview.len(), 160 * 90 * 3);
+        assert!(close_to(pixel(preview, 160, 40, 22), [0, 0, 255], 8), "{:?}", pixel(preview, 160, 40, 22));
+        assert!(close_to(pixel(preview, 160, 120, 22), [0, 255, 0], 8));
+
+        converter.show_slate();
+        converter.render_preview(160, 90).unwrap();
+        assert!(close_to(pixel(converter.preview_output(), 160, 2, 2), [42, 42, 42], 2));
     }
 
     #[test]

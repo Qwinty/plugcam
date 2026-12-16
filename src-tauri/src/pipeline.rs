@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 use crate::adb::{self, Adb, Device};
 use crate::audio::AudioBus;
 use crate::decode::VideoDecoder;
-use crate::frame::{ColorAdjust, Crop, FrameConverter, FrameError, Nv12Frame, Prescale};
+use crate::frame::{ColorAdjust, Crop, FrameConverter, FrameError, FrameShape, Nv12Frame, PixelFormat, Prescale};
 use crate::preview::{PreviewSlot, preview_size};
 use crate::scrcpy::protocol::{self, AudioHeader, Codec, ControlMessage, PacketHead};
 use crate::scrcpy::server::{self, CameraParams, MicSource, ServerError, Session, SessionConfig};
@@ -224,16 +224,14 @@ impl<V> PauseVcam<V> {
         &self,
         flag: &AtomicBool,
         on: bool,
-        dims: impl FnOnce(&V) -> (u32, u32),
+        shape: impl FnOnce(&V) -> FrameShape,
         send: impl FnOnce(&V, &[u8]),
     ) {
         flag.store(on, Ordering::SeqCst);
         if on {
             let guard = self.vcam.lock().unwrap();
             if flag.load(Ordering::SeqCst) {
-                let (w, h) = dims(&guard);
-                let mut slate = vec![0u8; w as usize * h as usize * 3];
-                crate::frame::paint_slate(&mut slate, w, h);
+                let slate = crate::frame::slate(shape(&guard));
                 send(&guard, &slate);
             }
         }
@@ -308,7 +306,7 @@ impl Pipeline {
     /// and decoding so the picture is back with the next frame.
     pub fn set_video_paused(&self, on: bool) {
         if let Some(vcam) = &self.vcam {
-            vcam.set_paused(&self.shared.video_paused, on, |v| (v.width(), v.height()), VirtualCamera::send_frame);
+            vcam.set_paused(&self.shared.video_paused, on, |v| FrameShape { width: v.width(), height: v.height(), format: v.format() }, VirtualCamera::send_frame);
         } else {
             self.shared.video_paused.store(on, Ordering::SeqCst);
         }
@@ -989,6 +987,17 @@ struct PreviewDelivery<'a> {
     error_logged: bool,
 }
 
+/// A preview that fails to render is dropped without stopping the camera; the first failure is logged.
+fn preview_result<T>(result: Result<T, FrameError>, error_logged: &mut bool) -> Option<T> {
+    result
+        .inspect_err(|e| {
+            if !std::mem::replace(error_logged, true) {
+                log::warn!("preview: {e}");
+            }
+        })
+        .ok()
+}
+
 fn deliver(
     picture: &Nv12Frame<'_>,
     converter: &mut FrameConverter,
@@ -1003,25 +1012,18 @@ fn deliver(
     }
     converter.convert(picture)?;
     let (vw, vh) = preview.output_size;
-    let preview_frame = if slot.is_some() {
-        if separate_preview {
-            let (pw, ph) = preview_size(vw, vh);
-            let preview_conv = preview.preview_conv.get_or_insert_with(|| FrameConverter::new(pw, ph));
-            converter.copy_adjustments_to(preview_conv);
-            match preview_conv.convert(picture) {
-                Ok(pbgr) => Some((pbgr, pw, ph)),
-                Err(e) if !preview.error_logged => {
-                    log::warn!("uncropped preview: {e}");
-                    preview.error_logged = true;
-                    None
-                }
-                Err(_) => None,
-            }
-        } else {
-            Some((converter.output(), vw, vh))
-        }
-    } else {
+    let preview_frame = if slot.is_none() {
         None
+    } else if separate_preview {
+        let (pw, ph) = preview_size(vw, vh);
+        let preview_conv = preview.preview_conv.get_or_insert_with(|| FrameConverter::new(pw, ph));
+        converter.copy_adjustments_to(preview_conv);
+        preview_result(preview_conv.convert(picture), &mut preview.error_logged).map(|pbgr| (pbgr, pw, ph))
+    } else if converter.shape().format == PixelFormat::Nv12 {
+        let (pw, ph) = preview_size(vw, vh);
+        preview_result(converter.render_preview(pw, ph), &mut preview.error_logged).map(|()| (converter.preview_output(), pw, ph))
+    } else {
+        Some((converter.output(), vw, vh))
     };
     let bgr = converter.output();
     let mut offer_preview = || {
@@ -1122,11 +1124,11 @@ struct VideoOutput<'a> {
 
 impl<'a> VideoOutput<'a> {
     fn new(vcam: &'a PauseVcam<VirtualCamera>, shared: &Shared, keep_last_frame: bool) -> Self {
-        let (w, h) = {
+        let (w, h, format) = {
             let cam = vcam.lock();
-            (cam.width(), cam.height())
+            (cam.width(), cam.height(), cam.format())
         };
-        let mut converter = FrameConverter::new(w, h);
+        let mut converter = FrameConverter::with_format(w, h, format);
         vcam.with_pause_state(&shared.video_paused, |cam, paused| {
             if let Some(frame) = opening_frame(&mut converter, keep_last_frame, paused) {
                 cam.send_frame(frame);
@@ -1986,13 +1988,13 @@ mod tests {
 
             // User resumes while a packet is decoding, so the callback converts a live colored
             // frame into converter.out.
-            vcam.set_paused(&flag, false, |_| (w, h), send);
+            vcam.set_paused(&flag, false, |_| FrameShape { width: w, height: h, format: PixelFormat::Bgr24 }, send);
             let live = show_colored_picture(&mut converter, w, h);
             assert!(!converter.holds_slate());
 
             let pause_confirm_idx = if reject_in_flight {
                 // User pauses again synchronously before send_if_live acquires the lock.
-                vcam.set_paused(&flag, true, |_| (w, h), send);
+                vcam.set_paused(&flag, true, |_| FrameShape { width: w, height: h, format: PixelFormat::Bgr24 }, send);
                 let idx = vcam.lock().borrow().len() - 1;
                 assert!(!vcam.send_if_live(&flag, &live, send, || panic!("rejected send must not offer preview")));
                 idx
@@ -2000,7 +2002,7 @@ mod tests {
                 // Live frame publishes, then the phone stalls and the user pauses again without
                 // another packet arriving.
                 assert!(vcam.send_if_live(&flag, &live, send, || {}));
-                vcam.set_paused(&flag, true, |_| (w, h), send);
+                vcam.set_paused(&flag, true, |_| FrameShape { width: w, height: h, format: PixelFormat::Bgr24 }, send);
                 vcam.lock().borrow().len() - 1
             };
 
@@ -2094,7 +2096,7 @@ mod tests {
         assert_eq!(vcam.lock().borrow().last().unwrap(), &live);
 
         // Pausing publishes the neutral slate synchronously without waiting for a pipeline tick.
-        vcam.set_paused(&flag, true, |_| (w, h), send);
+        vcam.set_paused(&flag, true, |_| FrameShape { width: w, height: h, format: PixelFormat::Bgr24 }, send);
         assert_eq!(vcam.lock().borrow().len(), 2);
         assert!(is_neutral(vcam.lock().borrow().last().unwrap()));
         assert_eq!(vcam.lock().borrow().last().unwrap(), &expected_slate);
@@ -2107,9 +2109,75 @@ mod tests {
         assert_eq!(vcam.lock().borrow().last().unwrap(), &expected_slate);
 
         // Resuming allows the next fresh frame through again.
-        vcam.set_paused(&flag, false, |_| (w, h), send);
+        vcam.set_paused(&flag, false, |_| FrameShape { width: w, height: h, format: PixelFormat::Bgr24 }, send);
         assert!(vcam.send_if_live(&flag, &live, send, || preview_offers += 1));
         assert_eq!(preview_offers, 2);
         assert_eq!(vcam.lock().borrow().last().unwrap(), &live);
+    }
+
+    #[test]
+    fn nv12_camera_gets_nv12_slate_black_opening_dimmed_reconnect_and_a_jpeg_preview() {
+        use crate::frame::{black_frame, slate};
+        use crate::preview::PreviewEncoder;
+        use std::cell::RefCell;
+
+        let (w, h) = (64, 36);
+        let shape = FrameShape { width: w, height: h, format: PixelFormat::Nv12 };
+        let mut converter = FrameConverter::with_format(w, h, PixelFormat::Nv12);
+        let expected_slate = slate(shape);
+        let flag = AtomicBool::new(false);
+        let vcam = PauseVcam::new(RefCell::new(Vec::<Vec<u8>>::new()));
+        let send = |frames: &RefCell<Vec<Vec<u8>>>, frame: &[u8]| frames.borrow_mut().push(frame.to_vec());
+        let last = || vcam.lock().borrow().last().unwrap().clone();
+        let jpeg_of = |bgr: &[u8]| PreviewEncoder::new(960).encode(bgr, w, h).unwrap();
+        let is_jpeg = |jpeg: &[u8]| jpeg.starts_with(&[0xFF, 0xD8]) && jpeg.ends_with(&[0xFF, 0xD9]);
+
+        // A new output opens black, or on the slate when paused.
+        assert_eq!(opening_frame(&mut converter, false, false), Some(&black_frame(shape)[..]));
+        assert_eq!(opening_frame(&mut converter, false, true), Some(&expected_slate[..]));
+        converter.set_output(shape);
+
+        // A live picture reaches the camera as NV12 and the preview as a small BGR picture.
+        let y = vec![120u8; (w * h) as usize];
+        let uv = COLORED.repeat((w * h / 4) as usize);
+        let picture = Nv12Frame { width: w, height: h, y: &y, y_stride: w, uv: &uv, uv_stride: w, color: Default::default(), prescaled: false };
+        let slot = PreviewSlot::default();
+        slot.set_enabled(true);
+        let mut delivery = PreviewDelivery { slot: Some(&slot), output_size: (w, h), preview_conv: None, error_logged: false };
+        deliver(&picture, &mut converter, &mut delivery, false, |frame, offer| {
+            assert!(vcam.send_if_live(&flag, frame, send, offer));
+        })
+        .unwrap();
+        let live = last();
+        assert_eq!(live.len(), shape.format.frame_len(w, h));
+        let mut preview = Vec::new();
+        assert_eq!(slot.take(&mut preview, || {}).map(|(pw, ph, _)| (pw, ph)), Some((w, h)));
+        assert_eq!(preview.len(), (w * h * 3) as usize);
+        assert!(!is_neutral(&preview), "the preview shows the colored picture");
+        assert!(is_jpeg(&jpeg_of(&preview)));
+
+        // Pausing publishes the NV12 slate at once, and a live frame already in flight is dropped.
+        vcam.set_paused(&flag, true, |_| shape, send);
+        assert_eq!(last(), expected_slate);
+        assert!(!vcam.send_if_live(&flag, &live, send, || panic!("rejected send must not offer preview")));
+        assert_eq!(last(), expected_slate);
+        assert_eq!(disconnected_frame(&mut converter, true), expected_slate, "reconnecting while paused stays on the slate");
+        converter.render_preview(w, h).unwrap();
+        assert!(is_neutral(converter.preview_output()));
+        assert!(is_jpeg(&jpeg_of(converter.preview_output())));
+
+        // Resumed, a lost phone dims the last picture toward NV12 black.
+        vcam.set_paused(&flag, false, |_| shape, send);
+        deliver(&picture, &mut converter, &mut delivery, false, |frame, offer| {
+            assert!(vcam.send_if_live(&flag, frame, send, offer));
+        })
+        .unwrap();
+        let dimmed = disconnected_frame(&mut converter, false).to_vec();
+        assert_ne!(dimmed, expected_slate);
+        let y_len = (w * h) as usize;
+        assert_eq!(dimmed[0], 16 + (live[0] - 16) / 3);
+        assert!(dimmed[..y_len].iter().all(|&v| v < live[0]));
+        converter.render_preview(w, h).unwrap();
+        assert!(is_jpeg(&jpeg_of(converter.preview_output())));
     }
 }

@@ -152,6 +152,10 @@ pub struct VirtualCamera {
 }
 
 impl VirtualCamera {
+    pub fn format(&self) -> crate::frame::PixelFormat {
+        crate::frame::PixelFormat::Bgr24
+    }
+
     /// Opens the loopback device `device` (what `locate` found) and sets `width`x`height` YU12.
     pub fn create(device: &Path, width: u32, height: u32) -> Result<Self, VcamError> {
         if width == 0 || height == 0 || width % 4 != 0 || height % 4 != 0 {

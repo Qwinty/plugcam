@@ -63,6 +63,10 @@ pub struct VirtualCamera {
 unsafe impl Send for VirtualCamera {}
 
 impl VirtualCamera {
+    pub fn format(&self) -> crate::frame::PixelFormat {
+        crate::frame::PixelFormat::Bgr24
+    }
+
     /// Creates the camera with a fixed size. Framerate 0 means "every frame is pushed
     /// out as soon as `send_frame` is called", which is what a live source wants.
     pub fn create(dll: &Path, width: u32, height: u32) -> Result<Self, VcamError> {
