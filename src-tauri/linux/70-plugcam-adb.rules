@@ -1,0 +1,2 @@
+# Match the USB class, subclass and protocol used by the ADB interface.
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ENV{ID_USB_INTERFACES}=="*:ff4201:*", TAG+="uaccess"

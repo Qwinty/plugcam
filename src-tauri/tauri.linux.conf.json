@@ -15,7 +15,7 @@
     ]
   },
   "bundle": {
-    "targets": ["deb", "appimage"],
+    "targets": ["deb", "rpm", "appimage"],
     "createUpdaterArtifacts": false,
     "longDescription": "Plugcam turns an Android phone's camera into a webcam over USB or Wi-Fi: no app on the phone, no watermarks, free and open source.",
     "icon": [
@@ -36,6 +36,13 @@
         "recommends": ["v4l2loopback-dkms"],
         "section": "video",
         "postRemoveScript": "linux/postrm.sh"
+      },
+      "rpm": {
+        "depends": ["android-tools", "libc.so.6(GLIBC_2.39)(64bit)"],
+        "files": {
+          "/usr/lib/udev/rules.d/70-plugcam-adb.rules": "linux/70-plugcam-adb.rules"
+        },
+        "postRemoveScript": "linux/rpm-postun.sh"
       }
     }
   }

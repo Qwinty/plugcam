@@ -49,6 +49,7 @@ describe('release-notes generator', () => {
     const exeBytes = Buffer.alloc(7_622_659, 0x41);
     const zipBytes = Buffer.alloc(10_133_203, 0x42);
     const debBytes = Buffer.alloc(6_815_744, 0x43);
+    const rpmBytes = Buffer.alloc(5_242_880, 0x45);
     const appImageBytes = Buffer.alloc(85_144_371, 0x44);
 
     const { dir, paths } = makeFixture(t, {
@@ -79,6 +80,7 @@ describe('release-notes generator', () => {
       'dist/Plugcam_0.3.0_x64-setup.exe': exeBytes,
       'dist/Plugcam_0.3.0_x64-portable.zip': zipBytes,
       'dist/Plugcam_0.3.0_amd64.deb': debBytes,
+      'dist/Plugcam-0.3.0-1.x86_64.rpm': rpmBytes,
       'dist/Plugcam_0.3.0_amd64.AppImage': appImageBytes,
     }, { gitTags: ['v0.2.3'] });
 
@@ -91,6 +93,7 @@ describe('release-notes generator', () => {
       '--asset', paths['dist/Plugcam_0.3.0_amd64.AppImage'],
       '--asset', paths['dist/Plugcam_0.3.0_x64-portable.zip'],
       '--asset', paths['dist/Plugcam_0.3.0_amd64.deb'],
+      '--asset', paths['dist/Plugcam-0.3.0-1.x86_64.rpm'],
       '--asset', paths['dist/Plugcam_0.3.0_x64-setup.exe'],
       '--out', outBody,
       '--checksums', outSums,
@@ -109,6 +112,7 @@ describe('release-notes generator', () => {
       '| **Windows** | **[Installer (.exe)](https://github.com/Qwinty/plugcam/releases/download/v0.3.0/Plugcam_0.3.0_x64-setup.exe)** · recommended | 7.3 MB |',
       '|  | [Portable ZIP](https://github.com/Qwinty/plugcam/releases/download/v0.3.0/Plugcam_0.3.0_x64-portable.zip) · no install, run `Plugcam.exe` | 9.7 MB |',
       '| **Linux** | [.deb package](https://github.com/Qwinty/plugcam/releases/download/v0.3.0/Plugcam_0.3.0_amd64.deb) · Debian, Ubuntu, Mint | 6.5 MB |',
+      '|  | [.rpm package](https://github.com/Qwinty/plugcam/releases/download/v0.3.0/Plugcam-0.3.0-1.x86_64.rpm) · Fedora | 5 MB |',
       '|  | [AppImage](https://github.com/Qwinty/plugcam/releases/download/v0.3.0/Plugcam_0.3.0_amd64.AppImage) · Fedora, Arch, other distros | 81.2 MB |',
     ]);
 
@@ -121,12 +125,14 @@ describe('release-notes generator', () => {
     assert.match(body, /sha256sum -c SHA256SUMS --ignore-missing/u);
     assert.match(body, /Get-FileHash \.\\Plugcam_0\.3\.0_x64-setup\.exe/u);
     assert.match(body, /<details>\n<summary>По-русски: что нового и как установить<\/summary>\n\nPlugcam теперь работает на Linux\.\n\n\*\*Установка:\*\*/u);
+    assert.ok(body.includes('`.rpm` (Fedora)'));
     assert.doesNotMatch(body, /^## По-русски/mu);
 
     const expectedHashes = [
       ['Plugcam_0.3.0_x64-setup.exe', exeBytes],
       ['Plugcam_0.3.0_x64-portable.zip', zipBytes],
       ['Plugcam_0.3.0_amd64.deb', debBytes],
+      ['Plugcam-0.3.0-1.x86_64.rpm', rpmBytes],
       ['Plugcam_0.3.0_amd64.AppImage', appImageBytes],
     ];
     assert.ok(!sums.includes('\r'), 'SHA256SUMS must use LF line endings');

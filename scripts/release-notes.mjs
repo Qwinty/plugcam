@@ -46,6 +46,14 @@ export const ARTIFACT_SPECS = [
     match: name => /\.deb$/iu.test(name),
   },
   {
+    id: 'linux-rpm',
+    os: 'Linux',
+    label: '.rpm package',
+    detail: 'Fedora',
+    recommended: false,
+    match: name => /\.rpm$/iu.test(name),
+  },
+  {
     id: 'linux-appimage',
     os: 'Linux',
     label: 'AppImage',
@@ -96,7 +104,7 @@ export function formatSize(bytes) {
 export function classifyAsset(filePath) {
   const name = basename(filePath);
   const spec = ARTIFACT_SPECS.find(candidate => candidate.match(name));
-  if (!spec) throw new Error(`Unknown release asset "${name}" (expected -setup.exe, -portable.zip, .deb, or .AppImage)`);
+  if (!spec) throw new Error(`Unknown release asset "${name}" (expected -setup.exe, -portable.zip, .deb, .rpm, or .AppImage)`);
   return spec;
 }
 
@@ -320,7 +328,14 @@ export function renderReleaseBody({ tag, prevTag = null, repo = DEFAULT_REPO, no
     const ruSplit = splitLead(ru);
     const ruInstallParts = [];
     if (hasWindows) ruInstallParts.push('для Windows выберите «Installer (.exe)» в таблице выше (если Plugcam уже установлен, он предложит обновление сам — нажмите «Обновить», или «Настройки → Обновления → Проверить сейчас» и затем «Обновить»)');
-    if (hasLinux) ruInstallParts.push('для Linux — `.deb` (Debian/Ubuntu/Mint) или AppImage; для виртуальной камеры нужен `v4l2loopback`');
+    if (hasLinux) {
+      const linuxFormats = [
+        ['linux-deb', '`.deb` (Debian/Ubuntu/Mint)'],
+        ['linux-rpm', '`.rpm` (Fedora)'],
+        ['linux-appimage', 'AppImage'],
+      ].filter(([id]) => assets.some(asset => asset.spec.id === id)).map(([, label]) => label);
+      ruInstallParts.push(`для Linux — ${linuxFormats.join(', ')}; для виртуальной камеры нужен \`v4l2loopback\``);
+    }
     const ruBlocks = [];
     if (ruSplit.lead) ruBlocks.push(ruSplit.lead);
     if (ruInstallParts.length) ruBlocks.push(`**Установка:** ${ruInstallParts.join('; ')}.`);
