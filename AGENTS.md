@@ -24,6 +24,8 @@ Plugcam turns an Android phone into a webcam on Windows and Linux without a phon
 - H.264 decode (Linux) → `src-tauri/src/decode_linux.rs`
 - Frame convert, scale, crop & color → `src-tauri/src/frame.rs`
 - Virtual camera (Windows) → `src-tauri/src/vcam.rs`
+- Virtual camera Media Foundation backend (Windows 11) → `src-tauri/src/vcam_mf.rs`
+- Virtual camera Media Foundation COM DLL (C++, x64) → `vcam/mf`
 - Virtual camera (Linux) → `src-tauri/src/vcam_linux.rs`
 - Virtual camera DirectShow DLL (C++) → `vcam`
 - Phone PCM buffering and output clock → `src-tauri/src/audio.rs`

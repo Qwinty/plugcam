@@ -1,5 +1,7 @@
 ## Release (manual flow; Actions build.yml works again since 2026-11-06, release.yml on a tag is untested)
 - Bump version in package.json (CRLF: no plain `sed -i`), tauri.conf.json, Cargo.toml. Set TAURI_SIGNING_PRIVATE_KEY and _PASSWORD from `~/.tauri/plugcam.key` / `plugcam.key.password`.
+- Sign `plugcam_mf_<version>.dll` alongside `plugcam_cam.dll` and `Plugcam.exe` once SignPath issue #77 is active.
+- `stage-resources.ps1` stages the versioned `plugcam_mf_<version>.dll`; `portable.ps1` intentionally excludes it.
 - `cargo test --release`, `pnpm tauri build`, `scripts/portable.ps1`, `pwsh scripts/update-manifest.ps1 -Tag vX.Y.Z` (Windows PowerShell 5.1 serializes the notes in the manifests as an object: use pwsh 7; writes `latest.json`, `latest-windows.json`, `latest-windows-portable.json`, `latest-linux.json`). Keep `docs/releases/vX.Y.Z.md` plain changelog only (no `## Install`, tables, HTML or alerts: installed v0.2.x updaters read it via `latest.json`).
 - Generate the GitHub release body and `SHA256SUMS` from the built binaries (add Linux `--asset` flags for `.deb` and `.AppImage` when shipping Linux too):
   `node scripts/release-notes.mjs --tag vX.Y.Z --asset <setup.exe> --asset <portable.zip> --out release-body.md --checksums SHA256SUMS`
