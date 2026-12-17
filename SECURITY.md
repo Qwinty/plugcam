@@ -4,8 +4,8 @@
 
 | Version | Supported |
 |---|---|
-| 0.4.x (latest release) | yes |
-| < 0.4.0 | no |
+| 0.5.x (latest release) | yes |
+| < 0.5.0 | no |
 
 Please update to the [latest release](https://github.com/Qwinty/plugcam/releases/latest) before reporting.
 
@@ -25,10 +25,10 @@ arrange a private channel for the details.
   Compare your download with the checksum from the same release you downloaded it from, before
   running it. You can also inspect the source or build Plugcam yourself
   ([Build from source](README.md#build-from-source)).
-- Windows SmartScreen may show "Windows protected your PC". Plugcam's current Windows installer
-  and executable (up through v0.4.1) are unsigned until SignPath Foundation onboarding is completed
-  and the first signed release is published, and SmartScreen warns about unsigned or newly published
-  apps without established reputation.
+- Windows SmartScreen may show "Windows protected your PC". Plugcam's existing Windows releases
+  up through v0.5.0 are unsigned until SignPath Foundation production certificate issuance is
+  completed and the first signed release is published, and SmartScreen warns about unsigned or
+  newly published apps without established reputation.
 - Plugcam has no servers. Video and audio go only between your phone and your PC, over USB or your
   local Wi-Fi.
 - The only requests to the internet are:
@@ -44,15 +44,16 @@ arrange a private channel for the details.
 ## Code signing policy
 
 Free code signing provided by [SignPath.io](https://signpath.io), certificate by
-[SignPath Foundation](https://signpath.org) *(application in progress; existing releases up through
-v0.4.1 remain unsigned until the first signed release is published and announced in release notes)*.
+[SignPath Foundation](https://signpath.org) *(onboarding in progress with test certificate;
+existing releases up through v0.5.0 remain unsigned until the production certificate is issued and
+the first signed release is published and announced in release notes)*.
 
 ### Scope and build origin
 
 - Only official Windows release binaries built automatically from tagged commits in
   [`Qwinty/plugcam`](https://github.com/Qwinty/plugcam) on GitHub-hosted GitHub Actions runners
-  (`.github/workflows/release.yml`) will be submitted for signing (`Plugcam_*_x64-setup.exe`,
-  `Plugcam.exe`, and `plugcam_cam.dll`).
+  (`.github/workflows/release.yml`) are submitted for signing (`Plugcam_*_x64-setup.exe`,
+  `Plugcam.exe`, `plugcam_cam.dll`, and `plugcam_mf_*.dll`).
 - Upstream third-party binaries bundled alongside Plugcam (such as `adb` from Android
   platform-tools) are never signed with the project certificate.
 

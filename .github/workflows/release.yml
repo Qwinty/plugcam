@@ -1,19 +1,36 @@
 name: release
 
-# Push a tag like v0.2.0 (same as the version in tauri.conf.json and package.json): builds the
-# installer and the portable zip, signs both for the updater, writes the update manifests
-# (latest.json plus latest-{windows,windows-portable,linux}.json) and attaches all of it to a
-# draft release with the notes from docs/releases/<tag>.md. Publishing the draft is what makes
-# installed copies see the update (they read releases/latest/download/latest-*.json).
+# Push a tag like v0.5.1 (same as the version in tauri.conf.json and package.json): builds
+# Plugcam.exe and the virtual camera DLLs, signs them with SignPath (plugcam-binaries), bundles
+# the NSIS installer (--no-binary-patching) and portable zip, signs the NSIS installer with
+# SignPath (plugcam-installer), signs both release packages for the Tauri updater, writes the
+# update manifests (latest.json plus latest-{windows,windows-portable,linux}.json), and attaches
+# everything to a draft GitHub release.
 #
-# Needs the repository secrets TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD
-# (the key whose public half is plugins.updater.pubkey in tauri.conf.json).
+# Manual workflow_dispatch runs the full build + SignPath signing pipeline (default: test-signing)
+# and uploads the signed installer and portable zip as workflow artifacts without publishing a
+# GitHub release.
+#
+# Needs repository secrets:
+#   SIGNPATH_ORGANIZATION_ID, SIGNPATH_API_TOKEN
+#   TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD (tag releases only)
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      signing_policy:
+        description: "SignPath signing policy slug (use test-signing to test without publishing a release)"
+        required: true
+        default: "test-signing"
+        type: choice
+        options:
+          - test-signing
+          - release-signing
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   installer:
@@ -33,8 +50,40 @@ jobs:
         with:
           workspaces: src-tauri
 
-      - name: Build plugcam_cam.dll (x64, Win32)
-        run: ./scripts/vcam-build.ps1
+      - name: Resolve release metadata
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_SIGNING_POLICY: ${{ inputs.signing_policy }}
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ($version -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$') {
+            throw "Unexpected version format in tauri.conf.json: $version"
+          }
+          if ($env:EVENT_NAME -eq "push") {
+            $tag = $env:REF_NAME
+            if ("v$version" -ne $tag) {
+              throw "tag $tag does not match version $version in tauri.conf.json"
+            }
+            $policy = "release-signing"
+          } else {
+            $tag = "v$version"
+            $policy = $env:INPUT_SIGNING_POLICY
+            if ($policy -notin @("test-signing", "release-signing")) {
+              throw "Unsupported signing policy: $policy"
+            }
+          }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "signing_policy=$policy" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "PLUGCAM_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "PLUGCAM_TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "PLUGCAM_SIGNING_POLICY=$policy" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "version=$version tag=$tag signing_policy=$policy"
+
+      - name: Build camera DLLs (DirectShow x64/Win32, Win11 MF x64)
+        run: ./scripts/vcam-build.ps1 -Test
 
       # tauri-build checks that the bundled resources exist, so tests need them too.
       - name: Stage adb and the camera DLLs
@@ -44,25 +93,174 @@ jobs:
         working-directory: src-tauri
         run: cargo test --release
 
-      - name: Installer and portable zip
+      - name: Build Plugcam binary (unsigned)
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          pnpm install --frozen-lockfile
+          pnpm tauri build --no-bundle
+
+      # Stage only our own binaries for SignPath; upstream adb binaries are never submitted.
+      - name: Stage payload binaries for SignPath
+        run: |
+          $version = $env:PLUGCAM_VERSION
+          $stage = Join-Path $env:RUNNER_TEMP "sign-payload"
+          Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force "$stage\resources\x86" | Out-Null
+          Copy-Item "src-tauri\target\release\plugcam.exe" "$stage\plugcam.exe"
+          Copy-Item "src-tauri\resources\plugcam_cam.dll" "$stage\resources\plugcam_cam.dll"
+          Copy-Item "src-tauri\resources\x86\plugcam_cam.dll" "$stage\resources\x86\plugcam_cam.dll"
+          Copy-Item "src-tauri\resources\plugcam_mf_${version}.dll" "$stage\resources\plugcam_mf_${version}.dll"
+          $files = @(Get-ChildItem -LiteralPath $stage -Recurse -File)
+          if ($files.Count -ne 4) { throw "Expected exactly 4 payload files, found $($files.Count)" }
+
+      - name: Upload unsigned payload binaries
+        id: upload-payload
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-plugcam-binaries
+          path: ${{ runner.temp }}/sign-payload
+          retention-days: 1
+
+      - name: Sign payload binaries with SignPath
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: plugcam
+          signing-policy-slug: ${{ steps.meta.outputs.signing_policy }}
+          artifact-configuration-slug: plugcam-binaries
+          github-artifact-id: ${{ steps.upload-payload.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 1800
+          output-artifact-directory: ${{ runner.temp }}/signed-payload
+
+      - name: Apply and verify signed payload binaries
+        run: |
+          $version = $env:PLUGCAM_VERSION
+          $policy = $env:PLUGCAM_SIGNING_POLICY
+          $signed = Join-Path $env:RUNNER_TEMP "signed-payload"
+          Copy-Item "$signed\plugcam.exe" "src-tauri\target\release\plugcam.exe" -Force
+          Copy-Item "$signed\resources\plugcam_cam.dll" "src-tauri\resources\plugcam_cam.dll" -Force
+          Copy-Item "$signed\resources\x86\plugcam_cam.dll" "src-tauri\resources\x86\plugcam_cam.dll" -Force
+          Copy-Item "$signed\resources\plugcam_mf_${version}.dll" "src-tauri\resources\plugcam_mf_${version}.dll" -Force
+          ./scripts/check-authenticode.ps1 -Policy $policy -Paths @(
+            "src-tauri\target\release\plugcam.exe",
+            "src-tauri\resources\plugcam_cam.dll",
+            "src-tauri\resources\x86\plugcam_cam.dll",
+            "src-tauri\resources\plugcam_mf_${version}.dll"
+          )
+
+      # Bundle after payload signing; --no-binary-patching preserves the signature on plugcam.exe.
+      # Updater .sig for the NSIS installer is generated only after SignPath signs setup.exe.
+      - name: Bundle NSIS installer (unsigned wrapper around signed payload)
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $version = $env:PLUGCAM_VERSION
+          $policy = $env:PLUGCAM_SIGNING_POLICY
+          Remove-Item "src-tauri\target\release\bundle\nsis" -Recurse -Force -ErrorAction SilentlyContinue
+          '{"bundle":{"createUpdaterArtifacts":false}}' | Out-File -Encoding ascii "$env:RUNNER_TEMP\no-updater.json"
+          pnpm tauri bundle --bundles nsis --no-binary-patching --config "$env:RUNNER_TEMP\no-updater.json"
+          ./scripts/check-authenticode.ps1 -Policy $policy -Paths @("src-tauri\target\release\plugcam.exe")
+
+          $installerStage = Join-Path $env:RUNNER_TEMP "sign-installer"
+          Remove-Item $installerStage -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force $installerStage | Out-Null
+          Copy-Item "src-tauri\target\release\bundle\nsis\Plugcam_${version}_x64-setup.exe" "$installerStage\Plugcam_${version}_x64-setup.exe"
+
+      - name: Pack and verify portable zip
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ github.event_name == 'push' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ github.event_name == 'push' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $version = $env:PLUGCAM_VERSION
+          $policy = $env:PLUGCAM_SIGNING_POLICY
+          ./scripts/portable.ps1
+
+          # Verify the portable zip carries the signed binaries.
+          $zip = "src-tauri\target\release\bundle\portable\Plugcam_${version}_x64-portable.zip"
+          $checkDir = Join-Path $env:RUNNER_TEMP "check-portable"
+          Remove-Item $checkDir -Recurse -Force -ErrorAction SilentlyContinue
+          Expand-Archive -LiteralPath $zip -DestinationPath $checkDir
+          ./scripts/check-authenticode.ps1 -Policy $policy -Paths @(
+            "$checkDir\Plugcam.exe",
+            "$checkDir\resources\plugcam_cam.dll",
+            "$checkDir\resources\x86\plugcam_cam.dll"
+          )
+          Remove-Item $checkDir -Recurse -Force
+
+      - name: Upload unsigned NSIS installer
+        id: upload-installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-plugcam-installer
+          path: ${{ runner.temp }}/sign-installer
+          retention-days: 1
+
+      - name: Sign NSIS installer with SignPath
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: plugcam
+          signing-policy-slug: ${{ steps.meta.outputs.signing_policy }}
+          artifact-configuration-slug: plugcam-installer
+          github-artifact-id: ${{ steps.upload-installer.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 1800
+          output-artifact-directory: ${{ runner.temp }}/signed-installer
+
+      - name: Apply, verify, and check size of signed NSIS installer
+        run: |
+          $version = $env:PLUGCAM_VERSION
+          $policy = $env:PLUGCAM_SIGNING_POLICY
+          $signedInstaller = Join-Path $env:RUNNER_TEMP "signed-installer\Plugcam_${version}_x64-setup.exe"
+          $installer = "src-tauri\target\release\bundle\nsis\Plugcam_${version}_x64-setup.exe"
+          Copy-Item $signedInstaller $installer -Force
+          ./scripts/check-authenticode.ps1 -Policy $policy -Paths @($installer)
+
+          $budget = 12 * 1024 * 1024
+          $item = Get-Item -LiteralPath $installer
+          Write-Host ('{0}: {1:N2} MiB ({2} bytes), budget 12 MiB' -f $item.Name, ($item.Length / 1MB), $item.Length)
+          if ($item.Length -gt $budget) { throw "NSIS installer exceeds 12 MiB: $($item.Name)" }
+
+      - name: Sign updater installer and write manifests
+        if: github.event_name == 'push'
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
-          $tag = "${{ github.ref_name }}"
-          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
-          if ("v$version" -ne $tag) { throw "tag $tag does not match version $version in tauri.conf.json" }
-          pnpm install --frozen-lockfile
-          pnpm tauri build
-          ./scripts/portable.ps1
+          $PSNativeCommandUseErrorActionPreference = $true
+          $version = $env:PLUGCAM_VERSION
+          $tag = $env:PLUGCAM_TAG
+          $installer = "src-tauri\target\release\bundle\nsis\Plugcam_${version}_x64-setup.exe"
+          pnpm tauri signer sign --app-version $version $installer
+          if (-not (Test-Path "$installer.sig")) { throw "updater signing failed: $installer.sig is missing" }
           ./scripts/update-manifest.ps1 -Tag $tag
 
+      - name: Upload signed installer (dispatch run)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: plugcam-signed-installer
+          path: src-tauri/target/release/bundle/nsis/Plugcam_*_x64-setup.exe
+          retention-days: 7
+
+      - name: Upload signed portable zip (dispatch run)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: plugcam-signed-portable
+          path: src-tauri/target/release/bundle/portable/Plugcam_*_x64-portable.zip
+          retention-days: 7
+
       - name: Draft release
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = "${{ github.ref_name }}"
-          $version = $tag.TrimStart('v')
+          $tag = $env:PLUGCAM_TAG
+          $version = $env:PLUGCAM_VERSION
           $bundle = "src-tauri/target/release/bundle"
           $artifacts = @(
             (Resolve-Path "$bundle/nsis/Plugcam_${version}_x64-setup.exe").Path
