@@ -15,6 +15,8 @@ New-Item -ItemType Directory -Force "$stage\resources\x86", "$stage\licenses" | 
 
 Copy-Item "$tauri\target\release\plugcam.exe" "$stage\Plugcam.exe"
 $res = "$tauri\resources"
+# plugcam_mf_<version>.dll is deliberately not listed: the Frame Server loads it as LocalService,
+# so it must live in the installer's protected Program Files folder, never in a user-writable one.
 foreach ($f in 'adb.exe', 'AdbWinApi.dll', 'AdbWinUsbApi.dll', 'plugcam_cam.dll', 'scrcpy-server', 'scrcpy-server.sha256') {
     Copy-Item "$res\$f" "$stage\resources\"
 }
