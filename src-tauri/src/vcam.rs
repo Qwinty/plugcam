@@ -217,6 +217,14 @@ impl VirtualCamera {
         }
     }
 
+    /// The `(width, height, fps)` Windows Frame Server cached at camera creation, for persistent cameras.
+    pub fn advertised_mode(&self) -> Option<(u32, u32, u32)> {
+        match &self.backend {
+            Backend::Mf(c) => Some(c.advertised_mode()),
+            Backend::DirectShow(_) => None,
+        }
+    }
+
     /// A persistent camera offers `width`x`height` at `fps` to apps that open it from now on.
     /// `false` when this camera cannot change or does not offer the mode.
     pub fn set_preferred(&mut self, width: u32, height: u32, fps: u32) -> bool {

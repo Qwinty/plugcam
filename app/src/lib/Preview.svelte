@@ -2,7 +2,7 @@
   // Live copy of what "Plugcam Camera" shows. Frames come as JPEG over a Tauri channel,
   // and only while the window is visible.
   import { onMount } from "svelte";
-  import { Video, VideoOff, LoaderCircle, Crop as CropIcon, Play } from "@lucide/svelte";
+  import { Video, VideoOff, LoaderCircle, Crop as CropIcon, Pause, Play } from "@lucide/svelte";
   import { subscribePreview, onPreviewClear, setPreviewActive, setPreviewWidth, setCropPreview, setVideoPaused } from "./api";
   import type { Crop, CropAspect } from "./api";
   import type { Rotation } from "./cropGeometry";
@@ -152,7 +152,8 @@
     if ((!cameraOn || paused) && cropEdit.active) finishCropEdit(false);
   });
 
-  const resume = () => setVideoPaused(false).catch((e) => console.error("resuming the video:", e));
+  const togglePause = () =>
+    setVideoPaused(!paused).catch((e) => console.error(paused ? "resuming the video:" : "pausing the video:", e));
 </script>
 
 {#snippet voiceOrb(m: { name: string; meter: MicMeter })}
@@ -176,7 +177,6 @@
       {/if}
       <span class="title">{t("video.paused")}</span>
       <span class="hint">{mic ? t("video.paused.mic", { name: mic.name }) : t("video.paused.hint")}</span>
-      <button class="btn accent resume" onclick={resume}><Play size={16} aria-hidden="true" />{t("video.resume")}</button>
     </div>
   {:else if !hasFrame && !cameraOn && mic}
     <div class="empty voice">
@@ -199,17 +199,38 @@
     </div>
   {/if}
 
-  {#if streaming && hasFrame && !paused}
-    {#if !cropEdit.active}
-      <div class="chip" aria-hidden="true">
-        <span class="dot"></span>{live}
-        {#if lag}<span class="chip-sep"></span><span class="chip-lag">{lag}</span>{/if}
-        {#if mic}<span class="chip-sep"></span><MicGlyph size={14} level={mic.meter.level} hot={mic.meter.hot} stage />{/if}
-      </div>
-      <button class="crop-btn" title={t("crop.edit")} aria-label={t("crop.edit")} onclick={() => startCropEdit(crop, cropAspect)}>
-        <CropIcon size={18} />
+  {#if streaming && hasFrame && !paused && !cropEdit.active}
+    <div class="chip" aria-hidden="true">
+      <span class="dot"></span>{live}
+      {#if lag}<span class="chip-sep"></span><span class="chip-lag">{lag}</span>{/if}
+      {#if mic}<span class="chip-sep"></span><MicGlyph size={14} level={mic.meter.level} hot={mic.meter.hot} stage />{/if}
+    </div>
+  {/if}
+
+  {#if cameraOn && !cropEdit.active}
+    <div class="stage-actions">
+      {#if streaming && hasFrame && !paused}
+        <button
+          class="stage-btn crop-btn"
+          title={t("crop.edit")}
+          aria-label={t("crop.edit")}
+          onclick={() => startCropEdit(crop, cropAspect)}>
+          <CropIcon size={18} aria-hidden="true" />
+        </button>
+      {/if}
+      <button
+        class="stage-btn pause-btn"
+        class:paused
+        title={t(paused ? "video.resume" : "video.pause")}
+        aria-label={t(paused ? "video.resume" : "video.pause")}
+        onclick={togglePause}>
+        {#if paused}
+          <Play size={16} class="play-icon" aria-hidden="true" />
+        {:else}
+          <Pause size={16} aria-hidden="true" />
+        {/if}
       </button>
-    {/if}
+    </div>
   {/if}
 
   {#if cropEdit.active}
@@ -304,10 +325,16 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
-  .crop-btn {
+  .stage-actions {
     position: absolute;
+    z-index: 1;
     inset-block-start: 12px;
     inset-inline-end: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .stage-btn {
     display: grid;
     place-items: center;
     width: 32px;
@@ -317,22 +344,40 @@
     background: rgb(0 0 0 / 0.62);
     color: #fff;
     cursor: pointer;
-    opacity: 0;
-    transition-property: opacity, scale, background-color;
+    -webkit-tap-highlight-color: transparent;
+    transition-property: opacity, scale, background-color, color;
     transition-duration: 150ms;
   }
-  .stage:hover .crop-btn,
+  .stage-btn:active {
+    scale: 0.94;
+  }
+  .stage-btn:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+  .pause-btn.paused {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .pause-btn :global(.play-icon) {
+    translate: 1px 0;
+  }
+  .crop-btn {
+    opacity: 0;
+  }
   .crop-btn:focus-visible {
     opacity: 1;
   }
-  .crop-btn:hover {
-    background: rgb(0 0 0 / 0.8);
-  }
-  .crop-btn:active {
-    scale: 0.94;
-  }
-  .paused .resume {
-    margin-top: 8px;
+  @media (hover: hover) {
+    .stage-btn:hover {
+      background: rgb(0 0 0 / 0.8);
+    }
+    .pause-btn.paused:hover {
+      background: var(--accent-hover);
+    }
+    .stage:hover .crop-btn {
+      opacity: 1;
+    }
   }
   .dot {
     width: 8px;

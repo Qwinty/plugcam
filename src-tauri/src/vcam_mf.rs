@@ -478,6 +478,8 @@ pub struct MfCamera {
     /// Opened lazily: Frame Server creates the mapping when it activates the source, which can
     /// take a moment after `Start`.
     attached: RefCell<Option<Attached>>,
+    /// The mode Frame Server cached from `StreamDescriptor` when this camera started.
+    advertised: (u32, u32, u32),
     preferred: Cell<(u32, u32, u32)>,
     // Declared last so Media Foundation stays started until the camera object is released.
     _runtime: MfRuntime,
@@ -540,6 +542,7 @@ impl MfCamera {
             vcam,
             map_name: map_name.encode_utf16().chain(Some(0)).collect(),
             attached: RefCell::new(None),
+            advertised: (width, height, fps),
             preferred: Cell::new((width, height, fps)),
             _runtime: runtime,
         };
@@ -612,6 +615,11 @@ impl MfCamera {
         if let Some(shm) = self.shm() {
             shm.park();
         }
+    }
+
+    /// The `(width, height, fps)` Windows Frame Server cached when this virtual camera started.
+    pub fn advertised_mode(&self) -> (u32, u32, u32) {
+        self.advertised
     }
 
     /// Changes the mode offered to apps opening the camera from now on. `false` for a mode

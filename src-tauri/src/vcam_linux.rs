@@ -274,6 +274,10 @@ impl VirtualCamera {
 
     pub fn park(&self) {}
 
+    pub fn advertised_mode(&self) -> Option<(u32, u32, u32)> {
+        None
+    }
+
     pub fn set_preferred(&mut self, _width: u32, _height: u32, _fps: u32) -> bool {
         false
     }

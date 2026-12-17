@@ -650,12 +650,12 @@ impl Controller {
 
     /// Creates the Windows 11 camera and parks it. The caller holds `lifecycle`.
     fn create_parked_camera(&self) -> Result<(), Win11CameraError> {
-        let size = {
+        let (size, fps) = {
             let st = self.state.lock().unwrap();
-            (st.settings.vcam_width, st.settings.vcam_height)
+            ((st.settings.vcam_width, st.settings.vcam_height), st.settings.fps)
         };
         let mut host = ControllerRebuild::new(self);
-        park_new_camera(&mut host, size).map_err(|detail| {
+        park_new_camera(&mut host, size, fps).map_err(|detail| {
             log::error!("creating the Windows 11 camera: {detail}");
             host.error.take().unwrap_or(Win11CameraError::ActivationFailed { detail })
         })
@@ -1213,11 +1213,26 @@ impl Controller {
         let restart = (st.camera_on && camera_changed)
             || (st.mic_on && (reopen_mic || old.mic_source != new.mic_source));
         let old = std::mem::replace(&mut st.settings, new.clone());
-        // A camera held between camera-on sessions offers the new mode to apps opening it now.
+        // Windows Frame Server caches a virtual camera's media types at creation: replace an idle
+        // parked camera so apps opening it see the new mode immediately, but keep it alive while
+        // an app is already connected.
+        let mut parked_to_replace = None;
+        let mut parked_size_notice = None;
         if (old.vcam_width, old.vcam_height, old.fps) != (new.vcam_width, new.vcam_height, new.fps)
+            && !restart
             && let Some(camera) = st.parked_vcam.as_mut()
         {
-            camera.set_preferred(new.vcam_width, new.vcam_height, new.fps);
+            let target = (new.vcam_width, new.vcam_height, new.fps);
+            if camera.advertised_mode() != Some(target) {
+                if camera.is_connected() {
+                    camera.set_preferred(new.vcam_width, new.vcam_height, new.fps);
+                    if (old.vcam_width, old.vcam_height) != (new.vcam_width, new.vcam_height) {
+                        parked_size_notice = Some(Notice::SizeChanged { width: new.vcam_width, height: new.vcam_height });
+                    }
+                } else {
+                    parked_to_replace = st.parked_vcam.take();
+                }
+            }
         }
         if reopen_mic {
             self.open_mic(&mut st, new.mic_device.as_deref());
@@ -1236,9 +1251,18 @@ impl Controller {
         if old.detailed_log != new.detailed_log {
             crate::diag::set_detailed(new.detailed_log);
         }
-        st.notice = None;
+        st.notice = parked_size_notice;
         if restart {
             self.rebuild_pipeline(st);
+        } else if let Some(old_parked) = parked_to_replace {
+            drop(st);
+            drop(old_parked);
+            let result = self.create_parked_camera();
+            let mut st = self.state.lock().unwrap();
+            if let Some(win11) = st.win11.as_mut() {
+                win11.error = result.err();
+            }
+            self.publish(&mut st);
         } else {
             self.publish(&mut st);
         }
@@ -2169,11 +2193,10 @@ impl RebuildHost for ControllerRebuild<'_> {
     fn vcam_connected(&self, vcam: &VirtualCamera) -> bool {
         vcam.is_connected()
     }
-    fn create_vcam(&mut self, w: u32, h: u32) -> Result<VirtualCamera, String> {
+    fn create_vcam(&mut self, w: u32, h: u32, fps: u32) -> Result<VirtualCamera, String> {
         if vcam::mode() != CameraMode::MediaFoundation {
             return vcam::locate().and_then(|dll| VirtualCamera::create(&dll, w, h)).map_err(|e| e.to_string());
         }
-        let fps = self.controller.state.lock().unwrap().settings.fps;
         let created = VirtualCamera::create_mf(w, h, fps);
         // The window shows why the Windows 11 camera is not working.
         self.error = created.as_ref().err().map(win11_error);
@@ -2184,6 +2207,9 @@ impl RebuildHost for ControllerRebuild<'_> {
     }
     fn is_persistent(&self, vcam: &VirtualCamera) -> bool {
         vcam.persistent()
+    }
+    fn vcam_advertised_mode(&self, vcam: &VirtualCamera) -> Option<(u32, u32, u32)> {
+        vcam.advertised_mode()
     }
     fn retarget(&mut self, vcam: &mut VirtualCamera, w: u32, h: u32, fps: u32) -> Option<(u32, u32)> {
         if !vcam.set_preferred(w, h, fps) {
@@ -2216,8 +2242,8 @@ impl RebuildHost for ControllerRebuild<'_> {
 
 /// The persistent camera is created once, when the app starts (or the Windows 11 camera is
 /// switched on), and parked so apps see it before any phone camera is on.
-fn park_new_camera<H: RebuildHost>(host: &mut H, size: (u32, u32)) -> Result<(), String> {
-    let camera = host.create_vcam(size.0, size.1)?;
+fn park_new_camera<H: RebuildHost>(host: &mut H, size: (u32, u32), fps: u32) -> Result<(), String> {
+    let camera = host.create_vcam(size.0, size.1, fps)?;
     host.park(camera);
     Ok(())
 }
@@ -2313,16 +2339,20 @@ trait RebuildHost {
     fn stop_old(&mut self, old: Option<Pipeline>) -> Option<Self::Vcam>;
     fn vcam_dims(&self, vcam: &Self::Vcam) -> (u32, u32);
     fn vcam_connected(&self, vcam: &Self::Vcam) -> bool;
-    fn create_vcam(&mut self, width: u32, height: u32) -> Result<Self::Vcam, String>;
+    fn create_vcam(&mut self, width: u32, height: u32, fps: u32) -> Result<Self::Vcam, String>;
     fn clear_preview(&mut self);
     fn mark_audio_gap(&mut self);
     fn start(&mut self, st: &mut State, vcam: Option<Self::Vcam>, keep_last_frame: bool);
     fn publish(&mut self, st: &mut State);
 
-    /// A persistent camera is never recreated: it is kept (`park`ed) while the camera is off and
-    /// offered the new size (`retarget`) instead of being replaced.
+    /// A persistent camera is kept (`park`ed) while the camera is off and kept alive during
+    /// mid-call resizes when an app is connected; when idle and the advertised mode differs, it is
+    /// recreated so Windows Frame Server caches the new media types immediately.
     fn is_persistent(&self, _vcam: &Self::Vcam) -> bool {
         false
+    }
+    fn vcam_advertised_mode(&self, _vcam: &Self::Vcam) -> Option<(u32, u32, u32)> {
+        None
     }
     fn retarget(&mut self, _vcam: &mut Self::Vcam, _width: u32, _height: u32, _fps: u32) -> Option<(u32, u32)> { None }
     fn take_parked(&mut self) -> Option<Self::Vcam> {
@@ -2354,7 +2384,17 @@ fn run_rebuild<H: RebuildHost>(
     }
     let prepared = if !wanted {
         match vcam {
-            Some(v) if host.is_persistent(&v) => host.park(v),
+            Some(v) if host.is_persistent(&v) => {
+                let target = (target_size.0, target_size.1, target_fps);
+                if host.vcam_advertised_mode(&v) != Some(target) && !host.vcam_connected(&v) {
+                    drop(v);
+                    if let Err(detail) = park_new_camera(host, target_size, target_fps) {
+                        log::error!("refreshing the Windows 11 camera: {detail}");
+                    }
+                } else {
+                    host.park(v);
+                }
+            }
             other => drop(other),
         }
         PreparedVcam::None
@@ -2362,8 +2402,14 @@ fn run_rebuild<H: RebuildHost>(
         let mut size_changed = None;
         let reused = match vcam {
             Some(mut v) if host.is_persistent(&v) => {
-                let size_changed = host.retarget(&mut v, target_size.0, target_size.1, target_fps);
-                Some(PreparedVcam::Retargeted { vcam: v, size_changed })
+                let target = (target_size.0, target_size.1, target_fps);
+                if host.vcam_advertised_mode(&v) == Some(target) || host.vcam_connected(&v) {
+                    let size_changed = host.retarget(&mut v, target.0, target.1, target.2);
+                    Some(PreparedVcam::Retargeted { vcam: v, size_changed })
+                } else {
+                    drop(v);
+                    None
+                }
             }
             Some(v) if host.vcam_dims(&v) == target_size => Some(PreparedVcam::Reused(v)),
             Some(v) => {
@@ -2377,7 +2423,7 @@ fn run_rebuild<H: RebuildHost>(
         };
         match reused {
             Some(prepared) => prepared,
-            None => match host.create_vcam(target_size.0, target_size.1) {
+            None => match host.create_vcam(target_size.0, target_size.1, target_fps) {
                 Ok(vcam) => PreparedVcam::Created { vcam, size_changed },
                 Err(message) => PreparedVcam::Failed(message),
             },
@@ -4493,7 +4539,7 @@ pub(super) mod tests {
             fn vcam_connected(&self, vcam: &FakeVcam) -> bool {
                 vcam.connected
             }
-            fn create_vcam(&mut self, w: u32, h: u32) -> Result<FakeVcam, String> {
+            fn create_vcam(&mut self, w: u32, h: u32, _fps: u32) -> Result<FakeVcam, String> {
                 assert!(self.state.try_lock().is_ok(), "state mutex must be released while creating vcam");
                 if let Some(flag) = &self.old_dropped {
                     assert!(*flag.borrow(), "old vcam must be dropped before creating new size");
@@ -4621,7 +4667,7 @@ pub(super) mod tests {
             fn vcam_connected(&self, _vcam: &()) -> bool {
                 false
             }
-            fn create_vcam(&mut self, _w: u32, _h: u32) -> Result<(), String> {
+            fn create_vcam(&mut self, _w: u32, _h: u32, _fps: u32) -> Result<(), String> {
                 Ok(())
             }
             fn clear_preview(&mut self) {}
@@ -4715,6 +4761,7 @@ pub(super) mod tests {
     #[derive(Debug, PartialEq)]
     struct PersistentCam {
         id: u32,
+        advertised: (u32, u32, u32),
         size: (u32, u32),
         active: Option<(u32, u32)>,
         parks: u32,
@@ -4738,12 +4785,12 @@ pub(super) mod tests {
         fn vcam_dims(&self, vcam: &PersistentCam) -> (u32, u32) {
             vcam.active.unwrap_or(vcam.size)
         }
-        fn vcam_connected(&self, _vcam: &PersistentCam) -> bool {
-            true
+        fn vcam_connected(&self, vcam: &PersistentCam) -> bool {
+            vcam.active.is_some()
         }
-        fn create_vcam(&mut self, w: u32, h: u32) -> Result<PersistentCam, String> {
+        fn create_vcam(&mut self, w: u32, h: u32, fps: u32) -> Result<PersistentCam, String> {
             self.created += 1;
-            Ok(PersistentCam { id: self.created, size: (w, h), active: None, parks: 0 })
+            Ok(PersistentCam { id: self.created, advertised: (w, h, fps), size: (w, h), active: None, parks: 0 })
         }
         fn clear_preview(&mut self) {}
         fn mark_audio_gap(&mut self) {}
@@ -4754,6 +4801,9 @@ pub(super) mod tests {
         fn publish(&mut self, _st: &mut State) {}
         fn is_persistent(&self, _vcam: &PersistentCam) -> bool {
             true
+        }
+        fn vcam_advertised_mode(&self, vcam: &PersistentCam) -> Option<(u32, u32, u32)> {
+            Some(vcam.advertised)
         }
         fn retarget(&mut self, vcam: &mut PersistentCam, w: u32, h: u32, fps: u32) -> Option<(u32, u32)> {
             self.retargets.push((w, h, fps));
@@ -4770,7 +4820,7 @@ pub(super) mod tests {
     }
 
     #[test]
-    fn persistent_camera_is_created_once_and_reused_by_every_camera_on_and_off() {
+    fn persistent_camera_is_created_once_and_reused_for_same_mode_sessions() {
         let rebuild = |state: &Mutex<State>, host: &mut PersistentHost, camera_on: bool| {
             state.lock().unwrap().camera_on = camera_on;
             run_rebuild(state, state.lock().unwrap(), true, host);
@@ -4778,8 +4828,8 @@ pub(super) mod tests {
         let state = Mutex::new(test_state(Settings::default()));
         let mut host = PersistentHost::default();
 
-        // Startup: created and parked once; nothing is running.
-        park_new_camera(&mut host, (1920, 1080)).unwrap();
+        // Startup: created and parked once at default 1920x1080@30; nothing is running.
+        park_new_camera(&mut host, (1920, 1080), 30).unwrap();
         assert_eq!((host.created, host.parked.as_ref().map(|v| (v.id, v.parks))), (1, Some((1, 1))));
         assert!(host.started.is_empty());
 
@@ -4792,18 +4842,18 @@ pub(super) mod tests {
         assert_eq!(host.parked.as_ref().map(|v| (v.id, v.parks)), Some((1, 2)));
         assert!(host.running.is_none());
 
-        // On again, in another shape: the camera is offered the new size, not recreated.
+        // A restart with the same output mode keeps the exact same camera.
+        rebuild(&state, &mut host, true);
+        assert_eq!((host.created, host.started.clone()), (1, vec![Some(1), Some(1)]));
+
+        // Changing shape while idle recreates the camera so Frame Server caches the new media type.
         {
             let mut st = state.lock().unwrap();
             (st.settings.vcam_width, st.settings.vcam_height) = (1080, 1920);
         }
         rebuild(&state, &mut host, true);
-        assert_eq!((host.created, host.started.clone()), (1, vec![Some(1), Some(1)]));
-        assert_eq!(host.running.as_ref().map(|v| v.size), Some((1080, 1920)));
-
-        // A restart with the camera still on (a settings change) keeps it as well.
-        rebuild(&state, &mut host, true);
-        assert_eq!((host.created, host.started.clone()), (1, vec![Some(1), Some(1), Some(1)]));
+        assert_eq!((host.created, host.started.clone()), (2, vec![Some(1), Some(1), Some(2)]));
+        assert_eq!(host.running.as_ref().map(|v| v.advertised), Some((1080, 1920, 30)));
     }
 
     #[test]
@@ -4816,14 +4866,14 @@ pub(super) mod tests {
     }
 
     #[test]
-    fn persistent_retarget_keeps_camera_and_only_notices_when_consumer_is_streaming() {
+    fn persistent_retarget_recreates_when_idle_and_preserves_camera_while_connected() {
         let state = Mutex::new(test_state(Settings::default()));
         state.lock().unwrap().camera_on = true;
         let mut host = PersistentHost::default();
         run_rebuild(&state, state.lock().unwrap(), true, &mut host);
         assert_eq!(host.created, 1);
 
-        // An idle source accepts the new preferred shape immediately and keeps the same camera.
+        // Idle fps change: no consumer is connected, so recreate to refresh Frame Server's cache.
         {
             let mut st = state.lock().unwrap();
             st.settings.vcam_width = 1920;
@@ -4832,8 +4882,8 @@ pub(super) mod tests {
             st.notice = None;
         }
         run_rebuild(&state, state.lock().unwrap(), true, &mut host);
-        assert_eq!(host.created, 1);
-        assert_eq!(host.retargets.last(), Some(&(1920, 1080, 60)));
+        assert_eq!(host.created, 2);
+        assert_eq!(host.running.as_ref().map(|v| v.advertised), Some((1920, 1080, 60)));
         assert!(state.lock().unwrap().notice.is_none());
 
         // A consumer that still owns the old negotiated shape gets the resize notice, while the
@@ -4847,10 +4897,17 @@ pub(super) mod tests {
             st.notice = None;
         }
         run_rebuild(&state, state.lock().unwrap(), true, &mut host);
-        assert_eq!(host.created, 1);
-        assert_eq!(host.running.as_ref().map(|v| v.id), Some(1));
+        assert_eq!(host.created, 2);
+        assert_eq!(host.running.as_ref().map(|v| v.id), Some(2));
         assert_eq!(state.lock().unwrap().notice, Some(Notice::SizeChanged { width: 1080, height: 1920 }));
         assert_eq!(host.retargets.last(), Some(&(1080, 1920, 30)));
+
+        // Once the consumer disconnects and the camera parks, the stale advertised mode refreshes.
+        host.running.as_mut().unwrap().active = None;
+        state.lock().unwrap().camera_on = false;
+        run_rebuild(&state, state.lock().unwrap(), true, &mut host);
+        assert_eq!(host.created, 3);
+        assert_eq!(host.parked.as_ref().map(|v| (v.id, v.advertised)), Some((3, (1080, 1920, 30))));
     }
 
     #[derive(Default)]
