@@ -1,6 +1,6 @@
 // Plugcam Media Foundation virtual camera: the contract between the COM source (plugcam_mf.dll,
 // loaded by the Windows Frame Server in Session 0) and the Plugcam app that feeds it frames.
-// MIT licensed, clean-room.
+// Apache-2.0 licensed, clean-room.
 #pragma once
 
 #include <windows.h>

@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by 0004
 decided-by: Maxim, 2026-12-17
 ---
 

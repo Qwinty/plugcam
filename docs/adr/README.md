@@ -15,4 +15,5 @@ An intent decision (what the product promises or does) carries `status` and `dec
 ## Index
 - [0001](0001-local-gates-and-lean-delivery.md) Local gates and lean delivery
 - [0002](0002-phone-microphone-audio.md) Phone microphone audio capture and virtual microphones
-- [0003](0003-windows-11-media-foundation-vcam.md) Windows 11 Media Foundation virtual camera
+- [0003](0003-windows-11-media-foundation-vcam.md) Windows 11 Media Foundation virtual camera (superseded by 0004 on `vcam/mf/` license)
+- [0004](0004-mf-vcam-apache-2-0-license.md) License first-party `vcam/mf/` under Apache-2.0
