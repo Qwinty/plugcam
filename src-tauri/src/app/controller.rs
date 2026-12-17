@@ -2108,6 +2108,7 @@ fn camera_stream_changed(
         || old.bitrate_mbps != new.bitrate_mbps
         || old.codec != new.codec
         || (old.vcam_width, old.vcam_height) != (new.vcam_width, new.vcam_height)
+        || old.fps != new.fps
 }
 
 fn settings_with_patch(
@@ -2166,9 +2167,12 @@ impl RebuildHost for ControllerRebuild<'_> {
     fn is_persistent(&self, vcam: &VirtualCamera) -> bool {
         vcam.persistent()
     }
-    fn retarget(&mut self, vcam: &mut VirtualCamera, w: u32, h: u32) {
-        let fps = self.controller.state.lock().unwrap().settings.fps;
-        vcam.set_preferred(w, h, fps);
+    fn retarget(&mut self, vcam: &mut VirtualCamera, w: u32, h: u32, fps: u32) -> Option<(u32, u32)> {
+        if !vcam.set_preferred(w, h, fps) {
+            return None;
+        }
+        let dims = (vcam.width(), vcam.height());
+        (dims != (w, h)).then_some((w, h))
     }
     fn take_parked(&mut self) -> Option<VirtualCamera> {
         self.controller.state.lock().unwrap().parked_vcam.take()
@@ -2205,6 +2209,7 @@ fn park_new_camera<H: RebuildHost>(host: &mut H, size: (u32, u32)) -> Result<(),
 enum PreparedVcam<V> {
     None,
     Reused(V),
+    Retargeted { vcam: V, size_changed: Option<(u32, u32)> },
     Created { vcam: V, size_changed: Option<(u32, u32)> },
     Failed(String),
 }
@@ -2213,6 +2218,12 @@ fn apply_prepared_vcam<V>(st: &mut State, prepared: PreparedVcam<V>) -> (Option<
     match prepared {
         PreparedVcam::None => (None, false),
         PreparedVcam::Reused(vcam) => (Some(vcam), true),
+        PreparedVcam::Retargeted { vcam, size_changed } => {
+            if let Some((width, height)) = size_changed {
+                st.notice = Some(Notice::SizeChanged { width, height });
+            }
+            (Some(vcam), true)
+        }
         PreparedVcam::Created { vcam, size_changed } => {
             if let Some((width, height)) = size_changed {
                 st.notice = Some(Notice::SizeChanged { width, height });
@@ -2295,7 +2306,7 @@ trait RebuildHost {
     fn is_persistent(&self, _vcam: &Self::Vcam) -> bool {
         false
     }
-    fn retarget(&mut self, _vcam: &mut Self::Vcam, _width: u32, _height: u32) {}
+    fn retarget(&mut self, _vcam: &mut Self::Vcam, _width: u32, _height: u32, _fps: u32) -> Option<(u32, u32)> { None }
     fn take_parked(&mut self) -> Option<Self::Vcam> {
         None
     }
@@ -2313,6 +2324,7 @@ fn run_rebuild<H: RebuildHost>(
     let had_camera = std::mem::take(&mut st.pipeline_camera);
     let camera_on = st.camera_on;
     let target_size = (st.settings.vcam_width, st.settings.vcam_height);
+    let target_fps = st.settings.fps;
     drop(st);
 
     let mut vcam = host.stop_old(old);
@@ -2332,10 +2344,10 @@ fn run_rebuild<H: RebuildHost>(
         let mut size_changed = None;
         let reused = match vcam {
             Some(mut v) if host.is_persistent(&v) => {
-                host.retarget(&mut v, target_size.0, target_size.1);
-                Some(v)
+                let size_changed = host.retarget(&mut v, target_size.0, target_size.1, target_fps);
+                Some(PreparedVcam::Retargeted { vcam: v, size_changed })
             }
-            Some(v) if host.vcam_dims(&v) == target_size => Some(v),
+            Some(v) if host.vcam_dims(&v) == target_size => Some(PreparedVcam::Reused(v)),
             Some(v) => {
                 if host.vcam_connected(&v) {
                     size_changed = Some(target_size);
@@ -2346,7 +2358,7 @@ fn run_rebuild<H: RebuildHost>(
             None => None,
         };
         match reused {
-            Some(v) => PreparedVcam::Reused(v),
+            Some(prepared) => prepared,
             None => match host.create_vcam(target_size.0, target_size.1) {
                 Ok(vcam) => PreparedVcam::Created { vcam, size_changed },
                 Err(message) => PreparedVcam::Failed(message),
@@ -4669,6 +4681,7 @@ pub(super) mod tests {
     struct PersistentCam {
         id: u32,
         size: (u32, u32),
+        active: Option<(u32, u32)>,
         parks: u32,
     }
 
@@ -4679,6 +4692,7 @@ pub(super) mod tests {
         parked: Option<PersistentCam>,
         running: Option<PersistentCam>,
         started: Vec<Option<u32>>,
+        retargets: Vec<(u32, u32, u32)>,
     }
 
     impl RebuildHost for PersistentHost {
@@ -4687,14 +4701,14 @@ pub(super) mod tests {
             self.running.take()
         }
         fn vcam_dims(&self, vcam: &PersistentCam) -> (u32, u32) {
-            vcam.size
+            vcam.active.unwrap_or(vcam.size)
         }
         fn vcam_connected(&self, _vcam: &PersistentCam) -> bool {
             true
         }
         fn create_vcam(&mut self, w: u32, h: u32) -> Result<PersistentCam, String> {
             self.created += 1;
-            Ok(PersistentCam { id: self.created, size: (w, h), parks: 0 })
+            Ok(PersistentCam { id: self.created, size: (w, h), active: None, parks: 0 })
         }
         fn clear_preview(&mut self) {}
         fn mark_audio_gap(&mut self) {}
@@ -4706,8 +4720,10 @@ pub(super) mod tests {
         fn is_persistent(&self, _vcam: &PersistentCam) -> bool {
             true
         }
-        fn retarget(&mut self, vcam: &mut PersistentCam, w: u32, h: u32) {
+        fn retarget(&mut self, vcam: &mut PersistentCam, w: u32, h: u32, fps: u32) -> Option<(u32, u32)> {
+            self.retargets.push((w, h, fps));
             vcam.size = (w, h);
+            (self.vcam_dims(vcam) != (w, h)).then_some((w, h))
         }
         fn take_parked(&mut self) -> Option<PersistentCam> {
             self.parked.take()
@@ -4762,6 +4778,44 @@ pub(super) mod tests {
         let mut host = PersistentHost::default();
         run_rebuild(&state, state.lock().unwrap(), true, &mut host);
         assert_eq!((host.created, host.started), (1, vec![Some(1)]));
+    }
+
+    #[test]
+    fn persistent_retarget_keeps_camera_and_only_notices_when_consumer_is_streaming() {
+        let state = Mutex::new(test_state(Settings::default()));
+        state.lock().unwrap().camera_on = true;
+        let mut host = PersistentHost::default();
+        run_rebuild(&state, state.lock().unwrap(), true, &mut host);
+        assert_eq!(host.created, 1);
+
+        // An idle source accepts the new preferred shape immediately and keeps the same camera.
+        {
+            let mut st = state.lock().unwrap();
+            st.settings.vcam_width = 1920;
+            st.settings.vcam_height = 1080;
+            st.settings.fps = 60;
+            st.notice = None;
+        }
+        run_rebuild(&state, state.lock().unwrap(), true, &mut host);
+        assert_eq!(host.created, 1);
+        assert_eq!(host.retargets.last(), Some(&(1920, 1080, 60)));
+        assert!(state.lock().unwrap().notice.is_none());
+
+        // A consumer that still owns the old negotiated shape gets the resize notice, while the
+        // persistent camera and its identity continue through the rebuild.
+        host.running.as_mut().unwrap().active = Some((1920, 1080));
+        {
+            let mut st = state.lock().unwrap();
+            st.settings.vcam_width = 1080;
+            st.settings.vcam_height = 1920;
+            st.settings.fps = 30;
+            st.notice = None;
+        }
+        run_rebuild(&state, state.lock().unwrap(), true, &mut host);
+        assert_eq!(host.created, 1);
+        assert_eq!(host.running.as_ref().map(|v| v.id), Some(1));
+        assert_eq!(state.lock().unwrap().notice, Some(Notice::SizeChanged { width: 1080, height: 1920 }));
+        assert_eq!(host.retargets.last(), Some(&(1080, 1920, 30)));
     }
 
     #[derive(Default)]

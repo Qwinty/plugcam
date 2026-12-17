@@ -982,7 +982,6 @@ pub(crate) fn run_audio<R: Read>(
 
 struct PreviewDelivery<'a> {
     slot: Option<&'a PreviewSlot>,
-    output_size: (u32, u32),
     preview_conv: Option<FrameConverter>,
     error_logged: bool,
 }
@@ -998,6 +997,20 @@ fn preview_result<T>(result: Result<T, FrameError>, error_logged: &mut bool) -> 
         .ok()
 }
 
+fn sync_vcam_shape<V>(
+    vcam: &PauseVcam<V>,
+    converter: &mut FrameConverter,
+    shape: impl FnOnce(&V) -> FrameShape,
+) {
+    let current = {
+        let guard = vcam.lock();
+        shape(&guard)
+    };
+    if converter.shape() != current {
+        converter.set_output(current);
+    }
+}
+
 fn deliver(
     picture: &Nv12Frame<'_>,
     converter: &mut FrameConverter,
@@ -1011,15 +1024,19 @@ fn deliver(
         preview.preview_conv = None;
     }
     converter.convert(picture)?;
-    let (vw, vh) = preview.output_size;
+    let FrameShape { width: vw, height: vh, format } = converter.shape();
     let preview_frame = if slot.is_none() {
         None
     } else if separate_preview {
         let (pw, ph) = preview_size(vw, vh);
+        let target = FrameShape { width: pw, height: ph, format: PixelFormat::Bgr24 };
+        if preview.preview_conv.as_ref().is_some_and(|conv| conv.shape() != target) {
+            preview.preview_conv = None;
+        }
         let preview_conv = preview.preview_conv.get_or_insert_with(|| FrameConverter::new(pw, ph));
         converter.copy_adjustments_to(preview_conv);
         preview_result(preview_conv.convert(picture), &mut preview.error_logged).map(|pbgr| (pbgr, pw, ph))
-    } else if converter.shape().format == PixelFormat::Nv12 {
+    } else if format == PixelFormat::Nv12 {
         let (pw, ph) = preview_size(vw, vh);
         preview_result(converter.render_preview(pw, ph), &mut preview.error_logged).map(|()| (converter.preview_output(), pw, ph))
     } else {
@@ -1090,6 +1107,7 @@ fn sync_slate<V>(
     vcam: &PauseVcam<V>,
     flag: &AtomicBool,
     converter: &mut FrameConverter,
+    shape: impl FnOnce(&V) -> FrameShape,
     send: impl FnOnce(&V, &[u8]),
 ) {
     if !flag.load(Ordering::SeqCst) || converter.holds_slate() {
@@ -1097,6 +1115,10 @@ fn sync_slate<V>(
     }
     vcam.with_pause_state(flag, |cam, paused| {
         if paused {
+            let current = shape(cam);
+            if converter.shape() != current {
+                converter.set_output(current);
+            }
             send(cam, converter.show_slate());
         }
     });
@@ -1118,7 +1140,6 @@ fn opening_frame(converter: &mut FrameConverter, keep_last_frame: bool, paused: 
 
 struct VideoOutput<'a> {
     vcam: &'a PauseVcam<VirtualCamera>,
-    output_size: (u32, u32),
     converter: FrameConverter,
 }
 
@@ -1134,14 +1155,30 @@ impl<'a> VideoOutput<'a> {
                 cam.send_frame(frame);
             }
         });
-        Self { vcam, output_size: (w, h), converter }
+        Self { vcam, converter }
     }
 
     fn sync(&mut self, shared: &Shared) {
-        sync_slate(self.vcam, &shared.video_paused, &mut self.converter, VirtualCamera::send_frame);
+        sync_vcam_shape(
+            self.vcam,
+            &mut self.converter,
+            |cam| FrameShape { width: cam.width(), height: cam.height(), format: cam.format() },
+        );
+        sync_slate(
+            self.vcam,
+            &shared.video_paused,
+            &mut self.converter,
+            |cam| FrameShape { width: cam.width(), height: cam.height(), format: cam.format() },
+            VirtualCamera::send_frame,
+        );
     }
 
     fn disconnected(&mut self, shared: &Shared) {
+        sync_vcam_shape(
+            self.vcam,
+            &mut self.converter,
+            |cam| FrameShape { width: cam.width(), height: cam.height(), format: cam.format() },
+        );
         self.vcam.with_pause_state(&shared.video_paused, |cam, paused| {
             cam.send_frame(disconnected_frame(&mut self.converter, paused));
         });
@@ -1177,10 +1214,9 @@ fn stream_video(
     let mut stall_timeout_set = false;
     let mut catch_up = link.wifi.then(CatchUp::default);
     let mut audio_sync = config.mic.as_ref().filter(|_| session.audio.is_some()).map(|mic| (&mic.bus, LagMeter::default()));
-    let VideoOutput { vcam, output_size, converter } = output;
+    let VideoOutput { vcam, converter } = output;
     let mut preview = PreviewDelivery {
         slot: config.preview.as_deref(),
-        output_size: *output_size,
         preview_conv: None,
         error_logged: false,
     };
@@ -1227,7 +1263,18 @@ fn stream_video(
             }
             PacketHead::Frame { pts_us, key_frame } => {
                 let Some(d) = decoder.as_mut() else { continue };
-                sync_slate(vcam, &shared.video_paused, converter, VirtualCamera::send_frame);
+                sync_vcam_shape(
+                    vcam,
+                    converter,
+                    |cam| FrameShape { width: cam.width(), height: cam.height(), format: cam.format() },
+                );
+                sync_slate(
+                    vcam,
+                    &shared.video_paused,
+                    converter,
+                    |cam| FrameShape { width: cam.width(), height: cam.height(), format: cam.format() },
+                    VirtualCamera::send_frame,
+                );
                 if let Some(c) = catch_up.as_mut() {
                     match c.check(pts_us, key_frame, started) {
                         Verdict::Show => {}
@@ -1251,6 +1298,11 @@ fn stream_video(
                         && (preview.slot.is_some_and(PreviewSlot::is_enabled) || vcam.lock().is_connected());
                     let sync = audio_sync.as_mut().map(|(bus, lag)| (lag, |ms| bus.set_video_latency_ms(ms)));
                     if let Err(e) = on_picture(progress, &mut period_frames, watched, Instant::now(), (pts_us, started), sync, || {
+                        sync_vcam_shape(
+                            vcam,
+                            converter,
+                            |cam| FrameShape { width: cam.width(), height: cam.height(), format: cam.format() },
+                        );
                         if paused {
                             // The gate lets this through at the idle rate: the slate again, no conversion.
                             vcam.with_pause_state(&shared.video_paused, |cam, still_paused| {
@@ -1502,7 +1554,6 @@ mod tests {
             slot.set_uncropped(editing);
             let mut preview = PreviewDelivery {
                 slot: Some(&slot),
-                output_size: (vw, vh),
                 preview_conv: None,
                 error_logged: false,
             };
@@ -1914,28 +1965,28 @@ mod tests {
         let vcam = PauseVcam::new(RefCell::new(Vec::<Vec<u8>>::new()));
         let send = |frames: &RefCell<Vec<Vec<u8>>>, bgr: &[u8]| frames.borrow_mut().push(bgr.to_vec());
 
-        sync_slate(&vcam, &flag, &mut converter, send);
+        sync_slate(&vcam, &flag, &mut converter, |_| FrameShape { width: w, height: h, format: PixelFormat::Bgr24 }, send);
         assert!(vcam.lock().borrow().is_empty());
 
         flag.store(true, Ordering::SeqCst);
-        sync_slate(&vcam, &flag, &mut converter, send);
+        sync_slate(&vcam, &flag, &mut converter, |_| FrameShape { width: w, height: h, format: PixelFormat::Bgr24 }, send);
         assert_eq!(vcam.lock().borrow().len(), 1, "the slate goes out when pause starts");
         let shown = vcam.lock().borrow()[0].clone();
         assert!(is_neutral(&shown));
         assert_ne!(shown, live);
-        sync_slate(&vcam, &flag, &mut converter, send);
+        sync_slate(&vcam, &flag, &mut converter, |_| FrameShape { width: w, height: h, format: PixelFormat::Bgr24 }, send);
         assert_eq!(vcam.lock().borrow().len(), 1, "the slate is sent once, not on every tick");
         assert_eq!(disconnected_frame(&mut converter, true), shown);
         assert_eq!(disconnected_frame(&mut converter, true), shown, "dimming never darkens the slate");
 
         // Resume, then lose the phone: the last picture is dimmed as before.
         flag.store(false, Ordering::SeqCst);
-        sync_slate(&vcam, &flag, &mut converter, send);
+        sync_slate(&vcam, &flag, &mut converter, |_| FrameShape { width: w, height: h, format: PixelFormat::Bgr24 }, send);
         let live = show_colored_picture(&mut converter, w, h);
         let dimmed = disconnected_frame(&mut converter, false).to_vec();
         assert_eq!(dimmed, live.iter().map(|b| b / 3).collect::<Vec<_>>());
         flag.store(true, Ordering::SeqCst);
-        sync_slate(&vcam, &flag, &mut converter, send);
+        sync_slate(&vcam, &flag, &mut converter, |_| FrameShape { width: w, height: h, format: PixelFormat::Bgr24 }, send);
         assert_eq!(vcam.lock().borrow().len(), 2, "pausing again shows the slate again");
         assert_eq!(vcam.lock().borrow()[1], shown);
     }
@@ -1983,7 +2034,7 @@ mod tests {
             let send = |frames: &RefCell<Vec<Vec<u8>>>, bgr: &[u8]| frames.borrow_mut().push(bgr.to_vec());
 
             // Paused and synced: converter.out holds the neutral slate.
-            sync_slate(&vcam, &flag, &mut converter, send);
+            sync_slate(&vcam, &flag, &mut converter, |_| FrameShape { width: w, height: h, format: PixelFormat::Bgr24 }, send);
             assert!(converter.holds_slate());
 
             // User resumes while a packet is decoding, so the callback converts a live colored
@@ -2143,7 +2194,7 @@ mod tests {
         let picture = Nv12Frame { width: w, height: h, y: &y, y_stride: w, uv: &uv, uv_stride: w, color: Default::default(), prescaled: false };
         let slot = PreviewSlot::default();
         slot.set_enabled(true);
-        let mut delivery = PreviewDelivery { slot: Some(&slot), output_size: (w, h), preview_conv: None, error_logged: false };
+        let mut delivery = PreviewDelivery { slot: Some(&slot), preview_conv: None, error_logged: false };
         deliver(&picture, &mut converter, &mut delivery, false, |frame, offer| {
             assert!(vcam.send_if_live(&flag, frame, send, offer));
         })
@@ -2179,5 +2230,93 @@ mod tests {
         assert!(dimmed[..y_len].iter().all(|&v| v < live[0]));
         converter.render_preview(w, h).unwrap();
         assert!(is_jpeg(&jpeg_of(converter.preview_output())));
+    }
+
+    #[test]
+    fn nv12_shape_sync_repaints_pause_slate_after_consumer_resize() {
+        use crate::frame::{NV12_GLYPH_Y, NV12_SLATE_Y};
+        use std::cell::RefCell;
+
+        struct ShapeCamera {
+            shape: RefCell<FrameShape>,
+            frames: RefCell<Vec<Vec<u8>>>,
+        }
+        let camera = ShapeCamera {
+            shape: RefCell::new(FrameShape { width: 1280, height: 720, format: PixelFormat::Nv12 }),
+            frames: RefCell::new(Vec::new()),
+        };
+        let vcam = PauseVcam::new(camera);
+        let flag = AtomicBool::new(true);
+        let mut converter = FrameConverter::with_format(1280, 720, PixelFormat::Nv12);
+        let send = |cam: &ShapeCamera, frame: &[u8]| cam.frames.borrow_mut().push(frame.to_vec());
+        let shape = |cam: &ShapeCamera| *cam.shape.borrow();
+
+        sync_vcam_shape(&vcam, &mut converter, shape);
+        sync_slate(&vcam, &flag, &mut converter, shape, send);
+        assert_eq!(converter.output().len(), 1280 * 720 * 3 / 2);
+
+        *vcam.lock().shape.borrow_mut() = FrameShape { width: 720, height: 1280, format: PixelFormat::Nv12 };
+        sync_vcam_shape(&vcam, &mut converter, shape);
+        sync_slate(&vcam, &flag, &mut converter, shape, send);
+        let frame = vcam.lock().frames.borrow().last().unwrap().clone();
+        assert_eq!(frame.len(), 720 * 1280 * 3 / 2);
+        let y_len = 720 * 1280;
+        assert!(frame[..y_len].contains(&NV12_SLATE_Y));
+        assert!(frame[..y_len].contains(&NV12_GLYPH_Y));
+        assert!(frame[y_len..].iter().all(|&uv| uv == 128));
+    }
+
+    #[test]
+    fn preview_follows_portrait_shape_across_reconnect() {
+        let landscape = FrameShape { width: 1920, height: 1080, format: PixelFormat::Nv12 };
+        let portrait = FrameShape { width: 720, height: 1280, format: PixelFormat::Nv12 };
+        let y = vec![120u8; 64 * 36];
+        let uv = COLORED.repeat(64 * 36 / 4);
+        let picture = Nv12Frame {
+            width: 64,
+            height: 36,
+            y: &y,
+            y_stride: 64,
+            uv: &uv,
+            uv_stride: 64,
+            color: Default::default(),
+            prescaled: false,
+        };
+
+        let after_reconnect = [false, true].map(|uncropped| {
+            let vcam = PauseVcam::new(landscape);
+            let mut converter = FrameConverter::with_format(landscape.width, landscape.height, landscape.format);
+            converter.set_crop(Crop::percent(20.0, 20.0, 0.0, 0.0));
+
+            let slot = PreviewSlot::default();
+            slot.set_enabled(true);
+            slot.set_uncropped(uncropped);
+            let new_session = || PreviewDelivery { slot: Some(&slot), preview_conv: None, error_logged: false };
+            let mut bytes = Vec::new();
+            let mut render = |converter: &mut FrameConverter, preview: &mut PreviewDelivery<'_>| {
+                slot.clear();
+                deliver(&picture, converter, preview, slot.wants_uncropped(), |_, offer| offer()).unwrap();
+                let (w, h, _) = slot.take(&mut bytes, || {}).unwrap();
+                assert_eq!(bytes.len(), PixelFormat::Bgr24.frame_len(w, h));
+                if uncropped {
+                    assert_eq!(
+                        preview.preview_conv.as_ref().unwrap().shape(),
+                        FrameShape { width: w, height: h, format: PixelFormat::Bgr24 }
+                    );
+                }
+                (w, h)
+            };
+
+            let mut first_session = new_session();
+            assert_eq!(render(&mut converter, &mut first_session), (960, 540));
+            *vcam.lock() = portrait;
+            sync_vcam_shape(&vcam, &mut converter, |cam| *cam);
+            assert_eq!(render(&mut converter, &mut first_session), (540, 960));
+
+            let mut next_session = new_session();
+            sync_vcam_shape(&vcam, &mut converter, |cam| *cam);
+            render(&mut converter, &mut next_session)
+        });
+        assert_eq!(after_reconnect, [(540, 960); 2], "cropped and uncropped previews after reconnect");
     }
 }

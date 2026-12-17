@@ -159,6 +159,10 @@ fn is_allowed(width: u32, height: u32, fps: u32) -> bool {
     ALLOWED_SIZES.contains(&(width, height)) && ALLOWED_RATES.contains(&fps)
 }
 
+fn is_allowed_size(width: u32, height: u32) -> bool {
+    ALLOWED_SIZES.contains(&(width, height))
+}
+
 /// `Global\PlugcamMf_` + lowercase hex SHA-256 of the 32 ASCII bytes of the nonce. Kernel object
 /// names are world-listable, so the name must not reveal the nonce the source checks it against.
 fn map_name_for_nonce(nonce: &str) -> String {
@@ -563,7 +567,7 @@ impl MfCamera {
     fn size(&self) -> (u32, u32) {
         let (width, height, _) = self.preferred.get();
         match self.shm().and_then(Shm::read_sink) {
-            Some(sink) if sink.streaming && sink.width > 0 && sink.height > 0 => (sink.width, sink.height),
+            Some(sink) if sink.streaming && is_allowed_size(sink.width, sink.height) => (sink.width, sink.height),
             _ => (width, height),
         }
     }
@@ -590,7 +594,7 @@ impl MfCamera {
         let size = [negotiated, Some((width, height))]
             .into_iter()
             .flatten()
-            .find(|&(w, h)| w > 0 && h > 0 && nv12_bytes(w, h) == nv12.len() as u64 && nv12.len() <= SLOT_CAPACITY as usize);
+            .find(|&(w, h)| is_allowed_size(w, h) && nv12_bytes(w, h) == nv12.len() as u64 && nv12.len() <= SLOT_CAPACITY as usize);
         match size {
             Some((w, h)) => shm.publish_frame(nv12, w, h, qpc_now()),
             None => log::debug!("dropped a {}-byte frame that fits no camera size", nv12.len()),

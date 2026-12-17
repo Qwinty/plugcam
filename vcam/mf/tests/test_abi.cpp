@@ -1000,6 +1000,23 @@ void TestMediaTypeHandler() {
             }
         }
     }
+
+    // The handler advertises every allowlisted shape at the current preferred rate, and the
+    // same handler follows each in-place preference update without recreating the source.
+    for (const auto& size : kAllowedSizes) {
+        for (const auto& rate : kAllowedRates) {
+            SetPreferred(h, size.width, size.height, rate.num, rate.den);
+            if (rate.num == 60) {
+                ExpectAdvertised(*handler.Get(), {{true, size.width, size.height, 60, 1},
+                                                  {false, size.width, size.height, 60, 1},
+                                                  {true, size.width, size.height, 30, 1},
+                                                  {false, size.width, size.height, 30, 1}});
+            } else {
+                ExpectAdvertised(*handler.Get(), {{true, size.width, size.height, 30, 1},
+                                                  {false, size.width, size.height, 30, 1}});
+            }
+        }
+    }
 }
 
 // --- End-to-end stream ----------------------------------------------------------------------

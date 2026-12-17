@@ -23,7 +23,7 @@ HRESULT AddLegacyProfile(IMFAttributes& attributes) {
     ComPtr<IMFSensorProfile> profile;
     PLUGCAM_RETURN_IF_FAILED(create_collection(&profiles));
     PLUGCAM_RETURN_IF_FAILED(create_profile(KSCAMERAPROFILE_Legacy, 0, nullptr, &profile));
-    PLUGCAM_RETURN_IF_FAILED(profile->AddProfileFilter(kStreamId, L"((RES==;FRT<=30,1;SUT==))"));
+    PLUGCAM_RETURN_IF_FAILED(profile->AddProfileFilter(kStreamId, L"((RES==;FRT<=60,1;SUT==))"));
     PLUGCAM_RETURN_IF_FAILED(profiles->AddProfile(profile.Get()));
     return attributes.SetUnknown(MF_DEVICEMFT_SENSORPROFILE_COLLECTION, profiles.Get());
 }
