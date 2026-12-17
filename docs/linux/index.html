@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plugcam on Linux: Android phone webcam and mic, setup guide</title>
-<meta name="description" content="Set up Plugcam on Linux: .deb or AppImage, v4l2loopback virtual camera, Secure Boot, permissions and the PipeWire or PulseAudio phone microphone.">
+<meta name="description" content="Set up Plugcam on Linux: .deb, .rpm (Fedora) or AppImage, v4l2loopback virtual camera, Secure Boot, permissions and the PipeWire or PulseAudio phone microphone.">
 <link rel="canonical" href="https://qwinty.github.io/plugcam/linux/">
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/icon-256.png">
@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#131417" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Plugcam on Linux: use an Android phone as a webcam and microphone">
-<meta property="og:description" content="Set up Plugcam on Linux: .deb or AppImage, v4l2loopback virtual camera, Secure Boot, permissions and the PipeWire or PulseAudio phone microphone.">
+<meta property="og:description" content="Set up Plugcam on Linux: .deb, .rpm (Fedora) or AppImage, v4l2loopback virtual camera, Secure Boot, permissions and the PipeWire or PulseAudio phone microphone.">
 <meta property="og:url" content="https://qwinty.github.io/plugcam/linux/">
 <meta property="og:image" content="https://qwinty.github.io/plugcam/screenshots/main-light-en.png">
 <meta property="og:locale" content="en_US">
@@ -25,9 +25,9 @@
     {
       "@type": "TechArticle",
       "headline": "Plugcam on Linux: Android phone as a webcam and microphone",
-      "description": "Set up Plugcam on Linux: .deb or AppImage, v4l2loopback virtual camera, Secure Boot, permissions and the PipeWire or PulseAudio phone microphone.",
+      "description": "Set up Plugcam on Linux: .deb, .rpm (Fedora) or AppImage, v4l2loopback virtual camera, Secure Boot, permissions and the PipeWire or PulseAudio phone microphone.",
       "inLanguage": "en",
-      "dateModified": "2026-12-10",
+      "dateModified": "2026-12-17",
       "url": "https://qwinty.github.io/plugcam/linux/",
       "author": {
         "@type": "Person",
@@ -311,7 +311,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 
     <div class="guide-head">
       <h1>Plugcam on Linux: Android phone as a webcam and microphone</h1>
-      <p class="lede">Plugcam runs on 64-bit x86-64 Linux as a <code>.deb</code> package or an AppImage. The camera shows up as a <code>v4l2loopback</code> device and the microphone as <code>Plugcam Microphone</code>, with nothing installed on the phone.</p>
+      <p class="lede">Plugcam runs on 64-bit x86-64 Linux as a <code>.deb</code> package, a native Fedora <code>.rpm</code> package, or an AppImage. The camera shows up as a <code>v4l2loopback</code> device and the microphone as <code>Plugcam Microphone</code>, with nothing installed on the phone.</p>
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Download Plugcam</a>
         <a class="btn" href="../">Overview</a>
@@ -320,7 +320,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 
     <div class="guide-body">
       <section id="install">
-        <h2>Choose your package: .deb or AppImage</h2>
+        <h2>Choose your package: .deb, .rpm or AppImage</h2>
 
 <p>Download an x86-64 package from the <a href="https://github.com/Qwinty/plugcam/releases/latest">latest release</a> (<a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">verify download</a>).</p>
 <ul>
@@ -328,7 +328,11 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 </ul>
 <pre><code>sudo apt install ./Plugcam_*_amd64.deb</code></pre>
 <ul>
-  <li><b><code>.AppImage</code></b> bundles WebKitGTK and works on Fedora, Arch and other distros. Make it executable and open it:</li>
+  <li><b><code>.rpm</code></b> is the native package for Fedora. Installing it pulls in <code>android-tools</code> and udev rules:</li>
+</ul>
+<pre><code>sudo dnf install ./Plugcam-*.x86_64.rpm</code></pre>
+<ul>
+  <li><b><code>.AppImage</code></b> bundles WebKitGTK and works on Arch and other distros. Make it executable and open it:</li>
 </ul>
 <pre><code>chmod +x Plugcam_*.AppImage
 ./Plugcam_*.AppImage</code></pre>
@@ -376,7 +380,7 @@ sudo pacman -S android-tools    # Arch</code></pre>
       <section id="updates">
         <h2>Updates and uninstall cleanup</h2>
 
-<p>On Linux, Plugcam only notifies you: <b>Download</b> opens the <a href="https://github.com/Qwinty/plugcam/releases/latest">release page</a>. Install the new <code>.deb</code> with <code>apt</code> or replace the AppImage yourself.</p>
+<p>On Linux, Plugcam only notifies you: <b>Download</b> opens the <a href="https://github.com/Qwinty/plugcam/releases/latest">release page</a>. Install the new <code>.deb</code> with <code>apt</code>, the <code>.rpm</code> with <code>dnf</code>, or replace the AppImage yourself.</p>
 <p>After removing the AppImage, also remove the camera setup files it created:</p>
 <pre><code>sudo rm -f /etc/modprobe.d/plugcam.conf /etc/modules-load.d/plugcam.conf</code></pre>
 <p>Plugcam on Linux is newer than the Windows version. If something doesn't work, <a href="https://github.com/Qwinty/plugcam/issues">open an issue</a> with your distro and phone model; Settings → Diagnostics → Save report makes a file to attach.</p>
@@ -412,7 +416,7 @@ sudo pacman -S android-tools    # Arch</code></pre>
     <div class="footer-guides">Guides: <a href="../linux/" hreflang="en" aria-current="page">Linux setup</a> · <a href="../android-microphone/" hreflang="en">Android microphone on PC</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam & WO Mic alternative</a> · <a href="../troubleshooting/" hreflang="en">Troubleshooting</a></div>
     <div class="footer-meta">
       <span>Plugcam is free software under <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, by Maxim Esipov.</span>
-      <span>Updated 10 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+      <span>Updated 17 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
     </div>
   </footer>
 </div>

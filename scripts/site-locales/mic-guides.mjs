@@ -53,14 +53,14 @@ export const localizedMicGuides = [
   <li>В Zoom, Discord, OBS или браузере выберите <b>CABLE Output</b> (или ваш виртуальный кабель) в качестве микрофона.</li>
   <li>Поговорите и проверьте уровень сигнала в "Настройки → Микрофон", при необходимости подстройте усиление.</li>
 </ol>
-<p>Если кабель уже занят другой программой, Plugcam предупредит, а не пустит голос в колонки. Microsoft Teams пока не проверялся.</p>`,
+<p>Если кабель уже занят другой программой, Plugcam предупредит, а не пустит голос в колонки.</p>`,
       },
       {
         id: 'linux',
         h2: 'Настройка в Linux',
         html: `
 <p>В Linux микрофон не требует <code>sudo</code> и DKMS: Plugcam сам создаёт устройство <code>Plugcam Microphone</code> через PipeWire или PulseAudio. Просто нажмите кнопку микрофона и выберите его в программе звонков.</p>
-<p>Подробная установка пакетов <code>.deb</code> и AppImage описана в <a href="../../linux/" hreflang="en">руководстве по Linux (EN)</a>.</p>`,
+<p>Подробная установка пакетов <code>.deb</code>, <code>.rpm</code> и AppImage описана в <a href="../../linux/" hreflang="en">руководстве по Linux (EN)</a>.</p>`,
       },
       {
         id: 'connection',
@@ -155,7 +155,7 @@ export const localizedMicGuides = [
         id: 'linux',
         h2: 'Configuración en Linux',
         html: `
-<p>En Linux el micrófono no necesita <code>sudo</code> ni DKMS: aparece como <code>Plugcam Microphone</code> mediante PipeWire o PulseAudio. Pulsa el botón de micrófono y selecciónalo en tu app de llamadas. Para instalar el <code>.deb</code> o AppImage, mira la <a href="../../linux/" hreflang="en">guía de Linux (EN)</a>.</p>`,
+<p>En Linux el micrófono no necesita <code>sudo</code> ni DKMS: aparece como <code>Plugcam Microphone</code> mediante PipeWire o PulseAudio. Pulsa el botón de micrófono y selecciónalo en tu app de llamadas. Para instalar el <code>.deb</code>, <code>.rpm</code> o AppImage, mira la <a href="../../linux/" hreflang="en">guía de Linux (EN)</a>.</p>`,
       },
       {
         id: 'connection',

@@ -53,8 +53,8 @@
       "inLanguage": "en",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Windows 10, Windows 11, Linux",
-      "softwareVersion": "0.4.1",
-      "releaseNotes": "https://github.com/Qwinty/plugcam/releases/tag/v0.4.1",
+      "softwareVersion": "0.5.0",
+      "releaseNotes": "https://github.com/Qwinty/plugcam/releases/tag/v0.5.0",
       "softwareRequirements": "Windows 10/11 (64-bit) or Linux (64-bit); Android 12+ for camera (Android 11+ for microphone only)",
       "featureList": [
         "Nothing on the phone",
@@ -67,7 +67,7 @@
         "Windows and Linux",
         "13 languages"
       ],
-      "fileSize": "6.4 MB",
+      "fileSize": "6.5 MB",
       "downloadUrl": "https://github.com/Qwinty/plugcam/releases/latest",
       "url": "https://qwinty.github.io/plugcam/",
       "sameAs": "https://github.com/Qwinty/plugcam",
@@ -124,7 +124,7 @@
           "name": "Which apps can use Plugcam Camera?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "On Windows, desktop apps and browsers that use DirectShow cameras: Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge and Firefox, so browser calls such as Google Meet work too. Apps from the Microsoft Store, like the Windows Camera app, don't see it yet; a Media Foundation camera for them is planned. Microsoft Teams hasn't been checked yet. On Linux, Plugcam Camera is a V4L2 device (v4l2loopback), so apps that read V4L2 cameras see it."
+            "text": "On Windows, DirectShow works out of the box in Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge and Firefox (including Google Meet). On Windows 11 installed in Program Files, turn on Settings → Video → Windows 11 camera (one administrator prompt) to also expose Plugcam Camera via Media Foundation to Windows Camera, Windows Settings preview, New Microsoft Teams and other Microsoft Store apps. On Linux, Plugcam Camera is a V4L2 device (v4l2loopback), so apps that read V4L2 cameras see it."
           }
         },
         {
@@ -156,7 +156,7 @@
           "name": "Does Plugcam work on Linux?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes, since version 0.3.0, on 64-bit Linux as a .deb package or an AppImage (see Linux setup). The virtual camera uses v4l2loopback and Plugcam can load it with one click, leaving any existing setup (such as OBS Virtual Camera) intact. Video is decoded on the CPU with OpenH264. The phone microphone appears as Plugcam Microphone through PipeWire or PulseAudio. Updates on Linux notify you and open the release page instead of installing themselves."
+            "text": "Yes, since version 0.3.0, on 64-bit Linux as a .deb package, a native Fedora .rpm package or an AppImage (see Linux setup). The virtual camera uses v4l2loopback and Plugcam can load it with one click, leaving any existing setup (such as OBS Virtual Camera) intact. Video is decoded on the CPU with OpenH264. The phone microphone appears as Plugcam Microphone through PipeWire or PulseAudio. Updates on Linux notify you and open the release page instead of installing themselves."
           }
         },
         {
@@ -188,7 +188,7 @@
           "name": "Is Plugcam a GUI for scrcpy?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Plugcam is a standalone graphical desktop app (GUI) with a live preview, one-button camera and microphone toggles, lens/zoom/crop/color controls, Wi-Fi pairing and a tray icon — no command line needed for everyday use. Under the hood it uses scrcpy-server over ADB to capture the phone without an APK, and adds its own native Rust decoder, DirectShow / v4l2loopback virtual camera and Windows/Linux virtual microphone."
+            "text": "Plugcam is a standalone graphical desktop app (GUI) with a live preview, one-button camera and microphone toggles, Pause video, lens/zoom/crop/color controls, Wi-Fi pairing and a tray icon — no command line needed for everyday use. Under the hood it uses scrcpy-server over ADB to capture the phone without an APK, and adds its own native Rust decoder, DirectShow / Windows 11 Media Foundation / v4l2loopback virtual camera and Windows/Linux virtual microphone."
           }
         }
       ]
@@ -436,8 +436,8 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Download Plugcam</a>
         <a class="btn" href="https://github.com/Qwinty/plugcam">Source on GitHub</a>
       </div>
-      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-setup.exe">Windows installer (6.4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-portable.zip">Portable .zip (8.1 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.deb">Linux .deb (4.4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.AppImage">AppImage (80.7 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.4.1">All releases & SHA-256</a></div>
-      <p class="meta">Version 0.4.1 · 6.4 MB on Windows, 4.4 MB .deb on Linux · Android 12+ (mic: 11+) · Apache-2.0</p>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_x64-setup.exe">Windows installer (6.5 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_x64-portable.zip">Portable .zip (8.2 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_amd64.deb">Linux .deb (4.4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam-0.5.0-1.x86_64.rpm">Fedora .rpm (5.8 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_amd64.AppImage">AppImage (80.7 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.5.0">All releases & SHA-256</a></div>
+      <p class="meta">Version 0.5.0 · 6.5 MB on Windows, 4.4 MB .deb on Linux · Android 12+ (mic: 11+) · Apache-2.0</p>
       <p class="dl-note">Unsigned Windows binary — <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">verify SHA-256 first</a>; SmartScreen may warn on first run (More info → Run anyway).</p>
     </div>
 
@@ -450,16 +450,16 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 
     <section id="why">
       <h2>Why Plugcam</h2>
-      <p class="sub">"Plugcam Camera" shows up next to your other cameras in Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge and Firefox, so browser calls such as Google Meet work too.</p>
+      <p class="sub">"Plugcam Camera" shows up next to your other cameras in Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge and Firefox — and on installed Windows 11 builds, opt-in Windows 11 camera mode also exposes it to Windows Camera, New Microsoft Teams and Store apps.</p>
       <div class="facts">
         <div class="fact"><b>Nothing on the phone</b><span>Plugcam runs the camera part of scrcpy over USB debugging while you stream and removes it when you stop. No APK, no root.</span></div>
         <div class="fact"><b>USB or Wi-Fi</b><span>Pair the phone once by QR code or a six-digit code, or move it from the cable with one click. It reconnects on its own and stays on the phone you picked.</span></div>
-        <div class="fact"><b>Up to 4K, 30 or 60 fps</b><span>4K if the phone's camera captures it, 60 fps on phones that support it. Hardware H.264 on the phone; decoded on the GPU on Windows and with OpenH264 on Linux.</span></div>
+        <div class="fact"><b>Up to 4K, 30 or 60 fps</b><span>4K if the phone's camera captures it, 60 fps on phones that support it. Hardware H.264 (plus optional H.265/HEVC on supported Windows PCs); decoded on the GPU on Windows and with OpenH264 on Linux.</span></div>
         <div class="fact"><b>Phone microphone too</b><span>Send the phone's microphone with the camera or on its own, over USB or Wi-Fi, with a gain slider and soft limiter. Uses a virtual cable (or one-click VB-CABLE) on Windows and PipeWire or PulseAudio on Linux — no APK, no FFmpeg, no root.</span></div>
-        <div class="fact"><b>Light on your PC</b><span>5 MB of memory waiting in the tray and under 1% CPU streaming from there on Windows. A 6.4 MB Windows installer or 4.4 MB Linux <code>.deb</code>.</span></div>
+        <div class="fact"><b>Light on your PC</b><span>5 MB of memory waiting in the tray and under 1% CPU streaming from there on Windows. A 6.5 MB Windows installer, 4.4 MB Linux <code>.deb</code> or 5.8 MB Fedora <code>.rpm</code>.</span></div>
         <div class="fact"><b>Free for good</b><span>No watermarks, ads, time limits, account or telemetry. The video never leaves your PC and your local network.</span></div>
-        <div class="fact"><b>Full camera controls</b><span>Front or back camera and each lens, zoom, crop, 16:9 / 4:3 / 1:1 / 9:16 output shapes, flashlight, rotation, mirror, and color controls.</span></div>
-        <div class="fact"><b>Windows and Linux</b><span>Windows 10 and 11 (installer or portable zip with one-click signed updates) and 64-bit Linux (<code>.deb</code> or AppImage using <code>v4l2loopback</code>).</span></div>
+        <div class="fact"><b>Full camera controls</b><span>Front or back camera and each lens, Pause video with a neutral slate, zoom, crop, 16:9 / 4:3 / 1:1 / 9:16 output shapes, flashlight, rotation, mirror, and color controls.</span></div>
+        <div class="fact"><b>Windows and Linux</b><span>Windows 10 and 11 (DirectShow by default + opt-in Windows 11 Media Foundation camera; installer or portable zip with one-click signed updates) and 64-bit Linux (<code>.deb</code>, <code>.rpm</code> or AppImage using <code>v4l2loopback</code>).</span></div>
         <div class="fact"><b>13 languages</b><span>English, Deutsch, Español, Français, Italiano, Polski, Português, Türkçe, Українська, Русский, 日本語, 한국어, 简体中文.</span></div>
       </div>
     </section>
@@ -468,8 +468,8 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <h2>Get started</h2>
       <p class="sub">The first time takes three steps. After that, plug in, or just be on the same Wi-Fi, and press one button.</p>
       <ol class="steps">
-        <li><b>Install Plugcam</b><span>From the <a href="https://github.com/Qwinty/plugcam/releases/latest">latest release</a>: on Windows, run the installer or portable zip (asks for admin rights once to add the camera). On Linux, install the <code>.deb</code> or AppImage plus <code>v4l2loopback</code>, then click Add camera (<a href="linux/">Linux setup</a>).</span></li>
-        <li><b>Turn on USB debugging</b><span>On the phone: Settings → About phone, tap Build number seven times, then Developer options → USB debugging. Plugcam's first-run guide shows the way.</span></li>
+        <li><b>Install Plugcam</b><span>From the <a href="https://github.com/Qwinty/plugcam/releases/latest">latest release</a>: on Windows, run the installer or portable zip (asks for admin rights once to add the camera). On Linux, install the <code>.deb</code>, <code>.rpm</code> (Fedora) or AppImage plus <code>v4l2loopback</code>, then click Add camera (<a href="linux/">Linux setup</a>).</span></li>
+        <li><b>Turn on USB debugging</b><span>On the phone: Settings → About phone, tap Build number seven times, then Developer options → USB debugging. Plugcam's brand-aware first-run guide tailors steps for Samsung, Xiaomi, Pixel and OnePlus.</span></li>
         <li><b>Plug in and stream</b><span>Tap Allow on the phone and press Turn camera on. In your video app, pick Plugcam Camera. Want the phone's microphone too? Press the microphone button next to the camera button: on Linux it works as is, on Windows Plugcam uses a virtual cable you have or installs VB-CABLE for you. For Wi-Fi, open Phones and Wi-Fi in the side panel and pair the phone by QR code or pairing code, or press From cable.</span></li>
       </ol>
     </section>
@@ -489,14 +489,14 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
             <tr><th>Connection</th><td class="us">USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>Wi-Fi + Bluetooth</td></tr>
             <tr><th>Phone microphone</th><td class="us">yes (USB or Wi-Fi, no ads or time limit)</td><td>yes</td><td>yes</td><td>yes (trial limits apply)</td><td>yes (audio controls: macOS only)</td><td>no</td></tr>
             <tr><th>Open source</th><td class="us">yes, Apache-2.0</td><td>PC client only</td><td>no</td><td>no</td><td>no</td><td>no</td></tr>
-            <tr><th>Windows download</th><td class="us">6.4 MB</td><td>98 MB</td><td>8.8 MB, needs .NET Desktop Runtime</td><td>about 43 MB</td><td>about 475 MB</td><td>built into Windows 11</td></tr>
+            <tr><th>Windows download</th><td class="us">6.5 MB</td><td>98 MB</td><td>8.8 MB, needs .NET Desktop Runtime</td><td>about 43 MB</td><td>about 475 MB</td><td>built into Windows 11</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note">Plugcam also sends the phone's microphone, since version 0.4.0. What it still lacks on Windows is a Media Foundation camera, so Microsoft Store apps such as the Windows Camera app don't see it yet.</p>
+      <p class="note">Plugcam sends the phone's microphone (since 0.4.0) and offers an opt-in Windows 11 Media Foundation camera (since 0.5.0) for Windows Camera, New Microsoft Teams and Store apps.</p>
 
       <h2 style="margin-top:40px">Other open-source projects</h2>
-      <p class="sub">Plugcam gives Windows and Linux a minimal one-button desktop webcam and microphone app over ADB with nothing installed on the phone and no OBS in between (Telescope also offers a browser-camera mode without a phone app). Others cover older Android versions, Google Play distribution, Windows 11 Media Foundation, or audio effects. scrcpy, which Plugcam builds on, is a command-line tool; Plugcam wraps its camera and mic capture in a one-button app with preview and controls. Checked against each project's README in December 2026.</p>
+      <p class="sub">Plugcam gives Windows and Linux a minimal one-button desktop webcam and microphone app over ADB with nothing installed on the phone and no OBS in between (Telescope also offers a browser-camera mode without a phone app). Others cover older Android versions, Google Play distribution, or audio effects. scrcpy, which Plugcam builds on, is a command-line tool; Plugcam wraps its camera and mic capture in a one-button app with preview and controls. Checked against each project's README in December 2026.</p>
       <div class="table">
         <table>
           <thead>
@@ -504,12 +504,12 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
           </thead>
           <tbody>
             <tr><th>App on the phone</th><td class="us">none</td><td>APK (or browser camera)</td><td>APK</td><td>APK</td><td>app (Google Play)</td><td>APK</td><td>none</td></tr>
-            <tr><th>Virtual webcam</th><td class="us">yes: DirectShow (Windows), v4l2loopback (Linux)</td><td>yes: MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux)</td><td>yes: MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux)</td><td>yes, DirectShow (Windows)</td><td>yes, DirectShow (Windows)</td><td>yes, Media Foundation (Windows 11 22H2+)</td><td>through OBS on Windows; v4l2loopback on Linux</td></tr>
+            <tr><th>Virtual webcam</th><td class="us">yes: DirectShow (Win) + opt-in MF (Win 11), v4l2loopback (Linux)</td><td>yes: MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux)</td><td>yes: MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux)</td><td>yes, DirectShow (Windows)</td><td>yes, DirectShow (Windows)</td><td>yes, Media Foundation (Windows 11 22H2+)</td><td>through OBS on Windows; v4l2loopback on Linux</td></tr>
             <tr><th>Phone microphone</th><td class="us">yes (VB-CABLE on Win; PipeWire/PulseAudio on Linux)</td><td>yes</td><td>yes (WASAPI / PipeWire, RNNoise)</td><td>no</td><td>no</td><td>no</td><td>audio to PC (needs virtual cable for mic)</td></tr>
             <tr><th>Connection</th><td class="us">USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi, Bluetooth (audio, Windows)</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB</td><td>USB, Wi-Fi</td></tr>
             <tr><th>Android</th><td class="us">12+ (mic: 11+)</td><td>8.0+ (or iPhone via browser)</td><td>8.0+</td><td>7.0+</td><td>8.0+</td><td>8.0+</td><td>12+ for the camera</td></tr>
             <tr><th>On the PC</th><td class="us">simple one-button GUI with preview, controls and first-run guide (Win + Linux)</td><td>feature-rich GUI with Pro controls and plugins (Win + Linux)</td><td>Windows GUI flyout; Linux CLI & native dialogs</td><td>basic Windows GUI</td><td>Windows GUI</td><td>Windows tray app (alpha)</td><td>command line; video-only window</td></tr>
-            <tr><th>Install</th><td class="us">Windows installer or zip (auto-updates); Linux .deb or AppImage</td><td>Windows installer or zip; Linux AppImage or tar.gz</td><td>Windows installer; Linux .deb, .rpm or AppImage</td><td>zip, then install.bat as administrator</td><td>Windows installer</td><td>zip, no installer</td><td>zip or winget</td></tr>
+            <tr><th>Install</th><td class="us">Windows installer or zip (auto-updates); Linux .deb, .rpm or AppImage</td><td>Windows installer or zip; Linux AppImage or tar.gz</td><td>Windows installer; Linux .deb, .rpm or AppImage</td><td>zip, then install.bat as administrator</td><td>Windows installer</td><td>zip, no installer</td><td>zip or winget</td></tr>
             <tr><th>License</th><td class="us">Apache-2.0</td><td>AGPL-3.0</td><td>MIT</td><td>MIT</td><td>GPL-3.0</td><td>GPL-2.0</td><td>Apache-2.0</td></tr>
           </tbody>
         </table>
@@ -530,7 +530,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>Which apps can use Plugcam Camera?</h3>
-          <p>On Windows, desktop apps and browsers that use DirectShow cameras: Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge and Firefox, so browser calls such as Google Meet work too. Apps from the Microsoft Store, like the Windows Camera app, don't see it yet; a Media Foundation camera for them is planned. Microsoft Teams hasn't been checked yet. On Linux, Plugcam Camera is a V4L2 device (<code>v4l2loopback</code>), so apps that read V4L2 cameras see it.</p>
+          <p>On Windows, DirectShow works out of the box in Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge and Firefox (including Google Meet). On Windows 11 installed in <code>Program Files</code>, turn on <b>Settings → Video → Windows 11 camera</b> (one administrator prompt) to also expose <b>Plugcam Camera</b> via Media Foundation to Windows Camera, Windows Settings preview, New Microsoft Teams and other Microsoft Store apps. On Linux, Plugcam Camera is a V4L2 device (<code>v4l2loopback</code>), so apps that read V4L2 cameras see it.</p>
         </div>
         <div>
           <h3>Do I need OBS?</h3>
@@ -546,7 +546,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>Does Plugcam work on Linux?</h3>
-          <p>Yes, since version 0.3.0, on 64-bit Linux as a <code>.deb</code> package or an AppImage (see <a href="linux/">Linux setup</a>). The virtual camera uses <code>v4l2loopback</code> and Plugcam can load it with one click, leaving any existing setup (such as OBS Virtual Camera) intact. Video is decoded on the CPU with OpenH264. The phone microphone appears as <code>Plugcam Microphone</code> through PipeWire or PulseAudio. Updates on Linux notify you and open the release page instead of installing themselves.</p>
+          <p>Yes, since version 0.3.0, on 64-bit Linux as a <code>.deb</code> package, a native Fedora <code>.rpm</code> package or an AppImage (see <a href="linux/">Linux setup</a>). The virtual camera uses <code>v4l2loopback</code> and Plugcam can load it with one click, leaving any existing setup (such as OBS Virtual Camera) intact. Video is decoded on the CPU with OpenH264. The phone microphone appears as <code>Plugcam Microphone</code> through PipeWire or PulseAudio. Updates on Linux notify you and open the release page instead of installing themselves.</p>
         </div>
         <div>
           <h3>Does Plugcam work with an iPhone, or on macOS?</h3>
@@ -562,7 +562,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>Is Plugcam a GUI for scrcpy?</h3>
-          <p>Plugcam is a standalone graphical desktop app (GUI) with a live preview, one-button camera and microphone toggles, lens/zoom/crop/color controls, Wi-Fi pairing and a tray icon — no command line needed for everyday use. Under the hood it uses <code>scrcpy-server</code> over ADB to capture the phone without an APK, and adds its own native Rust decoder, DirectShow / <code>v4l2loopback</code> virtual camera and Windows/Linux virtual microphone.</p>
+          <p>Plugcam is a standalone graphical desktop app (GUI) with a live preview, one-button camera and microphone toggles, Pause video, lens/zoom/crop/color controls, Wi-Fi pairing and a tray icon — no command line needed for everyday use. Under the hood it uses <code>scrcpy-server</code> over ADB to capture the phone without an APK, and adds its own native Rust decoder, DirectShow / Windows 11 Media Foundation / <code>v4l2loopback</code> virtual camera and Windows/Linux virtual microphone.</p>
         </div>
       </div>
     </section>
@@ -572,7 +572,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Download Plugcam</a>
       </div>
-      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-setup.exe">Windows installer (6.4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-portable.zip">Portable .zip (8.1 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.deb">Linux .deb (4.4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.AppImage">AppImage (80.7 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.4.1">All releases & SHA-256</a></div>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_x64-setup.exe">Windows installer (6.5 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_x64-portable.zip">Portable .zip (8.2 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_amd64.deb">Linux .deb (4.4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam-0.5.0-1.x86_64.rpm">Fedora .rpm (5.8 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_amd64.AppImage">AppImage (80.7 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.5.0">All releases & SHA-256</a></div>
     </div>
   </main>
 
@@ -580,7 +580,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
     <div class="footer-guides">Guides: <a href="linux/" hreflang="en">Linux setup</a> · <a href="android-microphone/" hreflang="en">Android microphone on PC</a> · <a href="droidcam-alternative/" hreflang="en">DroidCam & WO Mic alternative</a> · <a href="troubleshooting/" hreflang="en">Troubleshooting</a></div>
     <div class="footer-meta">
       <span>Plugcam is free software under <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, by Maxim Esipov. Built on <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a> and <a href="https://github.com/cisco/openh264">OpenH264</a>.</span>
-      <span>Updated 12 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a> · <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md#code-signing-policy">Code signing policy</a></span>
+      <span>Updated 17 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a> · <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md#code-signing-policy">Code signing policy</a></span>
     </div>
   </footer>
 </div>

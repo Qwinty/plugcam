@@ -99,6 +99,7 @@ describe('per-page SEO', () => {
         `Plugcam_${v}_x64-setup.exe`,
         `Plugcam_${v}_x64-portable.zip`,
         `Plugcam_${v}_amd64.deb`,
+        `Plugcam-${v}-1.x86_64.rpm`,
         `Plugcam_${v}_amd64.AppImage`,
       ]) {
         assert.ok(html.includes(`${repo}/releases/download/v${v}/${file}`), `${loc.hreflang} missing ${file}`);
@@ -257,7 +258,7 @@ describe('guide pages', () => {
     it(`${g.slug}: carries no release-coupled numbers and links to all other guides`, () => {
       const html = readGuide(g);
       assert.ok(!html.includes(release.version), 'release version');
-      for (const mb of [release.windowsInstallerMB, release.portableZipMB, release.debMB, release.appImageMB]) assert.ok(!html.includes(`${mb} MB`), `${mb} MB`);
+      for (const mb of [release.windowsInstallerMB, release.portableZipMB, release.debMB, release.rpmMB, release.appImageMB]) assert.ok(!html.includes(`${mb} MB`), `${mb} MB`);
       for (const other of guides) {
         if (other === g) {
           assert.ok(html.includes(`<a href="../${g.slug}/" hreflang="en" aria-current="page">`));

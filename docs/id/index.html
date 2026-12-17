@@ -52,8 +52,8 @@
       "inLanguage": "id",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Windows 10, Windows 11, Linux",
-      "softwareVersion": "0.4.1",
-      "releaseNotes": "https://github.com/Qwinty/plugcam/releases/tag/v0.4.1",
+      "softwareVersion": "0.5.0",
+      "releaseNotes": "https://github.com/Qwinty/plugcam/releases/tag/v0.5.0",
       "softwareRequirements": "Windows 10/11 (64-bit) or Linux (64-bit); Android 12+ for camera (Android 11+ for microphone only)",
       "featureList": [
         "Tidak ada yang dipasang di HP",
@@ -66,7 +66,7 @@
         "Windows dan Linux",
         "13 bahasa"
       ],
-      "fileSize": "6.4 MB",
+      "fileSize": "6.5 MB",
       "downloadUrl": "https://github.com/Qwinty/plugcam/releases/latest",
       "url": "https://qwinty.github.io/plugcam/id/",
       "sameAs": "https://github.com/Qwinty/plugcam",
@@ -123,7 +123,7 @@
           "name": "Aplikasi apa saja yang bisa memakai Plugcam Camera?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Di Windows, aplikasi desktop dan browser yang memakai kamera DirectShow: Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, dan Firefox, jadi panggilan lewat browser seperti Google Meet juga bisa. Aplikasi dari Microsoft Store, seperti aplikasi Kamera Windows, belum bisa melihatnya; kamera Media Foundation untuk aplikasi itu sedang direncanakan. Microsoft Teams belum diperiksa. Di Linux, Plugcam Camera adalah perangkat V4L2 (v4l2loopback), jadi aplikasi yang membaca kamera V4L2 dapat melihatnya."
+            "text": "Di Windows, DirectShow langsung bekerja di Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, dan Firefox (termasuk Google Meet). Di Windows 11 yang terpasang di Program Files, aktifkan Pengaturan → Video → Kamera Windows 11 (satu permintaan izin administrator) untuk juga menampilkan Plugcam Camera lewat Media Foundation di Kamera Windows, pratinjau Pengaturan Windows, Microsoft Teams baru, dan aplikasi Microsoft Store lainnya. Di Linux, Plugcam Camera adalah perangkat V4L2 (v4l2loopback), jadi aplikasi yang membaca kamera V4L2 dapat melihatnya."
           }
         },
         {
@@ -155,7 +155,7 @@
           "name": "Apakah Plugcam bisa dipakai di Linux?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Bisa, sejak versi 0.3.0, di Linux 64-bit sebagai paket .deb atau AppImage (lihat panduan Linux). Kamera virtualnya memakai v4l2loopback dan Plugcam dapat memuatnya dengan satu klik, tanpa mengganggu pengaturan yang sudah ada (seperti OBS Virtual Camera). Video didekode di CPU dengan OpenH264. Di Linux, pembaruan hanya memberi tahu dan membuka halaman rilis, tidak memasang sendiri. Mikrofon HP muncul sebagai Plugcam Microphone lewat PipeWire atau PulseAudio."
+            "text": "Bisa, sejak versi 0.3.0, di Linux 64-bit sebagai paket .deb, paket .rpm asli Fedora, atau AppImage (lihat panduan Linux). Kamera virtualnya memakai v4l2loopback dan Plugcam dapat memuatnya dengan satu klik, tanpa mengganggu pengaturan yang sudah ada (seperti OBS Virtual Camera). Video didekode di CPU dengan OpenH264. Di Linux, pembaruan hanya memberi tahu dan membuka halaman rilis, tidak memasang sendiri. Mikrofon HP muncul sebagai Plugcam Microphone lewat PipeWire atau PulseAudio."
           }
         },
         {
@@ -187,7 +187,7 @@
           "name": "Apakah Plugcam adalah GUI untuk scrcpy?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Plugcam adalah aplikasi desktop grafis (GUI) mandiri dengan pratinjau langsung, tombol kamera dan mikrofon sekali klik, kontrol lensa/zoom/crop/warna, pemasangan Wi-Fi, dan ikon tray — tanpa perlu baris perintah untuk pemakaian sehari-hari. Di balik layar ia memakai scrcpy-server lewat ADB agar tidak perlu APK di HP, lalu menambahkan dekoder Rust bawaan, kamera virtual DirectShow / v4l2loopback, dan mikrofon virtual."
+            "text": "Plugcam adalah aplikasi desktop grafis (GUI) mandiri dengan pratinjau langsung, tombol kamera dan mikrofon sekali klik, Jeda video, kontrol lensa/zoom/crop/warna, pemasangan Wi-Fi, dan ikon tray — tanpa perlu baris perintah untuk pemakaian sehari-hari. Di balik layar ia memakai scrcpy-server lewat ADB agar tidak perlu APK di HP, lalu menambahkan dekoder Rust bawaan, kamera virtual DirectShow / Media Foundation Windows 11 / v4l2loopback, dan mikrofon virtual."
           }
         }
       ]
@@ -435,8 +435,8 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Unduh Plugcam</a>
         <a class="btn" href="https://github.com/Qwinty/plugcam">Kode sumber di GitHub</a>
       </div>
-      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-setup.exe">Installer Windows (6,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-portable.zip">Portable .zip (8,1 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.deb">Linux .deb (4,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.AppImage">AppImage (80,7 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.4.1">Semua rilis & SHA-256</a></div>
-      <p class="meta">Versi 0.4.1 · 6,4 MB di Windows, .deb 4,4 MB di Linux · Android 12+ (mikrofon: 11+) · Apache-2.0</p>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_x64-setup.exe">Installer Windows (6,5 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_x64-portable.zip">Portable .zip (8,2 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_amd64.deb">Linux .deb (4,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam-0.5.0-1.x86_64.rpm">Fedora .rpm (5,8 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_amd64.AppImage">AppImage (80,7 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.5.0">Semua rilis & SHA-256</a></div>
+      <p class="meta">Versi 0.5.0 · 6,5 MB di Windows, .deb 4,4 MB di Linux · Android 12+ (mikrofon: 11+) · Apache-2.0</p>
       <p class="dl-note">Biner Windows belum bertanda tangan kode — <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">verifikasi SHA-256 terlebih dahulu</a>; SmartScreen mungkin memberi peringatan saat pertama dibuka (More info → Run anyway).</p>
     </div>
 
@@ -449,16 +449,16 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 
     <section id="why">
       <h2>Kenapa Plugcam</h2>
-      <p class="sub">"Plugcam Camera" muncul di samping kamera lain Anda di Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, dan Firefox, jadi panggilan lewat browser seperti Google Meet juga bisa.</p>
+      <p class="sub">"Plugcam Camera" muncul di samping kamera lain Anda di Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, dan Firefox — dan pada instalasi Windows 11, mode opsional kamera Windows 11 juga menampilkannya di Kamera Windows, Microsoft Teams baru, dan aplikasi Microsoft Store.</p>
       <div class="facts">
         <div class="fact"><b>Tidak ada yang dipasang di HP</b><span>Selama Anda streaming, Plugcam menjalankan bagian kamera scrcpy lewat debugging USB, lalu menghapusnya saat Anda berhenti. Tanpa APK, tanpa root.</span></div>
         <div class="fact"><b>USB atau Wi-Fi</b><span>Pasangkan HP sekali lewat kode QR atau kode enam digit, atau pindahkan dari kabel ke Wi-Fi dengan satu klik. HP tersambung lagi sendiri dan tetap memakai HP yang Anda pilih.</span></div>
-        <div class="fact"><b>Sampai 4K, 30 atau 60 fps</b><span>4K jika kamera HP mampu merekamnya, 60 fps di HP yang mendukung. H.264 hardware di HP; didekode di GPU pada Windows dan dengan OpenH264 di Linux.</span></div>
+        <div class="fact"><b>Sampai 4K, 30 atau 60 fps</b><span>4K jika kamera HP mampu merekamnya, 60 fps di HP yang mendukung. H.264 hardware (plus H.265/HEVC opsional di PC Windows yang mendukung); didekode di GPU pada Windows dan dengan OpenH264 di Linux.</span></div>
         <div class="fact"><b>Mikrofon HP juga</b><span>Kirim mikrofon HP bersama kamera atau sendiri lewat USB atau Wi-Fi, dengan pengatur gain dan limiter lembut. Memakai kabel virtual (atau VB-CABLE sekali klik) di Windows dan PipeWire atau PulseAudio di Linux — tanpa APK, FFmpeg, atau root.</span></div>
-        <div class="fact"><b>Ringan untuk PC Anda</b><span>Di Windows, hanya 5 MB memori saat standby di tray dan di bawah 1% CPU saat streaming dari tray. Installer Windows 6,4 MB atau <code>.deb</code> Linux 4,4 MB.</span></div>
+        <div class="fact"><b>Ringan untuk PC Anda</b><span>Di Windows, hanya 5 MB memori saat standby di tray dan di bawah 1% CPU saat streaming dari tray. Installer Windows 6,5 MB, <code>.deb</code> Linux 4,4 MB, atau <code>.rpm</code> Fedora 5,8 MB.</span></div>
         <div class="fact"><b>Gratis selamanya</b><span>Tanpa watermark, iklan, batas waktu, akun, atau telemetri. Video tidak pernah keluar dari PC dan jaringan lokal Anda.</span></div>
-        <div class="fact"><b>Kontrol kamera lengkap</b><span>Kamera depan atau belakang beserta setiap lensa, zoom, crop, rasio keluaran 16:9 / 4:3 / 1:1 / 9:16, senter, rotasi, mirror, dan pengaturan warna.</span></div>
-        <div class="fact"><b>Windows dan Linux</b><span>Windows 10 dan 11 (installer atau zip portabel dengan pembaruan bertanda tangan satu klik) dan Linux 64-bit (<code>.deb</code> atau AppImage dengan <code>v4l2loopback</code>).</span></div>
+        <div class="fact"><b>Kontrol kamera lengkap</b><span>Kamera depan atau belakang beserta setiap lensa, Jeda video dengan layar netral, zoom, crop, rasio keluaran 16:9 / 4:3 / 1:1 / 9:16, senter, rotasi, mirror, dan pengaturan warna.</span></div>
+        <div class="fact"><b>Windows dan Linux</b><span>Windows 10 dan 11 (DirectShow secara bawaan + kamera Media Foundation Windows 11 opsional; installer atau zip portabel dengan pembaruan bertanda tangan satu klik) dan Linux 64-bit (<code>.deb</code>, <code>.rpm</code>, atau AppImage dengan <code>v4l2loopback</code>).</span></div>
         <div class="fact"><b>13 bahasa</b><span>English, Deutsch, Español, Français, Italiano, Polski, Português, Türkçe, Українська, Русский, 日本語, 한국어, 简体中文.</span></div>
       </div>
     </section>
@@ -467,8 +467,8 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <h2>Cara memulai</h2>
       <p class="sub">Pertama kali hanya tiga langkah. Setelah itu, cukup colokkan HP, atau berada di Wi-Fi yang sama, lalu tekan satu tombol.</p>
       <ol class="steps">
-        <li><b>Pasang Plugcam</b><span>Dari <a href="https://github.com/Qwinty/plugcam/releases/latest">rilis terbaru</a>: di Windows, jalankan installer atau zip portabel (meminta izin administrator sekali untuk menambahkan kamera). Di Linux, pasang <code>.deb</code> atau AppImage beserta <code>v4l2loopback</code>, lalu klik Tambahkan kamera (<a href="../linux/">panduan Linux</a>).</span></li>
-        <li><b>Aktifkan debugging USB</b><span>Di HP: Setelan → Tentang ponsel, ketuk Nomor build tujuh kali, lalu Opsi developer → Debugging USB. Panduan awal Plugcam akan menunjukkan caranya.</span></li>
+        <li><b>Pasang Plugcam</b><span>Dari <a href="https://github.com/Qwinty/plugcam/releases/latest">rilis terbaru</a>: di Windows, jalankan installer atau zip portabel (meminta izin administrator sekali untuk menambahkan kamera). Di Linux, pasang <code>.deb</code>, <code>.rpm</code> (Fedora), atau AppImage beserta <code>v4l2loopback</code>, lalu klik Tambahkan kamera (<a href="../linux/">panduan Linux</a>).</span></li>
+        <li><b>Aktifkan debugging USB</b><span>Di HP: Setelan → Tentang ponsel, ketuk Nomor build tujuh kali, lalu Opsi developer → Debugging USB. Panduan awal Plugcam menyesuaikan langkah untuk Samsung, Xiaomi, Pixel, dan OnePlus.</span></li>
         <li><b>Colokkan dan mulai streaming</b><span>Ketuk Izinkan di HP dan tekan Nyalakan kamera. Di aplikasi video Anda, pilih Plugcam Camera. Untuk Wi-Fi, buka Ponsel dan Wi-Fi di panel samping lalu pasangkan HP dengan kode QR atau kode pemasangan, atau tekan Dari kabel. Ingin mikrofon HP juga? Tekan tombol mikrofon di samping tombol kamera: di Linux langsung bekerja, di Windows Plugcam memakai kabel virtual yang sudah ada atau memasang VB-CABLE untuk Anda.</span></li>
       </ol>
     </section>
@@ -488,14 +488,14 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
             <tr><th>Koneksi</th><td class="us">USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>Wi-Fi + Bluetooth</td></tr>
             <tr><th>Mikrofon HP</th><td class="us">ya (USB atau Wi-Fi, tanpa iklan atau batas waktu)</td><td>ya</td><td>ya</td><td>ya (ada batasan uji coba)</td><td>ya (kontrol audio: hanya macOS)</td><td>tidak</td></tr>
             <tr><th>Open source</th><td class="us">ya, Apache-2.0</td><td>hanya klien PC</td><td>tidak</td><td>tidak</td><td>tidak</td><td>tidak</td></tr>
-            <tr><th>Unduhan untuk Windows</th><td class="us">6,4 MB</td><td>98 MB</td><td>8,8 MB, butuh .NET Desktop Runtime</td><td>sekitar 43 MB</td><td>sekitar 475 MB</td><td>bawaan Windows 11</td></tr>
+            <tr><th>Unduhan untuk Windows</th><td class="us">6,5 MB</td><td>98 MB</td><td>8,8 MB, butuh .NET Desktop Runtime</td><td>sekitar 43 MB</td><td>sekitar 475 MB</td><td>bawaan Windows 11</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note">Plugcam juga mengirim mikrofon HP sejak versi 0.4.0. Yang masih kurang di Windows adalah kamera Media Foundation, sehingga aplikasi Microsoft Store seperti aplikasi Kamera Windows belum bisa melihatnya.</p>
+      <p class="note">Plugcam mengirim mikrofon HP (sejak versi 0.4.0) dan menyediakan kamera Media Foundation Windows 11 opsional (sejak versi 0.5.0) untuk Kamera Windows, Microsoft Teams baru, dan aplikasi Microsoft Store.</p>
 
       <h2 style="margin-top:40px">Proyek open source lainnya</h2>
-      <p class="sub">Plugcam memberi Windows dan Linux aplikasi desktop webcam dan mikrofon satu tombol lewat ADB tanpa menginstal apa pun di ponsel dan tanpa OBS (Telescope juga punya mode kamera browser tanpa aplikasi ponsel). Proyek lain unggul di Android versi lama, distribusi Google Play, Media Foundation Windows 11, atau efek audio. scrcpy yang menjadi dasar Plugcam adalah alat baris perintah; Plugcam membungkusnya menjadi GUI satu tombol dengan pratinjau dan kontrol. Diperiksa dari README tiap proyek pada Desember 2026.</p>
+      <p class="sub">Plugcam memberi Windows dan Linux aplikasi desktop webcam dan mikrofon satu tombol lewat ADB tanpa menginstal apa pun di ponsel dan tanpa OBS (Telescope juga punya mode kamera browser tanpa aplikasi ponsel). Proyek lain unggul di Android versi lama, distribusi Google Play, atau efek audio. scrcpy yang menjadi dasar Plugcam adalah alat baris perintah; Plugcam membungkusnya menjadi GUI satu tombol dengan pratinjau dan kontrol. Diperiksa dari README tiap proyek pada Desember 2026.</p>
       <div class="table">
         <table>
           <thead>
@@ -503,12 +503,12 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
           </thead>
           <tbody>
             <tr><th>Aplikasi di ponsel</th><td class="us">tidak ada</td><td>APK (atau kamera browser)</td><td>APK</td><td>APK</td><td>aplikasi (Google Play)</td><td>APK</td><td>tidak ada</td></tr>
-            <tr><th>Webcam virtual</th><td class="us">ya: DirectShow (Windows), v4l2loopback (Linux)</td><td>ya: MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux)</td><td>ya: MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux)</td><td>ya, DirectShow (Windows)</td><td>ya, DirectShow (Windows)</td><td>ya, Media Foundation (Windows 11 22H2+)</td><td>lewat OBS di Windows; v4l2loopback di Linux</td></tr>
+            <tr><th>Webcam virtual</th><td class="us">ya: DirectShow (Win) + MF opsional (Win 11), v4l2loopback (Linux)</td><td>ya: MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux)</td><td>ya: MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux)</td><td>ya, DirectShow (Windows)</td><td>ya, DirectShow (Windows)</td><td>ya, Media Foundation (Windows 11 22H2+)</td><td>lewat OBS di Windows; v4l2loopback di Linux</td></tr>
             <tr><th>Mikrofon ponsel</th><td class="us">ya (VB-CABLE di Win; PipeWire/PulseAudio di Linux)</td><td>ya</td><td>ya (WASAPI / PipeWire, RNNoise)</td><td>tidak</td><td>tidak</td><td>tidak</td><td>audio ke PC (butuh kabel virtual untuk mic)</td></tr>
             <tr><th>Koneksi</th><td class="us">USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi, Bluetooth (audio, Windows)</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB</td><td>USB, Wi-Fi</td></tr>
             <tr><th>Android</th><td class="us">12+ (mikrofon: 11+)</td><td>8.0+ (atau iPhone lewat browser)</td><td>8.0+</td><td>7.0+</td><td>8.0+</td><td>8.0+</td><td>12+ untuk kamera</td></tr>
             <tr><th>Di PC</th><td class="us">GUI satu tombol yang simpel dengan pratinjau, kontrol, dan panduan awal (Win + Linux)</td><td>GUI kaya fitur dengan kontrol Pro dan plugin (Win + Linux)</td><td>GUI flyout Windows; CLI & dialog di Linux</td><td>GUI Windows dasar</td><td>GUI Windows</td><td>aplikasi tray Windows (alpha)</td><td>baris perintah; jendela hanya menampilkan video</td></tr>
-            <tr><th>Pemasangan</th><td class="us">installer atau zip Windows (pembaruan otomatis); .deb atau AppImage Linux</td><td>installer atau zip Windows; AppImage atau tar.gz Linux</td><td>installer Windows; .deb, .rpm, atau AppImage Linux</td><td>zip, lalu jalankan install.bat sebagai administrator</td><td>installer Windows</td><td>zip, tanpa installer</td><td>zip atau winget</td></tr>
+            <tr><th>Pemasangan</th><td class="us">installer atau zip Windows (pembaruan otomatis); .deb, .rpm, atau AppImage Linux</td><td>installer atau zip Windows; AppImage atau tar.gz Linux</td><td>installer Windows; .deb, .rpm, atau AppImage Linux</td><td>zip, lalu jalankan install.bat sebagai administrator</td><td>installer Windows</td><td>zip, tanpa installer</td><td>zip atau winget</td></tr>
             <tr><th>Lisensi</th><td class="us">Apache-2.0</td><td>AGPL-3.0</td><td>MIT</td><td>MIT</td><td>GPL-3.0</td><td>GPL-2.0</td><td>Apache-2.0</td></tr>
           </tbody>
         </table>
@@ -529,7 +529,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>Aplikasi apa saja yang bisa memakai Plugcam Camera?</h3>
-          <p>Di Windows, aplikasi desktop dan browser yang memakai kamera DirectShow: Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, dan Firefox, jadi panggilan lewat browser seperti Google Meet juga bisa. Aplikasi dari Microsoft Store, seperti aplikasi Kamera Windows, belum bisa melihatnya; kamera Media Foundation untuk aplikasi itu sedang direncanakan. Microsoft Teams belum diperiksa. Di Linux, Plugcam Camera adalah perangkat V4L2 (<code>v4l2loopback</code>), jadi aplikasi yang membaca kamera V4L2 dapat melihatnya.</p>
+          <p>Di Windows, DirectShow langsung bekerja di Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, dan Firefox (termasuk Google Meet). Di Windows 11 yang terpasang di <code>Program Files</code>, aktifkan <b>Pengaturan → Video → Kamera Windows 11</b> (satu permintaan izin administrator) untuk juga menampilkan <b>Plugcam Camera</b> lewat Media Foundation di Kamera Windows, pratinjau Pengaturan Windows, Microsoft Teams baru, dan aplikasi Microsoft Store lainnya. Di Linux, Plugcam Camera adalah perangkat V4L2 (<code>v4l2loopback</code>), jadi aplikasi yang membaca kamera V4L2 dapat melihatnya.</p>
         </div>
         <div>
           <h3>Apakah saya butuh OBS?</h3>
@@ -545,7 +545,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>Apakah Plugcam bisa dipakai di Linux?</h3>
-          <p>Bisa, sejak versi 0.3.0, di Linux 64-bit sebagai paket <code>.deb</code> atau AppImage (lihat <a href="../linux/">panduan Linux</a>). Kamera virtualnya memakai <code>v4l2loopback</code> dan Plugcam dapat memuatnya dengan satu klik, tanpa mengganggu pengaturan yang sudah ada (seperti OBS Virtual Camera). Video didekode di CPU dengan OpenH264. Di Linux, pembaruan hanya memberi tahu dan membuka halaman rilis, tidak memasang sendiri. Mikrofon HP muncul sebagai <code>Plugcam Microphone</code> lewat PipeWire atau PulseAudio.</p>
+          <p>Bisa, sejak versi 0.3.0, di Linux 64-bit sebagai paket <code>.deb</code>, paket <code>.rpm</code> asli Fedora, atau AppImage (lihat <a href="../linux/">panduan Linux</a>). Kamera virtualnya memakai <code>v4l2loopback</code> dan Plugcam dapat memuatnya dengan satu klik, tanpa mengganggu pengaturan yang sudah ada (seperti OBS Virtual Camera). Video didekode di CPU dengan OpenH264. Di Linux, pembaruan hanya memberi tahu dan membuka halaman rilis, tidak memasang sendiri. Mikrofon HP muncul sebagai <code>Plugcam Microphone</code> lewat PipeWire atau PulseAudio.</p>
         </div>
         <div>
           <h3>Apakah Plugcam bisa dipakai dengan iPhone atau di macOS?</h3>
@@ -561,7 +561,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>Apakah Plugcam adalah GUI untuk scrcpy?</h3>
-          <p>Plugcam adalah aplikasi desktop grafis (GUI) mandiri dengan pratinjau langsung, tombol kamera dan mikrofon sekali klik, kontrol lensa/zoom/crop/warna, pemasangan Wi-Fi, dan ikon tray — tanpa perlu baris perintah untuk pemakaian sehari-hari. Di balik layar ia memakai <code>scrcpy-server</code> lewat ADB agar tidak perlu APK di HP, lalu menambahkan dekoder Rust bawaan, kamera virtual DirectShow / <code>v4l2loopback</code>, dan mikrofon virtual.</p>
+          <p>Plugcam adalah aplikasi desktop grafis (GUI) mandiri dengan pratinjau langsung, tombol kamera dan mikrofon sekali klik, Jeda video, kontrol lensa/zoom/crop/warna, pemasangan Wi-Fi, dan ikon tray — tanpa perlu baris perintah untuk pemakaian sehari-hari. Di balik layar ia memakai <code>scrcpy-server</code> lewat ADB agar tidak perlu APK di HP, lalu menambahkan dekoder Rust bawaan, kamera virtual DirectShow / Media Foundation Windows 11 / <code>v4l2loopback</code>, dan mikrofon virtual.</p>
         </div>
       </div>
     </section>
@@ -571,7 +571,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Unduh Plugcam</a>
       </div>
-      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-setup.exe">Installer Windows (6,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-portable.zip">Portable .zip (8,1 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.deb">Linux .deb (4,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.AppImage">AppImage (80,7 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.4.1">Semua rilis & SHA-256</a></div>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_x64-setup.exe">Installer Windows (6,5 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_x64-portable.zip">Portable .zip (8,2 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_amd64.deb">Linux .deb (4,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam-0.5.0-1.x86_64.rpm">Fedora .rpm (5,8 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_amd64.AppImage">AppImage (80,7 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.5.0">Semua rilis & SHA-256</a></div>
     </div>
   </main>
 
@@ -579,7 +579,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
     <div class="footer-guides">Panduan: <a href="../linux/" hreflang="en">Penyiapan Linux</a> · <a href="android-microphone/" hreflang="id">Mikrofon Android di PC</a> · <a href="../droidcam-alternative/" hreflang="en">Alternatif DroidCam & WO Mic</a> · <a href="../troubleshooting/" hreflang="en">Pemecahan masalah</a> <span class="lang-note">(sebagian bahasa Inggris)</span></div>
     <div class="footer-meta">
       <span>Plugcam adalah perangkat lunak bebas berlisensi <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, oleh Maxim Esipov. Dibangun di atas <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a>, dan <a href="https://github.com/cisco/openh264">OpenH264</a>.</span>
-      <span>Diperbarui 12 Desember 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a> · <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md#code-signing-policy">Kebijakan penandatanganan kode</a></span>
+      <span>Diperbarui 17 Desember 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a> · <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md#code-signing-policy">Kebijakan penandatanganan kode</a></span>
     </div>
   </footer>
 </div>

@@ -52,8 +52,8 @@
       "inLanguage": "tr",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Windows 10, Windows 11, Linux",
-      "softwareVersion": "0.4.1",
-      "releaseNotes": "https://github.com/Qwinty/plugcam/releases/tag/v0.4.1",
+      "softwareVersion": "0.5.0",
+      "releaseNotes": "https://github.com/Qwinty/plugcam/releases/tag/v0.5.0",
       "softwareRequirements": "Windows 10/11 (64-bit) or Linux (64-bit); Android 12+ for camera (Android 11+ for microphone only)",
       "featureList": [
         "Telefona hiçbir şey kurulmaz",
@@ -66,7 +66,7 @@
         "Windows ve Linux",
         "13 dil"
       ],
-      "fileSize": "6.4 MB",
+      "fileSize": "6.5 MB",
       "downloadUrl": "https://github.com/Qwinty/plugcam/releases/latest",
       "url": "https://qwinty.github.io/plugcam/tr/",
       "sameAs": "https://github.com/Qwinty/plugcam",
@@ -123,7 +123,7 @@
           "name": "Plugcam Camera’yı hangi uygulamalar kullanabilir?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Windows’ta DirectShow kameralarını kullanan masaüstü uygulamaları ve tarayıcılar: Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge ve Firefox; dolayısıyla Google Meet gibi tarayıcı görüşmeleri de çalışır. Windows Kamera uygulaması gibi Microsoft Store uygulamaları kamerayı henüz görmez; onlar için bir Media Foundation kamerası planlanıyor. Microsoft Teams henüz denenmedi. Linux’ta Plugcam Camera bir V4L2 aygıtıdır (v4l2loopback), bu yüzden V4L2 kameralarını okuyan uygulamalar onu görür."
+            "text": "Windows’ta DirectShow; Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge ve Firefox’ta (Google Meet dahil) doğrudan çalışır. Program Files içine kurulu Windows 11 sistemlerde Ayarlar → Video → Windows 11 kamerası seçeneğini açarak (tek yönetici onayı) Plugcam Camera’yı Media Foundation üzerinden Windows Kamera, Windows Ayarları önizlemesi, yeni Microsoft Teams ve diğer Microsoft Store uygulamalarına da sunabilirsiniz. Linux’ta Plugcam Camera bir V4L2 aygıtıdır (v4l2loopback), bu yüzden V4L2 kameralarını okuyan uygulamalar onu görür."
           }
         },
         {
@@ -155,7 +155,7 @@
           "name": "Plugcam Linux’ta çalışır mı?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Evet, 0.3.0 sürümünden beri, 64 bit Linux’ta .deb paketi veya AppImage olarak (bkz. Linux kurulumu). Sanal kamera v4l2loopback kullanır; Plugcam onu tek tıkla yükleyebilir ve mevcut düzene (örneğin OBS Virtual Camera) dokunmaz. Video, OpenH264 ile işlemcide çözülür. Linux’ta güncellemeler kendiliğinden kurulmaz: Plugcam sizi uyarır ve sürüm sayfasını açar. Telefon mikrofonu, PipeWire veya PulseAudio üzerinden Plugcam Microphone olarak görünür."
+            "text": "Evet, 0.3.0 sürümünden beri, 64 bit Linux’ta .deb paketi, yerel Fedora .rpm paketi veya AppImage olarak (bkz. Linux kurulumu). Sanal kamera v4l2loopback kullanır; Plugcam onu tek tıkla yükleyebilir ve mevcut düzene (örneğin OBS Virtual Camera) dokunmaz. Video, OpenH264 ile işlemcide çözülür. Linux’ta güncellemeler kendiliğinden kurulmaz: Plugcam sizi uyarır ve sürüm sayfasını açar. Telefon mikrofonu, PipeWire veya PulseAudio üzerinden Plugcam Microphone olarak görünür."
           }
         },
         {
@@ -187,7 +187,7 @@
           "name": "Plugcam, scrcpy için bir grafik arayüz (GUI) mü?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Plugcam; canlı önizleme, tek düğmeli kamera ve mikrofon denetimleri, lens/yakınlaştırma/kırpma/renk ayarları, Wi-Fi eşleştirme ve sistem tepsisi simgesi sunan bağımsız bir grafik masaüstü uygulamasıdır (GUI) — günlük kullanımda komut satırı gerekmez. Arka planda APK kurmadan görüntü ve ses almak için ADB üzerinden scrcpy-server kullanır; yerel Rust çözücüsü, DirectShow / v4l2loopback sanal kamerası ve sanal mikrofonunu kendisi sağlar."
+            "text": "Plugcam; canlı önizleme, tek düğmeli kamera ve mikrofon denetimleri, Videoyu duraklat, lens/yakınlaştırma/kırpma/renk ayarları, Wi-Fi eşleştirme ve sistem tepsisi simgesi sunan bağımsız bir grafik masaüstü uygulamasıdır (GUI) — günlük kullanımda komut satırı gerekmez. Arka planda APK kurmadan görüntü ve ses almak için ADB üzerinden scrcpy-server kullanır; yerel Rust çözücüsü, DirectShow / Windows 11 Media Foundation / v4l2loopback sanal kamerası ve sanal mikrofonunu kendisi sağlar."
           }
         }
       ]
@@ -435,8 +435,8 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Plugcam’i indir</a>
         <a class="btn" href="https://github.com/Qwinty/plugcam">Kaynak kodu GitHub’da</a>
       </div>
-      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-setup.exe">Windows yükleyici (6,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-portable.zip">Taşınabilir .zip (8,1 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.deb">Linux .deb (4,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.AppImage">AppImage (80,7 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.4.1">Tüm sürümler ve SHA-256</a></div>
-      <p class="meta">Sürüm 0.4.1 · Windows’ta 6,4 MB, Linux’ta 4,4 MB .deb · Android 12+ (mikrofon: 11+) · Apache-2.0</p>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_x64-setup.exe">Windows yükleyici (6,5 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_x64-portable.zip">Taşınabilir .zip (8,2 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_amd64.deb">Linux .deb (4,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam-0.5.0-1.x86_64.rpm">Fedora .rpm (5,8 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_amd64.AppImage">AppImage (80,7 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.5.0">Tüm sürümler ve SHA-256</a></div>
+      <p class="meta">Sürüm 0.5.0 · Windows’ta 6,5 MB, Linux’ta 4,4 MB .deb · Android 12+ (mikrofon: 11+) · Apache-2.0</p>
       <p class="dl-note">Windows paketi henüz kod imzalı değil — önce <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">SHA-256 doğrulayın</a>; ilk açılışta SmartScreen uyarısı çıkabilir (Daha fazla bilgi → Yine de çalıştır).</p>
     </div>
 
@@ -449,16 +449,16 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 
     <section id="why">
       <h2>Neden Plugcam</h2>
-      <p class="sub">“Plugcam Camera”, Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge ve Firefox’ta diğer kameralarınızın yanında görünür; bu yüzden Google Meet gibi tarayıcıdaki görüşmeler de çalışır.</p>
+      <p class="sub">“Plugcam Camera”, Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge ve Firefox’ta diğer kameralarınızın yanında görünür — kurulu Windows 11 sürümlerinde isteğe bağlı Windows 11 kamerası kipi onu Windows Kamera, yeni Microsoft Teams ve Microsoft Store uygulamalarına da sunar.</p>
       <div class="facts">
         <div class="fact"><b>Telefona hiçbir şey kurulmaz</b><span>Plugcam, siz yayın yaparken scrcpy’nin kamera kısmını USB hata ayıklama üzerinden çalıştırır, durduğunuzda kaldırır. APK yok, root yok.</span></div>
         <div class="fact"><b>USB veya Wi-Fi</b><span>Telefonu bir kez QR kodu veya altı haneli kodla eşleyin ya da tek tıkla kablodan Wi-Fi’ye geçirin. Kendiliğinden yeniden bağlanır ve seçtiğiniz telefonda kalır.</span></div>
-        <div class="fact"><b>4K’ya kadar, 30 veya 60 fps</b><span>Telefonun kamerası çekebiliyorsa 4K, destekleyen telefonlarda 60 fps. Telefonda donanım H.264; Windows’ta GPU’da, Linux’ta OpenH264 ile çözülür.</span></div>
+        <div class="fact"><b>4K’ya kadar, 30 veya 60 fps</b><span>Telefonun kamerası çekebiliyorsa 4K, destekleyen telefonlarda 60 fps. Donanım H.264 (desteklenen Windows bilgisayarlarda isteğe bağlı H.265/HEVC dahil); Windows’ta GPU’da, Linux’ta OpenH264 ile çözülür.</span></div>
         <div class="fact"><b>Telefon mikrofonu da</b><span>Telefonun mikrofonunu kamerayla birlikte veya tek başına USB ya da Wi-Fi üzerinden gönderin; kazanç ayarı ve yumuşak sınırlayıcı dahildir. Windows’ta sanal kablo (veya tek tıkla VB-CABLE), Linux’ta PipeWire veya PulseAudio kullanır — APK, FFmpeg ve root gerekmez.</span></div>
-        <div class="fact"><b>Bilgisayarınızı yormaz</b><span>Windows’ta bildirim alanında beklerken 5 MB bellek, oradan yayın yaparken %1’in altında işlemci. 6,4 MB Windows yükleyicisi veya 4,4 MB Linux <code>.deb</code> paketi.</span></div>
+        <div class="fact"><b>Bilgisayarınızı yormaz</b><span>Windows’ta bildirim alanında beklerken 5 MB bellek, oradan yayın yaparken %1’in altında işlemci. 6,5 MB Windows yükleyicisi, 4,4 MB Linux <code>.deb</code> paketi veya 5,8 MB Fedora <code>.rpm</code> paketi.</span></div>
         <div class="fact"><b>Sonsuza dek ücretsiz</b><span>Filigran, reklam, süre sınırı, hesap ve telemetri yok. Video bilgisayarınızdan ve yerel ağınızdan hiç çıkmaz.</span></div>
-        <div class="fact"><b>Tam kamera denetimi</b><span>Ön veya arka kamera ve her lens, yakınlaştırma, kırpma, 16:9 / 4:3 / 1:1 / 9:16 çıkış şekilleri, el feneri, döndürme, ayna görüntüsü ve renk ayarları.</span></div>
-        <div class="fact"><b>Windows ve Linux</b><span>Windows 10 ve 11 (yükleyici veya tek tıkla imzalı güncellemeli taşınabilir zip) ile 64 bit Linux (<code>.deb</code> veya <code>v4l2loopback</code> kullanan AppImage).</span></div>
+        <div class="fact"><b>Tam kamera denetimi</b><span>Ön veya arka kamera ve her lens, nötr ekranla Videoyu duraklat, yakınlaştırma, kırpma, 16:9 / 4:3 / 1:1 / 9:16 çıkış şekilleri, el feneri, döndürme, ayna görüntüsü ve renk ayarları.</span></div>
+        <div class="fact"><b>Windows ve Linux</b><span>Windows 10 ve 11 (varsayılan olarak DirectShow + isteğe bağlı Windows 11 Media Foundation kamerası; yükleyici veya tek tıkla imzalı güncellemeli taşınabilir zip) ile 64 bit Linux (<code>.deb</code>, <code>.rpm</code> veya <code>v4l2loopback</code> kullanan AppImage).</span></div>
         <div class="fact"><b>13 dil</b><span>English, Deutsch, Español, Français, Italiano, Polski, Português, Türkçe, Українська, Русский, 日本語, 한국어, 简体中文.</span></div>
       </div>
     </section>
@@ -467,8 +467,8 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <h2>Başlarken</h2>
       <p class="sub">İlk seferde üç adım var. Sonrasında telefonu takın ya da aynı Wi-Fi’de olun ve tek düğmeye basın.</p>
       <ol class="steps">
-        <li><b>Plugcam’i kurun</b><span><a href="https://github.com/Qwinty/plugcam/releases/latest">Son sürümden</a>: Windows’ta yükleyiciyi veya taşınabilir zip’i çalıştırın (kamerayı eklemek için bir kez yönetici izni ister). Linux’ta <code>.deb</code> veya AppImage ile birlikte <code>v4l2loopback</code> kurun, sonra “Kamerayı ekle”ye tıklayın (<a href="../linux/">Linux kurulumu</a>).</span></li>
-        <li><b>USB hata ayıklamayı açın</b><span>Telefonda: Ayarlar → Telefon hakkında, “Yapım numarası”na yedi kez dokunun, sonra Geliştirici seçenekleri → USB hata ayıklama. Plugcam’in ilk kurulum rehberi yolu gösterir.</span></li>
+        <li><b>Plugcam’i kurun</b><span><a href="https://github.com/Qwinty/plugcam/releases/latest">Son sürümden</a>: Windows’ta yükleyiciyi veya taşınabilir zip’i çalıştırın (kamerayı eklemek için bir kez yönetici izni ister). Linux’ta <code>.deb</code>, <code>.rpm</code> (Fedora) veya AppImage ile birlikte <code>v4l2loopback</code> kurun, sonra “Kamerayı ekle”ye tıklayın (<a href="../linux/">Linux kurulumu</a>).</span></li>
+        <li><b>USB hata ayıklamayı açın</b><span>Telefonda: Ayarlar → Telefon hakkında, “Yapım numarası”na yedi kez dokunun, sonra Geliştirici seçenekleri → USB hata ayıklama. Plugcam’in markaya duyarlı ilk kurulum rehberi adımları Samsung, Xiaomi, Pixel ve OnePlus için uyarlar.</span></li>
         <li><b>Takın ve yayın yapın</b><span>Telefonda “İzin ver”e dokunun ve “Kamerayı aç”a basın. Görüntülü görüşme uygulamanızda Plugcam Camera’yı seçin. Wi-Fi için yan paneldeki “Telefonlar ve Wi-Fi”yi açıp telefonu QR kodu veya eşleme koduyla eşleyin ya da “Kablodan”a basın. Telefonun mikrofonunu da mı istiyorsunuz? Kamera düğmesinin yanındaki mikrofon düğmesine basın: Linux’ta olduğu gibi çalışır, Windows’ta Plugcam mevcut bir sanal kabloyu kullanır ya da sizin için VB-CABLE’ı kurar.</span></li>
       </ol>
     </section>
@@ -488,14 +488,14 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
             <tr><th>Bağlantı</th><td class="us">USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>Wi-Fi + Bluetooth</td></tr>
             <tr><th>Telefon mikrofonu</th><td class="us">evet (USB veya Wi-Fi, reklamsız ve süre sınırsız)</td><td>evet</td><td>evet</td><td>evet (deneme sınırları geçerli)</td><td>evet (ses denetimleri: yalnızca macOS)</td><td>hayır</td></tr>
             <tr><th>Açık kaynak</th><td class="us">evet, Apache-2.0</td><td>yalnızca PC istemcisi</td><td>hayır</td><td>hayır</td><td>hayır</td><td>hayır</td></tr>
-            <tr><th>Windows için indirme</th><td class="us">6,4 MB</td><td>98 MB</td><td>8,8 MB, .NET Desktop Runtime gerekir</td><td>yaklaşık 43 MB</td><td>yaklaşık 475 MB</td><td>Windows 11’de yerleşik</td></tr>
+            <tr><th>Windows için indirme</th><td class="us">6,5 MB</td><td>98 MB</td><td>8,8 MB, .NET Desktop Runtime gerekir</td><td>yaklaşık 43 MB</td><td>yaklaşık 475 MB</td><td>Windows 11’de yerleşik</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note">Plugcam, 0.4.0 sürümünden beri telefonun mikrofonunu da gönderir. Windows’ta hâlâ eksiği bir Media Foundation kamerasıdır; bu yüzden Windows Kamera gibi Microsoft Store uygulamaları onu henüz görmez.</p>
+      <p class="note">Plugcam telefonun mikrofonunu gönderir (0.4.0 sürümünden beri) ve Windows Kamera, yeni Microsoft Teams ile Microsoft Store uygulamaları için isteğe bağlı bir Windows 11 Media Foundation kamerası sunar (0.5.0 sürümünden beri).</p>
 
       <h2 style="margin-top:40px">Diğer açık kaynak projeler</h2>
-      <p class="sub">Plugcam, Windows ve Linux için telefona hiçbir şey kurmadan ve araya OBS sokmadan ADB üzerinden tek tuşlu sade bir masaüstü web kamerası ve mikrofon uygulaması sunar (Telescope da uygulama gerektirmeyen bir tarayıcı kamera modu sunar). Diğerleri daha eski Android sürümleri, Google Play dağıtımı, Windows 11 Media Foundation veya ses efektleri sunar. Plugcam’in dayandığı scrcpy bir komut satırı aracıdır; Plugcam bunu önizleme ve denetimli tek tuşlu bir GUI’ye dönüştürür. Aralık 2026’da her projenin README’siyle karşılaştırıldı.</p>
+      <p class="sub">Plugcam, Windows ve Linux için telefona hiçbir şey kurmadan ve araya OBS sokmadan ADB üzerinden tek tuşlu sade bir masaüstü web kamerası ve mikrofon uygulaması sunar (Telescope da uygulama gerektirmeyen bir tarayıcı kamera modu sunar). Diğerleri daha eski Android sürümleri, Google Play dağıtımı veya ses efektleri sunar. Plugcam’in dayandığı scrcpy bir komut satırı aracıdır; Plugcam bunu önizleme ve denetimli tek tuşlu bir GUI’ye dönüştürür. Aralık 2026’da her projenin README’siyle karşılaştırıldı.</p>
       <div class="table">
         <table>
           <thead>
@@ -503,12 +503,12 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
           </thead>
           <tbody>
             <tr><th>Telefondaki uygulama</th><td class="us">yok</td><td>APK (veya tarayıcı kamerası)</td><td>APK</td><td>APK</td><td>uygulama (Google Play)</td><td>APK</td><td>yok</td></tr>
-            <tr><th>Sanal web kamerası</th><td class="us">evet: DirectShow (Windows), v4l2loopback (Linux)</td><td>evet: MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux)</td><td>evet: MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux)</td><td>evet, DirectShow (Windows)</td><td>evet, DirectShow (Windows)</td><td>evet, Media Foundation (Windows 11 22H2+)</td><td>Windows’ta OBS ile; Linux’ta v4l2loopback</td></tr>
+            <tr><th>Sanal web kamerası</th><td class="us">evet: DirectShow (Win) + isteğe bağlı MF (Win 11), v4l2loopback (Linux)</td><td>evet: MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux)</td><td>evet: MF (Win 11), DirectShow (Win 10), v4l2loopback (Linux)</td><td>evet, DirectShow (Windows)</td><td>evet, DirectShow (Windows)</td><td>evet, Media Foundation (Windows 11 22H2+)</td><td>Windows’ta OBS ile; Linux’ta v4l2loopback</td></tr>
             <tr><th>Telefon mikrofonu</th><td class="us">evet (Win’de VB-CABLE; Linux’ta PipeWire/PulseAudio)</td><td>evet</td><td>evet (WASAPI / PipeWire, RNNoise)</td><td>hayır</td><td>hayır</td><td>hayır</td><td>PC’ye ses (mikrofon için sanal kablo gerekir)</td></tr>
             <tr><th>Bağlantı</th><td class="us">USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi, Bluetooth (ses, Windows)</td><td>USB, Wi-Fi</td><td>USB, Wi-Fi</td><td>USB</td><td>USB, Wi-Fi</td></tr>
             <tr><th>Android</th><td class="us">12+ (mikrofon: 11+)</td><td>8.0+ (veya tarayıcıyla iPhone)</td><td>8.0+</td><td>7.0+</td><td>8.0+</td><td>8.0+</td><td>kamera için 12+</td></tr>
             <tr><th>Bilgisayarda</th><td class="us">önizleme, denetimler ve ilk kurulum rehberli sade tek tuşlu GUI (Win + Linux)</td><td>Pro denetimli ve eklentili kapsamlı GUI (Win + Linux)</td><td>Windows GUI açılır penceresi; Linux’ta CLI ve pencereler</td><td>temel Windows GUI</td><td>Windows GUI</td><td>Windows sistem tepsisi uygulaması (alpha)</td><td>komut satırı; pencere yalnızca videoyu gösterir</td></tr>
-            <tr><th>Kurulum</th><td class="us">Windows yükleyicisi veya zip (kendini günceller); Linux .deb veya AppImage</td><td>Windows yükleyicisi veya zip; Linux AppImage veya tar.gz</td><td>Windows yükleyicisi; Linux .deb, .rpm veya AppImage</td><td>zip, sonra install.bat’ı yönetici olarak çalıştırın</td><td>Windows yükleyicisi</td><td>zip, yükleyici yok</td><td>zip veya winget</td></tr>
+            <tr><th>Kurulum</th><td class="us">Windows yükleyicisi veya zip (kendini günceller); Linux .deb, .rpm veya AppImage</td><td>Windows yükleyicisi veya zip; Linux AppImage veya tar.gz</td><td>Windows yükleyicisi; Linux .deb, .rpm veya AppImage</td><td>zip, sonra install.bat’ı yönetici olarak çalıştırın</td><td>Windows yükleyicisi</td><td>zip, yükleyici yok</td><td>zip veya winget</td></tr>
             <tr><th>Lisans</th><td class="us">Apache-2.0</td><td>AGPL-3.0</td><td>MIT</td><td>MIT</td><td>GPL-3.0</td><td>GPL-2.0</td><td>Apache-2.0</td></tr>
           </tbody>
         </table>
@@ -529,7 +529,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>Plugcam Camera’yı hangi uygulamalar kullanabilir?</h3>
-          <p>Windows’ta DirectShow kameralarını kullanan masaüstü uygulamaları ve tarayıcılar: Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge ve Firefox; dolayısıyla Google Meet gibi tarayıcı görüşmeleri de çalışır. Windows Kamera uygulaması gibi Microsoft Store uygulamaları kamerayı henüz görmez; onlar için bir Media Foundation kamerası planlanıyor. Microsoft Teams henüz denenmedi. Linux’ta Plugcam Camera bir V4L2 aygıtıdır (<code>v4l2loopback</code>), bu yüzden V4L2 kameralarını okuyan uygulamalar onu görür.</p>
+          <p>Windows’ta DirectShow; Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge ve Firefox’ta (Google Meet dahil) doğrudan çalışır. <code>Program Files</code> içine kurulu Windows 11 sistemlerde <b>Ayarlar → Video → Windows 11 kamerası</b> seçeneğini açarak (tek yönetici onayı) <b>Plugcam Camera</b>’yı Media Foundation üzerinden Windows Kamera, Windows Ayarları önizlemesi, yeni Microsoft Teams ve diğer Microsoft Store uygulamalarına da sunabilirsiniz. Linux’ta Plugcam Camera bir V4L2 aygıtıdır (<code>v4l2loopback</code>), bu yüzden V4L2 kameralarını okuyan uygulamalar onu görür.</p>
         </div>
         <div>
           <h3>OBS’ye ihtiyacım var mı?</h3>
@@ -545,7 +545,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>Plugcam Linux’ta çalışır mı?</h3>
-          <p>Evet, 0.3.0 sürümünden beri, 64 bit Linux’ta <code>.deb</code> paketi veya AppImage olarak (bkz. <a href="../linux/">Linux kurulumu</a>). Sanal kamera <code>v4l2loopback</code> kullanır; Plugcam onu tek tıkla yükleyebilir ve mevcut düzene (örneğin OBS Virtual Camera) dokunmaz. Video, OpenH264 ile işlemcide çözülür. Linux’ta güncellemeler kendiliğinden kurulmaz: Plugcam sizi uyarır ve sürüm sayfasını açar. Telefon mikrofonu, PipeWire veya PulseAudio üzerinden <code>Plugcam Microphone</code> olarak görünür.</p>
+          <p>Evet, 0.3.0 sürümünden beri, 64 bit Linux’ta <code>.deb</code> paketi, yerel Fedora <code>.rpm</code> paketi veya AppImage olarak (bkz. <a href="../linux/">Linux kurulumu</a>). Sanal kamera <code>v4l2loopback</code> kullanır; Plugcam onu tek tıkla yükleyebilir ve mevcut düzene (örneğin OBS Virtual Camera) dokunmaz. Video, OpenH264 ile işlemcide çözülür. Linux’ta güncellemeler kendiliğinden kurulmaz: Plugcam sizi uyarır ve sürüm sayfasını açar. Telefon mikrofonu, PipeWire veya PulseAudio üzerinden <code>Plugcam Microphone</code> olarak görünür.</p>
         </div>
         <div>
           <h3>Plugcam iPhone ile veya macOS’ta çalışır mı?</h3>
@@ -561,7 +561,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>Plugcam, scrcpy için bir grafik arayüz (GUI) mü?</h3>
-          <p>Plugcam; canlı önizleme, tek düğmeli kamera ve mikrofon denetimleri, lens/yakınlaştırma/kırpma/renk ayarları, Wi-Fi eşleştirme ve sistem tepsisi simgesi sunan bağımsız bir grafik masaüstü uygulamasıdır (GUI) — günlük kullanımda komut satırı gerekmez. Arka planda APK kurmadan görüntü ve ses almak için ADB üzerinden <code>scrcpy-server</code> kullanır; yerel Rust çözücüsü, DirectShow / <code>v4l2loopback</code> sanal kamerası ve sanal mikrofonunu kendisi sağlar.</p>
+          <p>Plugcam; canlı önizleme, tek düğmeli kamera ve mikrofon denetimleri, Videoyu duraklat, lens/yakınlaştırma/kırpma/renk ayarları, Wi-Fi eşleştirme ve sistem tepsisi simgesi sunan bağımsız bir grafik masaüstü uygulamasıdır (GUI) — günlük kullanımda komut satırı gerekmez. Arka planda APK kurmadan görüntü ve ses almak için ADB üzerinden <code>scrcpy-server</code> kullanır; yerel Rust çözücüsü, DirectShow / Windows 11 Media Foundation / <code>v4l2loopback</code> sanal kamerası ve sanal mikrofonunu kendisi sağlar.</p>
         </div>
       </div>
     </section>
@@ -571,7 +571,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Plugcam’i indir</a>
       </div>
-      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-setup.exe">Windows yükleyici (6,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_x64-portable.zip">Taşınabilir .zip (8,1 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.deb">Linux .deb (4,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.4.1/Plugcam_0.4.1_amd64.AppImage">AppImage (80,7 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.4.1">Tüm sürümler ve SHA-256</a></div>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_x64-setup.exe">Windows yükleyici (6,5 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_x64-portable.zip">Taşınabilir .zip (8,2 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_amd64.deb">Linux .deb (4,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam-0.5.0-1.x86_64.rpm">Fedora .rpm (5,8 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.5.0/Plugcam_0.5.0_amd64.AppImage">AppImage (80,7 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.5.0">Tüm sürümler ve SHA-256</a></div>
     </div>
   </main>
 
@@ -579,7 +579,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
     <div class="footer-guides">Rehberler: <a href="../linux/" hreflang="en">Linux kurulumu</a> · <a href="../android-microphone/" hreflang="en">Bilgisayarda Android mikrofonu</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam ve WO Mic alternatifi</a> · <a href="../troubleshooting/" hreflang="en">Sorun giderme</a> <span class="lang-note">(İngilizce)</span></div>
     <div class="footer-meta">
       <span>Plugcam, Maxim Esipov tarafından geliştirilen <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a> lisanslı özgür bir yazılımdır. <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a> ve <a href="https://github.com/cisco/openh264">OpenH264</a> üzerine kurulmuştur.</span>
-      <span>Güncelleme: 12 Aralık 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a> · <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md#code-signing-policy">Kod imzalama politikası</a></span>
+      <span>Güncelleme: 17 Aralık 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a> · <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md#code-signing-policy">Kod imzalama politikası</a></span>
     </div>
   </footer>
 </div>

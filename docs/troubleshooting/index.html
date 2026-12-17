@@ -27,7 +27,7 @@
       "headline": "Plugcam troubleshooting and compatibility",
       "description": "Fix Plugcam issues on Windows & Linux: Windows Camera/UWP vs DirectShow, Discord/Zoom audio, VB-CABLE, v4l2loopback Secure Boot, USB, Wi-Fi lag & SmartScreen.",
       "inLanguage": "en",
-      "dateModified": "2026-12-16",
+      "dateModified": "2026-12-17",
       "url": "https://qwinty.github.io/plugcam/troubleshooting/",
       "author": {
         "@type": "Person",
@@ -67,7 +67,7 @@
           "name": "Why does Windows Camera not show Plugcam Camera when Zoom and Discord do?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Windows Camera is a Microsoft Store (UWP) app that only lists Media Foundation virtual cameras. Plugcam currently provides a DirectShow virtual camera, which works in Zoom, Discord, OBS, Telegram Desktop, Chrome, Edge, Firefox and Google Meet."
+            "text": "Windows Camera, Windows Settings preview and New Microsoft Teams read Media Foundation virtual cameras. On Windows 11 installed in Program Files, turn on Settings → Video → Windows 11 camera (one UAC prompt). Windows 10 and portable ZIP builds use DirectShow, which works in Zoom, Discord, OBS, Telegram Desktop, Chrome, Edge, Firefox and Google Meet."
           }
         },
         {
@@ -330,9 +330,9 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <section id="windows-camera-uwp">
         <h2>Windows Camera or Microsoft Store apps do not see Plugcam Camera</h2>
 
-<p>On Windows, Plugcam registers a <b>DirectShow</b> virtual camera. Classic desktop apps and browsers see it directly: <b>Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, Firefox</b> and web calls such as Google Meet.</p>
-<p>Microsoft Store / UWP apps (including the built-in Windows Camera app) only read Media Foundation virtual cameras, which Plugcam does not provide yet. Test the camera in Chrome, Firefox, OBS or Discord instead.</p>
-<p>If desktop apps also do not list <b>Plugcam Camera</b> after installing, re-run the installer (or the portable setup step once as administrator) so the DirectShow filter is registered.</p>
+<p>By default on Windows, Plugcam registers a <b>DirectShow</b> virtual camera for classic desktop apps and browsers (<b>Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, Firefox</b> and web calls such as Google Meet).</p>
+<p>Microsoft Store / UWP apps (including Windows Camera, Windows Settings preview and New Microsoft Teams) read Media Foundation virtual cameras. On <b>Windows 11</b> with Plugcam installed for all users in <code>Program Files</code>, turn on <b>Settings → Video → Windows 11 camera</b> (one administrator prompt, no app restart; active calls must reselect <b>Plugcam Camera</b>). Windows 10, per-user installs and portable ZIP builds stay on DirectShow.</p>
+<p>If Windows camera privacy blocks access or Smart App Control rejects the unsigned Media Foundation DLL, Plugcam shows a recovery card to open Windows privacy settings or switch back to the classic camera in one click. If desktop apps do not list <b>Plugcam Camera</b> after installing, re-run the installer (or the portable setup step once as administrator).</p>
       </section>
       <section id="no-audio-discord">
         <h2>Discord or Zoom sees the camera, but there is no microphone sound</h2>
@@ -353,7 +353,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   <li><b>Permission denied on <code>/dev/video*</code>:</b> Add your user to the <code>video</code> group and log out and back in:
   <pre><code>sudo usermod -aG video $USER</code></pre></li>
   <li><b>OBS Virtual Camera conflict:</b> If OBS Virtual Camera is already active on the <code>v4l2loopback</code> device, stop OBS's virtual camera output first — Plugcam reuses the device once free.</li>
-  <li><b>AppImage missing <code>adb</code>:</b> The <code>.deb</code> package installs <code>adb</code> automatically, while the AppImage requires installing <code>adb</code> / <code>android-tools</code> via your distro package manager. Full steps in the <a href="../linux/">Linux setup guide</a>.</li>
+  <li><b>AppImage missing <code>adb</code>:</b> The <code>.deb</code> package installs <code>adb</code> and the <code>.rpm</code> package installs <code>android-tools</code> automatically, while the AppImage requires installing <code>adb</code> / <code>android-tools</code> via your distro package manager. Full steps in the <a href="../linux/">Linux setup guide</a>.</li>
 </ul>
       </section>
       <section id="usb-not-detected">
@@ -390,7 +390,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         <div class="faq">
             <div>
               <h3>Why does Windows Camera not show Plugcam Camera when Zoom and Discord do?</h3>
-              <p>Windows Camera is a Microsoft Store (UWP) app that only lists Media Foundation virtual cameras. Plugcam currently provides a DirectShow virtual camera, which works in Zoom, Discord, OBS, Telegram Desktop, Chrome, Edge, Firefox and Google Meet.</p>
+              <p>Windows Camera, Windows Settings preview and New Microsoft Teams read Media Foundation virtual cameras. On Windows 11 installed in Program Files, turn on Settings → Video → Windows 11 camera (one UAC prompt). Windows 10 and portable ZIP builds use DirectShow, which works in Zoom, Discord, OBS, Telegram Desktop, Chrome, Edge, Firefox and Google Meet.</p>
             </div>
             <div>
               <h3>Why does Discord see my camera but pick up no sound from the phone?</h3>
@@ -420,7 +420,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
     <div class="footer-guides">Guides: <a href="../linux/" hreflang="en">Linux setup</a> · <a href="../android-microphone/" hreflang="en">Android microphone on PC</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam & WO Mic alternative</a> · <a href="../troubleshooting/" hreflang="en" aria-current="page">Troubleshooting</a></div>
     <div class="footer-meta">
       <span>Plugcam is free software under <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, by Maxim Esipov.</span>
-      <span>Updated 16 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+      <span>Updated 17 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
     </div>
   </footer>
 </div>

@@ -52,10 +52,10 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
 <table>
   <tr><td><b>手机上无需安装任何软件</b></td><td>无需 APK、无需 root：通过 USB 调试与安卓手机通信，只在传输期间运行 <a href="https://github.com/Genymobile/scrcpy">scrcpy</a> 摄像头服务端，停止后自动移除。</td></tr>
   <tr><td><b>USB 或 Wi-Fi</b></td><td>用二维码或 6 位配对码配对一次，或点击<i>通过数据线</i>一键切到 Wi-Fi。已配对手机会自动重连并保持锁定，延迟控制在 ~0.5 秒以内（按需降码率），短暂断网时保留最后一帧画面。</td></tr>
-  <tr><td><b>真正的虚拟摄像头</b></td><td>在 Windows 上通过 DirectShow（Zoom、Discord、Telegram Desktop、OBS、Chrome、Edge、Firefox、Google Meet）和在 Linux 上通过 V4L2（<code>v4l2loopback</code>）注册 <b>Plugcam Camera</b>。</td></tr>
+  <tr><td><b>真正的虚拟摄像头</b></td><td>在 Windows 上通过 DirectShow（Zoom、Discord、Telegram Desktop、OBS、Chrome、Edge、Firefox、Google Meet）、可选的 <b>Windows 11 Media Foundation</b> 模式（Windows 相机、新版 Microsoft Teams、Store 应用）以及在 Linux 上通过 V4L2（<code>v4l2loopback</code>）注册 <b>Plugcam Camera</b>。</td></tr>
   <tr><td><b>自带手机麦克风支持</b></td><td>仅摄像头（默认，零音频开销）、摄像头 + 麦克风或仅麦克风，支持 USB 或 Wi-Fi。音频在 Rust 中处理，带增益和柔和限幅器；Windows 复用现有虚拟线缆或一键安装 VB-CABLE，Linux 通过 PipeWire/PulseAudio（无需 <code>sudo</code>）。</td></tr>
-  <tr><td><b>最高 4K 与完整控制</b></td><td>在手机摄像头支持的情况下最高 4K、30 fps（支持机型可达 60 fps）。Windows 硬件解码 H.264，Linux 使用 OpenH264。支持多镜头切换、1×/2×/5× 变焦、裁剪、16:9 / 4:3 / 1:1 / 9:16 比例、旋转、镜像、手电筒与色彩调节。</td></tr>
-  <tr><td><b>轻巧且永久免费</b></td><td>Windows 安装包 6.4 MB（Linux <code>.deb</code> 3.4 MB）；在 Windows 上托盘待机占 5 MB 内存、托盘推流 CPU 占用不到 1%。Apache-2.0，无广告、无账号、无遥测，支持 13 种界面语言。</td></tr>
+  <tr><td><b>最高 4K 与完整控制</b></td><td>在手机摄像头支持的情况下最高 4K、30 fps（支持机型可达 60 fps）。Windows 硬件解码 H.264（在支持的 Windows 电脑上可选 H.265/HEVC），Linux 使用 OpenH264。支持中性画面暂停视频、多镜头切换、1×/2×/5× 变焦、裁剪、16:9 / 4:3 / 1:1 / 9:16 比例、旋转、镜像、手电筒与色彩调节。</td></tr>
+  <tr><td><b>轻巧且永久免费</b></td><td>Windows 安装包 6.5 MB（Linux <code>.deb</code> 4.4 MB、Fedora <code>.rpm</code> 5.8 MB）；在 Windows 上托盘待机占 5 MB 内存、托盘推流 CPU 占用不到 1%。Apache-2.0，无广告、无账号、无遥测，支持 13 种界面语言。</td></tr>
 </table>
 
 ---
@@ -65,8 +65,8 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
 ### Windows
 
 1. **安装。** 从[最新版本](https://github.com/Qwinty/plugcam/releases/latest)下载 `Plugcam_x.y.z_x64-setup.exe` 并运行（请求一次管理员权限用于注册虚拟摄像头）。不想安装？解压 `Plugcam_x.y.z_x64-portable.zip` 运行 `Plugcam.exe`（首次启动同样会请求一次管理员权限）。
-2. **在手机上开启 USB 调试**：*设置 → 关于手机*，连点七次 *版本号*，然后 *设置 → 系统 → 开发者选项 → USB 调试*。初始设置向导会一步步引导。
-3. **连接并开启。** 连接手机，在手机上点按 *允许*，然后点击 **打开摄像头**。在视频软件中选择 **Plugcam Camera**。
+2. **在手机上开启 USB 调试**：*设置 → 关于手机*，连点七次 *版本号*，然后 *设置 → 系统 → 开发者选项 → USB 调试*。Plugcam 的分品牌初始设置向导会针对三星（Samsung）、小米/Redmi/POCO、Google Pixel 和一加/OPPO/Realme 提供对应步骤。
+3. **连接并开启。** 连接手机，在手机上点按 *允许*，然后点击 **打开摄像头**。在视频软件中选择 **Plugcam Camera**。在 Windows 11（安装到 `Program Files`）上，如还需在 Windows 相机、新版 Microsoft Teams 或 Microsoft Store 应用中使用，请开启 *设置 → 视频 → Windows 11 摄像头*（仅一次 UAC 提示）。
 4. **可选 — Wi-Fi。** 在侧边栏打开 *手机和 Wi-Fi*，通过二维码或 6 位配对码（*开发者选项 → 无线调试*）配对，或在连线时点击 *通过数据线*。手机与电脑需在同一局域网。
 5. **可选 — 手机麦克风。** 点击摄像头旁边的麦克风按钮（或在托盘切换），选择摄像头 + 麦克风或仅麦克风。Plugcam 会使用你已有的虚拟线缆（VB-CABLE、Voicemeeter、Steam Streaming Microphone），或在校验 VB-Audio 的 Authenticode 签名后按需一键安装官方 VB-CABLE（1.3 MB），不更改 Windows 默认音频设备（Windows 可能要求重启一次）。在通话软件中选择线缆输出（例如 **CABLE Output**）作为麦克风。详见 [Android 麦克风指南](https://qwinty.github.io/plugcam/android-microphone/)。
 
@@ -76,12 +76,13 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
 
 1. **安装**来自[最新版本](https://github.com/Qwinty/plugcam/releases/latest)的 x86-64 安装包：
    - **`.deb`（4.4 MB）** 适用于 Debian/Ubuntu 及衍生版：`sudo apt install ./Plugcam_x.y.z_amd64.deb`（包含 `adb` 和 udev 规则）。
+   - **`.rpm`（5.8 MB）** 适用于 Fedora：`sudo dnf install ./Plugcam-x.y.z-1.x86_64.rpm`（会自动安装 `android-tools` 和 udev 规则）。
    - **`.AppImage`（80.7 MB）** 为其他发行版打包了 WebKitGTK：`chmod +x Plugcam_*.AppImage` 后运行，并单独安装 `adb`（`sudo apt install adb`、`sudo dnf install android-tools` 或 `sudo pacman -S android-tools`）。
 2. **安装 `v4l2loopback`：** `sudo apt install v4l2loopback-dkms`（Arch：从 Extra 安装 `v4l2loopback-dkms` 及对应内核头文件如 `linux-headers`；Fedora：从 RPM Fusion 安装 `v4l2loopback`）。若未加载虚拟摄像头，Plugcam 会显示 **设置虚拟摄像头 → 添加摄像头**；也可手动加载：`sudo modprobe v4l2loopback devices=1 card_label="Plugcam Camera" exclusive_caps=1`。如果 `v4l2loopback` 已加载（如 `OBS Virtual Camera`），Plugcam 会保持其运行并在空闲时直接复用。
 3. **连接并开启。** 开启 USB 调试（*开发者选项 → USB 调试*），连接手机，点按 *允许* 并点击 **打开摄像头**。在视频软件中选择 **Plugcam Camera**（或被复用的虚拟摄像头名称）。Wi-Fi 配对与 Windows 相同。
 4. **可选 — 手机麦克风。** 点击摄像头旁的麦克风按钮。无需额外安装：Plugcam 通过 PipeWire（或 PulseAudio）在用户空间提供 **Plugcam Microphone**，无需 `sudo` 或 DKMS。
 
-在 Linux 上更新仅作提示：点击 *更新 → 下载* 会打开 GitHub 发布页。Linux 版较新，测试不如 Windows 版充分。完整教程：[Linux setup guide](https://qwinty.github.io/plugcam/linux/)；关于 Secure Boot/MOK、`video` 组、GNOME 托盘和移除 AppImage 配置的说明见[英文 README](../../README.md#linux)。
+在 Linux 上更新仅作提示：点击 *更新 → 下载* 会打开 GitHub 发布页，请自行安装新版 `.deb`/`.rpm` 或替换 AppImage。Linux 版较新，测试不如 Windows 版充分。完整教程：[Linux setup guide](https://qwinty.github.io/plugcam/linux/)；关于 Secure Boot/MOK、`video` 组、GNOME 托盘和移除 AppImage 配置的说明见[英文 README](../../README.md#linux)。
 
 ---
 
@@ -91,7 +92,7 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
 |---|---|
 | [Plugcam 官网](https://qwinty.github.io/plugcam/zh-cn/) | 简体中文（及另外 10 种语言）完整功能介绍与常见问题。 |
 | [Android 麦克风指南](https://qwinty.github.io/plugcam/android-microphone/) | Windows（VB-CABLE）与 Linux（PipeWire/PulseAudio）音频设置及与 WO Mic / AudioRelay 对比（英文）。 |
-| [Linux 配置指南](https://qwinty.github.io/plugcam/linux/) | `.deb` 与 AppImage 选择、`v4l2loopback`、Secure Boot/MOK、Wayland 与权限（英文）。 |
+| [Linux 配置指南](https://qwinty.github.io/plugcam/linux/) | `.deb`、`.rpm` 与 AppImage 选择、`v4l2loopback`、Secure Boot/MOK、Wayland 与权限（英文）。 |
 | [SECURITY.md](../../SECURITY.md) | `SHA256SUMS` 校验、网络请求说明与安全漏洞反馈流程。 |
 | [英文 README](../../README.md#build-from-source) 与 [AGENTS.md](../../AGENTS.md) | 架构原理、从源码构建、模块导航与贡献指南（[CONTRIBUTING.md](../../CONTRIBUTING.md)）。 |
 
@@ -153,24 +154,24 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
 | 连接方式 | **USB、Wi-Fi** | USB、Wi-Fi | USB、Wi-Fi | USB、Wi-Fi | USB、Wi-Fi | Wi-Fi + 蓝牙 |
 | 手机麦克风 | **有（USB/Wi-Fi，无广告无限时）** | 有 | 有 | 有（受试用限制） | 有（音频控制仅 macOS） | 无 |
 | 开源 | **是，Apache-2.0** | 仅 PC 客户端 | 否 | 否 | 否 | 否 |
-| Windows 下载大小 | **6.4 MB** | 98 MB | 8.8 MB，需 .NET Desktop Runtime | 约 43 MB | 约 475 MB | Windows 11 内置 |
+| Windows 下载大小 | **6.5 MB** | 98 MB | 8.8 MB，需 .NET Desktop Runtime | 约 43 MB | 约 475 MB | Windows 11 内置 |
 
-两种可能已具备的无应用方案：Android 14+ 手机若厂商开启了该模式（如 Pixel），本身可作 USB 摄像头；[scrcpy](https://github.com/Genymobile/scrcpy) 可在窗口中显示摄像头画面（Windows 上需借助 OBS 转为虚拟摄像头）。Plugcam 在 Windows 上暂未实现 Media Foundation 摄像头，因此 Microsoft Store 应用（如 Windows 相机）暂时看不到它。
+两种可能已具备的无应用方案：Android 14+ 手机若厂商开启了该模式（如 Pixel），本身可作 USB 摄像头；[scrcpy](https://github.com/Genymobile/scrcpy) 可在窗口中显示摄像头画面（Windows 上需借助 OBS 转为虚拟摄像头）。
 
 <details>
 <summary>与其他开源项目对比（Telescope、Owlmic、VCamdroid、Android Webcam Project、BestCam、scrcpy）</summary>
 
-2026 年 12 月依据各项目 README 核对。其他项目覆盖更旧的 Android 版本、Google Play 分发、Windows 11 Media Foundation 或音频效果；Plugcam 专注为 Windows 和 Linux 提供简洁轻量的桌面 GUI，手机端零安装且无需 OBS。
+2026 年 12 月依据各项目 README 核对。其他项目覆盖更旧的 Android 版本、Google Play 分发或音频效果；Plugcam 专注为 Windows 和 Linux 提供简洁轻量的桌面 GUI，手机端零安装且无需 OBS。
 
 | | Plugcam | [Telescope](https://github.com/LunarKittyy/Telescope) | [Owlmic](https://github.com/diveshpatil9104/owlmic) | [VCamdroid](https://github.com/darusc/VCamdroid) | [Android Webcam Project](https://github.com/soubhagyajit/Android-Webcam-Project) | [BestCam](https://github.com/OneLimeStudio/BestCam)（alpha） | [scrcpy](https://github.com/Genymobile/scrcpy) |
 |---|---|---|---|---|---|---|---|
 | 手机端应用 | **不需要** | APK（或浏览器摄像头） | APK | APK | 应用（Google Play） | APK | 不需要 |
-| 虚拟摄像头 | DirectShow（Win），v4l2loopback（Linux） | MF（Win 11）、DirectShow（Win 10）、v4l2loopback（Linux） | MF（Win 11）、DirectShow（Win 10）、v4l2loopback（Linux） | DirectShow（Windows） | DirectShow（Windows） | Media Foundation（Win 11 22H2+） | Windows 需 OBS；Linux 为 v4l2loopback |
+| 虚拟摄像头 | DirectShow（Win）+ 可选 MF（Win 11），v4l2loopback（Linux） | MF（Win 11）、DirectShow（Win 10）、v4l2loopback（Linux） | MF（Win 11）、DirectShow（Win 10）、v4l2loopback（Linux） | DirectShow（Windows） | DirectShow（Windows） | Media Foundation（Win 11 22H2+） | Windows 需 OBS；Linux 为 v4l2loopback |
 | 手机麦克风 | **支持**（VB-CABLE / PipeWire） | 支持 | 支持（WASAPI / PipeWire、RNNoise） | 不支持 | 不支持 | 不支持 | 声音传到电脑（作麦克风需虚拟线） |
 | 连接方式 | USB、Wi-Fi | USB、Wi-Fi | USB、Wi-Fi、Bluetooth（音频，仅 Windows） | USB、Wi-Fi | USB、Wi-Fi | USB | USB、Wi-Fi |
 | Android | 12+（麦克风 11+） | 8.0+（或通过浏览器用 iPhone） | 8.0+ | 7.0+ | 8.0+ | 8.0+ | 摄像头 12+ |
 | 电脑端 | **简洁的一键式 GUI**（含预览、调节和新手向导，Win + Linux） | 功能丰富的 GUI（含专业控制与插件，Win + Linux） | Windows 为 GUI 浮窗；Linux 为 CLI 与弹窗 | 基础 Windows GUI | Windows GUI | Windows 托盘应用（alpha） | 命令行；仅视频窗口 |
-| 安装 | Win 安装包/zip（自动更新）；Linux `.deb`/AppImage | Win 安装包/zip；Linux AppImage/tar.gz | Win 安装包；Linux `.deb`/`.rpm`/AppImage | zip + 管理员运行 `install.bat` | Windows 安装程序 | zip，无安装程序 | zip 或 winget |
+| 安装 | Win 安装包/zip（自动更新）；Linux `.deb`/`.rpm`/AppImage | Win 安装包/zip；Linux AppImage/tar.gz | Win 安装包；Linux `.deb`/`.rpm`/AppImage | zip + 管理员运行 `install.bat` | Windows 安装程序 | zip，无安装程序 | zip 或 winget |
 | 许可证 | Apache-2.0 | AGPL-3.0 | MIT | MIT | GPL-3.0 | GPL-2.0 | Apache-2.0 |
 
 </details>
@@ -206,7 +207,7 @@ Plugcam 是原生 Rust 应用，搭配轻量 C++ 虚拟摄像头和系统自带�
 
 ### 哪些软件能用 Plugcam Camera？
 
-Windows 上支持读取 DirectShow 摄像头的桌面软件和浏览器：Zoom、Discord、Telegram Desktop、OBS、Chrome、Edge、Firefox 及 Google Meet。Microsoft Store 应用（如 Windows 相机）暂看不到 DirectShow 摄像头（已计划 Media Foundation）；Microsoft Teams 尚未测试（摄像头与虚拟线缆均未测）。Linux 上支持 V4L2（`v4l2loopback`）的应用均可使用。
+Windows 上，DirectShow 开箱即用，支持 Zoom、Discord、Telegram Desktop、OBS、Chrome、Edge、Firefox 及 Google Meet 等网页通话。在安装到 `Program Files` 的 Windows 11 上，开启 **设置 → 视频 → Windows 11 摄像头**（仅一次 UAC 提示），即可通过 Windows Media Foundation 让 Windows 相机、Windows 设置预览、新版 Microsoft Teams 及其他 Microsoft Store 应用识别 **Plugcam Camera**。Linux 上支持 V4L2（`v4l2loopback`）的应用均可使用。
 
 ### 需要装 OBS 吗？
 
@@ -222,7 +223,7 @@ Windows 上支持读取 DirectShow 摄像头的桌面软件和浏览器：Zoom�
 
 ### Plugcam 是 scrcpy 的图形界面（GUI）吗？
 
-Plugcam 是一款独立的图形界面桌面应用（GUI），带有实时预览、一键开关摄像头和麦克风、镜头/变焦/裁剪/色彩调节、Wi-Fi 配对与托盘图标，日常使用无需命令行。它在底层仅通过 ADB 运行 `scrcpy-server` 以实现手机免装 APK 采集，并内置原生 Rust 解码器、DirectShow / `v4l2loopback` 虚拟摄像头与虚拟麦克风。
+Plugcam 是一款独立的图形界面桌面应用（GUI），带有实时预览、一键开关摄像头和麦克风、暂停视频、镜头/变焦/裁剪/色彩调节、Wi-Fi 配对与托盘图标，日常使用无需命令行。它在底层仅通过 ADB 运行 `scrcpy-server` 以实现手机免装 APK 采集，并内置原生 Rust 解码器、DirectShow / Windows 11 Media Foundation / `v4l2loopback` 虚拟摄像头与虚拟麦克风。
 
 ### Plugcam 安全吗？
 

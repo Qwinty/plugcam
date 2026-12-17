@@ -61,6 +61,7 @@ const releaseDownloads = () => {
     winExe: `${base}/Plugcam_${v}_x64-setup.exe`,
     winZip: `${base}/Plugcam_${v}_x64-portable.zip`,
     linDeb: `${base}/Plugcam_${v}_amd64.deb`,
+    linRpm: `${base}/Plugcam-${v}-1.x86_64.rpm`,
     linAppImage: `${base}/Plugcam_${v}_amd64.AppImage`,
     tagUrl: `${repo}/releases/tag/v${v}`,
   };
@@ -112,6 +113,7 @@ async function loadContent(loc) {
     win: formatSize(release.windowsInstallerMB, raw),
     zip: formatSize(release.portableZipMB, raw),
     deb: formatSize(release.debMB, raw),
+    rpm: formatSize(release.rpmMB, raw),
     appImage: formatSize(release.appImageMB, raw),
     date: formatDate(release.updated, raw),
     langs: appLanguages,
@@ -195,6 +197,7 @@ function renderPage(loc, c) {
     `<a href="${dl.winExe}">${c.dl.winExe}</a>`,
     `<a href="${dl.winZip}">${c.dl.winZip}</a>`,
     `<a href="${dl.linDeb}">${c.dl.linDeb}</a>`,
+    `<a href="${dl.linRpm}">${c.dl.linRpm}</a>`,
     `<a href="${dl.linAppImage}">${c.dl.linAppImage}</a>`,
     `<a href="${dl.tagUrl}">${c.dl.all}</a>`,
   ].join('<span class="sep" aria-hidden="true">·</span>');

@@ -27,7 +27,7 @@
       "headline": "Free, open-source alternative to DroidCam, Iriun, iVCam and WO Mic",
       "description": "Compare Plugcam (free, lightweight Rust desktop app) with DroidCam, Iriun, iVCam, Camo, WO Mic & AudioRelay. No phone APK, no OBS, no watermarks.",
       "inLanguage": "en",
-      "dateModified": "2026-12-16",
+      "dateModified": "2026-12-17",
       "url": "https://qwinty.github.io/plugcam/droidcam-alternative/",
       "author": {
         "@type": "Person",
@@ -91,7 +91,7 @@
           "name": "Does Plugcam work on Linux?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes, on 64-bit x86-64 Linux via .deb or AppImage, using v4l2loopback for the camera and PipeWire or PulseAudio for the microphone."
+            "text": "Yes, on 64-bit x86-64 Linux via .deb, .rpm (Fedora) or AppImage, using v4l2loopback for the camera and PipeWire or PulseAudio for the microphone."
           }
         }
       ]
@@ -333,7 +333,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 <ul>
   <li><b>Lightweight Rust desktop app (GUI), not a CLI tool.</b> Built in Rust with Tauri v2: one button for the camera, one for the microphone, live preview, lens/zoom/crop/color controls, a first-run guide and tray controls — no terminal commands needed for everyday use.</li>
   <li><b>Nothing installed on the phone.</b> Instead of a Play Store companion app, Plugcam runs a checksum-pinned <code>scrcpy-server</code> over ADB while you stream and removes it when you stop. No APK, no root.</li>
-  <li><b>Webcam and microphone in one app.</b> Direct virtual camera (DirectShow on Windows, <code>v4l2loopback</code> on Linux) plus phone microphone over USB or Wi-Fi, with no OBS window capture needed.</li>
+  <li><b>Webcam and microphone in one app.</b> Direct virtual camera (DirectShow on Windows, optional Media Foundation on installed Windows 11 for Windows Camera / New Teams / Store apps, and <code>v4l2loopback</code> on Linux) plus phone microphone over USB or Wi-Fi and Pause video with a neutral slate, with no OBS window capture needed.</li>
   <li><b>Free and open source (Apache-2.0).</b> Up to 4K 30/60 fps (whatever the phone's camera exposes), no watermark, no ads, no time limit, no account and no telemetry. <a href="https://github.com/Qwinty/plugcam/releases/latest">Download latest release</a> (<a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">verify download</a>).</li>
 </ul>
       </section>
@@ -392,7 +392,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 <ul>
   <li><b>Older Android phones:</b> camera capture needs Android 12+ (upstream <code>scrcpy</code> requirement); microphone-only mode works from Android 11. For older versions, use VCamdroid (Android 7+), Android Webcam Project (Android 8+) or DroidCam.</li>
   <li><b>iPhone or macOS:</b> Plugcam is Android + Windows/Linux only. On macOS with an iPhone, use Apple Continuity Camera; on Windows with an iPhone, try Camo, Iriun or DroidCam.</li>
-  <li><b>Microsoft Store / UWP camera apps on Windows:</b> Plugcam registers a DirectShow camera (seen by Zoom, Discord, OBS, Telegram Desktop, Chrome, Edge, Firefox and Google Meet), not a Media Foundation camera yet. See <a href="../troubleshooting/">Troubleshooting</a> for details.</li>
+  <li><b>Microsoft Store / UWP camera apps on Windows 10 or portable builds:</b> On installed Windows 11 builds (<code>Program Files</code>), enable <b>Settings → Video → Windows 11 camera</b> to use Plugcam in Windows Camera, New Microsoft Teams and Store apps. Windows 10 and portable ZIP builds stay on DirectShow (Zoom, Discord, OBS, Telegram Desktop, Chrome, Edge, Firefox and Google Meet). See <a href="../troubleshooting/">Troubleshooting</a> for details.</li>
   <li><b>Built-in Android 14+ USB webcam mode:</b> Pixel phones (and some other Android 14+ devices) include a basic USB webcam mode with zero PC software. Plugcam is still useful when you want Wi-Fi, microphone forwarding, lens switching, zoom, crop or color controls.</li>
 </ul>
       </section>
@@ -413,7 +413,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
             </div>
             <div>
               <h3>Does Plugcam work on Linux?</h3>
-              <p>Yes, on 64-bit x86-64 Linux via .deb or AppImage, using v4l2loopback for the camera and PipeWire or PulseAudio for the microphone.</p>
+              <p>Yes, on 64-bit x86-64 Linux via .deb, .rpm (Fedora) or AppImage, using v4l2loopback for the camera and PipeWire or PulseAudio for the microphone.</p>
             </div>
         </div>
       </section>
@@ -431,7 +431,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
     <div class="footer-guides">Guides: <a href="../linux/" hreflang="en">Linux setup</a> · <a href="../android-microphone/" hreflang="en">Android microphone on PC</a> · <a href="../droidcam-alternative/" hreflang="en" aria-current="page">DroidCam & WO Mic alternative</a> · <a href="../troubleshooting/" hreflang="en">Troubleshooting</a></div>
     <div class="footer-meta">
       <span>Plugcam is free software under <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, by Maxim Esipov.</span>
-      <span>Updated 16 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+      <span>Updated 17 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
     </div>
   </footer>
 </div>
