@@ -62,6 +62,21 @@
     }
   }
 
+  // The Windows 11 camera: one switch for the whole PC, behind a Windows administrator prompt.
+  const win11 = $derived(snap.win11Camera ?? null);
+  const win11Hint = $derived.by(() => {
+    if (win11?.blocked === "portable") return t("set.win11.portable");
+    if (win11?.blocked === "userInstall") return t("set.win11.userInstall");
+    return t(win11?.switching ? "set.win11.switching" : "set.win11.hint");
+  });
+  async function setWin11Camera(on: boolean) {
+    // A failure shows through `snap.win11Camera.error`.
+    await api.setWin11Camera(on).catch(() => {});
+    // A declined prompt changes nothing: the switch must not stay where the click left it.
+    const input = document.getElementById("set-win11") as HTMLInputElement | null;
+    if (input) input.checked = snap.win11Camera?.on ?? false;
+  }
+
   let reportState = $state<"idle" | "saving" | "saved" | "failed">("idle");
   let reportName = $state("");
   async function saveReport() {
@@ -223,6 +238,15 @@
           hint={t("set.highSpeed.hint")}
           checked={s.allowHighSpeed}
           onchange={(v) => api.updateSettings({ allowHighSpeed: v })} />
+      {/if}
+      {#if win11}
+        <Toggle
+          id="set-win11"
+          label={t("set.win11")}
+          hint={win11Hint}
+          checked={win11.on}
+          disabled={win11.blocked !== null || win11.switching}
+          onchange={setWin11Camera} />
       {/if}
     </div>
   </section>

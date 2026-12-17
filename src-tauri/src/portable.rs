@@ -7,17 +7,19 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::Duration;
 
-use windows::Win32::Foundation::{CloseHandle, WAIT_OBJECT_0};
+use windows::Win32::Foundation::{CloseHandle, ERROR_CANCELLED, WAIT_OBJECT_0};
 use windows::Win32::System::Threading::{
     GetExitCodeProcess, INFINITE, OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject,
 };
 use windows::Win32::UI::Shell::{SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW};
 use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
-use windows::core::{HSTRING, PCWSTR, w};
+use windows::core::{HRESULT, HSTRING, PCWSTR, w};
 
 /// Its presence next to the exe turns the portable mode on.
 pub const MARKER: &str = "portable.txt";
-/// `Plugcam.exe --camera register|unregister`: what the elevated copy of the app does.
+/// `Plugcam.exe --camera register|unregister|use-mf|use-directshow`: what the elevated copy of
+/// the app does. The first two (un)register the DirectShow camera of a portable build; the last
+/// two swap the machine-wide camera between Media Foundation (Windows 11) and DirectShow.
 pub const CAMERA_ARG: &str = "--camera";
 /// `--wait-pid <pid>`: the updated app waits for the old one to exit before starting.
 pub const WAIT_PID_ARG: &str = "--wait-pid";
@@ -48,7 +50,14 @@ pub fn handle_args() -> Option<i32> {
     let args: Vec<String> = std::env::args().collect();
     let value = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1));
     if let Some(action) = value(CAMERA_ARG) {
-        return Some(match run_regsvr32(action == "unregister") {
+        let result = match action.as_str() {
+            "register" => run_regsvr32(false),
+            "unregister" => run_regsvr32(true),
+            "use-mf" => use_media_foundation(),
+            "use-directshow" => use_directshow(),
+            other => Err(format!("unknown camera action {other}")),
+        };
+        return Some(match result {
             Ok(()) => 0,
             Err(e) => {
                 log::error!("camera {action}: {e}");
@@ -84,33 +93,108 @@ fn camera_dlls() -> Result<(PathBuf, Option<PathBuf>), String> {
     Ok((x64, x86))
 }
 
-/// Registers or removes "Plugcam Camera"; needs administrator rights.
-fn run_regsvr32(unregister: bool) -> Result<(), String> {
-    let (x64, x86) = camera_dlls()?;
+fn system_regsvr32(wow64: bool) -> PathBuf {
     let windir = std::env::var_os("SystemRoot").map(PathBuf::from).unwrap_or_else(|| r"C:\Windows".into());
-    let mut jobs = vec![(windir.join(r"System32\regsvr32.exe"), x64)];
-    if let Some(x86) = x86 {
-        jobs.push((windir.join(r"SysWOW64\regsvr32.exe"), x86));
-    }
-    for (regsvr32, dll) in jobs {
-        let mut cmd = std::process::Command::new(&regsvr32);
-        cmd.arg("/s");
-        if unregister {
-            cmd.arg("/u");
-        }
-        let status = cmd.arg(&dll).status().map_err(|e| format!("{}: {e}", regsvr32.display()))?;
-        if !status.success() {
-            return Err(format!("regsvr32 {} failed ({status})", dll.display()));
-        }
-    }
-    Ok(())
+    windir.join(if wow64 { r"SysWOW64\regsvr32.exe" } else { r"System32\regsvr32.exe" })
 }
 
-/// Starts this exe as administrator to register (or remove) the camera and waits for it.
-/// Windows shows its consent prompt; saying no is an error too.
-pub fn set_camera_registered(on: bool) -> Result<(), String> {
+fn regsvr32(exe: &Path, dll: &Path, unregister: bool) -> Result<(), String> {
+    let mut cmd = std::process::Command::new(exe);
+    cmd.arg("/s");
+    if unregister {
+        cmd.arg("/u");
+    }
+    let status = cmd.arg(dll).status().map_err(|e| format!("{}: {e}", exe.display()))?;
+    if status.success() { Ok(()) } else { Err(format!("regsvr32 {} failed ({status})", dll.display())) }
+}
+
+/// Registers or removes the DirectShow "Plugcam Camera" (64-bit, and 32-bit when shipped);
+/// needs administrator rights.
+fn run_regsvr32(unregister: bool) -> Result<(), String> {
+    let (x64, x86) = camera_dlls()?;
+    regsvr32(&system_regsvr32(false), &x64, unregister)?;
+    match x86 {
+        Some(x86) => regsvr32(&system_regsvr32(true), &x86, unregister),
+        None => Ok(()),
+    }
+}
+
+/// Registers the Media Foundation source, then removes the DirectShow camera: the registry
+/// then says Media Foundation (see `vcam::mode`). A failure puts DirectShow back.
+fn use_media_foundation() -> Result<(), String> {
+    let mf = crate::vcam_mf::locate_mf_dll().ok_or_else(|| format!("{} not found", crate::vcam_mf::MF_DLL_NAME))?;
+    regsvr32(&system_regsvr32(false), &mf, false)?;
+    run_regsvr32(true).inspect_err(|_| {
+        let _ = run_regsvr32(false);
+        let _ = unregister_media_foundation();
+    })
+}
+
+/// The registration steps of a swap to DirectShow, so the rollback order can be tested.
+trait DirectShowSwap {
+    fn register_directshow(&mut self) -> Result<(), String>;
+    fn unregister_directshow(&mut self) -> Result<(), String>;
+    fn unregister_media_foundation(&mut self) -> Result<(), String>;
+    fn register_media_foundation(&mut self, dll: &Path) -> Result<(), String>;
+}
+
+struct SystemSwap;
+
+impl DirectShowSwap for SystemSwap {
+    fn register_directshow(&mut self) -> Result<(), String> {
+        run_regsvr32(false)
+    }
+    fn unregister_directshow(&mut self) -> Result<(), String> {
+        run_regsvr32(true)
+    }
+    fn unregister_media_foundation(&mut self) -> Result<(), String> {
+        unregister_media_foundation()
+    }
+    fn register_media_foundation(&mut self, dll: &Path) -> Result<(), String> {
+        regsvr32(&system_regsvr32(false), dll, false)
+    }
+}
+
+/// Registers the DirectShow camera, then removes the Media Foundation source. A failure puts
+/// the machine back as it was: DirectShow is removed again and the Media Foundation source, when
+/// one was registered, is re-registered from its previous path.
+fn use_directshow() -> Result<(), String> {
+    swap_to_directshow_with(&mut SystemSwap, crate::vcam_mf::mf_registered_path())
+}
+
+fn swap_to_directshow_with(steps: &mut impl DirectShowSwap, previous_mf: Option<PathBuf>) -> Result<(), String> {
+    steps.register_directshow().inspect_err(|_| {
+        let _ = steps.unregister_directshow();
+    })?;
+    steps.unregister_media_foundation().inspect_err(|_| {
+        let _ = steps.unregister_directshow();
+        if let Some(path) = &previous_mf {
+            let _ = steps.register_media_foundation(path);
+        }
+    })
+}
+
+/// Runs the source's own unregistration from the path it was registered at, then makes sure
+/// its CLSID key is gone even when that file has been deleted.
+fn unregister_media_foundation() -> Result<(), String> {
+    let unregistered = match crate::vcam_mf::mf_registered_path() {
+        Some(path) => regsvr32(&system_regsvr32(false), &path, true),
+        None => Ok(()),
+    };
+    crate::vcam_mf::delete_mf_clsid()?;
+    unregistered
+}
+
+enum Elevated {
+    Done,
+    Cancelled,
+}
+
+/// Starts this exe as administrator with `--camera <action>` and waits for it. Windows shows
+/// its consent prompt; declining it is `Cancelled`.
+fn run_elevated_camera(action: &str) -> Result<Elevated, String> {
     let file = HSTRING::from(exe_path().as_os_str());
-    let params = HSTRING::from(format!("{CAMERA_ARG} {}", if on { "register" } else { "unregister" }));
+    let params = HSTRING::from(format!("{CAMERA_ARG} {action}"));
     let mut info = SHELLEXECUTEINFOW {
         cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
         fMask: SEE_MASK_NOCLOSEPROCESS,
@@ -121,17 +205,49 @@ pub fn set_camera_registered(on: bool) -> Result<(), String> {
         ..Default::default()
     };
     unsafe {
-        ShellExecuteExW(&mut info).map_err(|e| e.message())?;
+        if let Err(e) = ShellExecuteExW(&mut info) {
+            return if e.code() == HRESULT::from_win32(ERROR_CANCELLED.0) {
+                Ok(Elevated::Cancelled)
+            } else {
+                Err(e.message())
+            };
+        }
         let process = info.hProcess;
         let waited = WaitForSingleObject(process, INFINITE);
         let mut code = 1u32;
         let _ = GetExitCodeProcess(process, &mut code);
         let _ = CloseHandle(process);
         if waited != WAIT_OBJECT_0 || code != 0 {
-            return Err(format!("camera registration failed (exit code {code})"));
+            return Err(format!("camera {action} failed (exit code {code})"));
         }
     }
-    Ok(())
+    Ok(Elevated::Done)
+}
+
+/// Starts this exe as administrator to register (or remove) the camera and waits for it.
+/// Windows shows its consent prompt; saying no is an error too.
+pub fn set_camera_registered(on: bool) -> Result<(), String> {
+    match run_elevated_camera(if on { "register" } else { "unregister" })? {
+        Elevated::Done => Ok(()),
+        Elevated::Cancelled => Err("the administrator prompt was declined".into()),
+    }
+}
+
+/// How asking for a camera mode change ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SwitchOutcome {
+    Switched,
+    /// The user declined the administrator prompt: nothing changed.
+    Cancelled,
+}
+
+/// Swaps the machine-wide camera between Media Foundation (`use_mf`) and DirectShow, with one
+/// administrator prompt. Waits for the helper.
+pub fn switch_camera_mode(use_mf: bool) -> Result<SwitchOutcome, String> {
+    Ok(match run_elevated_camera(if use_mf { "use-mf" } else { "use-directshow" })? {
+        Elevated::Done => SwitchOutcome::Switched,
+        Elevated::Cancelled => SwitchOutcome::Cancelled,
+    })
 }
 
 /// Replaces the app's files with the ones in `zip` (the portable release) and starts the new
@@ -244,6 +360,67 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    /// Records every registration step; fails the ones named in `failing`.
+    struct FakeSwap {
+        calls: Vec<String>,
+        failing: &'static [&'static str],
+    }
+
+    impl FakeSwap {
+        fn step(&mut self, name: &str) -> Result<(), String> {
+            self.calls.push(name.to_string());
+            if self.failing.contains(&name) { Err(format!("{name} failed")) } else { Ok(()) }
+        }
+    }
+
+    impl DirectShowSwap for FakeSwap {
+        fn register_directshow(&mut self) -> Result<(), String> {
+            self.step("register-directshow")
+        }
+        fn unregister_directshow(&mut self) -> Result<(), String> {
+            self.step("unregister-directshow")
+        }
+        fn unregister_media_foundation(&mut self) -> Result<(), String> {
+            self.step("unregister-mf")
+        }
+        fn register_media_foundation(&mut self, dll: &Path) -> Result<(), String> {
+            self.step(&format!("register-mf {}", dll.display()))
+        }
+    }
+
+    #[test]
+    fn directshow_register_failure_removes_directshow_and_leaves_media_foundation_alone() {
+        let mut swap = FakeSwap { calls: vec![], failing: &["register-directshow"] };
+        let result = swap_to_directshow_with(&mut swap, Some(PathBuf::from("mf.dll")));
+        assert!(result.is_err());
+        assert_eq!(swap.calls, ["register-directshow", "unregister-directshow"]);
+    }
+
+    #[test]
+    fn media_foundation_unregister_failure_rolls_directshow_back_and_restores_media_foundation() {
+        let mut swap = FakeSwap { calls: vec![], failing: &["unregister-mf"] };
+        let result = swap_to_directshow_with(&mut swap, Some(PathBuf::from("mf.dll")));
+        assert_eq!(result, Err("unregister-mf failed".to_string()));
+        assert_eq!(
+            swap.calls,
+            ["register-directshow", "unregister-mf", "unregister-directshow", "register-mf mf.dll"]
+        );
+    }
+
+    #[test]
+    fn media_foundation_unregister_failure_without_a_previous_path_only_removes_directshow() {
+        let mut swap = FakeSwap { calls: vec![], failing: &["unregister-mf"] };
+        assert!(swap_to_directshow_with(&mut swap, None).is_err());
+        assert_eq!(swap.calls, ["register-directshow", "unregister-mf", "unregister-directshow"]);
+    }
+
+    #[test]
+    fn a_swap_to_directshow_registers_it_and_unregisters_media_foundation_without_rollback() {
+        let mut swap = FakeSwap { calls: vec![], failing: &[] };
+        assert_eq!(swap_to_directshow_with(&mut swap, Some(PathBuf::from("mf.dll"))), Ok(()));
+        assert_eq!(swap.calls, ["register-directshow", "unregister-mf"]);
     }
 
     #[test]

@@ -194,6 +194,26 @@ export type UsbPhoneBrand = "samsung" | "xiaomi" | "google" | "onePlus" | "motor
 /** The system Plugcam runs on; a few texts and setup steps differ. */
 export type Os = "windows" | "linux";
 
+/** Why the Windows 11 camera cannot be switched on from this copy of Plugcam. */
+export type Win11CameraBlocked = "portable" | "userInstall";
+
+/** What went wrong with the Windows 11 camera, until the next attempt. */
+export type Win11CameraError =
+  /** Windows refused the camera: its camera privacy setting is off. */
+  | { kind: "privacyDenied" }
+  | { kind: "activationFailed"; detail: string }
+  | { kind: "switchFailed"; detail: string };
+
+/** The Windows 11 camera setting. */
+export interface Win11CameraState {
+  /** The machine-wide camera mode is the Windows 11 (Media Foundation) camera. */
+  on: boolean;
+  /** The administrator prompt or the registration is in progress. */
+  switching: boolean;
+  blocked: Win11CameraBlocked | null;
+  error: Win11CameraError | null;
+}
+
 export interface Snapshot {
   settings: Settings;
   cameraOn: boolean;
@@ -247,6 +267,8 @@ export interface Snapshot {
   portable: boolean;
   /** Portable only: "Plugcam Camera" still has to be added to Windows. */
   cameraMissing: boolean;
+  /** The Windows 11 camera setting; absent on Windows 10 and Linux. */
+  win11Camera?: Win11CameraState | null;
   mica: boolean;
   os: Os;
   /** A phone's maker seen over USB while no phone works yet; only looked up with the window open. */
@@ -280,6 +302,11 @@ export const setWizardOpen = (open: boolean) => invoke<void>("set_wizard_open", 
 /** How wide the picture is shown, in physical pixels, so no wider JPEGs are made. */
 export const setPreviewWidth = (width: number) => invoke<void>("set_preview_width", { width });
 export const setCameraRegistered = (on: boolean) => invoke<void>("set_camera_registered", { on });
+/** One administrator prompt; resolves when the camera mode changed or the prompt was declined. */
+export const setWin11Camera = (on: boolean) => invoke<void>("set_win11_camera", { on });
+/** Creates the Windows 11 camera again after it failed to start. */
+export const retryWin11Camera = () => invoke<void>("retry_win11_camera");
+export const openCameraPrivacySettings = () => invoke<void>("open_camera_privacy_settings");
 export const selectPhone = (serial: string | null) => invoke<void>("select_phone", { serial });
 /** A new QR code for pairing over Wi-Fi, as SVG. */
 export const wifiQrStart = () => invoke<string>("wifi_qr_start");

@@ -1,7 +1,8 @@
-//! "Plugcam Camera": the DirectShow virtual camera from our Softcam fork (`vcam/`).
+//! "Plugcam Camera" on Windows: the classic DirectShow camera from our Softcam fork (`vcam/`),
+//! or, on installed Windows 11, the Media Foundation camera in `vcam_mf`.
 //!
-//! The DLL is loaded at runtime so the same binary works whether it sits next to the
-//! exe (installed app) or in `vcam/dist` (development). Registration with regsvr32 is
+//! The DirectShow DLL is loaded at runtime so the same binary works whether it sits next to
+//! the exe (installed app) or in `vcam/dist` (development). Registration with regsvr32 is
 //! done by the installer; this module only feeds frames through the sender API.
 
 use std::ffi::c_void;
@@ -9,6 +10,9 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use libloading::Library;
+
+pub use crate::vcam_mf::{is_win11, mf_dll_machine_wide};
+use crate::vcam_mf::{self, MfCamera};
 
 type CreateCamera = unsafe extern "C" fn(width: i32, height: i32, framerate: f32) -> *mut c_void;
 type DeleteCamera = unsafe extern "C" fn(camera: *mut c_void);
@@ -34,6 +38,39 @@ pub enum VcamError {
     Busy,
     #[error("{0}")]
     NotFound(String),
+    #[error("the Windows 11 camera is not available on this PC")]
+    Unsupported,
+    #[error("{0}")]
+    Setup(String),
+    /// Windows refused the camera for this user, e.g. the camera privacy setting is off.
+    #[error("{stage}: access denied (0x{hresult:08X})")]
+    AccessDenied { stage: &'static str, hresult: u32 },
+    #[error("{stage} failed (0x{hresult:08X})")]
+    Mf { stage: &'static str, hresult: u32 },
+}
+
+impl VcamError {
+    pub fn is_access_denied(&self) -> bool {
+        matches!(self, Self::AccessDenied { .. })
+    }
+}
+
+/// Which camera Windows shows for "Plugcam Camera".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CameraMode {
+    DirectShow,
+    MediaFoundation,
+}
+
+/// The machine-wide camera mode: Media Foundation exactly when its source is registered and the
+/// DirectShow one is not, on an installed Windows 11. Read from the 64-bit HKLM registry, so
+/// every user of the PC sees the same mode.
+pub fn mode() -> CameraMode {
+    mode_for(is_win11() && !crate::portable::is_portable(), vcam_mf::mf_clsid_registered(), vcam_mf::dshow_clsid_registered())
+}
+
+fn mode_for(supported: bool, mf_registered: bool, dshow_registered: bool) -> CameraMode {
+    if supported && mf_registered && !dshow_registered { CameraMode::MediaFoundation } else { CameraMode::DirectShow }
 }
 
 /// The camera DLL: bundled, `PLUGCAM_VCAM_DLL`, or the development build in `vcam/dist`.
@@ -41,14 +78,35 @@ pub fn locate() -> Result<std::path::PathBuf, VcamError> {
     crate::resources::vcam_dll().ok_or_else(|| VcamError::NotFound("plugcam_cam.dll not found".into()))
 }
 
-/// Path of the registered camera DLL, if the camera is installed.
+/// Path of the registered camera DLL of the current mode, if the camera is installed.
 pub fn installed() -> Option<String> {
-    crate::platform::vcam_registered_path()
+    installed_for(mode(), vcam_mf::mf_registered_path, crate::platform::vcam_registered_path)
 }
 
-/// A live virtual camera. Frames are 24-bit BGR, rows top to bottom, no padding.
-/// The camera disappears for client apps when this is dropped.
+fn installed_for(
+    mode: CameraMode,
+    mf_path: impl FnOnce() -> Option<std::path::PathBuf>,
+    dshow_path: impl FnOnce() -> Option<String>,
+) -> Option<String> {
+    match mode {
+        CameraMode::MediaFoundation => mf_path().map(|p| p.display().to_string()),
+        CameraMode::DirectShow => dshow_path(),
+    }
+}
+
+/// A live virtual camera. The DirectShow camera takes 24-bit BGR frames and disappears for
+/// client apps when dropped; the Media Foundation one takes NV12, stays registered while the
+/// app runs (`persistent`) and shows black when `park`ed. Rows run top to bottom, no padding.
 pub struct VirtualCamera {
+    backend: Backend,
+}
+
+enum Backend {
+    DirectShow(DshowCamera),
+    Mf(MfCamera),
+}
+
+struct DshowCamera {
     handle: *mut c_void,
     width: u32,
     height: u32,
@@ -60,15 +118,24 @@ pub struct VirtualCamera {
 }
 
 // The sender API has no thread affinity; we only ever use a camera from one thread at a time.
-unsafe impl Send for VirtualCamera {}
+unsafe impl Send for DshowCamera {}
+
+impl Drop for DshowCamera {
+    fn drop(&mut self) {
+        unsafe { (self.delete)(self.handle) }
+    }
+}
 
 impl VirtualCamera {
     pub fn format(&self) -> crate::frame::PixelFormat {
-        crate::frame::PixelFormat::Bgr24
+        match self.backend {
+            Backend::DirectShow(_) => crate::frame::PixelFormat::Bgr24,
+            Backend::Mf(_) => crate::frame::PixelFormat::Nv12,
+        }
     }
 
-    /// Creates the camera with a fixed size. Framerate 0 means "every frame is pushed
-    /// out as soon as `send_frame` is called", which is what a live source wants.
+    /// Creates the DirectShow camera with a fixed size. Framerate 0 means "every frame is
+    /// pushed out as soon as `send_frame` is called", which is what a live source wants.
     pub fn create(dll: &Path, width: u32, height: u32) -> Result<Self, VcamError> {
         if width == 0 || height == 0 || !width.is_multiple_of(4) || !height.is_multiple_of(4) {
             return Err(VcamError::BadSize(width, height));
@@ -86,38 +153,77 @@ impl VirtualCamera {
                 (!handle.is_null()).then_some(handle)
             })
             .ok_or(VcamError::Busy)?;
-            Ok(Self { handle, width, height, delete, send, is_connected, _lib: lib })
+            let camera = DshowCamera { handle, width, height, delete, send, is_connected, _lib: lib };
+            Ok(Self { backend: Backend::DirectShow(camera) })
         }
     }
 
+    /// Creates the Windows 11 camera, offering apps `width`x`height` at `fps` first.
+    pub fn create_mf(width: u32, height: u32, fps: u32) -> Result<Self, VcamError> {
+        Ok(Self { backend: Backend::Mf(MfCamera::create(width, height, fps)?) })
+    }
+
     pub fn width(&self) -> u32 {
-        self.width
+        match &self.backend {
+            Backend::DirectShow(c) => c.width,
+            Backend::Mf(c) => c.width(),
+        }
     }
 
     pub fn height(&self) -> u32 {
-        self.height
+        match &self.backend {
+            Backend::DirectShow(c) => c.height,
+            Backend::Mf(c) => c.height(),
+        }
     }
 
     /// Byte length `send_frame` expects.
     pub fn frame_len(&self) -> usize {
-        self.width as usize * self.height as usize * 3
+        match &self.backend {
+            Backend::DirectShow(c) => c.width as usize * c.height as usize * 3,
+            Backend::Mf(c) => c.frame_len(),
+        }
     }
 
-    /// Publishes one BGR frame. Panics if the buffer size does not match the camera.
-    pub fn send_frame(&self, bgr: &[u8]) {
-        assert_eq!(bgr.len(), self.frame_len(), "frame size does not match the camera");
-        unsafe { (self.send)(self.handle, bgr.as_ptr().cast()) }
+    /// Publishes one frame in `format()`. The DirectShow camera panics if the buffer size does
+    /// not match the camera.
+    pub fn send_frame(&self, frame: &[u8]) {
+        match &self.backend {
+            Backend::DirectShow(c) => {
+                assert_eq!(frame.len(), self.frame_len(), "frame size does not match the camera");
+                unsafe { (c.send)(c.handle, frame.as_ptr().cast()) }
+            }
+            Backend::Mf(c) => c.send_frame(frame),
+        }
     }
 
     /// True while some application has the camera open.
     pub fn is_connected(&self) -> bool {
-        unsafe { (self.is_connected)(self.handle) }
+        match &self.backend {
+            Backend::DirectShow(c) => unsafe { (c.is_connected)(c.handle) },
+            Backend::Mf(c) => c.is_connected(),
+        }
     }
-}
 
-impl Drop for VirtualCamera {
-    fn drop(&mut self) {
-        unsafe { (self.delete)(self.handle) }
+    /// The camera outlives the camera being on: the app keeps it and `park`s it in between.
+    pub fn persistent(&self) -> bool {
+        matches!(self.backend, Backend::Mf(_))
+    }
+
+    /// A persistent camera shows black to the apps that have it open until the next frame.
+    pub fn park(&self) {
+        if let Backend::Mf(c) = &self.backend {
+            c.park();
+        }
+    }
+
+    /// A persistent camera offers `width`x`height` at `fps` to apps that open it from now on.
+    /// `false` when this camera cannot change or does not offer the mode.
+    pub fn set_preferred(&mut self, width: u32, height: u32, fps: u32) -> bool {
+        match &mut self.backend {
+            Backend::Mf(c) => c.set_preferred(width, height, fps),
+            Backend::DirectShow(_) => false,
+        }
     }
 }
 
@@ -145,6 +251,31 @@ mod tests {
         CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize,
         IClassFactory,
     };
+
+    #[test]
+    fn a_registered_media_foundation_source_with_a_missing_file_is_media_foundation_mode_and_not_installed() {
+        let missing = std::env::temp_dir().join("plugcam-no-such-dir").join("plugcam_mf_missing.dll");
+        let (registered, file) = vcam_mf::mf_registration(Some(missing.display().to_string()));
+        assert!(registered, "the CLSID is in the registry");
+        assert_eq!(file, None, "the file is not on disk");
+        let mode = mode_for(true, registered, false);
+        assert_eq!(mode, CameraMode::MediaFoundation);
+        let dshow = || -> Option<String> { panic!("DirectShow must not be consulted in Media Foundation mode") };
+        assert_eq!(installed_for(mode, || file, dshow), None);
+    }
+
+    #[test]
+    fn camera_mode_is_media_foundation_only_when_supported_registered_and_directshow_is_not() {
+        assert_eq!(mode_for(true, true, false), CameraMode::MediaFoundation);
+        assert_eq!(mode_for(true, true, true), CameraMode::DirectShow);
+        assert_eq!(mode_for(true, false, false), CameraMode::DirectShow);
+        assert_eq!(mode_for(false, true, false), CameraMode::DirectShow);
+    }
+
+    #[test]
+    fn an_unregistered_media_foundation_source_is_not_registered() {
+        assert_eq!(vcam_mf::mf_registration(None), (false, None));
+    }
     use windows::core::{GUID, HRESULT, IUnknown, Interface};
 
     /// Tests that touch the global `Plugcam Camera/SharedMemory` kernel object must not overlap.

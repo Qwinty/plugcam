@@ -200,6 +200,9 @@ pub fn run() {
             set_preview_width,
             open_url,
             set_camera_registered,
+            set_win11_camera,
+            retry_win11_camera,
+            open_camera_privacy_settings,
             select_phone,
             wifi_qr_start,
             wifi_qr_wait,
@@ -428,6 +431,27 @@ fn set_preview_width(c: Ctl, width: u32) {
 async fn set_camera_registered(c: Ctl<'_>, on: bool) -> Result<(), String> {
     let c = c.inner().clone();
     tauri::async_runtime::spawn_blocking(move || c.set_camera_registered(on)).await.map_err(|e| e.to_string())?
+}
+
+/// Windows 11: switches "Plugcam Camera" between the Media Foundation and the classic camera,
+/// behind one administrator prompt. Declining the prompt changes nothing and is not an error.
+#[tauri::command]
+async fn set_win11_camera(c: Ctl<'_>, on: bool) -> Result<(), String> {
+    let c = c.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || c.set_win11_camera(on)).await.map_err(|e| e.to_string())?
+}
+
+/// Creates the Windows 11 camera again after it failed to start.
+#[tauri::command]
+async fn retry_win11_camera(c: Ctl<'_>) -> Result<(), String> {
+    let c = c.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || c.retry_win11_camera()).await.map_err(|e| e.to_string())?
+}
+
+/// Opens Windows' camera privacy page.
+#[tauri::command]
+fn open_camera_privacy_settings(c: Ctl) -> Result<(), String> {
+    c.open_camera_privacy_settings()
 }
 
 #[tauri::command]

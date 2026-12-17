@@ -22,6 +22,17 @@ pub fn set_camera_registered(_on: bool) -> Result<(), String> {
     Err("not supported on Linux".into())
 }
 
+/// How asking for a camera mode change ended (Windows only; here it always fails).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SwitchOutcome {
+    Switched,
+    Cancelled,
+}
+
+pub fn switch_camera_mode(_use_mf: bool) -> Result<SwitchOutcome, String> {
+    Err("not supported on Linux".into())
+}
+
 pub fn install_update(_zip: &[u8]) -> Result<(), String> {
     Err("portable updates are Windows-only".into())
 }

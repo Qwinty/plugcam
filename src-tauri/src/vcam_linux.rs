@@ -266,6 +266,48 @@ impl VirtualCamera {
     pub fn is_connected(&self) -> bool {
         true
     }
+
+    /// Only the Windows 11 camera outlives the camera being on.
+    pub fn persistent(&self) -> bool {
+        false
+    }
+
+    pub fn park(&self) {}
+
+    pub fn set_preferred(&mut self, _width: u32, _height: u32, _fps: u32) -> bool {
+        false
+    }
+
+    /// The Windows 11 camera does not exist here.
+    pub fn create_mf(_width: u32, _height: u32, _fps: u32) -> Result<Self, VcamError> {
+        Err(VcamError::NotFound("the Windows 11 camera is Windows-only".into()))
+    }
+}
+
+/// Same names as the Windows module; Linux has the one camera.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CameraMode {
+    DirectShow,
+    MediaFoundation,
+}
+
+pub fn mode() -> CameraMode {
+    CameraMode::DirectShow
+}
+
+pub fn is_win11() -> bool {
+    false
+}
+
+pub fn mf_dll_machine_wide() -> bool {
+    false
+}
+
+impl VcamError {
+    /// Only Windows can deny camera access.
+    pub fn is_access_denied(&self) -> bool {
+        false
+    }
 }
 
 /// Converts top-down BGR24 to I420 (BT.601 limited range) into `out`, which must be

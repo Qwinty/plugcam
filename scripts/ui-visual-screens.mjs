@@ -28,6 +28,12 @@ export const SCREENS = [
     'aside select:has(option[value="unprocessed"])',
   ], scroll: '[data-testid="mic-gain"]',
     shots: [{ name: "settings-video-auto", selector: "aside .section:has(.card)", width: 980 }] },
+  { name: "settings-video-win11-off", fixture: "win11Off", ready: "#set-win11:not(:disabled):not(:checked)",
+    scroll: "aside .section:has(#set-win11)" },
+  { name: "settings-video-win11-on", fixture: "win11On", ready: "#set-win11:not(:disabled):checked",
+    scroll: "aside .section:has(#set-win11)" },
+  { name: "settings-video-win11-portable", fixture: "win11Portable", ready: "#set-win11:disabled:not(:checked)",
+    scroll: "aside .section:has(#set-win11)" },
   { name: "phones-qr", fixture: "base", click: ["aside header .icon-btn", "aside header .phone"], ready: ".qr svg", scroll: "aside .section:has(.seg)",
     shots: [{ name: "phones-list", selector: "aside header", width: 980 }] },
   { name: "phones-code", click: ".seg button:nth-child(2)", ready: "input.code", scroll: "aside .section:has(.seg)" },
@@ -122,6 +128,28 @@ export const FIXTURES = {
       micOn: true,
       mic: { ...base.mic, supported: true, status: { kind: "live" }, device: cable, devices: [cable], backend: "wasapi" },
     };
+  },
+  /**
+   * An installed Windows 11 PC on the classic camera.
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  win11Off(base) {
+    return { ...base, portable: false, win11Camera: { on: false, switching: false, blocked: null, error: null } };
+  },
+  /**
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  win11On(base) {
+    return { ...FIXTURES.win11Off(base), win11Camera: { on: true, switching: false, blocked: null, error: null } };
+  },
+  /**
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  win11Portable(base) {
+    return { ...base, portable: true, win11Camera: { on: false, switching: false, blocked: "portable", error: null } };
   },
   /**
    * @param {import("../app/src/lib/api.ts").Snapshot} base

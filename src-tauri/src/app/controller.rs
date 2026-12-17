@@ -25,7 +25,8 @@ use crate::scrcpy::cameras::{self, CameraInfo, CaptureMode, FpsOption};
 use crate::scrcpy::protocol::{Codec, ControlMessage};
 use crate::scrcpy::{server, zoom};
 use crate::settings::{OUTPUT_ASPECTS, OutputAspect, Settings, TIERS, WifiPhone, follow_crop};
-use crate::vcam::{self, VirtualCamera};
+use crate::portable::SwitchOutcome;
+use crate::vcam::{self, CameraMode, VirtualCamera};
 use crate::vmic::{self, Backend, CableKind, InstallOutcome, MicDevice, VirtualMic, VmicError};
 use crate::wifi::{self, QrPairing};
 use super::i18n;
@@ -75,6 +76,81 @@ pub struct MicView {
     pub devices: Vec<MicDevice>,
     pub backend: Option<Backend>,
     pub install: MicInstall,
+}
+
+/// Why the Windows 11 camera cannot be switched on from this copy of Plugcam.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Win11CameraBlocked {
+    /// The portable ZIP: the Frame Server cannot load a DLL from wherever the folder is.
+    Portable,
+    /// Installed outside `Program Files`, where `LOCAL SERVICE` cannot read the DLL.
+    UserInstall,
+}
+
+/// What went wrong with the Windows 11 camera, until the next attempt.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Win11CameraError {
+    /// Windows refused the camera (the camera privacy setting is off).
+    PrivacyDenied,
+    ActivationFailed { detail: String },
+    SwitchFailed { detail: String },
+}
+
+/// The Windows 11 camera toggle. Absent (`None` in the snapshot) on Windows 10 and Linux.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Win11CameraState {
+    /// The machine-wide camera mode is Media Foundation.
+    pub on: bool,
+    /// The administrator prompt or the registration is in progress.
+    pub switching: bool,
+    pub blocked: Option<Win11CameraBlocked>,
+    pub error: Option<Win11CameraError>,
+}
+
+/// What decides whether and how the Windows 11 camera is offered.
+struct Win11Env {
+    is_win11: bool,
+    portable: bool,
+    machine_wide_dll: bool,
+    media_foundation_mode: bool,
+}
+
+impl Win11Env {
+    fn probe() -> Self {
+        Self {
+            is_win11: vcam::is_win11(),
+            portable: portable::is_portable(),
+            machine_wide_dll: vcam::mf_dll_machine_wide(),
+            media_foundation_mode: vcam::mode() == CameraMode::MediaFoundation,
+        }
+    }
+
+    fn state(&self) -> Option<Win11CameraState> {
+        let blocked = if self.portable {
+            Some(Win11CameraBlocked::Portable)
+        } else if !self.machine_wide_dll {
+            Some(Win11CameraBlocked::UserInstall)
+        } else {
+            None
+        };
+        self.is_win11.then_some(Win11CameraState {
+            on: self.media_foundation_mode,
+            switching: false,
+            blocked,
+            error: None,
+        })
+    }
+}
+
+fn win11_error(error: &vcam::VcamError) -> Win11CameraError {
+    if error.is_access_denied() {
+        Win11CameraError::PrivacyDenied
+    } else {
+        Win11CameraError::ActivationFailed { detail: error.to_string() }
+    }
 }
 
 /// What the window needs to draw itself. Sent whole on every change (it is small).
@@ -142,6 +218,8 @@ pub struct Snapshot {
     pub portable: bool,
     /// The virtual camera still has to be registered on Windows or created on Linux.
     pub camera_missing: bool,
+    /// The Windows 11 camera setting; `None` where it does not exist (Windows 10, Linux).
+    pub win11_camera: Option<Win11CameraState>,
     pub mica: bool,
     /// The UI language in use: the setting, else the one matching Windows.
     pub language: String,
@@ -346,6 +424,13 @@ struct State {
     zoom_range: Option<(f32, f32)>,
     problem: Option<String>,
     camera_missing: bool,
+    /// The Windows 11 camera toggle; `None` where it does not exist.
+    win11: Option<Win11CameraState>,
+    /// The persistent (Media Foundation) camera while no pipeline has it: it stays registered
+    /// with Windows for the app's lifetime and shows black until the next camera-on.
+    parked_vcam: Option<VirtualCamera>,
+    /// The running pipeline was given a virtual camera, so stopping it must hand one back.
+    pipeline_camera: bool,
     usb_vendor: Option<UsbPhoneBrand>,
     notice: Option<Notice>,
     last_sent: Option<Snapshot>,
@@ -418,6 +503,8 @@ impl Controller {
         let adb = Adb::locate().map_err(|e| log::error!("{e}")).ok();
         let server_file = server::server_file().map_err(|e| e.to_string());
         let camera_missing = vcam::installed().is_none();
+        let win11 = Win11Env::probe().state();
+        let park_at_start = vcam::mode() == CameraMode::MediaFoundation && win11.as_ref().is_some_and(|w| w.blocked.is_none());
         let problem = if adb.is_none() {
             Some(adb_missing_message(platform::OS, resources::bundled_dir().as_deref()))
         } else if let Err(e) = &server_file {
@@ -474,6 +561,9 @@ impl Controller {
                 zoom_range: None,
                 problem,
                 camera_missing,
+                win11,
+                parked_vcam: None,
+                pipeline_camera: false,
                 usb_vendor: None,
                 notice: None,
                 last_sent: None,
@@ -513,7 +603,44 @@ impl Controller {
             .unwrap();
         let c = this.clone();
         std::thread::Builder::new().name("devices".into()).spawn(move || c.watch_devices(device_rx)).unwrap();
+        if park_at_start {
+            // Off the starting thread: Windows can take a moment to activate the camera.
+            let c = this.clone();
+            std::thread::Builder::new().name("vcam-park".into()).spawn(move || c.park_at_start()).unwrap();
+        }
         this
+    }
+
+    /// The Windows 11 camera lives as long as the app, from the start on, so apps see it before
+    /// the phone camera is turned on. A failure is shown in the Windows 11 camera setting.
+    fn park_at_start(&self) {
+        let _lifecycle = self.lifecycle.lock().unwrap();
+        {
+            let st = self.state.lock().unwrap();
+            // A camera turned on first brings its own, which is parked when it turns off.
+            if st.parked_vcam.is_some() || st.camera_on {
+                return;
+            }
+        }
+        let result = self.create_parked_camera();
+        let mut st = self.state.lock().unwrap();
+        if let Some(win11) = st.win11.as_mut() {
+            win11.error = result.err();
+        }
+        self.publish(&mut st);
+    }
+
+    /// Creates the Windows 11 camera and parks it. The caller holds `lifecycle`.
+    fn create_parked_camera(&self) -> Result<(), Win11CameraError> {
+        let size = {
+            let st = self.state.lock().unwrap();
+            (st.settings.vcam_width, st.settings.vcam_height)
+        };
+        let mut host = ControllerRebuild::new(self);
+        park_new_camera(&mut host, size).map_err(|detail| {
+            log::error!("creating the Windows 11 camera: {detail}");
+            host.error.take().unwrap_or(Win11CameraError::ActivationFailed { detail })
+        })
     }
 
     pub fn snapshot(&self) -> Snapshot {
@@ -691,6 +818,7 @@ impl Controller {
             usb_vendor: st.usb_vendor,
             portable: portable::is_portable(),
             camera_missing: st.camera_missing,
+            win11_camera: st.win11.clone(),
             mica: self.mica,
             language: i18n::resolve(st.settings.language.as_deref(), &self.system_locale).into(),
             system_language: i18n::resolve(None, &self.system_locale).into(),
@@ -722,7 +850,8 @@ impl Controller {
         }
         let _lifecycle = self.lifecycle.lock().unwrap();
         let mut st = self.state.lock().unwrap();
-        if st.camera_on == on || (on && (st.problem.is_some() || st.camera_missing)) {
+        let switching = st.win11.as_ref().is_some_and(|w| w.switching);
+        if st.camera_on == on || (on && (st.problem.is_some() || st.camera_missing || switching)) {
             return;
         }
         st.camera_on = on;
@@ -886,37 +1015,8 @@ impl Controller {
 
     /// The caller holds `lifecycle` while the old pipeline gives back its virtual camera.
     fn rebuild_pipeline(&self, st: MutexGuard<'_, State>) {
-        struct ControllerRebuild<'a>(&'a Controller);
-        impl RebuildHost for ControllerRebuild<'_> {
-            type Vcam = VirtualCamera;
-            fn stop_old(&mut self, old: Option<Pipeline>) -> Option<VirtualCamera> {
-                old.and_then(Pipeline::stop)
-            }
-            fn vcam_dims(&self, vcam: &VirtualCamera) -> (u32, u32) {
-                (vcam.width(), vcam.height())
-            }
-            fn vcam_connected(&self, vcam: &VirtualCamera) -> bool {
-                vcam.is_connected()
-            }
-            fn create_vcam(&mut self, w: u32, h: u32) -> Result<VirtualCamera, String> {
-                vcam::locate().and_then(|dll| VirtualCamera::create(&dll, w, h)).map_err(|e| e.to_string())
-            }
-            fn clear_preview(&mut self) {
-                self.0.preview.set_uncropped(false);
-                self.0.preview_clear();
-            }
-            fn mark_audio_gap(&mut self) {
-                self.0.audio_bus.mark_gap();
-            }
-            fn start(&mut self, st: &mut State, vcam: Option<VirtualCamera>, keep_last_frame: bool) {
-                self.0.start_pipeline(st, vcam, keep_last_frame);
-            }
-            fn publish(&mut self, st: &mut State) {
-                self.0.publish(st);
-            }
-        }
         let can_start = self.adb.is_some() && self.server_file.is_ok();
-        run_rebuild(&self.state, st, can_start, &mut ControllerRebuild(self));
+        run_rebuild(&self.state, st, can_start, &mut ControllerRebuild::new(self));
     }
 
     fn start_pipeline(&self, st: &mut State, vcam: Option<VirtualCamera>, keep_last_frame: bool) {
@@ -965,6 +1065,7 @@ impl Controller {
             wanted: Some(Arc::new(move |serial| !forgotten.lock().unwrap().contains(serial))),
         };
         st.status = Some(Status::WaitingForDevice);
+        st.pipeline_camera = vcam.is_some();
         st.pipeline = Some(Pipeline::start(config, vcam, move |s| {
             let _ = tx.send((generation, Event::Status(s.clone())));
         }));
@@ -1094,6 +1195,12 @@ impl Controller {
         let restart = (st.camera_on && camera_changed)
             || (st.mic_on && (reopen_mic || old.mic_source != new.mic_source));
         let old = std::mem::replace(&mut st.settings, new.clone());
+        // A camera held between camera-on sessions offers the new mode to apps opening it now.
+        if (old.vcam_width, old.vcam_height, old.fps) != (new.vcam_width, new.vcam_height, new.fps)
+            && let Some(camera) = st.parked_vcam.as_mut()
+        {
+            camera.set_preferred(new.vcam_width, new.vcam_height, new.fps);
+        }
         if reopen_mic {
             self.open_mic(&mut st, new.mic_device.as_deref());
         }
@@ -1208,6 +1315,9 @@ impl Controller {
             st.pipeline.take()
         };
         drop(old.and_then(Pipeline::stop));
+        // The Windows 11 camera disappears from apps now, not when the process is torn down.
+        let parked = self.state.lock().unwrap().parked_vcam.take();
+        drop(parked);
         let mic = self.state.lock().unwrap().vmic.take();
         if let Some(mic) = mic {
             mic.close();
@@ -1239,6 +1349,79 @@ impl Controller {
     #[cfg(target_os = "linux")]
     fn change_camera_registration(&self, on: bool) -> Result<(), String> {
         if on { vcam::install() } else { Err("not supported on Linux".into()) }
+    }
+
+    /// Switches the machine-wide camera between the Windows 11 (Media Foundation) camera and the
+    /// classic DirectShow one, behind one administrator prompt. The camera is stopped for the
+    /// change and started again after it, whatever the outcome.
+    pub fn set_win11_camera(&self, on: bool) -> Result<(), String> {
+        struct ControllerSwitch<'a>(&'a Controller);
+        impl SwitchHost for ControllerSwitch<'_> {
+            fn stop_camera(&mut self) -> bool {
+                let was_on = self.0.state.lock().unwrap().camera_on;
+                if was_on {
+                    self.0.set_camera_on(false);
+                }
+                was_on
+            }
+            fn switch_mode(&mut self, use_mf: bool) -> Result<SwitchOutcome, String> {
+                portable::switch_camera_mode(use_mf)
+            }
+            fn reload_mode(&mut self) -> bool {
+                let _lifecycle = self.0.lifecycle.lock().unwrap();
+                let old = self.0.state.lock().unwrap().parked_vcam.take();
+                drop(old);
+                let mut st = self.0.state.lock().unwrap();
+                st.camera_missing = vcam::installed().is_none();
+                vcam::mode() == CameraMode::MediaFoundation
+            }
+            fn create_parked(&mut self) -> Result<(), Win11CameraError> {
+                let _lifecycle = self.0.lifecycle.lock().unwrap();
+                self.0.create_parked_camera()
+            }
+            fn resume_camera(&mut self) {
+                self.0.set_camera_on(true);
+            }
+            fn publish(&mut self) {
+                let mut st = self.0.state.lock().unwrap();
+                self.0.publish(&mut st);
+            }
+        }
+        run_win11_switch(&self.state, &mut ControllerSwitch(self), on)
+    }
+
+    /// Creates the Windows 11 camera again after it failed to start.
+    pub fn retry_win11_camera(&self) -> Result<(), String> {
+        if vcam::mode() != CameraMode::MediaFoundation {
+            return Err("the Windows 11 camera is off".into());
+        }
+        let was_on = self.state.lock().unwrap().camera_on;
+        if was_on {
+            self.set_camera_on(false);
+        }
+        {
+            let _lifecycle = self.lifecycle.lock().unwrap();
+            let old = self.state.lock().unwrap().parked_vcam.take();
+            drop(old);
+            let result = self.create_parked_camera();
+            let mut st = self.state.lock().unwrap();
+            if let Some(win11) = st.win11.as_mut() {
+                win11.error = result.err();
+            }
+            self.publish(&mut st);
+        }
+        if was_on {
+            self.set_camera_on(true);
+        }
+        Ok(())
+    }
+
+    /// Opens Windows' camera privacy page, for when Windows refused the camera.
+    pub fn open_camera_privacy_settings(&self) -> Result<(), String> {
+        if platform::OS != Os::Windows {
+            return Err("not supported on Linux".into());
+        }
+        platform::open("ms-settings:privacy-webcam".as_ref()).map_err(|e| e.to_string())
     }
 
     /// Linux: the user may have loaded v4l2loopback in a terminal since the app started; the
@@ -1943,6 +2126,81 @@ fn settings_with_patch(
     Ok(new)
 }
 
+/// The real virtual camera behind `run_rebuild`.
+struct ControllerRebuild<'a> {
+    controller: &'a Controller,
+    /// Why the last Windows 11 camera could not be created.
+    error: Option<Win11CameraError>,
+}
+
+impl<'a> ControllerRebuild<'a> {
+    fn new(controller: &'a Controller) -> Self {
+        Self { controller, error: None }
+    }
+}
+
+impl RebuildHost for ControllerRebuild<'_> {
+    type Vcam = VirtualCamera;
+    fn stop_old(&mut self, old: Option<Pipeline>) -> Option<VirtualCamera> {
+        old.and_then(Pipeline::stop)
+    }
+    fn vcam_dims(&self, vcam: &VirtualCamera) -> (u32, u32) {
+        (vcam.width(), vcam.height())
+    }
+    fn vcam_connected(&self, vcam: &VirtualCamera) -> bool {
+        vcam.is_connected()
+    }
+    fn create_vcam(&mut self, w: u32, h: u32) -> Result<VirtualCamera, String> {
+        if vcam::mode() != CameraMode::MediaFoundation {
+            return vcam::locate().and_then(|dll| VirtualCamera::create(&dll, w, h)).map_err(|e| e.to_string());
+        }
+        let fps = self.controller.state.lock().unwrap().settings.fps;
+        let created = VirtualCamera::create_mf(w, h, fps);
+        // The window shows why the Windows 11 camera is not working.
+        self.error = created.as_ref().err().map(win11_error);
+        if let Some(win11) = self.controller.state.lock().unwrap().win11.as_mut() {
+            win11.error = self.error.clone();
+        }
+        created.map_err(|e| e.to_string())
+    }
+    fn is_persistent(&self, vcam: &VirtualCamera) -> bool {
+        vcam.persistent()
+    }
+    fn retarget(&mut self, vcam: &mut VirtualCamera, w: u32, h: u32) {
+        let fps = self.controller.state.lock().unwrap().settings.fps;
+        vcam.set_preferred(w, h, fps);
+    }
+    fn take_parked(&mut self) -> Option<VirtualCamera> {
+        self.controller.state.lock().unwrap().parked_vcam.take()
+    }
+    fn park(&mut self, vcam: VirtualCamera) {
+        vcam.park();
+        self.controller.state.lock().unwrap().parked_vcam = Some(vcam);
+    }
+    fn clear_preview(&mut self) {
+        self.controller.preview.set_uncropped(false);
+        self.controller.preview_clear();
+    }
+    fn mark_audio_gap(&mut self) {
+        self.controller.audio_bus.mark_gap();
+    }
+    fn start(&mut self, st: &mut State, vcam: Option<VirtualCamera>, keep_last_frame: bool) {
+        self.controller.start_pipeline(st, vcam, keep_last_frame);
+    }
+    fn publish(&mut self, st: &mut State) {
+        self.controller.publish(st);
+    }
+}
+
+/// The persistent camera is created once, when the app starts (or the Windows 11 camera is
+/// switched on), and parked so apps see it before any phone camera is on.
+fn park_new_camera<H: RebuildHost>(host: &mut H, size: (u32, u32)) -> Result<(), String> {
+    let camera = host.create_vcam(size.0, size.1)?;
+    host.park(camera);
+    Ok(())
+}
+
+
 /// Result of preparing the virtual camera outside `state` (while holding `lifecycle`).
 enum PreparedVcam<V> {
     None,
@@ -1970,6 +2228,57 @@ fn apply_prepared_vcam<V>(st: &mut State, prepared: PreparedVcam<V>) -> (Option<
     }
 }
 
+/// The steps of a Windows 11 camera mode change that touch the outside world.
+trait SwitchHost {
+    /// Turns the camera off if it is on (a persistent camera stays parked); whether it was on.
+    fn stop_camera(&mut self) -> bool;
+    fn switch_mode(&mut self, use_mf: bool) -> Result<SwitchOutcome, String>;
+    /// Drops the camera of the old mode; whether the registry now says Media Foundation.
+    fn reload_mode(&mut self) -> bool;
+    fn create_parked(&mut self) -> Result<(), Win11CameraError>;
+    fn resume_camera(&mut self);
+    fn publish(&mut self);
+}
+
+fn run_win11_switch<H: SwitchHost>(state: &Mutex<State>, host: &mut H, use_mf: bool) -> Result<(), String> {
+    {
+        let mut st = state.lock().unwrap();
+        match st.win11.as_mut() {
+            None => return Err("the Windows 11 camera needs Windows 11".into()),
+            Some(win11) if win11.blocked.is_some() => {
+                return Err("the Windows 11 camera is not available in this installation".into());
+            }
+            Some(win11) if win11.switching => return Err("the camera mode is already being changed".into()),
+            Some(win11) => (win11.switching, win11.error) = (true, None),
+        }
+    }
+    host.publish();
+    let was_on = host.stop_camera();
+    let (mut now_on, mut error) = (None, None);
+    match host.switch_mode(use_mf) {
+        Ok(SwitchOutcome::Switched) => {
+            let on = host.reload_mode();
+            now_on = Some(on);
+            if on {
+                error = host.create_parked().err();
+            }
+        }
+        // Declined: nothing changed, so the camera comes back as it was.
+        Ok(SwitchOutcome::Cancelled) => {}
+        Err(detail) => error = Some(Win11CameraError::SwitchFailed { detail }),
+    }
+    if let Some(win11) = state.lock().unwrap().win11.as_mut() {
+        win11.switching = false;
+        win11.error = error;
+        win11.on = now_on.unwrap_or(win11.on);
+    }
+    if was_on {
+        host.resume_camera();
+    }
+    host.publish();
+    Ok(())
+}
+
 trait RebuildHost {
     type Vcam;
     fn stop_old(&mut self, old: Option<Pipeline>) -> Option<Self::Vcam>;
@@ -1980,6 +2289,17 @@ trait RebuildHost {
     fn mark_audio_gap(&mut self);
     fn start(&mut self, st: &mut State, vcam: Option<Self::Vcam>, keep_last_frame: bool);
     fn publish(&mut self, st: &mut State);
+
+    /// A persistent camera is never recreated: it is kept (`park`ed) while the camera is off and
+    /// offered the new size (`retarget`) instead of being replaced.
+    fn is_persistent(&self, _vcam: &Self::Vcam) -> bool {
+        false
+    }
+    fn retarget(&mut self, _vcam: &mut Self::Vcam, _width: u32, _height: u32) {}
+    fn take_parked(&mut self) -> Option<Self::Vcam> {
+        None
+    }
+    fn park(&mut self, _vcam: Self::Vcam) {}
 }
 
 fn run_rebuild<H: RebuildHost>(
@@ -1990,17 +2310,31 @@ fn run_rebuild<H: RebuildHost>(
 ) {
     st.generation += 1;
     let old = st.pipeline.take();
+    let had_camera = std::mem::take(&mut st.pipeline_camera);
     let camera_on = st.camera_on;
     let target_size = (st.settings.vcam_width, st.settings.vcam_height);
     drop(st);
 
-    let vcam = host.stop_old(old);
-    let prepared = if !camera_on || !can_start {
-        drop(vcam);
+    let mut vcam = host.stop_old(old);
+    // `Pipeline::stop` joins its thread before taking the camera back, so it cannot be missing.
+    debug_assert!(vcam.is_some() || !had_camera, "a stopped pipeline must give its camera back");
+    let wanted = camera_on && can_start;
+    if wanted && vcam.is_none() {
+        vcam = host.take_parked();
+    }
+    let prepared = if !wanted {
+        match vcam {
+            Some(v) if host.is_persistent(&v) => host.park(v),
+            other => drop(other),
+        }
         PreparedVcam::None
     } else {
         let mut size_changed = None;
         let reused = match vcam {
+            Some(mut v) if host.is_persistent(&v) => {
+                host.retarget(&mut v, target_size.0, target_size.1);
+                Some(v)
+            }
             Some(v) if host.vcam_dims(&v) == target_size => Some(v),
             Some(v) => {
                 if host.vcam_connected(&v) {
@@ -3118,6 +3452,7 @@ pub(super) mod tests {
             usb_vendor: None,
             portable: portable::is_portable(),
             camera_missing: false,
+            win11_camera: None,
             mica: false,
             language: "en".into(),
             system_language: "en".into(),
@@ -3476,6 +3811,9 @@ pub(super) mod tests {
             zoom_range: None,
             problem: None,
             camera_missing: false,
+            win11: None,
+            parked_vcam: None,
+            pipeline_camera: false,
             usb_vendor: None,
             notice: None,
             last_sent: None,
@@ -4291,5 +4629,266 @@ pub(super) mod tests {
         assert_eq!(to_value(&snapshot).unwrap()["videoPaused"], true);
         assert_eq!(to_value(&snapshot).unwrap()["previewGeneration"], 12);
         assert_ne!(snapshot, empty_snapshot());
+    }
+
+    fn win11_env(is_win11: bool, portable: bool, machine_wide_dll: bool, mf: bool) -> Option<Win11CameraState> {
+        Win11Env { is_win11, portable, machine_wide_dll, media_foundation_mode: mf }.state()
+    }
+
+    #[test]
+    fn win11_camera_is_offered_only_on_windows_11_and_blocked_where_the_frame_server_cannot_load_it() {
+        // Windows 10 and Linux (`is_win11` is false there): no toggle at all.
+        assert_eq!(win11_env(false, false, true, false), None);
+        assert_eq!(win11_env(false, true, false, false), None);
+
+        let state = |blocked, on| Some(Win11CameraState { on, switching: false, blocked, error: None });
+        assert_eq!(win11_env(true, true, false, false), state(Some(Win11CameraBlocked::Portable), false));
+        assert_eq!(win11_env(true, false, false, false), state(Some(Win11CameraBlocked::UserInstall), false));
+        assert_eq!(win11_env(true, false, true, false), state(None, false));
+        assert_eq!(win11_env(true, false, true, true), state(None, true));
+    }
+
+    #[test]
+    fn win11_camera_reaches_the_window_in_camel_case() {
+        let mut snapshot = empty_snapshot();
+        assert!(to_value(&snapshot).unwrap()["win11Camera"].is_null());
+        snapshot.win11_camera = Some(Win11CameraState {
+            on: true,
+            switching: false,
+            blocked: Some(Win11CameraBlocked::UserInstall),
+            error: Some(Win11CameraError::ActivationFailed { detail: "0x80004005".into() }),
+        });
+        let json = to_value(&snapshot).unwrap()["win11Camera"].clone();
+        assert_eq!(json["blocked"], "userInstall");
+        assert_eq!(json["error"], serde_json::json!({ "kind": "activationFailed", "detail": "0x80004005" }));
+        assert_eq!(to_value(Win11CameraError::PrivacyDenied).unwrap(), serde_json::json!({ "kind": "privacyDenied" }));
+        assert_eq!(to_value(Win11CameraBlocked::Portable).unwrap(), "portable");
+    }
+
+    #[derive(Debug, PartialEq)]
+    struct PersistentCam {
+        id: u32,
+        size: (u32, u32),
+        parks: u32,
+    }
+
+    /// A persistent camera that lives in the host between camera-on sessions.
+    #[derive(Default)]
+    struct PersistentHost {
+        created: u32,
+        parked: Option<PersistentCam>,
+        running: Option<PersistentCam>,
+        started: Vec<Option<u32>>,
+    }
+
+    impl RebuildHost for PersistentHost {
+        type Vcam = PersistentCam;
+        fn stop_old(&mut self, _old: Option<Pipeline>) -> Option<PersistentCam> {
+            self.running.take()
+        }
+        fn vcam_dims(&self, vcam: &PersistentCam) -> (u32, u32) {
+            vcam.size
+        }
+        fn vcam_connected(&self, _vcam: &PersistentCam) -> bool {
+            true
+        }
+        fn create_vcam(&mut self, w: u32, h: u32) -> Result<PersistentCam, String> {
+            self.created += 1;
+            Ok(PersistentCam { id: self.created, size: (w, h), parks: 0 })
+        }
+        fn clear_preview(&mut self) {}
+        fn mark_audio_gap(&mut self) {}
+        fn start(&mut self, _st: &mut State, vcam: Option<PersistentCam>, _keep_last_frame: bool) {
+            self.started.push(vcam.as_ref().map(|v| v.id));
+            self.running = vcam;
+        }
+        fn publish(&mut self, _st: &mut State) {}
+        fn is_persistent(&self, _vcam: &PersistentCam) -> bool {
+            true
+        }
+        fn retarget(&mut self, vcam: &mut PersistentCam, w: u32, h: u32) {
+            vcam.size = (w, h);
+        }
+        fn take_parked(&mut self) -> Option<PersistentCam> {
+            self.parked.take()
+        }
+        fn park(&mut self, mut vcam: PersistentCam) {
+            vcam.parks += 1;
+            self.parked = Some(vcam);
+        }
+    }
+
+    #[test]
+    fn persistent_camera_is_created_once_and_reused_by_every_camera_on_and_off() {
+        let rebuild = |state: &Mutex<State>, host: &mut PersistentHost, camera_on: bool| {
+            state.lock().unwrap().camera_on = camera_on;
+            run_rebuild(state, state.lock().unwrap(), true, host);
+        };
+        let state = Mutex::new(test_state(Settings::default()));
+        let mut host = PersistentHost::default();
+
+        // Startup: created and parked once; nothing is running.
+        park_new_camera(&mut host, (1920, 1080)).unwrap();
+        assert_eq!((host.created, host.parked.as_ref().map(|v| (v.id, v.parks))), (1, Some((1, 1))));
+        assert!(host.started.is_empty());
+
+        // Camera on: the parked camera itself starts the pipeline.
+        rebuild(&state, &mut host, true);
+        assert_eq!((host.created, host.started.clone(), host.parked.is_none()), (1, vec![Some(1)], true));
+
+        // Camera off: the pipeline hands the same camera back and it is parked again.
+        rebuild(&state, &mut host, false);
+        assert_eq!(host.parked.as_ref().map(|v| (v.id, v.parks)), Some((1, 2)));
+        assert!(host.running.is_none());
+
+        // On again, in another shape: the camera is offered the new size, not recreated.
+        {
+            let mut st = state.lock().unwrap();
+            (st.settings.vcam_width, st.settings.vcam_height) = (1080, 1920);
+        }
+        rebuild(&state, &mut host, true);
+        assert_eq!((host.created, host.started.clone()), (1, vec![Some(1), Some(1)]));
+        assert_eq!(host.running.as_ref().map(|v| v.size), Some((1080, 1920)));
+
+        // A restart with the camera still on (a settings change) keeps it as well.
+        rebuild(&state, &mut host, true);
+        assert_eq!((host.created, host.started.clone()), (1, vec![Some(1), Some(1), Some(1)]));
+    }
+
+    #[test]
+    fn camera_on_creates_the_persistent_camera_when_none_could_be_parked() {
+        let state = Mutex::new(test_state(Settings::default()));
+        state.lock().unwrap().camera_on = true;
+        let mut host = PersistentHost::default();
+        run_rebuild(&state, state.lock().unwrap(), true, &mut host);
+        assert_eq!((host.created, host.started), (1, vec![Some(1)]));
+    }
+
+    #[derive(Default)]
+    struct SwitchFake<'a> {
+        state: Option<&'a Mutex<State>>,
+        was_on: bool,
+        outcome: Option<Result<SwitchOutcome, String>>,
+        media_foundation_after: bool,
+        create_result: Option<Result<(), Win11CameraError>>,
+        steps: Vec<String>,
+    }
+
+    impl SwitchHost for SwitchFake<'_> {
+        fn stop_camera(&mut self) -> bool {
+            self.steps.push("stop".into());
+            self.was_on
+        }
+        fn switch_mode(&mut self, use_mf: bool) -> Result<SwitchOutcome, String> {
+            // The administrator prompt can take minutes: nothing may be locked meanwhile.
+            assert!(self.state.unwrap().try_lock().is_ok());
+            self.steps.push(format!("switch {use_mf}"));
+            self.outcome.take().unwrap()
+        }
+        fn reload_mode(&mut self) -> bool {
+            self.steps.push("reload".into());
+            self.media_foundation_after
+        }
+        fn create_parked(&mut self) -> Result<(), Win11CameraError> {
+            self.steps.push("create".into());
+            self.create_result.take().unwrap_or(Ok(()))
+        }
+        fn resume_camera(&mut self) {
+            self.steps.push("resume".into());
+        }
+        fn publish(&mut self) {
+            let switching = self.state.unwrap().lock().unwrap().win11.as_ref().map(|w| w.switching);
+            self.steps.push(format!("publish switching={}", switching.unwrap()));
+        }
+    }
+
+    fn win11_state(on: bool) -> Mutex<State> {
+        let mut st = test_state(Settings::default());
+        st.win11 = Some(Win11CameraState { on, switching: false, blocked: None, error: None });
+        Mutex::new(st)
+    }
+
+    fn run_switch(
+        state: &Mutex<State>,
+        use_mf: bool,
+        was_on: bool,
+        outcome: Result<SwitchOutcome, String>,
+        configure: impl FnOnce(&mut SwitchFake),
+    ) -> Vec<String> {
+        let mut host = SwitchFake { state: Some(state), was_on, outcome: Some(outcome), ..Default::default() };
+        configure(&mut host);
+        run_win11_switch(state, &mut host, use_mf).unwrap();
+        host.steps
+    }
+
+    #[test]
+    fn declining_the_administrator_prompt_changes_nothing_and_resumes_the_camera() {
+        let state = win11_state(false);
+        let steps = run_switch(&state, true, true, Ok(SwitchOutcome::Cancelled), |_| {});
+        assert_eq!(steps, ["publish switching=true", "stop", "switch true", "resume", "publish switching=false"]);
+        let win11 = state.lock().unwrap().win11.clone().unwrap();
+        assert_eq!((win11.on, win11.switching, win11.error), (false, false, None));
+    }
+
+    #[test]
+    fn a_switch_to_windows_11_drops_the_old_camera_creates_and_parks_the_new_one_and_resumes() {
+        let state = win11_state(false);
+        let steps = run_switch(&state, true, true, Ok(SwitchOutcome::Switched), |h| h.media_foundation_after = true);
+        assert_eq!(
+            steps,
+            ["publish switching=true", "stop", "switch true", "reload", "create", "resume", "publish switching=false"]
+        );
+        let win11 = state.lock().unwrap().win11.clone().unwrap();
+        assert_eq!((win11.on, win11.switching, win11.error), (true, false, None));
+
+        // Camera was off: nothing to resume.
+        let state = win11_state(false);
+        let steps = run_switch(&state, true, false, Ok(SwitchOutcome::Switched), |h| h.media_foundation_after = true);
+        assert!(!steps.contains(&"resume".to_string()));
+    }
+
+    #[test]
+    fn a_switch_back_to_the_classic_camera_creates_no_parked_camera() {
+        let state = win11_state(true);
+        let steps = run_switch(&state, false, true, Ok(SwitchOutcome::Switched), |_| {});
+        assert_eq!(
+            steps,
+            ["publish switching=true", "stop", "switch false", "reload", "resume", "publish switching=false"]
+        );
+        assert!(!state.lock().unwrap().win11.as_ref().unwrap().on);
+    }
+
+    #[test]
+    fn switch_failures_are_kept_for_the_window_and_the_previous_camera_resumes() {
+        let state = win11_state(false);
+        let steps = run_switch(&state, true, true, Err("regsvr32 failed".into()), |_| {});
+        assert_eq!(steps.last().map(String::as_str), Some("publish switching=false"));
+        assert!(steps.contains(&"resume".to_string()) && !steps.contains(&"reload".to_string()));
+        let win11 = state.lock().unwrap().win11.clone().unwrap();
+        assert_eq!(win11.error, Some(Win11CameraError::SwitchFailed { detail: "regsvr32 failed".into() }));
+        assert!(!win11.on);
+
+        // The new camera could not start (Windows refused it): the mode still changed.
+        let state = win11_state(false);
+        run_switch(&state, true, false, Ok(SwitchOutcome::Switched), |h| {
+            h.media_foundation_after = true;
+            h.create_result = Some(Err(Win11CameraError::PrivacyDenied));
+        });
+        let win11 = state.lock().unwrap().win11.clone().unwrap();
+        assert_eq!((win11.on, win11.error), (true, Some(Win11CameraError::PrivacyDenied)));
+    }
+
+    #[test]
+    fn a_blocked_or_unsupported_camera_cannot_be_switched() {
+        let blocked = Mutex::new({
+            let mut st = test_state(Settings::default());
+            st.win11 = Some(Win11CameraState { on: false, switching: false, blocked: Some(Win11CameraBlocked::Portable), error: None });
+            st
+        });
+        for state in [&blocked, &Mutex::new(test_state(Settings::default()))] {
+            let mut host = SwitchFake { state: Some(state), ..Default::default() };
+            assert!(run_win11_switch(state, &mut host, true).is_err());
+            assert!(host.steps.is_empty());
+        }
     }
 }

@@ -28,6 +28,8 @@ pub mod vcam;
 #[path = "vcam_linux.rs"]
 pub mod vcam;
 #[cfg(windows)]
+pub mod vcam_mf;
+#[cfg(windows)]
 pub mod vmic;
 #[cfg(target_os = "linux")]
 #[path = "vmic_linux.rs"]
