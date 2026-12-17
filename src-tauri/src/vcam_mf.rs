@@ -24,7 +24,9 @@ use windows::Win32::Media::MediaFoundation::{
 use windows::Win32::Security::{GetTokenInformation, TOKEN_QUERY, TOKEN_USER, TokenUser};
 use windows::Win32::System::Com::CoIncrementMTAUsage;
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW};
-use windows::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RRF_SUBKEY_WOW6464KEY, RegDeleteTreeW, RegGetValueW};
+use windows::Win32::System::Registry::{
+    HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RRF_SUBKEY_WOW6464KEY, RegDeleteTreeW, RegGetValueW,
+};
 use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 use windows::core::{GUID, HRESULT, HSTRING, Interface, PCWSTR, s, w};
 
@@ -644,17 +646,17 @@ pub fn locate_mf_dll() -> Option<PathBuf> {
     crate::resources::find(MF_DLL_NAME, "PLUGCAM_MF_DLL")
 }
 
-/// The machine-wide (64-bit HKLM) default value of `CLSID\<clsid>\InprocServer32`.
-fn registered_server(clsid: &str) -> Option<String> {
-    let key = HSTRING::from(format!(r"SOFTWARE\Classes\CLSID\{clsid}\InprocServer32"));
+/// A `REG_SZ` value of the 64-bit registry view; `None` when the key or value is missing or empty.
+fn registry_string(root: HKEY, subkey: &str, value: PCWSTR) -> Option<String> {
+    let key = HSTRING::from(subkey);
     let mut buffer = [0u16; 1024];
     let mut bytes = (buffer.len() * 2) as u32;
     // SAFETY: `buffer` and `bytes` describe the same writable region.
     let status = unsafe {
         RegGetValueW(
-            HKEY_LOCAL_MACHINE,
+            root,
             &key,
-            PCWSTR::null(),
+            value,
             RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY,
             None,
             Some(buffer.as_mut_ptr().cast()),
@@ -664,8 +666,32 @@ fn registered_server(clsid: &str) -> Option<String> {
     if status.0 != 0 {
         return None;
     }
-    let path = String::from_utf16_lossy(&buffer[..(bytes as usize / 2).saturating_sub(1)]);
-    (!path.is_empty()).then_some(path)
+    let text = String::from_utf16_lossy(&buffer[..(bytes as usize / 2).saturating_sub(1)]);
+    (!text.is_empty()).then_some(text)
+}
+
+/// The machine-wide (64-bit HKLM) default value of `CLSID\<clsid>\InprocServer32`.
+fn registered_server(clsid: &str) -> Option<String> {
+    registry_string(HKEY_LOCAL_MACHINE, &format!(r"SOFTWARE\Classes\CLSID\{clsid}\InprocServer32"), PCWSTR::null())
+}
+
+const CONSENT_STORE_WEBCAM: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\webcam";
+
+/// Whether Windows' camera privacy setting is off for this user, for this PC, or for desktop apps.
+/// When Media Foundation refuses the camera with "access denied", this is why.
+pub fn camera_privacy_denied() -> bool {
+    let non_packaged = format!(r"{CONSENT_STORE_WEBCAM}\NonPackaged");
+    consent_denied([
+        registry_string(HKEY_CURRENT_USER, CONSENT_STORE_WEBCAM, w!("Value")),
+        registry_string(HKEY_CURRENT_USER, &non_packaged, w!("Value")),
+        registry_string(HKEY_LOCAL_MACHINE, CONSENT_STORE_WEBCAM, w!("Value")),
+    ])
+}
+
+/// The three `ConsentStore\webcam` values (per-user, per-user desktop apps, per-machine): any
+/// `Deny` means Windows blocks the camera.
+fn consent_denied(values: impl IntoIterator<Item = Option<String>>) -> bool {
+    values.into_iter().flatten().any(|value| value.eq_ignore_ascii_case("Deny"))
 }
 
 /// The registered Media Foundation source, if its file is there.
@@ -972,6 +998,20 @@ mod tests {
         assert!(!is_under(Path::new(r"C:\Program Files (x86)\Plugcam\a.dll"), root));
         assert!(!is_under(Path::new(r"C:\Users\me\AppData\Local\Plugcam\a.dll"), root));
         assert!(!is_under(Path::new(r"C:\a.dll"), Path::new("")));
+    }
+
+    #[test]
+    fn camera_privacy_is_denied_when_any_consent_store_value_says_deny() {
+        let value = |text: &str| Some(text.to_string());
+        assert!(!consent_denied([None, None, None]), "no keys means nothing blocks the camera");
+        assert!(!consent_denied([value("Allow"), value("Allow"), value("Allow")]));
+        assert!(!consent_denied([value("Allow"), None, value("Allow")]));
+        assert!(consent_denied([value("Deny"), value("Allow"), value("Allow")]), "per-user webcam");
+        assert!(consent_denied([value("Allow"), value("Deny"), None]), "per-user NonPackaged (desktop apps)");
+        assert!(consent_denied([None, None, value("Deny")]), "per-machine webcam");
+        assert!(consent_denied([value("Allow"), value("deny"), value("Allow")]), "ASCII case does not matter");
+        assert!(consent_denied([value("DENY"), None, None]));
+        assert!(!consent_denied([value("Denied"), value("Prompt"), None]));
     }
 
     #[test]

@@ -42,6 +42,8 @@ export const SCREENS = [
     shots: [{ name: "camera-off-controls", selector: "aside .section:has(.hint)", width: 980 }] },
   { name: "mic-only", fixture: "micOnly", ready: ".mic-btn[aria-pressed=true]",
     shots: [{ name: "mic-only-controls", selector: "aside .section:has(.hint)", width: 980 }] },
+  { name: "main-win11-privacy-denied", fixture: "win11PrivacyDenied", ready: '[data-testid="win11-error"] .btn.accent' },
+  { name: "main-win11-activation-failed", fixture: "win11ActivationFailed", ready: '[data-testid="win11-error"] .setup-detail' },
   { name: "video-paused", fixture: "videoPaused", ready: [".stage .paused", ".stage .paused .btn"] },
   { name: "video-paused-mic", fixture: "videoPausedMic", ready: [".stage .paused .orb", ".stage .paused .btn"] },
   { name: "slowmo-link", fixture: "cameraOff", click: ".hint-action .wifi-link", ready: "#set-high-speed", reveal: true },
@@ -150,6 +152,28 @@ export const FIXTURES = {
    */
   win11Portable(base) {
     return { ...base, portable: true, win11Camera: { on: false, switching: false, blocked: "portable", error: null } };
+  },
+  /**
+   * Windows camera privacy blocks the Windows 11 camera.
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  win11PrivacyDenied(base) {
+    return {
+      ...FIXTURES.win11Off(base),
+      win11Camera: { on: true, switching: false, blocked: null, error: { kind: "privacyDenied" } },
+    };
+  },
+  /**
+   * The Windows 11 camera could not start for another reason.
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  win11ActivationFailed(base) {
+    return {
+      ...FIXTURES.win11Off(base),
+      win11Camera: { on: true, switching: false, blocked: null, error: { kind: "activationFailed", detail: "0x80040154" } },
+    };
   },
   /**
    * @param {import("../app/src/lib/api.ts").Snapshot} base

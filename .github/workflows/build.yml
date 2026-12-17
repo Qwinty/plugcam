@@ -22,8 +22,8 @@ jobs:
         with:
           workspaces: src-tauri
 
-      - name: Build plugcam_cam.dll (x64, Win32)
-        run: ./scripts/vcam-build.ps1
+      - name: Build camera DLLs (DirectShow x64/Win32, Win11 MF x64)
+        run: ./scripts/vcam-build.ps1 -Test
 
       # tauri-build checks that the bundled resources exist, so tests need them too.
       - name: Stage adb and the camera DLLs

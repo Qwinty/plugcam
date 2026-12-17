@@ -73,6 +73,22 @@
     }
   }
 
+  // The Windows 11 camera failed to start: the card offers what can fix it.
+  let win11Busy = $state(false);
+  const win11 = $derived(snap.win11Camera ?? null);
+  const win11Error = $derived(win11?.error ?? null);
+
+  async function win11Action(action: () => Promise<void>) {
+    win11Busy = true;
+    try {
+      await action();
+    } catch {
+      // A failure shows through `snap.win11Camera.error`.
+    } finally {
+      win11Busy = false;
+    }
+  }
+
   const info = $derived(statusInfo(snap));
   const otherReady = $derived(otherReadyPhones(snap));
   const pickedAway = $derived(snap.settings.phone !== null && !snap.device && !snap.problem);
@@ -226,6 +242,41 @@
         {#if adding}<LoaderCircle size={18} class="spin" />{:else}<ShieldCheck size={18} />{/if}
         {t("portable.camera.add")}
       </button>
+    </div>
+  {/if}
+
+  {#if win11 && win11Error}
+    {@const stuck = win11.switching || win11Busy}
+    <div class="setup card" data-testid="win11-error" role="alert">
+      <div class="setup-text">
+        {#if win11Error.kind === "privacyDenied"}
+          <span class="setup-title">{t("win11.err.privacy.title")}</span>
+          <span class="setup-hint">{t("win11.err.privacy.body")}</span>
+        {:else if win11Error.kind === "activationFailed"}
+          <span class="setup-title">{t("win11.err.activation.title")}</span>
+          <span class="setup-hint">{t("win11.err.activation.body")}</span>
+          <code class="setup-detail">{win11Error.detail}</code>
+        {:else}
+          <span class="setup-title">{t("win11.err.switch.title")}</span>
+          <span class="setup-hint">{t("win11.err.switch.body")}</span>
+          <code class="setup-detail">{win11Error.detail}</code>
+        {/if}
+      </div>
+      <div class="setup-actions">
+        {#if win11Error.kind === "privacyDenied"}
+          <button class="btn accent" disabled={stuck} onclick={() => win11Action(api.openCameraPrivacySettings)}>
+            <ExternalLink size={16} />{t("win11.err.privacy.open")}
+          </button>
+          <button class="btn" disabled={stuck} onclick={() => win11Action(api.retryWin11Camera)}>{t("win11.err.retry")}</button>
+        {:else if win11Error.kind === "activationFailed"}
+          <button class="btn accent" disabled={stuck} onclick={() => win11Action(api.retryWin11Camera)}>{t("win11.err.retry")}</button>
+          <button class="btn" disabled={stuck} onclick={() => win11Action(() => api.setWin11Camera(false))}>{t("win11.err.classic")}</button>
+        {:else}
+          <button class="btn accent" disabled={stuck} onclick={() => win11Action(() => api.setWin11Camera(!win11.on))}>
+            {t("win11.err.retry")}
+          </button>
+        {/if}
+      </div>
     </div>
   {/if}
 
@@ -698,6 +749,22 @@
     font-size: 12px;
     color: var(--text-2);
     text-wrap: pretty;
+  }
+  .setup-detail {
+    font-family: "Cascadia Mono", Consolas, monospace;
+    font-size: 12px;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+  .setup-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .setup-actions .btn {
+    min-height: 32px;
+    text-align: center;
+    text-wrap: balance;
   }
   .setup :global(.spin) {
     animation: spin 1s linear infinite;

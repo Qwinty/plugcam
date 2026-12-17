@@ -145,12 +145,30 @@ impl Win11Env {
     }
 }
 
+/// The one place every Windows 11 camera creation (startup, retry, switch, rebuild) turns its
+/// failure into what the window shows.
 fn win11_error(error: &vcam::VcamError) -> Win11CameraError {
-    if error.is_access_denied() {
+    classify_win11_error(error, camera_privacy_denied)
+}
+
+/// "Access denied" is `PrivacyDenied` only when Windows' camera privacy setting says `Deny`;
+/// any other refusal is a failed activation with its detail.
+fn classify_win11_error(error: &vcam::VcamError, privacy_denied: impl FnOnce() -> bool) -> Win11CameraError {
+    if error.is_access_denied() && privacy_denied() {
         Win11CameraError::PrivacyDenied
     } else {
         Win11CameraError::ActivationFailed { detail: error.to_string() }
     }
+}
+
+#[cfg(windows)]
+fn camera_privacy_denied() -> bool {
+    crate::vcam_mf::camera_privacy_denied()
+}
+
+#[cfg(not(windows))]
+fn camera_privacy_denied() -> bool {
+    false
 }
 
 /// What the window needs to draw itself. Sent whole on every change (it is small).
@@ -4675,6 +4693,23 @@ pub(super) mod tests {
         assert_eq!(json["error"], serde_json::json!({ "kind": "activationFailed", "detail": "0x80004005" }));
         assert_eq!(to_value(Win11CameraError::PrivacyDenied).unwrap(), serde_json::json!({ "kind": "privacyDenied" }));
         assert_eq!(to_value(Win11CameraBlocked::Portable).unwrap(), "portable");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn access_denied_is_privacy_only_when_the_consent_store_says_deny() {
+        let denied = vcam::VcamError::AccessDenied { stage: "IMFVirtualCamera::Start", hresult: 0x8007_0005 };
+        assert_eq!(classify_win11_error(&denied, || true), Win11CameraError::PrivacyDenied);
+        assert_eq!(
+            classify_win11_error(&denied, || false),
+            Win11CameraError::ActivationFailed { detail: "IMFVirtualCamera::Start: access denied (0x80070005)".into() }
+        );
+        // Other failures never read the registry.
+        let failed = vcam::VcamError::Mf { stage: "MFCreateVirtualCamera", hresult: 0x8004_0154 };
+        assert_eq!(
+            classify_win11_error(&failed, || panic!("the privacy setting is irrelevant here")),
+            Win11CameraError::ActivationFailed { detail: "MFCreateVirtualCamera failed (0x80040154)".into() }
+        );
     }
 
     #[derive(Debug, PartialEq)]
