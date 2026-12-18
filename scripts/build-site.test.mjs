@@ -225,8 +225,11 @@ describe('guide pages', () => {
       assert.equal(article['@type'], 'TechArticle');
       assert.equal(article.headline, plainText(g.h1));
       assert.equal(article.inLanguage, 'en');
+      assert.equal(article.image, `${origin}screenshots/main-light-en.png`);
+      assert.equal(article.datePublished, g.published);
       assert.equal(article.dateModified, g.updated);
       assert.equal(article.url, `${origin}${g.slug}/`);
+      assert.match(html, /<title>[^<]*Plugcam[^<]*<\/title>/u, `${g.slug} title includes Plugcam`);
       assert.equal(article.about['@id'], `${origin}#app`);
       assert.equal(article.author.name, 'Maxim Esipov');
       assert.equal(crumbs['@type'], 'BreadcrumbList');
@@ -288,7 +291,14 @@ describe('guide pages', () => {
       const [article, crumbs, faq] = ld['@graph'];
       assert.equal(article['@type'], 'TechArticle');
       assert.equal(article.inLanguage, g.hreflang);
+      const locMeta = locales.find(l => l.slug === g.slug);
+      assert.equal(article.image, `${origin}screenshots/main-light-${locMeta?.shot ?? 'en'}.png`);
+      assert.equal(article.datePublished, g.published);
+      assert.equal(article.dateModified, g.updated);
       assert.equal(article.url, `${origin}${g.path}`);
+      assert.ok(html.includes(`<span class="lang-note">${g.langNote}</span>`), `${g.path} footer shows langNote`);
+      const mainBody = /<main>([\s\S]*?)<\/main>/u.exec(html)?.[1] ?? '';
+      assert.ok(mainBody.includes('href="../../troubleshooting/#no-audio-discord"'), `${g.path} <main> links to troubleshooting`);
       assert.deepEqual(crumbs.itemListElement.map(i => [i.position, i.item]), [
         [1, `${origin}${g.slug}/`],
         [2, `${origin}${g.path}`],
@@ -300,20 +310,39 @@ describe('guide pages', () => {
     });
   }
 
-  it('every homepage links to all four guides (localized mic guide where available)', () => {
+  it('every homepage links to all four guides inside <main> and in the footer (localized mic guide where available)', () => {
     for (const loc of locales) {
       const prefix = loc.slug ? '../' : '';
       const html = read(loc);
+      const mainBody = /<main>([\s\S]*?)<\/main>/u.exec(html)?.[1] ?? '';
       const hasLocalMic = localizedMicSlugs.has(loc.slug);
       assert.ok(html.includes(`<a href="${prefix}linux/" hreflang="en">`), `${loc.hreflang} -> linux`);
       assert.ok(html.includes(`<a href="${prefix}droidcam-alternative/" hreflang="en">`), `${loc.hreflang} -> droidcam-alternative`);
       assert.ok(html.includes(`<a href="${prefix}troubleshooting/" hreflang="en">`), `${loc.hreflang} -> troubleshooting`);
+      assert.ok(mainBody.includes(`href="${prefix}linux/"`), `${loc.hreflang} <main> -> linux`);
+      assert.ok(mainBody.includes(`href="${prefix}droidcam-alternative/"`), `${loc.hreflang} <main> -> droidcam-alternative`);
+      assert.ok(mainBody.includes(`href="${prefix}troubleshooting/"`), `${loc.hreflang} <main> -> troubleshooting`);
       if (hasLocalMic) {
         assert.ok(html.includes(`<a href="android-microphone/" hreflang="${loc.hreflang}">`), `${loc.hreflang} -> localized mic`);
+        assert.ok(mainBody.includes('href="android-microphone/"'), `${loc.hreflang} <main> -> localized mic`);
       } else {
         assert.ok(html.includes(`<a href="${prefix}android-microphone/" hreflang="en">`), `${loc.hreflang} -> en mic`);
+        assert.ok(mainBody.includes(`href="${prefix}android-microphone/"`), `${loc.hreflang} <main> -> en mic`);
       }
     }
+  });
+
+  it('EN guides cross-link inside <main>', () => {
+    const mainOf = slug => /<main>([\s\S]*?)<\/main>/u.exec(readGuide(guides.find(g => g.slug === slug)))?.[1] ?? '';
+    assert.ok(mainOf('android-microphone').includes('href="../linux/"'));
+    assert.ok(mainOf('android-microphone').includes('href="../troubleshooting/#no-audio-discord"'));
+    assert.ok(mainOf('linux').includes('href="../android-microphone/"'));
+    assert.ok(mainOf('linux').includes('href="../troubleshooting/#linux-secure-boot"'));
+    assert.ok(mainOf('droidcam-alternative').includes('href="../android-microphone/"'));
+    assert.ok(mainOf('droidcam-alternative').includes('href="../linux/"'));
+    assert.ok(mainOf('droidcam-alternative').includes('href="../troubleshooting/"'));
+    assert.ok(mainOf('troubleshooting').includes('href="../android-microphone/"'));
+    assert.ok(mainOf('troubleshooting').includes('href="../linux/"'));
   });
 });
 

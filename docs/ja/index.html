@@ -350,7 +350,7 @@ code { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; font-siz
 .final h2 { margin-bottom: 20px; }
 footer { padding: 48px 0 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
 footer a { color: var(--muted); }
-.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); scroll-margin-top: 16px; }
 .footer-guides a { text-decoration: none; font-weight: 600; }
 .footer-guides a:hover { color: var(--text); text-decoration: underline; }
 .footer-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; flex: 1 0 100%; min-width: 0; }
@@ -405,6 +405,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <nav>
         <a class="opt" href="#compare">比較</a>
         <a class="opt" href="#faq">よくある質問</a>
+        <a class="opt" href="#guides">ガイド</a>
         <a href="https://github.com/Qwinty/plugcam">GitHub</a>
       </nav>
       <details class="lang-switch">
@@ -492,7 +493,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
           </tbody>
         </table>
       </div>
-      <p class="note">Plugcam はスマートフォンのマイクを送信でき（バージョン 0.4.0 から）、Windows のカメラアプリ、新しい Microsoft Teams、Microsoft Store アプリ向けのオプション Windows 11 Media Foundation カメラも備えています（バージョン 0.5.0 から）。</p>
+      <p class="note">Plugcam はスマートフォンのマイクを送信でき（バージョン 0.4.0 から）、Windows のカメラアプリ、新しい Microsoft Teams、Microsoft Store アプリ向けのオプション Windows 11 Media Foundation カメラも備えています（バージョン 0.5.0 から）。 <a href="../droidcam-alternative/" hreflang="en">DroidCam・WO Mic との比較 →</a></p>
 
       <h2 style="margin-top:40px">他のオープンソース プロジェクト</h2>
       <p class="sub">Plugcam は、スマホにアプリを入れず OBS も使わずに ADB 経由で Windows と Linux へシンプルなワンボタン Web カメラ＆マイクアプリを提供します（Telescope もアプリ不要のブラウザカメラに対応しています）。ほかのプロジェクトには古い Android 対応、Google Play 配布、音声エフェクトなどの強みがあります。ベースとなっている scrcpy はコマンドラインツールで、Plugcam はそれをプレビューと調整機能付きのワンボタン GUI にまとめています。2026 年 12 月に各プロジェクトの README で確認しました。</p>
@@ -517,7 +518,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 
     <section id="faq">
       <h2>よくある質問</h2>
-      <p class="sub">よく聞かれることに、短くお答えします。</p>
+      <p class="sub">よく聞かれることに、短くお答えします。 <a href="../troubleshooting/" hreflang="en">トラブルシューティング →</a></p>
       <div class="faq">
         <div>
           <h3>スマホにアプリを入れずに Android を Windows や Linux の Web カメラにできますか？</h3>
@@ -576,7 +577,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   </main>
 
   <footer>
-    <div class="footer-guides">ガイド: <a href="../linux/" hreflang="en">Linux のセットアップ</a> · <a href="../android-microphone/" hreflang="en">PC で使う Android マイク</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam・WO Mic との比較</a> · <a href="../troubleshooting/" hreflang="en">トラブルシューティング</a> <span class="lang-note">（英語）</span></div>
+    <div id="guides" class="footer-guides">ガイド: <a href="../linux/" hreflang="en">Linux のセットアップ</a> · <a href="../android-microphone/" hreflang="en">PC で使う Android マイク</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam・WO Mic との比較</a> · <a href="../troubleshooting/" hreflang="en">トラブルシューティング</a> <span class="lang-note">（英語）</span></div>
     <div class="footer-meta">
       <span>Plugcam は <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a> のフリーソフトウェアです（作者: Maxim Esipov）。<a href="https://github.com/Genymobile/scrcpy">scrcpy</a>、<a href="https://github.com/tshino/softcam">Softcam</a>、<a href="https://github.com/cisco/openh264">OpenH264</a> をベースにしています。</span>
       <span>更新: 2026年12月17日 · <a href="https://github.com/Qwinty/plugcam">GitHub</a> · <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md#code-signing-policy">コード署名ポリシー</a></span>

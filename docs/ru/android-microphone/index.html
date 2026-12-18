@@ -39,7 +39,9 @@
       "headline": "Android-телефон как микрофон для ПК — без приложения на телефоне",
       "description": "Android-телефон как микрофон для Windows и Linux по USB/Wi-Fi через Plugcam. Без APK, рекламы и лимитов — open-source альтернатива WO Mic и AudioRelay.",
       "inLanguage": "ru",
-      "dateModified": "2026-12-16",
+      "image": "https://qwinty.github.io/plugcam/screenshots/main-light-ru.png",
+      "datePublished": "2026-12-16",
+      "dateModified": "2026-12-18",
       "url": "https://qwinty.github.io/plugcam/ru/android-microphone/",
       "author": {
         "@type": "Person",
@@ -258,7 +260,7 @@ code { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; font-siz
 .final h2 { margin-bottom: 20px; }
 footer { padding: 48px 0 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
 footer a { color: var(--muted); }
-.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); scroll-margin-top: 16px; }
 .footer-guides a { text-decoration: none; font-weight: 600; }
 .footer-guides a:hover { color: var(--text); text-decoration: underline; }
 .footer-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; flex: 1 0 100%; min-width: 0; }
@@ -313,6 +315,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <nav>
         <a class="opt" href="../#compare">Сравнение</a>
         <a class="opt" href="../#faq">Вопросы</a>
+        <a class="opt" href="#guides">Руководства</a>
         <a href="https://github.com/Qwinty/plugcam">GitHub</a>
       </nav>
       <details class="lang-switch">
@@ -358,7 +361,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   <li>В Zoom, Discord, OBS или браузере выберите <b>CABLE Output</b> (или ваш виртуальный кабель) в качестве микрофона.</li>
   <li>Поговорите и проверьте уровень сигнала в "Настройки → Микрофон", при необходимости подстройте усиление.</li>
 </ol>
-<p>Если кабель уже занят другой программой, Plugcam предупредит, а не пустит голос в колонки.</p>
+<p>Если кабель уже занят другой программой, Plugcam предупредит, а не пустит голос в колонки. Если Discord или Zoom по-прежнему не слышат микрофон, см. <a href="../../troubleshooting/#no-audio-discord" hreflang="en">решение проблем со звуком (EN)</a>.</p>
       </section>
       <section id="linux">
         <h2>Настройка в Linux</h2>
@@ -424,10 +427,10 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   </main>
 
   <footer>
-    <div class="footer-guides">Руководства: <a href="../../linux/" hreflang="en">Настройка Linux</a> · <a href="./" hreflang="ru" aria-current="page">Микрофон Android на ПК</a> · <a href="../../droidcam-alternative/" hreflang="en">Сравнение с DroidCam и WO Mic</a> · <a href="../../troubleshooting/" hreflang="en">Решение проблем</a></div>
+    <div id="guides" class="footer-guides">Руководства: <a href="../../linux/" hreflang="en">Настройка Linux</a> · <a href="./" hreflang="ru" aria-current="page">Микрофон Android на ПК</a> · <a href="../../droidcam-alternative/" hreflang="en">Сравнение с DroidCam и WO Mic</a> · <a href="../../troubleshooting/" hreflang="en">Решение проблем</a> <span class="lang-note">(часть на английском)</span></div>
     <div class="footer-meta">
       <span>Plugcam — свободная программа под лицензией <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, автор Максим Есипов.</span>
-      <span>Обновлено 16 декабря 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+      <span>Обновлено 18 декабря 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
     </div>
   </footer>
 </div>

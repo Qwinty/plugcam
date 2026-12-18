@@ -27,7 +27,9 @@
       "headline": "Free, open-source alternative to DroidCam, Iriun, iVCam and WO Mic",
       "description": "Compare Plugcam (free, lightweight Rust desktop app) with DroidCam, Iriun, iVCam, Camo, WO Mic & AudioRelay. No phone APK, no OBS, no watermarks.",
       "inLanguage": "en",
-      "dateModified": "2026-12-17",
+      "image": "https://qwinty.github.io/plugcam/screenshots/main-light-en.png",
+      "datePublished": "2026-12-16",
+      "dateModified": "2026-12-18",
       "url": "https://qwinty.github.io/plugcam/droidcam-alternative/",
       "author": {
         "@type": "Person",
@@ -254,7 +256,7 @@ code { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; font-siz
 .final h2 { margin-bottom: 20px; }
 footer { padding: 48px 0 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
 footer a { color: var(--muted); }
-.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); scroll-margin-top: 16px; }
 .footer-guides a { text-decoration: none; font-weight: 600; }
 .footer-guides a:hover { color: var(--text); text-decoration: underline; }
 .footer-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; flex: 1 0 100%; min-width: 0; }
@@ -309,6 +311,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <nav>
         <a class="opt" href="../#compare">Compare</a>
         <a class="opt" href="../#faq">FAQ</a>
+        <a class="opt" href="#guides">Guides</a>
         <a href="https://github.com/Qwinty/plugcam">GitHub</a>
       </nav>
     </div>
@@ -319,7 +322,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 
     <div class="guide-head">
       <h1>Free, open-source alternative to DroidCam, Iriun, iVCam and WO Mic</h1>
-      <p class="lede">Plugcam is a lightweight Rust graphical desktop app (GUI) for Windows and Linux that turns an Android phone into a webcam and microphone over USB or Wi-Fi — with no companion APK on the phone, no OBS, no ads and no watermarks. Here is how it compares to the commercial and open-source tools people usually try first, including where the others are stronger.</p>
+      <p class="lede">Plugcam is a lightweight Rust graphical desktop app (GUI) for Windows and Linux that turns an Android phone into a webcam and microphone over low-latency USB or Wi-Fi — with no companion APK on the phone, no OBS, no ads and no watermarks. Here is how it compares to the commercial and open-source tools people usually try first, including what changes when you switch and where the others are stronger.</p>
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Download Plugcam</a>
         <a class="btn" href="../">Overview</a>
@@ -333,7 +336,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 <ul>
   <li><b>Lightweight Rust desktop app (GUI), not a CLI tool.</b> Built in Rust with Tauri v2: one button for the camera, one for the microphone, live preview, lens/zoom/crop/color controls, a first-run guide and tray controls — no terminal commands needed for everyday use.</li>
   <li><b>Nothing installed on the phone.</b> Instead of a Play Store companion app, Plugcam runs a checksum-pinned <code>scrcpy-server</code> over ADB while you stream and removes it when you stop. No APK, no root.</li>
-  <li><b>Webcam and microphone in one app.</b> Direct virtual camera (DirectShow on Windows, optional Media Foundation on installed Windows 11 for Windows Camera / New Teams / Store apps, and <code>v4l2loopback</code> on Linux) plus phone microphone over USB or Wi-Fi and Pause video with a neutral slate, with no OBS window capture needed.</li>
+  <li><b>Webcam and microphone in one app.</b> Direct virtual camera (DirectShow on Windows, optional Media Foundation on installed Windows 11 for Windows Camera / New Teams / Store apps, and <code>v4l2loopback</code> on Linux — see the <a href="../linux/">Linux setup guide</a>) plus phone microphone over low-latency USB or Wi-Fi and Pause video with a neutral slate. Works straight inside Zoom, Discord and OBS with no OBS window capture needed.</li>
   <li><b>Free and open source (Apache-2.0).</b> Up to 4K 30/60 fps (whatever the phone's camera exposes), no watermark, no ads, no time limit, no account and no telemetry. <a href="https://github.com/Qwinty/plugcam/releases/latest">Download latest release</a> (<a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">verify download</a>).</li>
 </ul>
       </section>
@@ -386,6 +389,17 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   <li><b><a href="https://github.com/OneLimeStudio/BestCam">BestCam</a> (alpha):</b> supports Windows 11 Media Foundation virtual camera (seen by Microsoft Store apps) via a Windows tray app distributed as a ZIP without an installer, but requires a phone app and USB only.</li>
 </ul>
       </section>
+      <section id="switching">
+        <h2>Switching from DroidCam, Iriun, Camo, Phone Link or WO Mic</h2>
+
+<p>What actually changes in day-to-day use when you move from another phone-camera or phone-mic app to Plugcam:</p>
+<ul>
+  <li><b>From DroidCam, Iriun or iVCam:</b> uninstall the companion app on your phone and turn on USB debugging once. You get up to 4K 30/60 fps with no watermark, no ads and no Pro paywall, over low-latency USB or Wi-Fi. Keep DroidCam or Iriun if you need iPhone, macOS or Android 11 and older for video.</li>
+  <li><b>From Camo:</b> Plugcam unlocks 1080p/4K, 60 fps, zoom, crop, color controls and phone microphone on Windows and Linux for free (Camo's free tier stops at 720p and limits audio controls to macOS). Keep Camo if you rely on iOS/macOS or studio effects such as portrait blur.</li>
+  <li><b>From Windows Phone Link:</b> Phone Link is built into Windows 11 but caps video at 720p, requires Link to Windows on the phone, skips the phone microphone and connects only over Wi-Fi/Bluetooth. Plugcam adds low-latency USB, 4K/60 fps, lens switching, zoom, crop, phone mic and Linux support; on installed Windows 11 builds, opt-in <b>Windows 11 camera</b> mode also makes Plugcam visible in Windows Camera and New Teams.</li>
+  <li><b>From WO Mic or AudioRelay:</b> no phone APK, no closed kernel audio driver and no free-tier session limit. Plugcam reuses VB-CABLE, Voicemeeter or Steam Streaming Microphone on Windows (or installs the signed official VB-CABLE on request) and creates <code>Plugcam Microphone</code> via PipeWire or PulseAudio on Linux with no <code>sudo</code>. Keep WO Mic for Bluetooth or older Android phones, or AudioRelay to stream PC audio back to your phone.</li>
+</ul>
+      </section>
       <section id="when-not">
         <h2>Honest limitations: when another tool fits better</h2>
 
@@ -428,10 +442,10 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   </main>
 
   <footer>
-    <div class="footer-guides">Guides: <a href="../linux/" hreflang="en">Linux setup</a> · <a href="../android-microphone/" hreflang="en">Android microphone on PC</a> · <a href="../droidcam-alternative/" hreflang="en" aria-current="page">DroidCam & WO Mic alternative</a> · <a href="../troubleshooting/" hreflang="en">Troubleshooting</a></div>
+    <div id="guides" class="footer-guides">Guides: <a href="../linux/" hreflang="en">Linux setup</a> · <a href="../android-microphone/" hreflang="en">Android microphone on PC</a> · <a href="../droidcam-alternative/" hreflang="en" aria-current="page">DroidCam & WO Mic alternative</a> · <a href="../troubleshooting/" hreflang="en">Troubleshooting</a></div>
     <div class="footer-meta">
       <span>Plugcam is free software under <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, by Maxim Esipov.</span>
-      <span>Updated 17 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+      <span>Updated 18 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
     </div>
   </footer>
 </div>

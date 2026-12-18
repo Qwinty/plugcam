@@ -350,7 +350,7 @@ code { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; font-siz
 .final h2 { margin-bottom: 20px; }
 footer { padding: 48px 0 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
 footer a { color: var(--muted); }
-.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); scroll-margin-top: 16px; }
 .footer-guides a { text-decoration: none; font-weight: 600; }
 .footer-guides a:hover { color: var(--text); text-decoration: underline; }
 .footer-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; flex: 1 0 100%; min-width: 0; }
@@ -405,6 +405,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <nav>
         <a class="opt" href="#compare">Сравнение</a>
         <a class="opt" href="#faq">Вопросы</a>
+        <a class="opt" href="#guides">Руководства</a>
         <a href="https://github.com/Qwinty/plugcam">GitHub</a>
       </nav>
       <details class="lang-switch">
@@ -492,7 +493,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
           </tbody>
         </table>
       </div>
-      <p class="note">Plugcam передаёт микрофон телефона (с версии 0.4.0) и предлагает опциональную камеру Windows 11 Media Foundation (с версии 0.5.0) для системной "Камеры", нового Microsoft Teams и приложений из Store.</p>
+      <p class="note">Plugcam передаёт микрофон телефона (с версии 0.4.0) и предлагает опциональную камеру Windows 11 Media Foundation (с версии 0.5.0) для системной "Камеры", нового Microsoft Teams и приложений из Store. <a href="../droidcam-alternative/" hreflang="en">Сравнение с DroidCam и WO Mic →</a></p>
 
       <h2 style="margin-top:40px">Другие проекты с открытым кодом</h2>
       <p class="sub">Plugcam даёт Windows и Linux лёгкое настольное приложение для веб-камеры и микрофона по ADB без установки чего-либо на телефон и без OBS (у Telescope также есть режим камеры через браузер без приложения). У остальных есть свои плюсы: поддержка старых версий Android, Google Play или аудиоэффекты. scrcpy, на котором построен Plugcam, работает из командной строки, а Plugcam оборачивает его в простой GUI с одной кнопкой, превью и настройками. Сверено с README каждого проекта в декабре 2026 года.</p>
@@ -517,7 +518,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 
     <section id="faq">
       <h2>Частые вопросы</h2>
-      <p class="sub">Коротко о том, что спрашивают чаще всего.</p>
+      <p class="sub">Коротко о том, что спрашивают чаще всего. <a href="../troubleshooting/" hreflang="en">Решение проблем →</a></p>
       <div class="faq">
         <div>
           <h3>Как использовать Android-телефон как веб-камеру на Windows или Linux без приложения на телефоне?</h3>
@@ -576,7 +577,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   </main>
 
   <footer>
-    <div class="footer-guides">Руководства: <a href="../linux/" hreflang="en">Настройка Linux</a> · <a href="android-microphone/" hreflang="ru">Микрофон Android на ПК</a> · <a href="../droidcam-alternative/" hreflang="en">Сравнение с DroidCam и WO Mic</a> · <a href="../troubleshooting/" hreflang="en">Решение проблем</a> <span class="lang-note">(часть на английском)</span></div>
+    <div id="guides" class="footer-guides">Руководства: <a href="../linux/" hreflang="en">Настройка Linux</a> · <a href="android-microphone/" hreflang="ru">Микрофон Android на ПК</a> · <a href="../droidcam-alternative/" hreflang="en">Сравнение с DroidCam и WO Mic</a> · <a href="../troubleshooting/" hreflang="en">Решение проблем</a> <span class="lang-note">(часть на английском)</span></div>
     <div class="footer-meta">
       <span>Plugcam — свободная программа под лицензией <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, автор Максим Есипов. Построен на <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a> и <a href="https://github.com/cisco/openh264">OpenH264</a>.</span>
       <span>Обновлено 17 декабря 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a> · <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md#code-signing-policy">Политика подписи кода</a></span>

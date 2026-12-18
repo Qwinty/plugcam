@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Use your Android phone as a PC microphone, no app needed</title>
+<title>Android Phone as a PC Microphone, No App | Plugcam</title>
 <meta name="description" content="Use an Android phone as a Windows or Linux microphone over USB or Wi-Fi with Plugcam. No app on the phone, no ads or time limits. Free, open source.">
 <link rel="canonical" href="https://qwinty.github.io/plugcam/android-microphone/">
 <link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/android-microphone/">
@@ -39,7 +39,9 @@
       "headline": "Use your Android phone as a PC microphone, with no app on the phone",
       "description": "Use an Android phone as a Windows or Linux microphone over USB or Wi-Fi with Plugcam. No app on the phone, no ads or time limits. Free, open source.",
       "inLanguage": "en",
-      "dateModified": "2026-12-17",
+      "image": "https://qwinty.github.io/plugcam/screenshots/main-light-en.png",
+      "datePublished": "2026-12-11",
+      "dateModified": "2026-12-18",
       "url": "https://qwinty.github.io/plugcam/android-microphone/",
       "author": {
         "@type": "Person",
@@ -258,7 +260,7 @@ code { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; font-siz
 .final h2 { margin-bottom: 20px; }
 footer { padding: 48px 0 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
 footer a { color: var(--muted); }
-.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); scroll-margin-top: 16px; }
 .footer-guides a { text-decoration: none; font-weight: 600; }
 .footer-guides a:hover { color: var(--text); text-decoration: underline; }
 .footer-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; flex: 1 0 100%; min-width: 0; }
@@ -313,6 +315,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <nav>
         <a class="opt" href="../#compare">Compare</a>
         <a class="opt" href="../#faq">FAQ</a>
+        <a class="opt" href="#guides">Guides</a>
         <a href="https://github.com/Qwinty/plugcam">GitHub</a>
       </nav>
       <details class="lang-switch">
@@ -359,6 +362,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   <li>Speak and watch the level in Settings → Microphone. Adjust the gain if needed.</li>
 </ol>
 <p>If another app is using the cable, Plugcam warns you instead of playing your voice through your speakers.</p>
+<p><b>Discord, Zoom and OBS tips:</b> pick <b>CABLE Output</b> (Windows) or <b>Plugcam Microphone</b> (Linux) as your input device. In Discord, Krisp noise suppression works on top of Plugcam's gain and soft limiter; in OBS, add it as an <b>Audio Input Capture</b> source. If an app still gets no audio, see <a href="../troubleshooting/#no-audio-discord">microphone troubleshooting</a>.</p>
       </section>
       <section id="linux">
         <h2>Linux setup</h2>
@@ -373,7 +377,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   <li><b>USB cable.</b> Turn on Developer options → USB debugging on the phone, plug in a data cable and tap <b>Allow</b>.</li>
   <li><b>Wi-Fi.</b> With the phone on the same network, open <b>Phones and Wi-Fi</b> in Plugcam and pair once by QR code or six-digit code (Developer options → Wireless debugging). Paired phones reconnect on their own.</li>
 </ul>
-<p>USB is steadier for long recordings; Wi-Fi saves a cable for a quick call.</p>
+<p>A low-latency USB data cable is steadier for long recordings and podcasts; Wi-Fi saves a cable for quick calls.</p>
       </section>
       <section id="compare">
         <h2>How Plugcam compares to WO Mic and AudioRelay</h2>
@@ -426,10 +430,10 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   </main>
 
   <footer>
-    <div class="footer-guides">Guides: <a href="../linux/" hreflang="en">Linux setup</a> · <a href="../android-microphone/" hreflang="en" aria-current="page">Android microphone on PC</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam & WO Mic alternative</a> · <a href="../troubleshooting/" hreflang="en">Troubleshooting</a></div>
+    <div id="guides" class="footer-guides">Guides: <a href="../linux/" hreflang="en">Linux setup</a> · <a href="../android-microphone/" hreflang="en" aria-current="page">Android microphone on PC</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam & WO Mic alternative</a> · <a href="../troubleshooting/" hreflang="en">Troubleshooting</a></div>
     <div class="footer-meta">
       <span>Plugcam is free software under <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, by Maxim Esipov.</span>
-      <span>Updated 17 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+      <span>Updated 18 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
     </div>
   </footer>
 </div>

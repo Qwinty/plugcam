@@ -9,8 +9,9 @@ const SECURITY = 'https://github.com/Qwinty/plugcam/blob/main/SECURITY.md';
 export const guides = [
   {
     slug: 'android-microphone',
-    updated: '2026-12-17',
-    title: 'Use your Android phone as a PC microphone, no app needed',
+    published: '2026-12-11',
+    updated: '2026-12-18',
+    title: 'Android Phone as a PC Microphone, No App | Plugcam',
     description: 'Use an Android phone as a Windows or Linux microphone over USB or Wi-Fi with Plugcam. No app on the phone, no ads or time limits. Free, open source.',
     ogTitle: 'Use your Android phone as a PC microphone with no app on the phone',
     h1: 'Use your Android phone as a PC microphone, with no app on the phone',
@@ -36,7 +37,8 @@ export const guides = [
   <li>In Zoom, Discord, OBS or your browser, pick <b>CABLE Output</b> (or your own cable) as the microphone.</li>
   <li>Speak and watch the level in Settings → Microphone. Adjust the gain if needed.</li>
 </ol>
-<p>If another app is using the cable, Plugcam warns you instead of playing your voice through your speakers.</p>`,
+<p>If another app is using the cable, Plugcam warns you instead of playing your voice through your speakers.</p>
+<p><b>Discord, Zoom and OBS tips:</b> pick <b>CABLE Output</b> (Windows) or <b>Plugcam Microphone</b> (Linux) as your input device. In Discord, Krisp noise suppression works on top of Plugcam's gain and soft limiter; in OBS, add it as an <b>Audio Input Capture</b> source. If an app still gets no audio, see <a href="../troubleshooting/#no-audio-discord">microphone troubleshooting</a>.</p>`,
       },
       {
         id: 'linux',
@@ -53,7 +55,7 @@ export const guides = [
   <li><b>USB cable.</b> Turn on Developer options → USB debugging on the phone, plug in a data cable and tap <b>Allow</b>.</li>
   <li><b>Wi-Fi.</b> With the phone on the same network, open <b>Phones and Wi-Fi</b> in Plugcam and pair once by QR code or six-digit code (Developer options → Wireless debugging). Paired phones reconnect on their own.</li>
 </ul>
-<p>USB is steadier for long recordings; Wi-Fi saves a cable for a quick call.</p>`,
+<p>A low-latency USB data cable is steadier for long recordings and podcasts; Wi-Fi saves a cable for quick calls.</p>`,
       },
       {
         id: 'compare',
@@ -88,7 +90,8 @@ export const guides = [
   },
   {
     slug: 'linux',
-    updated: '2026-12-17',
+    published: '2026-12-11',
+    updated: '2026-12-18',
     title: 'Plugcam on Linux: Android phone webcam and mic, setup guide',
     description: 'Set up Plugcam on Linux: .deb, .rpm (Fedora) or AppImage, v4l2loopback virtual camera, Secure Boot, permissions and the PipeWire or PulseAudio phone microphone.',
     ogTitle: 'Plugcam on Linux: use an Android phone as a webcam and microphone',
@@ -132,7 +135,7 @@ sudo pacman -S android-tools    # Arch</code></pre>`,
 </ul>
 <p>If no virtual camera is loaded yet, Plugcam shows a <b>Set up the virtual camera</b> card. Click <b>Add camera</b> and enter your password. To load the module by hand instead:</p>
 <pre><code>sudo modprobe v4l2loopback devices=1 card_label="Plugcam Camera" exclusive_caps=1</code></pre>
-<p><b>Sharing with OBS Virtual Camera.</b> If <code>v4l2loopback</code> already has a device such as <code>OBS Virtual Camera</code>, Plugcam reuses it once it is free. Stop OBS's output first, then pick that device in your video app.</p>
+<p><b>Using Plugcam with OBS Studio.</b> Add <b>Plugcam Camera</b> directly as a Video Capture Device (V4L2) source in OBS — no window capture or OBS Virtual Camera is needed. If <code>v4l2loopback</code> already has an active device such as <code>OBS Virtual Camera</code>, Plugcam reuses it once it is free: stop OBS Virtual Camera output first, then pick that device in your video app.</p>
 <div class="callout">
 <p><b>Secure Boot on?</b> A DKMS module has to be signed before the kernel will load it. When <code>apt</code> installs <code>v4l2loopback-dkms</code> it offers to enroll a key (MOK). Finish the enrollment at the next reboot, or <code>v4l2loopback</code> will refuse to load.</p>
 </div>
@@ -166,7 +169,7 @@ sudo pacman -S android-tools    # Arch</code></pre>`,
 <p>On Linux, Plugcam only notifies you: <b>Download</b> opens the <a href="${RELEASES}">release page</a>. Install the new <code>.deb</code> with <code>apt</code>, the <code>.rpm</code> with <code>dnf</code>, or replace the AppImage yourself.</p>
 <p>After removing the AppImage, also remove the camera setup files it created:</p>
 <pre><code>sudo rm -f /etc/modprobe.d/plugcam.conf /etc/modules-load.d/plugcam.conf</code></pre>
-<p>Plugcam on Linux is newer than the Windows version. If something doesn't work, <a href="https://github.com/Qwinty/plugcam/issues">open an issue</a> with your distro and phone model; Settings → Diagnostics → Save report makes a file to attach.</p>`,
+<p>Plugcam on Linux is newer than the Windows version. For Secure Boot/MOK, USB detection, Wi-Fi lag or Wayland fixes, check the <a href="../troubleshooting/#linux-secure-boot">Troubleshooting &amp; compatibility guide</a>. If something still doesn't work, <a href="https://github.com/Qwinty/plugcam/issues">open an issue</a> with your distro and phone model; Settings → Diagnostics → Save report makes a file to attach.</p>`,
       },
     ],
     faq: [
@@ -177,13 +180,14 @@ sudo pacman -S android-tools    # Arch</code></pre>`,
   },
   {
     slug: 'droidcam-alternative',
-    updated: '2026-12-17',
+    published: '2026-12-16',
+    updated: '2026-12-18',
     title: 'Plugcam vs DroidCam, Iriun, iVCam, Camo, WO Mic & AudioRelay',
     description: 'Compare Plugcam (free, lightweight Rust desktop app) with DroidCam, Iriun, iVCam, Camo, WO Mic & AudioRelay. No phone APK, no OBS, no watermarks.',
     ogTitle: 'Plugcam vs DroidCam, Iriun, iVCam, WO Mic & AudioRelay (open-source comparison)',
     h1: 'Free, open-source alternative to DroidCam, Iriun, iVCam and WO Mic',
-    lead: `Plugcam is a lightweight Rust graphical desktop app (GUI) for Windows and Linux that turns an Android phone into a webcam and microphone over USB or Wi-Fi — with no companion APK on the phone, no OBS, no ads and no watermarks. Here is how it compares to the commercial and open-source tools people usually try first, including where the others are stronger.`,
-    llmsSummary: 'Honest comparison of Plugcam with DroidCam, Iriun, iVCam, Camo, WO Mic, AudioRelay, Telescope, Owlmic, VCamdroid, Android Webcam Project, BestCam and scrcpy, including tradeoffs.',
+    lead: `Plugcam is a lightweight Rust graphical desktop app (GUI) for Windows and Linux that turns an Android phone into a webcam and microphone over low-latency USB or Wi-Fi — with no companion APK on the phone, no OBS, no ads and no watermarks. Here is how it compares to the commercial and open-source tools people usually try first, including what changes when you switch and where the others are stronger.`,
+    llmsSummary: 'Honest comparison and switching guide for Plugcam vs DroidCam, Iriun, iVCam, Camo, Phone Link, WO Mic, AudioRelay, Telescope, Owlmic, VCamdroid, Android Webcam Project, BestCam and scrcpy, including tradeoffs.',
     breadcrumb: 'DroidCam & WO Mic alternative',
     sections: [
       {
@@ -193,7 +197,7 @@ sudo pacman -S android-tools    # Arch</code></pre>`,
 <ul>
   <li><b>Lightweight Rust desktop app (GUI), not a CLI tool.</b> Built in Rust with Tauri v2: one button for the camera, one for the microphone, live preview, lens/zoom/crop/color controls, a first-run guide and tray controls — no terminal commands needed for everyday use.</li>
   <li><b>Nothing installed on the phone.</b> Instead of a Play Store companion app, Plugcam runs a checksum-pinned <code>scrcpy-server</code> over ADB while you stream and removes it when you stop. No APK, no root.</li>
-  <li><b>Webcam and microphone in one app.</b> Direct virtual camera (DirectShow on Windows, optional Media Foundation on installed Windows 11 for Windows Camera / New Teams / Store apps, and <code>v4l2loopback</code> on Linux) plus phone microphone over USB or Wi-Fi and Pause video with a neutral slate, with no OBS window capture needed.</li>
+  <li><b>Webcam and microphone in one app.</b> Direct virtual camera (DirectShow on Windows, optional Media Foundation on installed Windows 11 for Windows Camera / New Teams / Store apps, and <code>v4l2loopback</code> on Linux — see the <a href="../linux/">Linux setup guide</a>) plus phone microphone over low-latency USB or Wi-Fi and Pause video with a neutral slate. Works straight inside Zoom, Discord and OBS with no OBS window capture needed.</li>
   <li><b>Free and open source (Apache-2.0).</b> Up to 4K 30/60 fps (whatever the phone's camera exposes), no watermark, no ads, no time limit, no account and no telemetry. <a href="${RELEASES}">Download latest release</a> (<a href="${SECURITY}">verify download</a>).</li>
 </ul>`,
       },
@@ -250,6 +254,18 @@ sudo pacman -S android-tools    # Arch</code></pre>`,
 </ul>`,
       },
       {
+        id: 'switching',
+        h2: 'Switching from DroidCam, Iriun, Camo, Phone Link or WO Mic',
+        html: `
+<p>What actually changes in day-to-day use when you move from another phone-camera or phone-mic app to Plugcam:</p>
+<ul>
+  <li><b>From DroidCam, Iriun or iVCam:</b> uninstall the companion app on your phone and turn on USB debugging once. You get up to 4K 30/60 fps with no watermark, no ads and no Pro paywall, over low-latency USB or Wi-Fi. Keep DroidCam or Iriun if you need iPhone, macOS or Android 11 and older for video.</li>
+  <li><b>From Camo:</b> Plugcam unlocks 1080p/4K, 60 fps, zoom, crop, color controls and phone microphone on Windows and Linux for free (Camo's free tier stops at 720p and limits audio controls to macOS). Keep Camo if you rely on iOS/macOS or studio effects such as portrait blur.</li>
+  <li><b>From Windows Phone Link:</b> Phone Link is built into Windows 11 but caps video at 720p, requires Link to Windows on the phone, skips the phone microphone and connects only over Wi-Fi/Bluetooth. Plugcam adds low-latency USB, 4K/60 fps, lens switching, zoom, crop, phone mic and Linux support; on installed Windows 11 builds, opt-in <b>Windows 11 camera</b> mode also makes Plugcam visible in Windows Camera and New Teams.</li>
+  <li><b>From WO Mic or AudioRelay:</b> no phone APK, no closed kernel audio driver and no free-tier session limit. Plugcam reuses VB-CABLE, Voicemeeter or Steam Streaming Microphone on Windows (or installs the signed official VB-CABLE on request) and creates <code>Plugcam Microphone</code> via PipeWire or PulseAudio on Linux with no <code>sudo</code>. Keep WO Mic for Bluetooth or older Android phones, or AudioRelay to stream PC audio back to your phone.</li>
+</ul>`,
+      },
+      {
         id: 'when-not',
         h2: 'Honest limitations: when another tool fits better',
         html: `
@@ -270,7 +286,8 @@ sudo pacman -S android-tools    # Arch</code></pre>`,
   },
   {
     slug: 'troubleshooting',
-    updated: '2026-12-17',
+    published: '2026-12-16',
+    updated: '2026-12-18',
     title: 'Plugcam troubleshooting & compatibility guide (Windows & Linux)',
     description: 'Fix Plugcam issues on Windows & Linux: Windows Camera/UWP vs DirectShow, Discord/Zoom audio, VB-CABLE, v4l2loopback Secure Boot, USB, Wi-Fi lag & SmartScreen.',
     ogTitle: 'Plugcam troubleshooting & compatibility (Windows and Linux)',
@@ -330,6 +347,16 @@ sudo pacman -S android-tools    # Arch</code></pre>`,
   <li><b>Same network, no AP isolation:</b> The PC and phone must be on the same local subnet. Guest Wi-Fi or corporate networks often block peer-to-peer mDNS/TCP connections.</li>
   <li><b>Pairing code:</b> Open Developer options → <b>Wireless debugging</b> on the phone (stay on the pairing dialog while scanning the QR code or typing the 6-digit code), or connect once by USB and click <b>From cable</b>.</li>
   <li><b>Latency on weak Wi-Fi:</b> Plugcam drops stale frames so delay stays under roughly half a second, and lowers bit rate if the link cannot keep up. For long calls or 4K/60 fps, switch to USB or 5 GHz Wi-Fi.</li>
+</ul>`,
+      },
+      {
+        id: 'obs-and-latency',
+        h2: 'Using Plugcam in OBS Studio and getting low-latency USB video',
+        html: `
+<ul>
+  <li><b>OBS Studio (Windows &amp; Linux):</b> add <b>Plugcam Camera</b> directly as a <b>Video Capture Device</b> source — you do not need window capture or OBS Virtual Camera. For the phone microphone, add <b>CABLE Output</b> (Windows with VB-CABLE) or <b>Plugcam Microphone</b> (Linux) as an <b>Audio Input Capture</b> source.</li>
+  <li><b>Lowest latency over USB:</b> a direct USB data cable gives the lowest latency and steady 1080p/4K at 30 or 60 fps without Wi-Fi jitter. Close the Plugcam preview window to the tray while streaming so the app stays near zero CPU overhead.</li>
+  <li><b>Wi-Fi latency:</b> prefer 5 GHz Wi-Fi on the same local subnet; if the link slows down, Plugcam drops stale frames so delay stays under roughly half a second and lowers bit rate automatically.</li>
 </ul>`,
       },
       {

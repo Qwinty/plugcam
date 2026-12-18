@@ -350,7 +350,7 @@ code { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; font-siz
 .final h2 { margin-bottom: 20px; }
 footer { padding: 48px 0 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
 footer a { color: var(--muted); }
-.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); scroll-margin-top: 16px; }
 .footer-guides a { text-decoration: none; font-weight: 600; }
 .footer-guides a:hover { color: var(--text); text-decoration: underline; }
 .footer-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; flex: 1 0 100%; min-width: 0; }
@@ -405,6 +405,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <nav>
         <a class="opt" href="#compare">对比</a>
         <a class="opt" href="#faq">常见问题</a>
+        <a class="opt" href="#guides">指南</a>
         <a href="https://github.com/Qwinty/plugcam">GitHub</a>
       </nav>
       <details class="lang-switch">
@@ -492,7 +493,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
           </tbody>
         </table>
       </div>
-      <p class="note">Plugcam 支持传输手机麦克风（自 0.4.0 版起），并提供可选的 Windows 11 Media Foundation 摄像头（自 0.5.0 版起），适用于 Windows 相机、新版 Microsoft Teams 和 Microsoft Store 应用。</p>
+      <p class="note">Plugcam 支持传输手机麦克风（自 0.4.0 版起），并提供可选的 Windows 11 Media Foundation 摄像头（自 0.5.0 版起），适用于 Windows 相机、新版 Microsoft Teams 和 Microsoft Store 应用。 <a href="../droidcam-alternative/" hreflang="en">DroidCam 与 WO Mic 对比 →</a></p>
 
       <h2 style="margin-top:40px">其他开源项目</h2>
       <p class="sub">Plugcam 通过 ADB 在手机端零安装且不经过 OBS 的情况下，为 Windows 和 Linux 提供简洁的一键式桌面摄像头与麦克风应用（Telescope 也提供免装应用的浏览器摄像头模式）。其他项目各有侧重：旧版 Android 支持、Google Play 分发或音频处理效果。Plugcam 所基于的 scrcpy 是命令行工具，Plugcam 将其摄像头和麦克风模式封装成带预览与控制项的一键式 GUI。信息于 2026 年 12 月依据各项目 README 核对。</p>
@@ -517,7 +518,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 
     <section id="faq">
       <h2>常见问题</h2>
-      <p class="sub">简短回答大家最常问的问题。</p>
+      <p class="sub">简短回答大家最常问的问题。 <a href="../troubleshooting/" hreflang="en">故障排查与兼容性 →</a></p>
       <div class="faq">
         <div>
           <h3>手机不装软件，安卓手机能当 Windows 或 Linux 电脑的摄像头用吗？</h3>
@@ -576,7 +577,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   </main>
 
   <footer>
-    <div class="footer-guides">指南: <a href="../linux/" hreflang="en">Linux 安装说明</a> · <a href="../android-microphone/" hreflang="en">Android 手机麦克风指南</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam 与 WO Mic 对比</a> · <a href="../troubleshooting/" hreflang="en">故障排查与兼容性</a> <span class="lang-note">（英文）</span></div>
+    <div id="guides" class="footer-guides">指南: <a href="../linux/" hreflang="en">Linux 安装说明</a> · <a href="../android-microphone/" hreflang="en">Android 手机麦克风指南</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam 与 WO Mic 对比</a> · <a href="../troubleshooting/" hreflang="en">故障排查与兼容性</a> <span class="lang-note">（英文）</span></div>
     <div class="footer-meta">
       <span>Plugcam 是基于 <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a> 许可的自由软件，作者 Maxim Esipov。基于 <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>、<a href="https://github.com/tshino/softcam">Softcam</a> 和 <a href="https://github.com/cisco/openh264">OpenH264</a> 构建。</span>
       <span>更新于 2026年12月17日 · <a href="https://github.com/Qwinty/plugcam">GitHub</a> · <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md#code-signing-policy">代码签名政策</a></span>

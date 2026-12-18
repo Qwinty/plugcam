@@ -350,7 +350,7 @@ code { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; font-siz
 .final h2 { margin-bottom: 20px; }
 footer { padding: 48px 0 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
 footer a { color: var(--muted); }
-.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); scroll-margin-top: 16px; }
 .footer-guides a { text-decoration: none; font-weight: 600; }
 .footer-guides a:hover { color: var(--text); text-decoration: underline; }
 .footer-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; flex: 1 0 100%; min-width: 0; }
@@ -405,6 +405,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <nav>
         <a class="opt" href="#compare">Perbandingan</a>
         <a class="opt" href="#faq">FAQ</a>
+        <a class="opt" href="#guides">Panduan</a>
         <a href="https://github.com/Qwinty/plugcam">GitHub</a>
       </nav>
       <details class="lang-switch">
@@ -492,7 +493,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
           </tbody>
         </table>
       </div>
-      <p class="note">Plugcam mengirim mikrofon HP (sejak versi 0.4.0) dan menyediakan kamera Media Foundation Windows 11 opsional (sejak versi 0.5.0) untuk Kamera Windows, Microsoft Teams baru, dan aplikasi Microsoft Store.</p>
+      <p class="note">Plugcam mengirim mikrofon HP (sejak versi 0.4.0) dan menyediakan kamera Media Foundation Windows 11 opsional (sejak versi 0.5.0) untuk Kamera Windows, Microsoft Teams baru, dan aplikasi Microsoft Store. <a href="../droidcam-alternative/" hreflang="en">Alternatif DroidCam & WO Mic →</a></p>
 
       <h2 style="margin-top:40px">Proyek open source lainnya</h2>
       <p class="sub">Plugcam memberi Windows dan Linux aplikasi desktop webcam dan mikrofon satu tombol lewat ADB tanpa menginstal apa pun di ponsel dan tanpa OBS (Telescope juga punya mode kamera browser tanpa aplikasi ponsel). Proyek lain unggul di Android versi lama, distribusi Google Play, atau efek audio. scrcpy yang menjadi dasar Plugcam adalah alat baris perintah; Plugcam membungkusnya menjadi GUI satu tombol dengan pratinjau dan kontrol. Diperiksa dari README tiap proyek pada Desember 2026.</p>
@@ -517,7 +518,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 
     <section id="faq">
       <h2>Pertanyaan umum</h2>
-      <p class="sub">Jawaban singkat untuk pertanyaan yang paling sering muncul.</p>
+      <p class="sub">Jawaban singkat untuk pertanyaan yang paling sering muncul. <a href="../troubleshooting/" hreflang="en">Pemecahan masalah →</a></p>
       <div class="faq">
         <div>
           <h3>Bagaimana cara memakai HP Android sebagai webcam di Windows atau Linux tanpa memasang aplikasi di HP?</h3>
@@ -576,7 +577,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   </main>
 
   <footer>
-    <div class="footer-guides">Panduan: <a href="../linux/" hreflang="en">Penyiapan Linux</a> · <a href="android-microphone/" hreflang="id">Mikrofon Android di PC</a> · <a href="../droidcam-alternative/" hreflang="en">Alternatif DroidCam & WO Mic</a> · <a href="../troubleshooting/" hreflang="en">Pemecahan masalah</a> <span class="lang-note">(sebagian bahasa Inggris)</span></div>
+    <div id="guides" class="footer-guides">Panduan: <a href="../linux/" hreflang="en">Penyiapan Linux</a> · <a href="android-microphone/" hreflang="id">Mikrofon Android di PC</a> · <a href="../droidcam-alternative/" hreflang="en">Alternatif DroidCam & WO Mic</a> · <a href="../troubleshooting/" hreflang="en">Pemecahan masalah</a> <span class="lang-note">(sebagian bahasa Inggris)</span></div>
     <div class="footer-meta">
       <span>Plugcam adalah perangkat lunak bebas berlisensi <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, oleh Maxim Esipov. Dibangun di atas <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a>, dan <a href="https://github.com/cisco/openh264">OpenH264</a>.</span>
       <span>Diperbarui 17 Desember 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a> · <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md#code-signing-policy">Kebijakan penandatanganan kode</a></span>

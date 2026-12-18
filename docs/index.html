@@ -351,7 +351,7 @@ code { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; font-siz
 .final h2 { margin-bottom: 20px; }
 footer { padding: 48px 0 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
 footer a { color: var(--muted); }
-.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); scroll-margin-top: 16px; }
 .footer-guides a { text-decoration: none; font-weight: 600; }
 .footer-guides a:hover { color: var(--text); text-decoration: underline; }
 .footer-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; flex: 1 0 100%; min-width: 0; }
@@ -406,6 +406,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <nav>
         <a class="opt" href="#compare">Compare</a>
         <a class="opt" href="#faq">FAQ</a>
+        <a class="opt" href="#guides">Guides</a>
         <a href="https://github.com/Qwinty/plugcam">GitHub</a>
       </nav>
       <details class="lang-switch">
@@ -453,7 +454,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <p class="sub">"Plugcam Camera" shows up next to your other cameras in Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge and Firefox — and on installed Windows 11 builds, opt-in Windows 11 camera mode also exposes it to Windows Camera, New Microsoft Teams and Store apps.</p>
       <div class="facts">
         <div class="fact"><b>Nothing on the phone</b><span>Plugcam runs the camera part of scrcpy over USB debugging while you stream and removes it when you stop. No APK, no root.</span></div>
-        <div class="fact"><b>USB or Wi-Fi</b><span>Pair the phone once by QR code or a six-digit code, or move it from the cable with one click. It reconnects on its own and stays on the phone you picked.</span></div>
+        <div class="fact"><b>USB or Wi-Fi</b><span>Low-latency USB cable or Wi-Fi: pair the phone once by QR code or a six-digit code, or move it from the cable with one click. It reconnects on its own and stays on the phone you picked.</span></div>
         <div class="fact"><b>Up to 4K, 30 or 60 fps</b><span>4K if the phone's camera captures it, 60 fps on phones that support it. Hardware H.264 (plus optional H.265/HEVC on supported Windows PCs); decoded on the GPU on Windows and with OpenH264 on Linux.</span></div>
         <div class="fact"><b>Phone microphone too</b><span>Send the phone's microphone with the camera or on its own, over USB or Wi-Fi, with a gain slider and soft limiter. Uses a virtual cable (or one-click VB-CABLE) on Windows and PipeWire or PulseAudio on Linux — no APK, no FFmpeg, no root.</span></div>
         <div class="fact"><b>Light on your PC</b><span>5 MB of memory waiting in the tray and under 1% CPU streaming from there on Windows. A 6.5 MB Windows installer, 4.4 MB Linux <code>.deb</code> or 5.8 MB Fedora <code>.rpm</code>.</span></div>
@@ -493,7 +494,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
           </tbody>
         </table>
       </div>
-      <p class="note">Plugcam sends the phone's microphone (since 0.4.0) and offers an opt-in Windows 11 Media Foundation camera (since 0.5.0) for Windows Camera, New Microsoft Teams and Store apps.</p>
+      <p class="note">Plugcam sends the phone's microphone (since 0.4.0) and offers an opt-in Windows 11 Media Foundation camera (since 0.5.0) for Windows Camera, New Microsoft Teams and Store apps. <a href="droidcam-alternative/" hreflang="en">DroidCam & WO Mic alternative →</a></p>
 
       <h2 style="margin-top:40px">Other open-source projects</h2>
       <p class="sub">Plugcam gives Windows and Linux a minimal one-button desktop webcam and microphone app over ADB with nothing installed on the phone and no OBS in between (Telescope also offers a browser-camera mode without a phone app). Others cover older Android versions, Google Play distribution, or audio effects. scrcpy, which Plugcam builds on, is a command-line tool; Plugcam wraps its camera and mic capture in a one-button app with preview and controls. Checked against each project's README in December 2026.</p>
@@ -518,7 +519,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 
     <section id="faq">
       <h2>FAQ</h2>
-      <p class="sub">Short answers to what people ask most.</p>
+      <p class="sub">Short answers to what people ask most. <a href="troubleshooting/" hreflang="en">Troubleshooting →</a></p>
       <div class="faq">
         <div>
           <h3>Can I use my Android phone as a webcam on Windows or Linux without installing an app on the phone?</h3>
@@ -577,7 +578,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   </main>
 
   <footer>
-    <div class="footer-guides">Guides: <a href="linux/" hreflang="en">Linux setup</a> · <a href="android-microphone/" hreflang="en">Android microphone on PC</a> · <a href="droidcam-alternative/" hreflang="en">DroidCam & WO Mic alternative</a> · <a href="troubleshooting/" hreflang="en">Troubleshooting</a></div>
+    <div id="guides" class="footer-guides">Guides: <a href="linux/" hreflang="en">Linux setup</a> · <a href="android-microphone/" hreflang="en">Android microphone on PC</a> · <a href="droidcam-alternative/" hreflang="en">DroidCam & WO Mic alternative</a> · <a href="troubleshooting/" hreflang="en">Troubleshooting</a></div>
     <div class="footer-meta">
       <span>Plugcam is free software under <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, by Maxim Esipov. Built on <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a> and <a href="https://github.com/cisco/openh264">OpenH264</a>.</span>
       <span>Updated 17 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a> · <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md#code-signing-policy">Code signing policy</a></span>

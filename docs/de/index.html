@@ -350,7 +350,7 @@ code { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; font-siz
 .final h2 { margin-bottom: 20px; }
 footer { padding: 48px 0 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
 footer a { color: var(--muted); }
-.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); scroll-margin-top: 16px; }
 .footer-guides a { text-decoration: none; font-weight: 600; }
 .footer-guides a:hover { color: var(--text); text-decoration: underline; }
 .footer-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; flex: 1 0 100%; min-width: 0; }
@@ -405,6 +405,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <nav>
         <a class="opt" href="#compare">Vergleich</a>
         <a class="opt" href="#faq">FAQ</a>
+        <a class="opt" href="#guides">Anleitungen</a>
         <a href="https://github.com/Qwinty/plugcam">GitHub</a>
       </nav>
       <details class="lang-switch">
@@ -492,7 +493,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
           </tbody>
         </table>
       </div>
-      <p class="note">Plugcam überträgt seit Version 0.4.0 auch das Mikrofon des Handys und bietet seit Version 0.5.0 eine optionale Windows-11-Media-Foundation-Kamera für die Windows-Kamera-App, das neue Microsoft Teams und Microsoft-Store-Apps.</p>
+      <p class="note">Plugcam überträgt seit Version 0.4.0 auch das Mikrofon des Handys und bietet seit Version 0.5.0 eine optionale Windows-11-Media-Foundation-Kamera für die Windows-Kamera-App, das neue Microsoft Teams und Microsoft-Store-Apps. <a href="../droidcam-alternative/" hreflang="en">DroidCam- & WO-Mic-Alternative →</a></p>
 
       <h2 style="margin-top:40px">Weitere Open-Source-Projekte</h2>
       <p class="sub">Plugcam bietet unter Windows und Linux eine schlichte Ein-Klick-Desktop-App für Webcam und Mikrofon über ADB ganz ohne Handy-App und ohne OBS (Telescope hat ebenfalls einen Browser-Kamera-Modus ohne Handy-App). Andere punkten mit älteren Android-Versionen, Google Play oder Audioeffekten. scrcpy, auf dem Plugcam aufbaut, ist ein Kommandozeilenwerkzeug; Plugcam verpackt Kamera und Mikrofon in eine Ein-Klick-GUI mit Vorschau und Reglern. Abgeglichen mit dem jeweiligen README, Stand Dezember 2026.</p>
@@ -517,7 +518,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 
     <section id="faq">
       <h2>Häufige Fragen</h2>
-      <p class="sub">Kurze Antworten auf das, was am häufigsten gefragt wird.</p>
+      <p class="sub">Kurze Antworten auf das, was am häufigsten gefragt wird. <a href="../troubleshooting/" hreflang="en">Fehlerbehebung →</a></p>
       <div class="faq">
         <div>
           <h3>Kann ich mein Android-Handy als Webcam für Windows oder Linux nutzen, ohne eine App auf dem Handy zu installieren?</h3>
@@ -576,7 +577,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   </main>
 
   <footer>
-    <div class="footer-guides">Anleitungen: <a href="../linux/" hreflang="en">Linux-Einrichtung</a> · <a href="android-microphone/" hreflang="de">Android-Mikrofon am PC</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam- & WO-Mic-Alternative</a> · <a href="../troubleshooting/" hreflang="en">Fehlerbehebung</a> <span class="lang-note">(teils auf Englisch)</span></div>
+    <div id="guides" class="footer-guides">Anleitungen: <a href="../linux/" hreflang="en">Linux-Einrichtung</a> · <a href="android-microphone/" hreflang="de">Android-Mikrofon am PC</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam- & WO-Mic-Alternative</a> · <a href="../troubleshooting/" hreflang="en">Fehlerbehebung</a> <span class="lang-note">(teils auf Englisch)</span></div>
     <div class="footer-meta">
       <span>Plugcam ist freie Software unter <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, von Maxim Esipov. Basiert auf <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a> und <a href="https://github.com/cisco/openh264">OpenH264</a>.</span>
       <span>Aktualisiert am 17. Dezember 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a> · <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md#code-signing-policy">Code-Signing-Richtlinie</a></span>

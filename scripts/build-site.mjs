@@ -244,6 +244,7 @@ ${css}
       <nav>
         <a class="opt" href="#compare">${c.nav.compare}</a>
         <a class="opt" href="#faq">${c.nav.faq}</a>
+        <a class="opt" href="#guides">${esc(c.guides.label)}</a>
         <a href="${repo}">GitHub</a>
       </nav>
 ${switcher.replace(/^/gm, '  ')}
@@ -300,7 +301,7 @@ ${c.compare.apps.map(r => row(r)).join('\n')}
           </tbody>
         </table>
       </div>
-      <p class="note">${c.compare.note}</p>
+      <p class="note">${c.compare.note} <a href="${prefix}droidcam-alternative/" hreflang="en">${c.guides.alt} →</a></p>
 
       <h2 style="margin-top:40px">${c.compare.projectsH2}</h2>
       <p class="sub">${c.compare.projectsSub}</p>
@@ -318,7 +319,7 @@ ${c.compare.projects.map(r => row(r)).join('\n')}
 
     <section id="faq">
       <h2>${c.faq.h2}</h2>
-      <p class="sub">${c.faq.sub}</p>
+      <p class="sub">${c.faq.sub} <a href="${prefix}troubleshooting/" hreflang="en">${c.guides.trouble} →</a></p>
       <div class="faq">
 ${faq}
       </div>
@@ -334,7 +335,7 @@ ${faq}
   </main>
 
   <footer>
-    <div class="footer-guides">${c.guides.label}: <a href="${prefix}linux/" hreflang="en">${c.guides.linux}</a> · <a href="${micHref}" hreflang="${micHreflang}">${c.guides.mic}</a> · <a href="${prefix}droidcam-alternative/" hreflang="en">${c.guides.alt}</a> · <a href="${prefix}troubleshooting/" hreflang="en">${c.guides.trouble}</a>${c.guides.langNote ? ` <span class="lang-note">${c.guides.langNote}</span>` : ''}</div>
+    <div id="guides" class="footer-guides">${c.guides.label}: <a href="${prefix}linux/" hreflang="en">${c.guides.linux}</a> · <a href="${micHref}" hreflang="${micHreflang}">${c.guides.mic}</a> · <a href="${prefix}droidcam-alternative/" hreflang="en">${c.guides.alt}</a> · <a href="${prefix}troubleshooting/" hreflang="en">${c.guides.trouble}</a>${c.guides.langNote ? ` <span class="lang-note">${c.guides.langNote}</span>` : ''}</div>
     <div class="footer-meta">
       <span>${c.footer.license}</span>
       <span>${c.footer.updated} · <a href="${repo}">GitHub</a> · <a href="${repo}/blob/main/SECURITY.md#code-signing-policy">${c.footer.codeSigning}</a></span>
@@ -385,6 +386,8 @@ function renderGuide(g) {
         headline: plainText(g.h1),
         description: g.description,
         inLanguage: 'en',
+        image: ogImage,
+        datePublished: g.published,
         dateModified: g.updated,
         url,
         author: { '@type': 'Person', name: 'Maxim Esipov' },
@@ -443,6 +446,7 @@ ${css}
       <nav>
         <a class="opt" href="../#compare">Compare</a>
         <a class="opt" href="../#faq">FAQ</a>
+        <a class="opt" href="#guides">Guides</a>
         <a href="${repo}">GitHub</a>
       </nav>${switcher}
     </div>
@@ -473,7 +477,7 @@ ${sections.join('\n')}
   </main>
 
   <footer>
-    <div class="footer-guides">Guides: ${guideLink('linux', 'Linux setup')} · ${guideLink('android-microphone', 'Android microphone on PC')} · ${guideLink('droidcam-alternative', 'DroidCam & WO Mic alternative')} · ${guideLink('troubleshooting', 'Troubleshooting')}</div>
+    <div id="guides" class="footer-guides">Guides: ${guideLink('linux', 'Linux setup')} · ${guideLink('android-microphone', 'Android microphone on PC')} · ${guideLink('droidcam-alternative', 'DroidCam & WO Mic alternative')} · ${guideLink('troubleshooting', 'Troubleshooting')}</div>
     <div class="footer-meta">
       <span>Plugcam is free software under <a href="${repo}/blob/main/LICENSE">Apache-2.0</a>, by Maxim Esipov.</span>
       <span>Updated ${englishDate(g.updated)} · <a href="${repo}">GitHub</a></span>
@@ -507,6 +511,8 @@ function renderLocalizedMicGuide(g) {
         headline: plainText(g.h1),
         description: g.description,
         inLanguage: g.hreflang,
+        image: ogImage,
+        datePublished: g.published,
         dateModified: g.updated,
         url,
         author: { '@type': 'Person', name: 'Maxim Esipov' },
@@ -566,6 +572,7 @@ ${css}
       <nav>
         <a class="opt" href="../#compare">${esc(g.nav.compare)}</a>
         <a class="opt" href="../#faq">${esc(g.nav.faq)}</a>
+        <a class="opt" href="#guides">${esc(g.guidesLabel)}</a>
         <a href="${repo}">GitHub</a>
       </nav>
 ${switcher}
@@ -597,7 +604,7 @@ ${sections.join('\n')}
   </main>
 
   <footer>
-    <div class="footer-guides">${esc(g.guidesLabel)}: <a href="../../linux/" hreflang="en">${esc(g.guideLinks.linux)}</a> · <a href="./" hreflang="${g.hreflang}" aria-current="page">${esc(g.guideLinks.mic)}</a> · <a href="../../droidcam-alternative/" hreflang="en">${esc(g.guideLinks.alt)}</a> · <a href="../../troubleshooting/" hreflang="en">${esc(g.guideLinks.trouble)}</a></div>
+    <div id="guides" class="footer-guides">${esc(g.guidesLabel)}: <a href="../../linux/" hreflang="en">${esc(g.guideLinks.linux)}</a> · <a href="./" hreflang="${g.hreflang}" aria-current="page">${esc(g.guideLinks.mic)}</a> · <a href="../../droidcam-alternative/" hreflang="en">${esc(g.guideLinks.alt)}</a> · <a href="../../troubleshooting/" hreflang="en">${esc(g.guideLinks.trouble)}</a>${g.langNote ? ` <span class="lang-note">${esc(g.langNote)}</span>` : ''}</div>
     <div class="footer-meta">
       <span>${g.footerLicense}</span>
       <span>${updatedLine} · <a href="${repo}">GitHub</a></span>

@@ -27,7 +27,9 @@
       "headline": "Plugcam on Linux: Android phone as a webcam and microphone",
       "description": "Set up Plugcam on Linux: .deb, .rpm (Fedora) or AppImage, v4l2loopback virtual camera, Secure Boot, permissions and the PipeWire or PulseAudio phone microphone.",
       "inLanguage": "en",
-      "dateModified": "2026-12-17",
+      "image": "https://qwinty.github.io/plugcam/screenshots/main-light-en.png",
+      "datePublished": "2026-12-11",
+      "dateModified": "2026-12-18",
       "url": "https://qwinty.github.io/plugcam/linux/",
       "author": {
         "@type": "Person",
@@ -246,7 +248,7 @@ code { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; font-siz
 .final h2 { margin-bottom: 20px; }
 footer { padding: 48px 0 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
 footer a { color: var(--muted); }
-.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); scroll-margin-top: 16px; }
 .footer-guides a { text-decoration: none; font-weight: 600; }
 .footer-guides a:hover { color: var(--text); text-decoration: underline; }
 .footer-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; flex: 1 0 100%; min-width: 0; }
@@ -301,6 +303,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <nav>
         <a class="opt" href="../#compare">Compare</a>
         <a class="opt" href="../#faq">FAQ</a>
+        <a class="opt" href="#guides">Guides</a>
         <a href="https://github.com/Qwinty/plugcam">GitHub</a>
       </nav>
     </div>
@@ -352,7 +355,7 @@ sudo pacman -S android-tools    # Arch</code></pre>
 </ul>
 <p>If no virtual camera is loaded yet, Plugcam shows a <b>Set up the virtual camera</b> card. Click <b>Add camera</b> and enter your password. To load the module by hand instead:</p>
 <pre><code>sudo modprobe v4l2loopback devices=1 card_label="Plugcam Camera" exclusive_caps=1</code></pre>
-<p><b>Sharing with OBS Virtual Camera.</b> If <code>v4l2loopback</code> already has a device such as <code>OBS Virtual Camera</code>, Plugcam reuses it once it is free. Stop OBS's output first, then pick that device in your video app.</p>
+<p><b>Using Plugcam with OBS Studio.</b> Add <b>Plugcam Camera</b> directly as a Video Capture Device (V4L2) source in OBS — no window capture or OBS Virtual Camera is needed. If <code>v4l2loopback</code> already has an active device such as <code>OBS Virtual Camera</code>, Plugcam reuses it once it is free: stop OBS Virtual Camera output first, then pick that device in your video app.</p>
 <div class="callout">
 <p><b>Secure Boot on?</b> A DKMS module has to be signed before the kernel will load it. When <code>apt</code> installs <code>v4l2loopback-dkms</code> it offers to enroll a key (MOK). Finish the enrollment at the next reboot, or <code>v4l2loopback</code> will refuse to load.</p>
 </div>
@@ -383,7 +386,7 @@ sudo pacman -S android-tools    # Arch</code></pre>
 <p>On Linux, Plugcam only notifies you: <b>Download</b> opens the <a href="https://github.com/Qwinty/plugcam/releases/latest">release page</a>. Install the new <code>.deb</code> with <code>apt</code>, the <code>.rpm</code> with <code>dnf</code>, or replace the AppImage yourself.</p>
 <p>After removing the AppImage, also remove the camera setup files it created:</p>
 <pre><code>sudo rm -f /etc/modprobe.d/plugcam.conf /etc/modules-load.d/plugcam.conf</code></pre>
-<p>Plugcam on Linux is newer than the Windows version. If something doesn't work, <a href="https://github.com/Qwinty/plugcam/issues">open an issue</a> with your distro and phone model; Settings → Diagnostics → Save report makes a file to attach.</p>
+<p>Plugcam on Linux is newer than the Windows version. For Secure Boot/MOK, USB detection, Wi-Fi lag or Wayland fixes, check the <a href="../troubleshooting/#linux-secure-boot">Troubleshooting &amp; compatibility guide</a>. If something still doesn't work, <a href="https://github.com/Qwinty/plugcam/issues">open an issue</a> with your distro and phone model; Settings → Diagnostics → Save report makes a file to attach.</p>
       </section>
       <section id="faq">
         <h2>FAQ</h2>
@@ -413,10 +416,10 @@ sudo pacman -S android-tools    # Arch</code></pre>
   </main>
 
   <footer>
-    <div class="footer-guides">Guides: <a href="../linux/" hreflang="en" aria-current="page">Linux setup</a> · <a href="../android-microphone/" hreflang="en">Android microphone on PC</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam & WO Mic alternative</a> · <a href="../troubleshooting/" hreflang="en">Troubleshooting</a></div>
+    <div id="guides" class="footer-guides">Guides: <a href="../linux/" hreflang="en" aria-current="page">Linux setup</a> · <a href="../android-microphone/" hreflang="en">Android microphone on PC</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam & WO Mic alternative</a> · <a href="../troubleshooting/" hreflang="en">Troubleshooting</a></div>
     <div class="footer-meta">
       <span>Plugcam is free software under <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, by Maxim Esipov.</span>
-      <span>Updated 17 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+      <span>Updated 18 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
     </div>
   </footer>
 </div>

@@ -14,7 +14,9 @@ export const localizedMicGuides = [
     endonym: 'Русский',
     english: 'Russian',
     ogLocale: 'ru_RU',
-    updated: '2026-12-16',
+    published: '2026-12-16',
+    updated: '2026-12-18',
+    langNote: '(часть на английском)',
     months: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
     dateFormat: '{d} {m} {y}',
     langLabel: 'Язык',
@@ -53,7 +55,7 @@ export const localizedMicGuides = [
   <li>В Zoom, Discord, OBS или браузере выберите <b>CABLE Output</b> (или ваш виртуальный кабель) в качестве микрофона.</li>
   <li>Поговорите и проверьте уровень сигнала в "Настройки → Микрофон", при необходимости подстройте усиление.</li>
 </ol>
-<p>Если кабель уже занят другой программой, Plugcam предупредит, а не пустит голос в колонки.</p>`,
+<p>Если кабель уже занят другой программой, Plugcam предупредит, а не пустит голос в колонки. Если Discord или Zoom по-прежнему не слышат микрофон, см. <a href="../../troubleshooting/#no-audio-discord" hreflang="en">решение проблем со звуком (EN)</a>.</p>`,
       },
       {
         id: 'linux',
@@ -111,7 +113,9 @@ export const localizedMicGuides = [
     endonym: 'Español',
     english: 'Spanish',
     ogLocale: 'es_ES',
-    updated: '2026-12-16',
+    published: '2026-12-16',
+    updated: '2026-12-18',
+    langNote: '(algunas en inglés)',
     months: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
     dateFormat: '{d} de {m} de {y}',
     langLabel: 'Idioma',
@@ -149,7 +153,8 @@ export const localizedMicGuides = [
   <li>Deja la cámara apagada si solo quieres micrófono, o enciende ambos.</li>
   <li>En Zoom, Discord, OBS o tu navegador, elige <b>CABLE Output</b> (o tu cable virtual) como micrófono de entrada.</li>
   <li>Habla y comprueba el nivel en Ajustes → Micrófono.</li>
-</ol>`,
+</ol>
+<p>Si Discord o Zoom siguen sin recibir audio, consulta la <a href="../../troubleshooting/#no-audio-discord" hreflang="en">guía de solución de problemas (EN)</a>.</p>`,
       },
       {
         id: 'linux',
@@ -203,7 +208,9 @@ export const localizedMicGuides = [
     endonym: 'Português',
     english: 'Brazilian Portuguese',
     ogLocale: 'pt_BR',
-    updated: '2026-12-16',
+    published: '2026-12-16',
+    updated: '2026-12-18',
+    langNote: '(parte em inglês)',
     months: ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'],
     dateFormat: '{d} de {m} de {y}',
     langLabel: 'Idioma',
@@ -241,7 +248,8 @@ export const localizedMicGuides = [
   <li>Deixe a câmera desligada para usar só o microfone, ou ligue os dois.</li>
   <li>No Discord, Zoom, OBS ou navegador, escolha <b>CABLE Output</b> (ou seu cabo virtual) como microfone.</li>
   <li>Fale e ajuste o ganho em Configurações → Microfone.</li>
-</ol>`,
+</ol>
+<p>Se o Discord ou o Zoom continuarem sem captar áudio, veja a <a href="../../troubleshooting/#no-audio-discord" hreflang="en">solução de problemas de áudio (EN)</a>.</p>`,
       },
       {
         id: 'linux',
@@ -295,7 +303,9 @@ export const localizedMicGuides = [
     endonym: 'Bahasa Indonesia',
     english: 'Indonesian',
     ogLocale: 'id_ID',
-    updated: '2026-12-16',
+    published: '2026-12-16',
+    updated: '2026-12-18',
+    langNote: '(sebagian bahasa Inggris)',
     months: ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'],
     dateFormat: '{d} {m} {y}',
     langLabel: 'Bahasa',
@@ -333,7 +343,8 @@ export const localizedMicGuides = [
   <li>Biarkan kamera mati untuk mikrofon saja, atau nyalakan keduanya.</li>
   <li>Di Discord, Zoom, OBS, atau browser, pilih <b>CABLE Output</b> (atau kabel virtual Anda) sebagai mikrofon.</li>
   <li>Bicara dan atur gain di Pengaturan → Mikrofon.</li>
-</ol>`,
+</ol>
+<p>Jika Discord atau Zoom tetap tidak menangkap suara, lihat <a href="../../troubleshooting/#no-audio-discord" hreflang="en">panduan pemecahan masalah audio (EN)</a>.</p>`,
       },
       {
         id: 'linux',
@@ -387,7 +398,9 @@ export const localizedMicGuides = [
     endonym: 'Deutsch',
     english: 'German',
     ogLocale: 'de_DE',
-    updated: '2026-12-16',
+    published: '2026-12-16',
+    updated: '2026-12-18',
+    langNote: '(teils auf Englisch)',
     months: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
     dateFormat: '{d}. {m} {y}',
     langLabel: 'Sprache',
@@ -425,7 +438,8 @@ export const localizedMicGuides = [
   <li>Kamera ausgeschaltet lassen für reinen Mikrofonbetrieb oder beides aktivieren.</li>
   <li>In Discord, Zoom, OBS oder im Browser <b>CABLE Output</b> (bzw. dein Kabel) als Mikrofon wählen.</li>
   <li>Sprechen und den Pegel unter Einstellungen → Mikrofon prüfen.</li>
-</ol>`,
+</ol>
+<p>Falls Discord oder Zoom trotzdem keinen Ton erhalten, hilft die <a href="../../troubleshooting/#no-audio-discord" hreflang="en">Fehlerbehebung für Mikrofon-Audio (EN)</a>.</p>`,
       },
       {
         id: 'linux',
