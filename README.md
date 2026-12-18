@@ -304,3 +304,5 @@ Plugcam has no servers and no telemetry: video and audio stay between your phone
 ## License
 
 [Apache-2.0](LICENSE). Plugcam bundles `scrcpy-server` (Apache-2.0), `adb` from Android platform-tools, a fork of Softcam (MIT) on Windows, and OpenH264 (BSD-2-Clause) on Linux; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+[![As seen on Open Source Alternatives](https://www.opensourcealternatives.to/badge-osa.svg)](https://www.opensourcealternatives.to)
