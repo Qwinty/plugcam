@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Generates the GitHub Release body (Variant C: OS-grouped Download table, note, changelog,
-// collapsible SHA-256 checksums and Russian translation) and SHA256SUMS from real build artifacts
+// collapsible SHA-256 checksums) and SHA256SUMS from real build artifacts
 // while keeping docs/releases/v*.md plain enough for installed v0.2.x in-app updaters.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -262,7 +262,7 @@ export function formatChecksums(assets) {
 export function renderReleaseBody({ tag, prevTag = null, repo = DEFAULT_REPO, notesMarkdown, notesLabel = 'release notes', parsedNotes = null, assets }) {
   const parsed = parsedNotes ?? parseSourceNotes(notesMarkdown, notesLabel);
   if (parsed.errors.length) throw new Error(parsed.errors.join('\n'));
-  const { en, ru } = parsed;
+  const { en } = parsed;
   const { lead, rest } = splitLead(en);
   const hasWindows = assets.some(asset => asset.spec.os === 'Windows');
   const hasLinux = assets.some(asset => asset.spec.os === 'Linux');
@@ -322,34 +322,6 @@ export function renderReleaseBody({ tag, prevTag = null, repo = DEFAULT_REPO, no
     '',
     '</details>',
   ].join('\n'));
-
-  // Collapsible Russian notes.
-  if (ru) {
-    const ruSplit = splitLead(ru);
-    const ruInstallParts = [];
-    if (hasWindows) ruInstallParts.push('для Windows выберите «Installer (.exe)» в таблице выше (если Plugcam уже установлен, он предложит обновление сам — нажмите «Обновить», или «Настройки → Обновления → Проверить сейчас» и затем «Обновить»)');
-    if (hasLinux) {
-      const linuxFormats = [
-        ['linux-deb', '`.deb` (Debian/Ubuntu/Mint)'],
-        ['linux-rpm', '`.rpm` (Fedora)'],
-        ['linux-appimage', 'AppImage'],
-      ].filter(([id]) => assets.some(asset => asset.spec.id === id)).map(([, label]) => label);
-      ruInstallParts.push(`для Linux — ${linuxFormats.join(', ')}; для виртуальной камеры нужен \`v4l2loopback\``);
-    }
-    const ruBlocks = [];
-    if (ruSplit.lead) ruBlocks.push(ruSplit.lead);
-    if (ruInstallParts.length) ruBlocks.push(`**Установка:** ${ruInstallParts.join('; ')}.`);
-    if (ruSplit.rest) ruBlocks.push(ruSplit.rest);
-
-    sections.push([
-      '<details>',
-      '<summary>По-русски: что нового и как установить</summary>',
-      '',
-      ruBlocks.join('\n\n'),
-      '',
-      '</details>',
-    ].join('\n'));
-  }
 
   return `${sections.join('\n\n')}\n`;
 }

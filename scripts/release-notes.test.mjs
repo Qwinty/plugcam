@@ -124,9 +124,8 @@ describe('release-notes generator', () => {
     assert.match(body, /<details>\n<summary>Checksums \(SHA-256\)<\/summary>\n\n```text\n/u);
     assert.match(body, /sha256sum -c SHA256SUMS --ignore-missing/u);
     assert.match(body, /Get-FileHash \.\\Plugcam_0\.3\.0_x64-setup\.exe/u);
-    assert.match(body, /<details>\n<summary>По-русски: что нового и как установить<\/summary>\n\nPlugcam теперь работает на Linux\.\n\n\*\*Установка:\*\*/u);
-    assert.ok(body.includes('`.rpm` (Fedora)'));
-    assert.doesNotMatch(body, /^## По-русски/mu);
+    assert.doesNotMatch(body, /По-русски/u);
+    assert.doesNotMatch(body, /Plugcam теперь работает на Linux/u);
 
     const expectedHashes = [
       ['Plugcam_0.3.0_x64-setup.exe', exeBytes],
@@ -165,7 +164,7 @@ describe('release-notes generator', () => {
     assert.doesNotMatch(body, /sha256sum/u);
     assert.match(body, /Get-FileHash \.\\Plugcam_0\.2\.3_x64-setup\.exe/u);
     assert.match(body, /Crop the picture right on the preview/u);
-    assert.match(body, /По-русски: что нового и как установить/u);
+    assert.doesNotMatch(body, /По-русски/u);
   });
 
   it('rejects unknown or duplicate assets at the CLI boundary', t => {
