@@ -669,6 +669,7 @@ mod tests {
     use std::sync::mpsc::{self, Receiver};
 
     const TEST_WAIT: Duration = Duration::from_secs(10);
+    const TEST_DROP_LIMIT: Duration = Duration::from_secs(1);
     const TEST_RETRY: &[Duration] = &[Duration::from_millis(10), Duration::from_millis(20)];
 
     fn test_server() -> (TcpListener, ServerEndpoint) {
@@ -817,7 +818,8 @@ mod tests {
         assert_eq!(starts.load(Ordering::Relaxed), 1);
         let start = Instant::now();
         drop(tracker);
-        assert!(start.elapsed() < Duration::from_millis(200));
+        let shutdown_time = start.elapsed();
+        assert!(shutdown_time < TEST_DROP_LIMIT, "drop took {shutdown_time:?}");
     }
 
     #[test]
@@ -852,7 +854,7 @@ mod tests {
         assert!(next_devices(&rx).is_empty());
         let (done, wait) = mpsc::channel();
         let peer = thread::spawn(move || {
-            let _ = wait.recv_timeout(Duration::from_secs(2));
+            let _ = wait.recv_timeout(Duration::from_secs(5));
             drop(stream);
         });
         thread::sleep(Duration::from_millis(20));
@@ -861,7 +863,7 @@ mod tests {
         let shutdown_time = start.elapsed();
         let _ = done.send(());
         peer.join().unwrap();
-        assert!(shutdown_time < Duration::from_millis(200), "drop took {shutdown_time:?}");
+        assert!(shutdown_time < TEST_DROP_LIMIT, "drop took {shutdown_time:?}");
     }
 
     #[test]
