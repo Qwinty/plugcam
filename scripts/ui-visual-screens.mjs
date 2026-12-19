@@ -16,14 +16,14 @@ export const VIEWPORTS = [
  *   reveal?: boolean,
  * }[]} */
 export const SCREENS = [
-  { name: "main", click: ".color .head", ready: ".color .sliders",
+  { name: "main", click: ".color .head", ready: ".color .head[aria-expanded=true]",
     shots: [{ name: "main-color", selector: ".color", width: 980 }] },
   { name: "wifi-lag", fixture: "wifiLag", ready: [".chip-lag", ".chip .mic-glyph", ".crop-btn", ".stage .pause-btn"] },
   { name: "crop", fixture: "base", click: ".stage .crop-btn", ready: ".crop-overlay .frame" },
-  { name: "settings", click: [".crop-overlay .actions .btn:nth-child(2)", "aside header .icon-btn"], ready: "aside .panel:has(header h1) select",
+  { name: "settings", click: ['[data-testid="crop-cancel"]', '[data-testid="open-settings"]'], ready: "aside .panel:has(header h1) select",
     shots: [{ name: "settings-diagnostics", selector: "aside .section:has(button.link):has(.row button.btn)", width: 980 },
       { name: "settings-about", selector: "aside .section:has(button.link.first)", width: 980 }] },
-  { name: "settings-mic", fixture: "settingsMic", click: ["aside header .icon-btn", "aside header .icon-btn"], ready: [
+  { name: "settings-mic", fixture: "settingsMic", click: ["aside header .icon-btn", '[data-testid="open-settings"]'], ready: [
     '[data-testid="mic-gain"] input[type="range"]',
     'aside select:has(option[value="unprocessed"])',
   ], scroll: '[data-testid="mic-gain"]',
@@ -50,7 +50,7 @@ export const SCREENS = [
   { name: "slowmo-link", fixture: "cameraOff", click: ".hint-action .wifi-link", ready: "#set-high-speed", reveal: true },
   { name: "phones-useOther", click: "aside header .icon-btn", afterClickFixture: "pickAway", ready: ".status-actions .wifi-link" },
   { name: "main-pick-usb", fixture: "usbChoice", ready: '.status-actions [data-testid="use-device"]' },
-  { name: "onboarding-1", click: [".status-actions .wifi-link", "aside header .icon-btn", "aside .link.first ~ button.link:last-child"],
+  { name: "onboarding-1", click: [".status-actions .wifi-link", '[data-testid="open-settings"]', "aside .link.first ~ button.link:last-child"],
     ready: "main .page" },
   { name: "onboarding-2", click: ".page .nav .accent", ready: ".page .nav button:not(.accent)" },
   { name: "onboarding-3", click: ".page .nav .accent", ready: [".page .live.ok", ".page .why"] },

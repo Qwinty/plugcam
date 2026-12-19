@@ -20,7 +20,14 @@
     $props();
 
   let dialog: HTMLDialogElement;
-  onMount(() => dialog.showModal());
+  onMount(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialog.showModal();
+    return () => {
+      if (dialog.open) dialog.close();
+      if (opener?.isConnected) opener.focus();
+    };
+  });
 
   const working = $derived(update.phase === "downloading" || update.phase === "installing");
   const percent = $derived(update.progress === null ? null : Math.round(update.progress * 100));
@@ -73,7 +80,7 @@
     {#if working}
       <div class="progress" role="status">
         <div class="bar" class:indeterminate={percent === null || update.phase === "installing"}>
-          <span style:width={percent === null ? null : `${percent}%`}></span>
+          <span style:transform={percent === null || update.phase === "installing" ? null : `scaleX(${percent / 100})`}></span>
         </div>
         <span class="muted">
           {#if update.phase === "installing"}{t(update.portable ? "upd.restarting" : "upd.installing")}{:else if percent !== null}{t(
@@ -112,9 +119,28 @@
   dialog[open] {
     display: flex;
     flex-direction: column;
+    opacity: 1;
+    scale: 1;
+    transition:
+      opacity var(--dur-base) var(--ease-out),
+      scale var(--dur-base) var(--ease-out);
   }
   dialog::backdrop {
     background: rgb(0 0 0 / 0.3);
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease-out);
+  }
+  dialog[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    dialog[open] {
+      opacity: 0;
+      scale: 0.96;
+    }
+    dialog[open]::backdrop {
+      opacity: 0;
+    }
   }
   header {
     display: flex;
@@ -143,6 +169,7 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 4px 24px 12px;
   }
   .version {
@@ -191,21 +218,23 @@
   }
   .bar span {
     position: absolute;
-    inset: 0 auto 0 0;
+    inset: 0;
     border-radius: 2px;
     background: var(--accent);
-    transition: width 150ms linear;
+    transform-origin: left;
+    transition: transform var(--dur-fast) linear;
   }
   .bar.indeterminate span {
+    inset: 0 auto 0 0;
     width: 30%;
-    animation: slide 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    animation: slide 1.2s var(--ease-in-out) infinite;
   }
   @keyframes slide {
     from {
-      left: -30%;
+      transform: translateX(-100%);
     }
     to {
-      left: 100%;
+      transform: translateX(334%);
     }
   }
   footer {
@@ -219,18 +248,12 @@
   footer .btn {
     min-width: 96px;
   }
-  footer :global(.spin) {
-    animation: spin 1s linear infinite;
-  }
-  @keyframes spin {
-    to {
-      rotate: 360deg;
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
-    .bar.indeterminate span,
-    footer :global(.spin) {
-      animation-duration: 3s;
+    .bar.indeterminate span {
+      animation: none;
+      transform: none;
+      width: 100%;
+      opacity: 0.65;
     }
   }
 </style>

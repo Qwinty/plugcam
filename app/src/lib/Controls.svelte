@@ -201,7 +201,7 @@
         <Download size={14} />{t("upd.chip")}
       </button>
     {/if}
-    <button class="icon-btn" title={t("app.settings")} aria-label={t("app.settings")} onclick={onsettings}>
+    <button class="icon-btn" data-testid="open-settings" title={t("app.settings")} aria-label={t("app.settings")} onclick={onsettings}>
       <SettingsIcon size={20} />
     </button>
   </header>
@@ -332,7 +332,7 @@
         {#if install.kind !== "rebootRequired"}
           <button class="btn accent" disabled={install.kind === "installing"} onclick={installCable}>
             {#if install.kind === "installing"}
-              <LoaderCircle size={16} class="mic-spin" />{t("mic.installing")}
+              <LoaderCircle size={16} class="spin" />{t("mic.installing")}
             {:else}
               {t(install.kind === "failed" ? "upd.retry" : "mic.install")}
             {/if}
@@ -777,14 +777,6 @@
     min-height: 32px;
     text-align: center;
     text-wrap: balance;
-  }
-  .setup :global(.spin) {
-    animation: spin 1s linear infinite;
-  }
-  @keyframes spin {
-    to {
-      rotate: 360deg;
-    }
   }
 
   .notice {

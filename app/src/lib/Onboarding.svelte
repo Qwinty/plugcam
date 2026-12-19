@@ -229,7 +229,7 @@
           <div class="mic-setup-actions">
             <button class="btn accent" data-testid="mic-install" disabled={install.kind === "installing"} onclick={installCable}>
               {#if install.kind === "installing"}
-                <LoaderCircle size={16} class="mic-spin" />{t("mic.installing")}
+                <LoaderCircle size={16} class="spin" />{t("mic.installing")}
               {:else}
                 {t(install.kind === "failed" ? "upd.retry" : "mic.install")}
               {/if}
@@ -440,9 +440,6 @@
     background: var(--ok-soft);
     border-color: transparent;
   }
-  .live :global(.spin) {
-    animation: spin 0.9s linear infinite;
-  }
   .choices {
     display: flex;
     flex-wrap: wrap;
@@ -454,16 +451,6 @@
     font-size: 13px;
     text-align: center;
     text-wrap: balance;
-  }
-  @keyframes spin {
-    to {
-      rotate: 360deg;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .live :global(.spin) {
-      animation: none;
-    }
   }
   .ext {
     align-self: flex-start;

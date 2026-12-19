@@ -284,7 +284,7 @@
     <span class="chip info" class:warn={barsKind !== "none"} aria-live="polite">{info}</span>
     <div class="actions">
       <button class="btn" onclick={fullFrame}>{t("crop.full")}</button>
-      <button class="btn" onclick={() => finishCropEdit(false)}>{t("crop.cancel")}</button>
+      <button class="btn" data-testid="crop-cancel" onclick={() => finishCropEdit(false)}>{t("crop.cancel")}</button>
       <button class="btn primary" onclick={() => finishCropEdit(true)}>{t("crop.done")}</button>
     </div>
   </div>

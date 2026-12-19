@@ -8,11 +8,15 @@
   --control-hover: rgb(249 249 249 / 0.9);
   --control-pressed: rgb(249 249 249 / 0.5);
   --stroke: rgb(0 0 0 / 0.08);
+  --control-stroke-strong: rgb(0 0 0 / 0.45);
+  --seg-active: var(--card-solid);
   --divider: rgb(0 0 0 / 0.06);
   --shadow: rgb(0 0 0 / 0.12);
   --text: #1a1a1a;
   --text-2: #5c5c5c;
   --text-3: #a0a0a0;
+  --focus-ring: var(--text);
+  --sticky-bg: var(--bg);
   --accent: #005fb8;
   --accent-hover: #1a6fc0;
   --accent-text: #005fb8;
@@ -28,6 +32,15 @@
   --stage: #202020;
   --stage-text: rgb(255 255 255 / 0.72);
   --stage-outline: oklch(0 0 0 / 0.1);
+  --stage-accent: #60cdff;
+  --stage-warn: #fce100;
+  --stage-on-accent: #000000;
+  /* Shared CPU-safe motion tokens. */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
+  --press-scale: 0.97;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -39,6 +52,8 @@
     --control-hover: rgb(255 255 255 / 0.09);
     --control-pressed: rgb(255 255 255 / 0.04);
     --stroke: rgb(255 255 255 / 0.08);
+    --control-stroke-strong: rgb(255 255 255 / 0.54);
+    --seg-active: #454545;
     --divider: rgb(255 255 255 / 0.06);
     --shadow: rgb(0 0 0 / 0.4);
     --text: #ffffff;
@@ -77,6 +92,15 @@ body {
   html,
   body {
     overscroll-behavior: none;
+  }
+  .sticky-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--sticky-bg);
+    padding-top: 16px;
+    padding-bottom: 8px;
+    margin-bottom: -8px;
   }
 }
 
@@ -155,16 +179,14 @@ svg.lucide {
   background: transparent;
   color: var(--text);
   cursor: pointer;
-  transition-property: scale, background-color, color;
-  transition-duration: 150ms;
-  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  transition:
+    scale 160ms var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
-.icon-btn:hover:not(:disabled) {
-  background: var(--control-hover);
-}
-.icon-btn:active:not(:disabled) {
+.icon-btn:not(:disabled):active {
   background: var(--control-pressed);
-  scale: 0.96;
+  scale: var(--press-scale);
 }
 .icon-btn:disabled {
   color: var(--text-3);
@@ -178,9 +200,6 @@ svg.lucide {
 .icon-btn.outlined {
   border: 1px solid var(--stroke);
   background: var(--control);
-}
-.icon-btn.outlined:hover:not(:disabled) {
-  background: var(--control-hover);
 }
 .icon-btn.outlined[aria-pressed="true"] {
   border-color: transparent;
@@ -198,11 +217,12 @@ svg.lucide {
   color: var(--accent-text);
   font: inherit;
   cursor: pointer;
-  transition-property: background-color;
-  transition-duration: 150ms;
+  transition:
+    scale 160ms var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
 }
-.text-btn:hover {
-  background: var(--control-hover);
+.text-btn:not(:disabled):active {
+  scale: var(--press-scale);
 }
 
 .btn {
@@ -219,23 +239,18 @@ svg.lucide {
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  transition-property: scale, background-color, opacity;
-  transition-duration: 150ms;
-  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  transition:
+    scale 160ms var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
 }
-.btn:hover:not(:disabled) {
-  background: var(--control-hover);
-}
-.btn:active:not(:disabled) {
-  scale: 0.96;
+.btn:not(:disabled):active {
+  scale: var(--press-scale);
 }
 .btn.accent {
   border-color: transparent;
   background: var(--accent);
   color: var(--on-accent);
-}
-.btn.accent:hover:not(:disabled) {
-  background: var(--accent-hover);
 }
 .btn:disabled {
   opacity: 0.55;
@@ -246,16 +261,82 @@ svg.lucide {
   stroke-width: 2px;
 }
 
+@media (hover: hover) {
+  .icon-btn:hover:not(:disabled),
+  .icon-btn.outlined:hover:not(:disabled),
+  .text-btn:hover,
+  .btn:hover:not(:disabled) {
+    background: var(--control-hover);
+  }
+  .btn.accent:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+}
+
+.disclosure {
+  display: grid;
+  grid-template-rows: 0fr;
+}
+.disclosure.open {
+  grid-template-rows: 1fr;
+}
+.disclosure-body {
+  overflow: hidden;
+  min-height: 0;
+  opacity: 0;
+  visibility: hidden;
+}
+.disclosure.open > .disclosure-body {
+  opacity: 1;
+  visibility: visible;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .disclosure {
+    transition: grid-template-rows var(--dur-base) var(--ease-out);
+  }
+  .disclosure-body {
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      visibility 0s linear var(--dur-base);
+  }
+  .disclosure.open > .disclosure-body {
+    transition:
+      opacity var(--dur-base) var(--ease-out),
+      visibility 0s linear 0s;
+  }
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
 :focus-visible {
-  outline: 2px solid var(--text);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
+}
+
+/* Programmatic navigation targets reset focus order for screen readers and Tab without pretending to be clickable controls. */
+:is(h1, h2)[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
   }
-  .mic-notice {
+  .spin {
     animation: none;
   }
 }
@@ -298,7 +379,17 @@ svg.lucide {
   border-radius: 8px;
   background: var(--warn-soft);
   font-size: 13px;
-  animation: mic-fade 220ms cubic-bezier(0.2, 0, 0, 1);
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    translate var(--dur-base) var(--ease-out);
+}
+@starting-style {
+  .mic-notice {
+    opacity: 0;
+    translate: 0 4px;
+  }
 }
 .mic-notice.ok {
   background: var(--ok-soft);
@@ -320,20 +411,6 @@ svg.lucide {
   padding-block: 1px;
   text-wrap: pretty;
 }
-.mic-spin {
-  animation: mic-spin 1s linear infinite;
-}
-@keyframes mic-fade {
-  from {
-    opacity: 0;
-    translate: 0 4px;
-  }
-}
-@keyframes mic-spin {
-  to {
-    rotate: 360deg;
-  }
-}
 
 /* Thin overlay-like scrollbar, as in Windows 11 apps. */
 ::-webkit-scrollbar {
@@ -344,8 +421,10 @@ svg.lucide {
   border: 2px solid transparent;
   background: var(--text-3) padding-box;
 }
-::-webkit-scrollbar-thumb:hover {
-  background-color: var(--text-2);
+@media (hover: hover) {
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--text-2);
+  }
 }
 ::-webkit-scrollbar-track {
   background: transparent;

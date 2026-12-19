@@ -66,28 +66,30 @@
     <span class="chevron" class:open={expanded}><ChevronDown size={18} /></span>
   </button>
 
-  {#if expanded}
-    <div class="sliders">
-      {#each SLIDERS as s (s.key)}
-        <label class="slider">
-          <span class="name">{t(s.label)}</span>
-          <input
-            type="range"
-            min="-100"
-            max="100"
-            step="1"
-            value={local[s.key]}
-            oninput={(e) => set({ ...local, [s.key]: Number(e.currentTarget.value) })}
-            ondblclick={() => set({ ...local, [s.key]: 0 })} />
-          <output>{format.format(local[s.key])}</output>
-        </label>
-      {/each}
-      <button class="reset" disabled={!adjusted} onclick={() => set({ ...NEUTRAL })}>
-        <RotateCcw size={14} />
-        {t("ctl.color.reset")}
-      </button>
+  <div class="disclosure" class:open={expanded}>
+    <div class="disclosure-body" inert={!expanded}>
+      <div class="sliders">
+        {#each SLIDERS as s (s.key)}
+          <label class="slider">
+            <span class="name">{t(s.label)}</span>
+            <input
+              type="range"
+              min="-100"
+              max="100"
+              step="1"
+              value={local[s.key]}
+              oninput={(e) => set({ ...local, [s.key]: Number(e.currentTarget.value) })}
+              ondblclick={() => set({ ...local, [s.key]: 0 })} />
+            <output>{format.format(local[s.key])}</output>
+          </label>
+        {/each}
+        <button class="reset" disabled={!adjusted} onclick={() => set({ ...NEUTRAL })}>
+          <RotateCcw size={14} />
+          {t("ctl.color.reset")}
+        </button>
+      </div>
     </div>
-  {/if}
+  </div>
 </div>
 
 <style>
@@ -105,11 +107,16 @@
     min-height: 44px;
     padding: 4px 12px;
     border: 0;
+    border-radius: 0 0 7px 7px;
     background: none;
     color: inherit;
     font: inherit;
     text-align: start;
     cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .head[aria-expanded="true"] {
+    border-radius: 0;
   }
   .head:disabled {
     cursor: default;
@@ -118,16 +125,14 @@
     color: var(--text-3);
   }
   .head:focus-visible {
-    outline: 2px solid var(--text);
+    outline: 2px solid var(--focus-ring);
     outline-offset: -2px;
     border-radius: 8px;
   }
   .chevron {
     display: grid;
     color: var(--text-2);
-    transition-property: rotate;
-    transition-duration: 150ms;
-    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    transition: rotate var(--dur-fast) var(--ease-out);
   }
   .chevron.open {
     rotate: 180deg;
@@ -182,14 +187,18 @@
     font: inherit;
     font-size: 13px;
     cursor: pointer;
-    transition-property: scale, background-color;
-    transition-duration: 150ms;
+    transition:
+      scale 160ms var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out);
   }
-  .reset:hover:not(:disabled) {
-    background: var(--control-hover);
+  @media (hover: hover) {
+    .head:hover:not(:disabled),
+    .reset:hover:not(:disabled) {
+      background: var(--control-hover);
+    }
   }
-  .reset:active:not(:disabled) {
-    scale: 0.96;
+  .reset:not(:disabled):active {
+    scale: var(--press-scale);
   }
   .reset:disabled {
     color: var(--text-3);

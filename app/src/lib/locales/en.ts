@@ -30,7 +30,7 @@ const en = {
   "status.adbMissing.hint.linux": "Install adb (android-tools or android-sdk-platform-tools) and restart Plugcam.",
   "status.oldAndroid": "This phone runs Android {version}",
   "status.oldAndroid.hint": "Plugcam needs Android 12 or newer: only from 12 on can the camera be captured over USB debugging.",
-  "status.cameraBusy.hint": "The phone's cameras are busy for a moment. Wait a minute — Plugcam reconnects by itself.",
+  "status.cameraBusy.hint": "The phone’s cameras are busy for a moment. Wait a minute — Plugcam reconnects by itself.",
   "status.retry.hint": "Plugcam is trying again",
   "conn.usb": "USB",
   "conn.wifi": "Wi-Fi",

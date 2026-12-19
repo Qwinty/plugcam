@@ -133,7 +133,7 @@
 <div class="panel">
   <header>
     <button class="icon-btn" aria-label={t("app.back")} title={t("app.back")} onclick={onback}><ArrowLeft size={20} /></button>
-    <h1>{t("phones.title")}</h1>
+    <h1 tabindex="-1">{t("phones.title")}</h1>
   </header>
 
   {#if snap.devices.length > 0 || offline.length > 0 || missingPicked !== null}
@@ -409,14 +409,12 @@
   input {
     min-height: 32px;
     padding: 0 10px;
-    border: 1px solid var(--stroke);
-    border-bottom-color: var(--text-3);
+    border: 1px solid var(--control-stroke-strong);
     border-radius: 4px;
     background: var(--control);
     color: var(--text);
   }
   input:focus {
-    outline: none;
     border-bottom: 2px solid var(--accent);
   }
   input.code {
@@ -466,14 +464,6 @@
   .error :global(svg),
   .done :global(svg) {
     margin-top: 2px;
-  }
-  .body :global(.spin) {
-    animation: spin 1s linear infinite;
-  }
-  @keyframes spin {
-    to {
-      rotate: 360deg;
-    }
   }
   .more summary {
     margin: 0 2px;

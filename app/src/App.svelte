@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import * as api from "./lib/api";
   import type { Snapshot, UpdateView } from "./lib/api";
   import { setLanguage, setOs, t } from "./lib/i18n";
@@ -7,17 +7,63 @@
   import { gainDb, LOUD_GAIN_DB, micAppName, micLive, statusInfo, wifiLagMs, type MicMeter } from "./lib/status";
   import Controls from "./lib/Controls.svelte";
   import Preview from "./lib/Preview.svelte";
-  import Settings from "./lib/Settings.svelte";
+  import Settings, { type SettingsFocus } from "./lib/Settings.svelte";
   import Phones from "./lib/Phones.svelte";
   import Onboarding from "./lib/Onboarding.svelte";
   import UpdateDialog from "./lib/UpdateDialog.svelte";
   import { releasesSince, type Release } from "./lib/releaseNotes";
 
+  type Screen = "main" | "settings" | "phones" | "wizard";
+  type PhonesFocus = "wifi";
+
   let snap = $state<Snapshot | null>(null);
-  let screen = $state<"main" | "settings" | "phones" | "wizard">("main");
+  let screen = $state<Screen>("main");
   let update = $state<UpdateView>({ phase: "idle", version: null, notes: null, progress: null, error: null, portable: false, manual: false });
-  let highSpeedFocus = $state(false);
+  let settingsFocus = $state<SettingsFocus | null>(null);
   let dialog = $state<{ mode: "update" } | { mode: "whatsNew"; releases: Release[] } | null>(null);
+  let asideEl = $state<HTMLElement>();
+  let returnFocusTestId: string | null = null;
+  let returnFocusEl: HTMLElement | null = null;
+
+  async function go(next: Screen, opts?: { focus?: SettingsFocus | PhonesFocus }) {
+    if (screen === "main" && next !== "main") {
+      const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      if (active && asideEl?.contains(active)) {
+        returnFocusTestId = active.closest<HTMLElement>("[data-testid]")?.dataset.testid ?? null;
+        returnFocusEl = active;
+      } else {
+        returnFocusTestId = null;
+        returnFocusEl = null;
+      }
+    }
+
+    if (asideEl && next !== "wizard") {
+      if (getComputedStyle(asideEl).overflowY !== "visible") {
+        asideEl.scrollTop = 0;
+      } else if (asideEl.getBoundingClientRect().top < 0) {
+        asideEl.scrollIntoView({ block: "start" });
+      }
+    }
+
+    settingsFocus =
+      next === "settings" && (opts?.focus === "highSpeed" || opts?.focus === "diagnostics") ? opts.focus : null;
+    const prev = screen;
+    screen = next;
+
+    await tick();
+    if (next === "main" && prev !== "main") {
+      const target =
+        (returnFocusTestId ? asideEl?.querySelector<HTMLElement>(`[data-testid="${CSS.escape(returnFocusTestId)}"]`) : null) ??
+        (returnFocusEl?.isConnected ? returnFocusEl : null) ??
+        asideEl?.querySelector<HTMLElement>('[data-testid="open-settings"]') ??
+        null;
+      returnFocusTestId = null;
+      returnFocusEl = null;
+      target?.focus({ preventScroll: true });
+    } else if (next === "phones") {
+      asideEl?.querySelector<HTMLElement>("h1[tabindex]")?.focus({ preventScroll: true });
+    }
+  }
 
   function apply(s: Snapshot) {
     setLanguage(s.language);
@@ -46,10 +92,28 @@
   }
 
   onMount(() => {
+    const darkMedia = window.matchMedia("(prefers-color-scheme: dark)");
+    let themeFrame1 = 0;
+    let themeFrame2 = 0;
+    const onThemeChange = () => {
+      cancelAnimationFrame(themeFrame1);
+      cancelAnimationFrame(themeFrame2);
+      document.documentElement.classList.add("theme-switching");
+      themeFrame1 = requestAnimationFrame(() => {
+        themeFrame2 = requestAnimationFrame(() => {
+          document.documentElement.classList.remove("theme-switching");
+        });
+      });
+    };
+    darkMedia.addEventListener("change", onThemeChange);
     const unlisten = [api.onState(apply), api.onUpdate((u) => (update = u))];
     api.getState().then(apply);
     api.updateState().then((u) => (update = u));
     return () => {
+      darkMedia.removeEventListener("change", onThemeChange);
+      cancelAnimationFrame(themeFrame1);
+      cancelAnimationFrame(themeFrame2);
+      document.documentElement.classList.remove("theme-switching");
       for (const u of unlisten) u.then((f) => f());
     };
   });
@@ -146,7 +210,7 @@
 {#if snap}
   {#key snap.language}
     {#if screen === "wizard"}
-      <Onboarding {snap} ondone={() => (screen = "main")} />
+      <Onboarding {snap} ondone={() => go("main")} />
     {:else}
       <main class="layout">
         <div class="video" style:--frame-aspect="{snap.settings.vcamWidth} / {snap.settings.vcamHeight}"
@@ -169,33 +233,27 @@
             mic={micLive(snap) ? { name: micAppName(snap), meter: shownMeter } : null} />
           <p class="apps">{appsLine(snap)}</p>
         </div>
-        <aside>
+        <aside bind:this={asideEl}>
           {#if screen === "settings"}
             <Settings
               {snap}
               {update}
               {meter}
-              focusHighSpeed={highSpeedFocus}
-              onback={() => (screen = "main")}
-              onwizard={() => (screen = "wizard")}
+              focus={settingsFocus}
+              onback={() => go("main")}
+              onwizard={() => go("wizard")}
               onupdate={() => (dialog = { mode: "update" })}
               onwhatsnew={showWhatsNew} />
           {:else if screen === "phones"}
-            <Phones {snap} onback={() => (screen = "main")} />
+            <Phones {snap} onback={() => go("main")} />
           {:else}
             <Controls
               {snap}
               {update}
               meter={shownMeter}
-              onsettings={() => {
-                highSpeedFocus = false;
-                screen = "settings";
-              }}
-              onhighspeed={() => {
-                highSpeedFocus = true;
-                screen = "settings";
-              }}
-              onphones={() => (screen = "phones")}
+              onsettings={() => go("settings")}
+              onhighspeed={() => go("settings", { focus: "highSpeed" })}
+              onphones={() => go("phones")}
               onupdate={() => (dialog = { mode: "update" })} />
           {/if}
         </aside>
@@ -239,8 +297,12 @@
     overflow-y: auto;
     /* The bounce at either end stays in the sidebar and never reaches the video. */
     overscroll-behavior-y: contain;
-    padding: 16px 16px 16px 20px;
+    scroll-padding-top: 64px;
+    padding: 0 16px 16px 20px;
     scrollbar-gutter: stable;
+  }
+  aside > :global(.panel > header:not(.sticky-head)) {
+    padding-top: 16px;
   }
   /* Narrow window: video on top, controls below. */
   @media (max-width: 719px) {
@@ -262,7 +324,11 @@
     }
     aside {
       overflow: visible;
+      scroll-padding-top: 0;
       padding: 16px 12px;
+    }
+    aside > :global(.panel > header:not(.sticky-head)) {
+      padding-top: 0;
     }
   }
 </style>

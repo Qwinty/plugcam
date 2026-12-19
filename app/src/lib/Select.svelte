@@ -34,17 +34,18 @@
     min-width: 0;
     height: 32px;
     border-radius: 6px;
-    border: 1px solid var(--stroke);
+    border: 1px solid var(--control-stroke-strong);
     background: var(--control);
     color: var(--text-2);
-    transition-property: background-color;
-    transition-duration: 150ms;
+    transition: background-color var(--dur-fast) var(--ease-out);
   }
-  .select:hover {
-    background: var(--control-hover);
+  @media (hover: hover) {
+    .select:hover {
+      background: var(--control-hover);
+    }
   }
   .select:focus-within {
-    outline: 2px solid var(--text);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 1px;
   }
   .lead {

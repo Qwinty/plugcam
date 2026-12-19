@@ -1,3 +1,7 @@
+<script module lang="ts">
+  export type SettingsFocus = "highSpeed" | "diagnostics";
+</script>
+
 <script lang="ts">
   // Settings in the side panel; the video stays visible next to it.
   import { onMount } from "svelte";
@@ -14,7 +18,7 @@
     snap,
     update,
     meter,
-    focusHighSpeed = false,
+    focus = null,
     onback,
     onwizard,
     onupdate,
@@ -24,13 +28,15 @@
     update: UpdateView;
     /** The live voice level; all zero while the phone microphone is off. */
     meter: MicMeter;
-    /** Arrived from the 60 fps hint: put the slow-motion switch in view. */
-    focusHighSpeed?: boolean;
+    /** Target control or section to reveal and focus on mount. */
+    focus?: SettingsFocus | null;
     onback: () => void;
     onwizard: () => void;
     onupdate: () => void;
     onwhatsnew: () => void;
   } = $props();
+
+  let heading = $state<HTMLHeadingElement>();
 
   const checking = $derived(update.phase === "checking");
   const updateLine = $derived.by(() => {
@@ -108,11 +114,16 @@
 
   // A cable installed since the window opened should show up without a restart.
   onMount(() => {
-    if (focusHighSpeed) {
-      // The sidebar keeps the scroll offset of the main screen: bring the whole row in, then focus without scrolling again.
+    if (focus === "highSpeed") {
       const toggle = document.getElementById("set-high-speed");
       toggle?.closest(".row")?.scrollIntoView({ block: "center" });
       toggle?.focus({ preventScroll: true });
+    } else if (focus === "diagnostics") {
+      const diag = document.getElementById("set-diag-heading");
+      diag?.closest(".section")?.scrollIntoView({ block: "center" });
+      diag?.focus({ preventScroll: true });
+    } else {
+      heading?.focus({ preventScroll: true });
     }
     if (snap.os === "windows" && snap.mic.supported) api.refreshMicDevices();
   });
@@ -174,9 +185,9 @@
 </script>
 
 <div class="panel">
-  <header>
+  <header class="sticky-head">
     <button class="icon-btn" aria-label={t("app.back")} title={t("app.back")} onclick={onback}><ArrowLeft size={20} /></button>
-    <h1>{t("app.settings")}</h1>
+    <h1 tabindex="-1" bind:this={heading}>{t("app.settings")}</h1>
   </header>
 
   <section class="section">
@@ -271,7 +282,7 @@
                 <div class="mic-setup-actions">
                   <button class="btn accent" disabled={install.kind === "installing"} onclick={installCable}>
                     {#if install.kind === "installing"}
-                      <LoaderCircle size={16} class="mic-spin" />{t("mic.installing")}
+                      <LoaderCircle size={16} class="spin" />{t("mic.installing")}
                     {:else}
                       {t(install.kind === "failed" ? "upd.retry" : "mic.install")}
                     {/if}
@@ -326,7 +337,7 @@
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(meter.level * 100)}>
-              <i style:width="{meter.level * 100}%"></i>
+              <i style:transform="scaleX({meter.level})"></i>
             </div>
             <span class="range">
               <input
@@ -404,7 +415,7 @@
   </section>
 
   <section class="section">
-    <h2>{t("set.diag")}</h2>
+    <h2 id="set-diag-heading" tabindex="-1">{t("set.diag")}</h2>
     <div class="card">
       <Toggle
         label={t("set.detailedLog")}
@@ -502,8 +513,7 @@
     text-align: start;
     cursor: pointer;
     padding-inline-end: 12px;
-    transition-property: background-color;
-    transition-duration: 150ms;
+    transition: background-color var(--dur-fast) var(--ease-out);
   }
   .link.first {
     border-radius: 7px 7px 0 0;
@@ -511,8 +521,10 @@
   .link.middle {
     border-radius: 0;
   }
-  .link:hover:not(:disabled) {
-    background: var(--control-hover);
+  @media (hover: hover) {
+    .link:hover:not(:disabled) {
+      background: var(--control-hover);
+    }
   }
   .row-hint.accent {
     color: var(--accent-text);
@@ -528,14 +540,6 @@
   }
   .btn.accent.small {
     font-weight: 600;
-  }
-  .row :global(.spin) {
-    animation: spin 1s linear infinite;
-  }
-  @keyframes spin {
-    to {
-      rotate: 360deg;
-    }
   }
   .link :global(svg) {
     color: var(--text-2);
@@ -595,11 +599,11 @@
   }
   .lvl i {
     position: absolute;
-    inset: 0 auto 0 0;
+    inset: 0;
     border-radius: 2px;
     background: var(--accent);
-    transition-property: background-color;
-    transition-duration: 120ms;
+    transform-origin: left;
+    transition: background-color 120ms var(--ease-out);
   }
   .lvl.hot i {
     background: var(--warn);

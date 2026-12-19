@@ -38,8 +38,9 @@
     background: transparent;
     position: relative;
     cursor: pointer;
-    transition-property: background-color, border-color;
-    transition-duration: 150ms;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
   }
   input::after {
     content: "";
@@ -50,9 +51,14 @@
     height: 12px;
     border-radius: 50%;
     background: var(--text-2);
-    transition-property: translate, background-color;
-    transition-duration: 150ms;
-    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    transform-origin: center;
+    transition:
+      translate var(--dur-fast) var(--ease-out),
+      transform 120ms var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out);
+  }
+  input:not(:disabled):active::after {
+    transform: scaleX(1.18);
   }
   input:checked {
     background: var(--accent);
@@ -70,7 +76,12 @@
     background: var(--text-3);
   }
   input:focus-visible {
-    outline: 2px solid var(--text);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    input:not(:disabled):active::after {
+      transform: none;
+    }
   }
 </style>

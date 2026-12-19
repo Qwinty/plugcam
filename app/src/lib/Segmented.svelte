@@ -1,5 +1,7 @@
 <script lang="ts" generics="T extends string | number">
   // A row of mutually exclusive options (radio group).
+  import { rovingTarget } from "./roving";
+
   let {
     options,
     value,
@@ -11,17 +13,41 @@
     label: string;
     onchange: (v: T) => void;
   } = $props();
+
+  const buttons: (HTMLButtonElement | undefined)[] = [];
+  const activeTab = $derived.by(() => {
+    const selected = options.findIndex((o) => o.value === value && !o.disabled);
+    return selected !== -1 ? selected : options.findIndex((o) => !o.disabled);
+  });
+
+  function onKey(e: KeyboardEvent, index: number) {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    const next = rovingTarget(
+      e.key,
+      index,
+      options.map((o) => !o.disabled),
+      "horizontal",
+    );
+    if (next === null) return;
+    e.preventDefault();
+    buttons[next]?.focus();
+    const opt = options[next];
+    if (opt && opt.value !== value) onchange(opt.value);
+  }
 </script>
 
 <div class="seg" role="radiogroup" aria-label={label}>
-  {#each options as o (o.value)}
+  {#each options as o, i (o.value)}
     <button
       type="button"
       role="radio"
+      bind:this={buttons[i]}
       aria-checked={o.value === value}
+      tabindex={i === activeTab ? 0 : -1}
       class:on={o.value === value}
       disabled={o.disabled}
       title={o.title}
+      onkeydown={(e) => onKey(e, i)}
       onclick={() => o.value !== value && onchange(o.value)}>{o.label}</button>
   {/each}
 </div>
@@ -41,7 +67,7 @@
     min-width: 0;
     min-height: 30px;
     padding: 3px 6px;
-    border: 0;
+    border: 1px solid transparent;
     border-radius: 6px;
     background: transparent;
     color: var(--text);
@@ -49,17 +75,24 @@
     overflow-wrap: anywhere;
     text-wrap: balance;
     cursor: pointer;
-    transition-property: background-color, box-shadow;
-    transition-duration: 150ms;
+    transition:
+      scale 160ms var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
   }
-  button:hover:not(:disabled):not(.on) {
-    background: var(--control-hover);
+  @media (hover: hover) {
+    button:hover:not(:disabled):not(.on) {
+      background: var(--control-hover);
+    }
+  }
+  button:not(:disabled):active {
+    scale: var(--press-scale);
   }
   button.on {
-    background: var(--card-solid);
-    box-shadow:
-      0 0 0 1px var(--stroke),
-      0 1px 2px var(--shadow);
+    background: var(--seg-active);
+    border-color: var(--control-stroke-strong);
+    box-shadow: 0 1px 2px var(--shadow);
     font-weight: 600;
   }
   button:disabled {
@@ -67,7 +100,18 @@
     cursor: default;
   }
   button:focus-visible {
-    outline: 2px solid var(--text);
+    outline: 2px solid var(--focus-ring);
     outline-offset: -2px;
+  }
+  @media (forced-colors: active) {
+    button.on {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+    }
+    button.on:focus-visible {
+      outline-color: CanvasText;
+    }
   }
 </style>

@@ -295,19 +295,6 @@
     font-size: 13px;
     text-wrap: pretty;
   }
-  .empty :global(.spin) {
-    animation: spin 0.9s linear infinite;
-  }
-  @keyframes spin {
-    to {
-      rotate: 360deg;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .empty :global(.spin) {
-      animation: none;
-    }
-  }
   .chip {
     position: absolute;
     inset-block-start: 12px;
