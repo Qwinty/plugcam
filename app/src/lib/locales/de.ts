@@ -79,6 +79,7 @@ const de: Messages = {
   "crop.mode.frame": "An Bild anpassen",
   "crop.mode.free": "Frei",
   "crop.hint": "Ziehe den Rahmen, eine Ecke oder eine Kante. Mit Umschalt wechselst du beim Ziehen den Modus. Pfeiltasten verschieben.",
+  "crop.size": "Größe",
   "crop.pixels": "{w}\u00A0×\u00A0{h}\u00A0px",
   "crop.bars.sides": "Balken an den Seiten",
   "crop.bars.topBottom": "Balken oben und unten",

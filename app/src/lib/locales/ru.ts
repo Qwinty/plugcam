@@ -79,6 +79,7 @@ const ru: Messages = {
   "crop.mode.frame": "По кадру",
   "crop.mode.free": "Свободно",
   "crop.hint": "Тяните рамку, угол или сторону. Shift переключает режим на время перетаскивания. Стрелки сдвигают.",
+  "crop.size": "Размер",
   "crop.pixels": "{w}\u00A0×\u00A0{h}\u00A0пикс.",
   "crop.bars.sides": "полосы по бокам",
   "crop.bars.topBottom": "полосы сверху и снизу",

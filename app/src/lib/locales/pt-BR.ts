@@ -79,6 +79,7 @@ const ptBR: Messages = {
   "crop.mode.frame": "Igual ao quadro",
   "crop.mode.free": "Livre",
   "crop.hint": "Arraste o quadro, um canto ou uma borda. Shift troca o modo durante o arraste. As setas movem.",
+  "crop.size": "Tamanho",
   "crop.pixels": "{w}\u00A0×\u00A0{h}\u00A0px",
   "crop.bars.sides": "faixas nas laterais",
   "crop.bars.topBottom": "faixas em cima e embaixo",

@@ -33,6 +33,8 @@ export const cropEdit = $state<{
 });
 
 let openerEl: HTMLElement | null = null;
+let openerTestId: string | null = null;
+let openerAsideScroll: number | null = null;
 
 function canFocus(el: HTMLElement | null): el is HTMLElement {
   return !!el && el.isConnected && !el.hasAttribute("disabled") && !el.closest("[inert]");
@@ -61,7 +63,11 @@ export function setCropMode(mode: CropAspect, geometry: CropModeGeometry) {
 
 export async function startCropEdit(crop: Crop, aspect: CropAspect, opener?: HTMLElement | null) {
   if (cropEdit.active) return;
-  openerEl = opener ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+  const target = opener ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+  openerEl = target;
+  openerTestId = target?.dataset.testid ?? null;
+  const aside = document.querySelector<HTMLElement>("aside");
+  openerAsideScroll = aside && getComputedStyle(aside).overflowY !== "visible" ? aside.scrollTop : null;
   cropEdit.saved = { ...crop };
   cropEdit.draft = { ...crop };
   cropEdit.savedAspect = aspect;
@@ -73,19 +79,44 @@ export async function startCropEdit(crop: Crop, aspect: CropAspect, opener?: HTM
   } catch {
     cropEdit.active = false;
     openerEl = null;
+    openerTestId = null;
+    openerAsideScroll = null;
   }
 }
 
-export async function finishCropEdit(apply: boolean) {
+export async function finishCropEdit(apply: boolean, opts?: { restoreFocus?: boolean }) {
   if (!cropEdit.active) return;
   const restore = openerEl;
+  const restoreTestId = openerTestId;
+  const restoreScroll = openerAsideScroll;
   openerEl = null;
+  openerTestId = null;
+  openerAsideScroll = null;
   cropEdit.active = false;
-  const restoreFocus = tick().then(() => {
-    if (cropEdit.active) return;
-    const target = canFocus(restore) ? restore : document.querySelector<HTMLElement>('[data-testid="crop-btn"]');
-    if (canFocus(target)) target.focus({ preventScroll: true });
-  });
+  const shouldRestore = opts?.restoreFocus ?? true;
+  const restoreFocus = shouldRestore
+    ? tick().then(() => {
+        if (cropEdit.active) return;
+        if (restoreScroll !== null) {
+          const aside = document.querySelector<HTMLElement>("aside");
+          if (aside && getComputedStyle(aside).overflowY !== "visible") {
+            aside.scrollTop = restoreScroll;
+          }
+        }
+        const byId = restoreTestId
+          ? document.querySelector<HTMLElement>(`[data-testid="${CSS.escape(restoreTestId)}"]`)
+          : null;
+        const target = canFocus(restore)
+          ? restore
+          : canFocus(byId)
+            ? byId
+            : document.querySelector<HTMLElement>('[data-testid="crop-btn"]');
+        if (canFocus(target)) {
+          target.scrollIntoView({ block: "nearest" });
+          target.focus({ preventScroll: true });
+        }
+      })
+    : Promise.resolve();
   try {
     if (apply) {
       const round = (v: number) => Math.round(v * 100) / 100;

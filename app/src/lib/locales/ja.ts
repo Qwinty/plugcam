@@ -79,6 +79,7 @@ const ja: Messages = {
   "crop.mode.frame": "フレームに合わせる",
   "crop.mode.free": "自由",
   "crop.hint": "枠・角・辺をドラッグします。Shift でドラッグ中だけモードを切り替え。矢印キーで微調整。",
+  "crop.size": "サイズ",
   "crop.pixels": "{w}\u00A0×\u00A0{h}\u00A0px",
   "crop.bars.sides": "左右に帯",
   "crop.bars.topBottom": "上下に帯",

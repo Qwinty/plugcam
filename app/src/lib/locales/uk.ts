@@ -79,6 +79,7 @@ const uk: Messages = {
   "crop.mode.frame": "За кадром",
   "crop.mode.free": "Вільно",
   "crop.hint": "Тягніть рамку, кут або сторону. Shift перемикає режим під час перетягування. Стрілки зсувають.",
+  "crop.size": "Розмір",
   "crop.pixels": "{w}\u00A0×\u00A0{h}\u00A0пікс.",
   "crop.bars.sides": "смуги по боках",
   "crop.bars.topBottom": "смуги зверху й знизу",

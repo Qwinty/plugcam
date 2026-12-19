@@ -79,6 +79,7 @@ const pl: Messages = {
   "crop.mode.frame": "Jak kadr",
   "crop.mode.free": "Dowolny",
   "crop.hint": "Przeciągnij ramkę, róg lub krawędź. Shift zmienia tryb podczas przeciągania. Strzałki przesuwają.",
+  "crop.size": "Rozmiar",
   "crop.pixels": "{w}\u00A0×\u00A0{h}\u00A0px",
   "crop.bars.sides": "pasy po bokach",
   "crop.bars.topBottom": "pasy u góry i u dołu",

@@ -79,6 +79,7 @@ const en = {
   "crop.mode.frame": "Match frame",
   "crop.mode.free": "Free",
   "crop.hint": "Drag the frame, a corner or an edge. Hold Shift to switch the mode while dragging. Arrow keys nudge.",
+  "crop.size": "Size",
   "crop.pixels": "{w}\u00A0×\u00A0{h}\u00A0px",
   "crop.bars.sides": "bars at the sides",
   "crop.bars.topBottom": "bars above and below",

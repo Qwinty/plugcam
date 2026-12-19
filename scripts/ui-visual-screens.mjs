@@ -21,7 +21,7 @@ export const SCREENS = [
   { name: "main", click: ".color .head", ready: ".color .head[aria-expanded=true]",
     shots: [{ name: "main-color", selector: ".color", width: 980 }] },
   { name: "wifi-lag", fixture: "wifiLag", ready: [".chip-lag", ".chip .mic-glyph", ".crop-btn", ".stage .pause-btn"] },
-  { name: "crop", fixture: "base", click: ".stage .crop-btn", ready: [".crop-overlay .frame", '[data-testid="crop-dock"]'] },
+  { name: "crop", fixture: "base", click: ".stage .crop-btn", ready: [".crop-overlay .frame", '[data-testid="crop-pane"]'] },
   { name: "settings", click: ['[data-testid="crop-cancel"]', '[data-testid="open-settings"]'], ready: 'aside .panel:has(header h1) [role="combobox"]',
     shots: [{ name: "settings-diagnostics", selector: "aside .section:has(button.link):has(.row button.btn)", width: 980 },
       { name: "settings-about", selector: "aside .section:has(button.link.first)", width: 980 }] },

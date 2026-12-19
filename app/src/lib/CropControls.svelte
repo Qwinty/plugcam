@@ -31,6 +31,7 @@
   <div class="tools">
     <button
       class="icon-btn"
+      data-testid="sidebar-crop-btn"
       title={t("crop.edit")}
       aria-label={t("crop.edit")}
       disabled={disabled || !streaming || cropEdit.active}

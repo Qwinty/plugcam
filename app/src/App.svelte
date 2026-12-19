@@ -6,6 +6,8 @@
   import { MIN_STEP_MS, SILENT_METER, stepMeter, type MeterState } from "./lib/mic-meter";
   import { gainDb, LOUD_GAIN_DB, micAppName, micLive, stageCopy, wifiLagMs, type MicMeter } from "./lib/status";
   import Controls from "./lib/Controls.svelte";
+  import CropPane from "./lib/CropPane.svelte";
+  import { cropEdit, finishCropEdit } from "./lib/cropEdit.svelte";
   import Preview from "./lib/Preview.svelte";
   import Settings, { type SettingsFocus } from "./lib/Settings.svelte";
   import Phones, { type PhonesFocus } from "./lib/Phones.svelte";
@@ -132,6 +134,11 @@
     api.setWizardOpen(wizardOpen);
   });
 
+  // Leaving the main screen while cropping cancels cleanly without pulling focus back to the stage.
+  $effect(() => {
+    if (screen !== "main" && cropEdit.active) finishCropEdit(false, { restoreFocus: false });
+  });
+
   // The voice level is drawn only while the phone microphone is on: no subscription and no frame loop otherwise.
   const micOn = $derived(!!snap && snap.mic.supported && snap.micOn);
   let meter = $state<MicMeter>({ level: 0, peak: 0, hot: false });
@@ -236,6 +243,13 @@
               onwhatsnew={showWhatsNew} />
           {:else if screen === "phones"}
             <Phones {snap} focus={phonesFocus} onback={() => go("main")} />
+          {:else if cropEdit.active}
+            <CropPane
+              frame={[snap.settings.vcamWidth, snap.settings.vcamHeight]}
+              picture={shownPicture(snap)}
+              rotation={snap.settings.rotation}
+              mirror={snap.settings.mirror}
+              language={snap.language} />
           {:else}
             <Controls
               {snap}

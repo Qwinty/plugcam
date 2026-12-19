@@ -79,6 +79,7 @@ const zhCN: Messages = {
   "crop.mode.frame": "匹配画面",
   "crop.mode.free": "自由",
   "crop.hint": "拖动裁剪框、角或边。拖动时按住 Shift 可切换模式，方向键可微调。",
+  "crop.size": "尺寸",
   "crop.pixels": "{w}\u00A0×\u00A0{h}\u00A0px",
   "crop.bars.sides": "两侧留边",
   "crop.bars.topBottom": "上下留边",

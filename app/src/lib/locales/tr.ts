@@ -79,6 +79,7 @@ const tr: Messages = {
   "crop.mode.frame": "Kareye uy",
   "crop.mode.free": "Serbest",
   "crop.hint": "Çerçeveyi, bir köşeyi veya kenarı sürükleyin. Shift sürüklerken kipi değiştirir. Ok tuşları kaydırır.",
+  "crop.size": "Boyut",
   "crop.pixels": "{w}\u00A0×\u00A0{h}\u00A0px",
   "crop.bars.sides": "yanlarda şeritler",
   "crop.bars.topBottom": "üstte ve altta şeritler",

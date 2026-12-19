@@ -79,6 +79,7 @@ const es: Messages = {
   "crop.mode.frame": "Igual al encuadre",
   "crop.mode.free": "Libre",
   "crop.hint": "Arrastra el marco, una esquina o un borde. Con Mayús cambias de modo mientras arrastras. Las flechas lo mueven.",
+  "crop.size": "Tamaño",
   "crop.pixels": "{w}\u00A0×\u00A0{h}\u00A0px",
   "crop.bars.sides": "franjas a los lados",
   "crop.bars.topBottom": "franjas arriba y abajo",

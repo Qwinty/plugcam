@@ -79,6 +79,7 @@ const fr: Messages = {
   "crop.mode.frame": "Comme le cadre",
   "crop.mode.free": "Libre",
   "crop.hint": "Faites glisser le cadre, un coin ou un bord. Maj change de mode pendant le glissement. Les flèches déplacent.",
+  "crop.size": "Taille",
   "crop.pixels": "{w}\u00A0×\u00A0{h}\u00A0px",
   "crop.bars.sides": "bandes sur les côtés",
   "crop.bars.topBottom": "bandes en haut et en bas",

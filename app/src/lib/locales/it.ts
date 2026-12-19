@@ -79,6 +79,7 @@ const it: Messages = {
   "crop.mode.frame": "Come il frame",
   "crop.mode.free": "Libero",
   "crop.hint": "Trascina il riquadro, un angolo o un lato. Maiusc cambia modalità durante il trascinamento. Le frecce lo spostano.",
+  "crop.size": "Dimensioni",
   "crop.pixels": "{w}\u00A0×\u00A0{h}\u00A0px",
   "crop.bars.sides": "bande ai lati",
   "crop.bars.topBottom": "bande sopra e sotto",

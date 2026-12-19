@@ -79,6 +79,7 @@ const ko: Messages = {
   "crop.mode.frame": "프레임에 맞춤",
   "crop.mode.free": "자유",
   "crop.hint": "프레임, 모서리 또는 변을 드래그하세요. Shift는 드래그하는 동안 모드를 바꿉니다. 화살표 키로 미세 이동합니다.",
+  "crop.size": "크기",
   "crop.pixels": "{w}\u00A0×\u00A0{h}\u00A0px",
   "crop.bars.sides": "양옆 여백",
   "crop.bars.topBottom": "위아래 여백",

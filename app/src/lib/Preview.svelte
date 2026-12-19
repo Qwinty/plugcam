@@ -6,7 +6,6 @@
   import { subscribePreview, onPreviewClear, setPreviewActive, setPreviewWidth, setCropPreview, setVideoPaused } from "./api";
   import type { Crop, CropAspect } from "./api";
   import type { Rotation } from "./cropGeometry";
-  import CropBar from "./CropBar.svelte";
   import CropOverlay from "./CropOverlay.svelte";
   import { cropEdit, startCropEdit, finishCropEdit } from "./cropEdit.svelte";
   import { t } from "./i18n";
@@ -252,12 +251,7 @@
     {/if}
   </div>
 
-  <div class="dock" data-testid="dock" class:cropping={cropEdit.active}>
-    <p class="apps dock-layer" inert={cropEdit.active}>{apps}</p>
-    <div class="dock-crop dock-layer" inert={!cropEdit.active}>
-      <CropBar active={cropEdit.active} savedCrop={crop} savedAspect={cropAspect} {frame} {picture} {rotation} {mirror} />
-    </div>
-  </div>
+  <p class="apps">{apps}</p>
 </div>
 
 <style>
@@ -267,7 +261,6 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    container: viewer / inline-size;
   }
   .stage {
     flex: 1;
@@ -279,79 +272,12 @@
     outline: 1px solid var(--stage-outline);
     outline-offset: -1px;
   }
-  /* Fixed-height dock cell stacking `.apps` and `<CropBar>` in the same grid area so entering or
-     leaving crop mode never resizes `.stage` or `<canvas>` by even 1px. */
-  .dock {
-    flex: none;
-    display: grid;
-    align-items: stretch;
-    block-size: 80px;
-    overflow: hidden;
-  }
-  @container viewer (min-width: 780px) {
-    .dock {
-      block-size: 46px;
-    }
-  }
-  @container viewer (max-width: 499px) {
-    .dock {
-      block-size: 106px;
-    }
-  }
-  .dock-layer {
-    grid-area: 1 / 1;
-    min-width: 0;
-    min-height: 0;
-  }
   .apps {
     margin: 0;
-    align-self: center;
     font-size: 12px;
     color: var(--text-2);
     text-align: center;
     text-wrap: balance;
-    opacity: 1;
-    translate: 0 0;
-    visibility: visible;
-    transition:
-      opacity 180ms var(--ease-out),
-      translate 180ms var(--ease-out),
-      visibility 0s linear 0s;
-  }
-  .dock.cropping .apps {
-    opacity: 0;
-    translate: 0 4px;
-    visibility: hidden;
-    pointer-events: none;
-    transition:
-      opacity 140ms var(--ease-out),
-      translate 140ms var(--ease-out),
-      visibility 0s linear 140ms;
-  }
-  .dock-crop {
-    height: 100%;
-    opacity: 0;
-    translate: 0 6px;
-    scale: 0.99;
-    visibility: hidden;
-    pointer-events: none;
-    transition:
-      opacity var(--dur-fast) var(--ease-out),
-      translate var(--dur-fast) var(--ease-out),
-      scale var(--dur-fast) var(--ease-out),
-      visibility 0s linear var(--dur-fast);
-  }
-  .dock.cropping .dock-crop {
-    opacity: 1;
-    translate: 0 0;
-    scale: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transition:
-      opacity var(--dur-base) var(--ease-out),
-      translate var(--dur-base) var(--ease-out),
-      scale var(--dur-base) var(--ease-out),
-      visibility 0s linear 0s;
   }
 
   canvas {
@@ -567,11 +493,8 @@
     .ring {
       display: none;
     }
-    .dock.cropping .apps,
-    .dock-crop,
     .chip.crop-hidden,
     .stage-actions.crop-hidden {
-      translate: none;
       scale: none;
     }
   }
