@@ -161,6 +161,8 @@ export function statusInfo(s: Snapshot): StatusInfo {
       return { tone: "warn", title: t("status.waiting"), hint: t("status.noPhone.hint") };
     case "noPicture":
       return { tone: "warn", title: t("status.noPicture"), hint: t("status.retry.hint") };
+    case "encoderFailed":
+      return { tone: "error", title: t("status.encoderFailed"), hint: t("notice.encoderFailed") };
     case "error": {
       const m = s.status.message;
       // The camera service refuses for a while after a lens failed (docs/stage2.md).

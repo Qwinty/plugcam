@@ -91,6 +91,7 @@ export type Status =
   | { kind: "listening"; serial: string; device: string }
   | { kind: "reconnecting"; serial: string; attempt: number; tries: number }
   | { kind: "noPicture"; serial: string }
+  | { kind: "encoderFailed"; serial: string }
   | { kind: "error"; message: string }
   | { kind: "stopped" };
 
@@ -185,6 +186,7 @@ export interface FpsOption {
 
 export type Notice =
   | { kind: "lensHidden"; id: string }
+  | { kind: "encoderFailed" }
   | { kind: "startFailed"; message: string }
   | { kind: "sizeChanged"; width: number; height: number };
 

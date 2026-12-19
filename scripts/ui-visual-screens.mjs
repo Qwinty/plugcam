@@ -42,6 +42,7 @@ export const SCREENS = [
     shots: [{ name: "camera-off-controls", selector: "aside .section:has(.hint)", width: 980 }] },
   { name: "mic-only", fixture: "micOnly", ready: ".mic-btn[aria-pressed=true]",
     shots: [{ name: "mic-only-controls", selector: "aside .section:has(.hint)", width: 980 }] },
+  { name: "notice-encoder-failed", fixture: "encoderFailed", ready: ".notice.error" },
   { name: "main-win11-privacy-denied", fixture: "win11PrivacyDenied", ready: '[data-testid="win11-error"] .btn.accent' },
   { name: "main-win11-activation-failed", fixture: "win11ActivationFailed", ready: '[data-testid="win11-error"] .setup-detail' },
   { name: "video-paused", fixture: "videoPaused", ready: [".stage .paused", ".stage .pause-btn.paused"] },
@@ -201,6 +202,13 @@ export const FIXTURES = {
       cameraOn: false,
       status: { kind: "listening", serial: device.serial, device: device.name },
     };
+  },
+  /**
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  encoderFailed(base) {
+    return { ...FIXTURES.cameraOff(base), notice: { kind: "encoderFailed" } };
   },
   /**
    * @param {import("../app/src/lib/api.ts").Snapshot} base

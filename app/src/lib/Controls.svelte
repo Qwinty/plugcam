@@ -368,13 +368,15 @@
   {/if}
 
   {#if snap.notice}
-    <div class="notice" class:error={snap.notice.kind === "startFailed"} role="alert">
-      {#if snap.notice.kind === "startFailed"}<CircleAlert size={16} />{:else}<Info size={16} />{/if}
+    <div class="notice" class:error={snap.notice.kind === "startFailed" || snap.notice.kind === "encoderFailed"} role="alert">
+      {#if snap.notice.kind === "startFailed" || snap.notice.kind === "encoderFailed"}<CircleAlert size={16} />{:else}<Info size={16} />{/if}
       <span>
         {#if snap.notice.kind === "lensHidden"}
           {t("notice.lensHidden", { id: snap.notice.id })}
         {:else if snap.notice.kind === "sizeChanged"}
           {t("notice.sizeChanged", { size: `${snap.notice.width}\u00A0×\u00A0${snap.notice.height}` })}
+        {:else if snap.notice.kind === "encoderFailed"}
+          {t("notice.encoderFailed")}
         {:else}
           {t("notice.startFailed", { message: snap.notice.message })}
         {/if}

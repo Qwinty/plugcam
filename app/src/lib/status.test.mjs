@@ -232,3 +232,16 @@ test("usbChoiceLabels disambiguates duplicate device names with the last four se
   ]);
   assert.deepEqual(duplicates.map((c) => c.label), ["Pixel 8 (…ABCD)", "Pixel 8 (…WXYZ)", "Quest 3"]);
 });
+
+test("encoderFailed maps to an error status with the actionable resolution hint", () => {
+  const snap = makeSnapshot({
+    cameraOn: true,
+    status: { kind: "encoderFailed", serial: "834ee2d7" },
+  });
+
+  assert.deepEqual(statusInfo(snap), {
+    tone: "error",
+    title: "The phone can't stream at this resolution",
+    hint: "The phone could not encode video at this resolution. The lens works: choose a lower resolution or frame rate, then turn the camera on.",
+  });
+});

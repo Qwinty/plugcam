@@ -6,6 +6,7 @@ use std::io::{self, BufRead, BufReader, Read};
 use std::net::{Ipv4Addr, Shutdown, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -25,6 +26,8 @@ pub const SERVER_SHA256: &str = "deacb991ed2509715160ffdc7907e47b4160eb30d156621
 pub const MIN_SDK: u32 = 31;
 /// What scrcpy-server says on a phone older than `MIN_SDK`.
 pub const OLD_ANDROID_ERROR: &str = "not supported before Android 12";
+/// Brief wait for the server's output threads to drain trailing stderr lines after a crash or EOF.
+pub const LOG_GRACE: Duration = Duration::from_millis(200);
 
 const DEVICE_SERVER_PATH: &str = "/data/local/tmp/plugcam-server.jar";
 const DEVICE_LIST_PATH: &str = "/data/local/tmp/plugcam-list.jar";
@@ -211,6 +214,7 @@ type ZoomHook = Box<dyn Fn(f32) + Send>;
 pub struct ServerLog {
     lines: Arc<Mutex<VecDeque<String>>>,
     zoom: Arc<Mutex<(Option<f32>, Option<ZoomHook>)>>,
+    encoder: Arc<AtomicBool>,
 }
 
 impl ServerLog {
@@ -221,6 +225,16 @@ impl ServerLog {
             if let Some(hook) = &zoom.1 {
                 hook(z);
             }
+        }
+        let encoder_error = line.contains("android.media.MediaCodec")
+            || line.contains("Video encoding error")
+            || (line.contains("Capture/encoding error:")
+                && (line.contains("IllegalStateException")
+                    || line.contains("IllegalArgumentException")
+                    || line.contains("MediaCodec")
+                    || line.contains("CodecException")));
+        if encoder_error {
+            self.encoder.store(true, Ordering::Release);
         }
         let mut lines = self.lines.lock().unwrap();
         if lines.len() == LOG_LINES_KEPT {
@@ -237,6 +251,12 @@ impl ServerLog {
             hook(z);
         }
         zoom.1 = Some(Box::new(hook));
+    }
+
+    /// The phone's hardware video encoder rejected the capture mode (e.g. unsupported resolution
+    /// or codec exception); sticky so trailing log lines cannot evict it from the ring buffer.
+    pub fn encoder_failed(&self) -> bool {
+        self.encoder.load(Ordering::Acquire)
     }
 
     /// The camera itself failed (e.g. `Camera capture failed: frame 0` from a lens that is listed
@@ -390,7 +410,7 @@ fn read_handshake(sockets: Vec<TcpStream>, config: &SessionConfig, log: &ServerL
         .and_then(|name| Ok((name, has_video.then(|| protocol::read_codec_id(&mut first)).transpose()?)));
     let (device_name, video_codec) = meta.map_err(|_| {
         // The server can close the socket right away, e.g. "Camera with id 1 not found".
-        std::thread::sleep(Duration::from_millis(200));
+        std::thread::sleep(LOG_GRACE);
         ServerError::Exited(log.problems())
     })?;
     first.set_read_timeout(None)?;
@@ -478,7 +498,7 @@ fn exited(child: &mut Child, log: &ServerLog) -> Option<ServerError> {
     match child.try_wait() {
         Ok(Some(_)) => {
             // Give the output threads a moment to collect the last lines.
-            std::thread::sleep(Duration::from_millis(200));
+            std::thread::sleep(LOG_GRACE);
             Some(ServerError::Exited(log.problems()))
         }
         _ => None,
@@ -735,5 +755,53 @@ mod tests {
     #[test]
     fn bundled_server_matches_pinned_checksum() {
         server_file().unwrap();
+    }
+
+    #[test]
+    fn server_log_distinguishes_encoder_failure_from_broken_lens() {
+        // Real-world Galaxy A52s 4K encode failure: encoder exception followed by camera capture warning.
+        let log = ServerLog::default();
+        log.push("[server] INFO: Using camera '0'".into());
+        log.push(
+            "[server] ERROR: Capture/encoding error: java.lang.IllegalStateException: Pending dequeue output buffer request cancelled"
+                .into(),
+        );
+        log.push("[server] WARN: Camera capture failed: frame 7".into());
+        assert!(log.encoder_failed());
+        assert!(log.camera_failed());
+
+        // Sticky flag survives after more than LOG_LINES_KEPT trailing lines evict the original error.
+        for i in 0..=LOG_LINES_KEPT + 5 {
+            log.push(format!("[server] INFO: trailing line {i}"));
+        }
+        assert!(log.encoder_failed());
+
+        // MediaCodec and explicit video encoding error signatures.
+        for line in [
+            "android.media.MediaCodec$CodecException: Error 0xfffffc0e",
+            "\tat android.media.MediaCodec.native_configure(Native Method)",
+            "[server] ERROR: Video encoding error",
+            "[server] ERROR: Capture/encoding error: java.lang.IllegalArgumentException: unsupported size",
+        ] {
+            let log = ServerLog::default();
+            log.push(line.into());
+            assert!(log.encoder_failed(), "expected encoder_failed for: {line}");
+        }
+
+        // Camera-side failures must not trigger encoder_failed.
+        let cam_only = ServerLog::default();
+        cam_only.push("[server] WARN: Camera capture failed: frame 0".into());
+        assert!(cam_only.camera_failed());
+        assert!(!cam_only.encoder_failed());
+
+        for line in [
+            "[server] ERROR: Capture/encoding error: android.hardware.camera2.CameraAccessException: CAMERA_IN_USE",
+            "[server] ERROR: Capture/encoding error: android.hardware.camera2.CameraCaptureException",
+            "[server] ERROR: Capture/encoding error: java.io.IOException: broken pipe",
+        ] {
+            let log = ServerLog::default();
+            log.push(line.into());
+            assert!(!log.encoder_failed(), "did not expect encoder_failed for: {line}");
+        }
     }
 }

@@ -157,6 +157,9 @@ pub enum Status {
     /// The selected camera streams nothing; retrying will not help (and may upset the
     /// phone's camera service for a while, docs/stage2.md).
     NoPicture { serial: String },
+    /// The phone's hardware video encoder rejected the requested mode before any frame arrived;
+    /// the lens itself works.
+    EncoderFailed { serial: String },
     Error { message: String },
     Stopped,
 }
@@ -517,6 +520,10 @@ fn run(config: PipelineConfig, vcam: Option<&PauseVcam<VirtualCamera>>, shared: 
                     status(Status::NoPicture { serial });
                     wait(shared, &mut video, NO_PICTURE_RETRY_DELAY);
                 }
+                Err(StreamEnd::EncoderFailed) => {
+                    status(Status::EncoderFailed { serial });
+                    wait(shared, &mut video, NO_PICTURE_RETRY_DELAY);
+                }
                 Err(StreamEnd::Broken(e)) => {
                     status(Status::Error { message: e });
                     wait(shared, &mut video, RETRY_DELAY);
@@ -546,6 +553,13 @@ fn run(config: PipelineConfig, vcam: Option<&PauseVcam<VirtualCamera>>, shared: 
                     video.disconnected(shared);
                 }
                 status(Status::NoPicture { serial });
+                wait(shared, &mut video, NO_PICTURE_RETRY_DELAY);
+            }
+            Err(StreamEnd::EncoderFailed) => {
+                if let Some(video) = &mut video {
+                    video.disconnected(shared);
+                }
+                status(Status::EncoderFailed { serial });
                 wait(shared, &mut video, NO_PICTURE_RETRY_DELAY);
             }
             Err(StreamEnd::Broken(_)) if !alive => {
@@ -768,6 +782,8 @@ fn retry_delay(failures: u32) -> Duration {
 #[derive(Debug, PartialEq, Eq)]
 enum StreamEnd {
     NoPicture,
+    /// The phone's hardware video encoder failed before delivering the first frame.
+    EncoderFailed,
     /// Frames kept arriving late: the network cannot carry this bit rate.
     Congested,
     /// H.265 failed at the phone encoder or PC decoder; retry immediately on H.264 without
@@ -811,9 +827,9 @@ impl CodecPolicy {
                 }
                 Some(reason.as_str())
             }
-            Err(StreamEnd::NoPicture) if requested == Codec::H265 => {
+            Err(StreamEnd::NoPicture | StreamEnd::EncoderFailed) if requested == Codec::H265 => {
                 self.phone_h265_failed.insert(serial.to_string());
-                Some("no picture")
+                Some(if matches!(result, Err(StreamEnd::EncoderFailed)) { "encoder failed" } else { "no picture" })
             }
             _ => None,
         }
@@ -1231,9 +1247,18 @@ fn stream_video(
             Ok(p) => p,
             Err(_) if shared.stop.load(Ordering::SeqCst) => return Ok(()),
             // Over USB, no first frame means the lens gives no picture (some listed lenses
-            // never do). Over Wi-Fi it may just be the network, unless the server says so.
-            Err(_) if !progress.delivered && (!link.wifi || session.log.camera_failed()) => return Err(StreamEnd::NoPicture),
-            Err(e) if !progress.delivered => return Err(format!("no video from the phone: {e}").into()),
+            // never do) unless the server reported an encoder failure. Over Wi-Fi it may just be
+            // the network, unless the server says otherwise.
+            Err(e) if !progress.delivered => {
+                std::thread::sleep(server::LOG_GRACE);
+                if session.log.encoder_failed() {
+                    return Err(StreamEnd::EncoderFailed);
+                }
+                if !link.wifi || session.log.camera_failed() {
+                    return Err(StreamEnd::NoPicture);
+                }
+                return Err(format!("no video from the phone: {e}").into());
+            }
             Err(e) => return Err(format!("video stream ended: {e}").into()),
         };
 
@@ -1914,11 +1939,15 @@ mod tests {
         let disconnect = start_error_end(Codec::H265, ServerError::Adb(adb::AdbError::NotFound));
         assert!(matches!(disconnect, StreamEnd::Broken(_)));
 
-        // NoPicture under H.265 retries on H.264 before any lens can be marked broken;
-        // genuine NoPicture under H.264 still propagates.
+        // NoPicture and EncoderFailed under H.265 retry on H.264 before hiding a lens or
+        // reporting an encoder error; under H.264 both still propagate.
         assert!(policy.take_fallback("phone-b", Codec::H265, &Err(StreamEnd::NoPicture)).is_some());
         assert_eq!(policy.for_phone("phone-b"), Codec::H264);
         assert!(policy.take_fallback("phone-b", Codec::H264, &Err(StreamEnd::NoPicture)).is_none());
+
+        assert!(policy.take_fallback("phone-e", Codec::H265, &Err(StreamEnd::EncoderFailed)).is_some());
+        assert_eq!(policy.for_phone("phone-e"), Codec::H264);
+        assert!(policy.take_fallback("phone-e", Codec::H264, &Err(StreamEnd::EncoderFailed)).is_none());
 
         // PC-side decoder failure (open, config, or frame) disables H.265 for all phones.
         let pc_fail = decode_stream_end(Codec::H265, "MFT rejected bitstream".into());

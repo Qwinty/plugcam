@@ -302,6 +302,8 @@ pub struct AspectOption {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Notice {
     LensHidden { id: String },
+    /// The phone's hardware video encoder rejected the capture mode; the lens itself works.
+    EncoderFailed,
     /// The camera could not be turned on; pressing the button again may work.
     StartFailed { message: String },
     SizeChanged { width: u32, height: u32 },
@@ -1140,14 +1142,9 @@ impl Controller {
             st.fps = 0.0;
             st.bitrate = 0;
         }
-        if let Status::NoPicture { serial } = &status {
-            let model = st.devices.iter().find(|d| &d.serial == serial).and_then(|d| d.model.clone());
-            if let (Some(model), Some(id)) = (model, st.running_camera.clone()) {
-                log::warn!("camera {id} on {model} sends no picture, hiding it");
-                st.settings.mark_broken(&model, &id);
-                st.settings.camera_id = None;
+        match react_to_status(&mut st, &status) {
+            StatusReaction::LensHidden => {
                 self.save(&st.settings);
-                st.notice = Some(Notice::LensHidden { id });
                 st.status = Some(status);
                 self.publish(&mut st);
                 drop(st);
@@ -1155,6 +1152,15 @@ impl Controller {
                 std::thread::spawn(move || c.restart());
                 return;
             }
+            StatusReaction::StopCamera => {
+                st.status = Some(status);
+                self.publish(&mut st);
+                drop(st);
+                let c = self.clone();
+                std::thread::spawn(move || c.stop_after_encoder_failure(generation));
+                return;
+            }
+            StatusReaction::None => {}
         }
         record_stream_status(&mut st, &status);
         if let Status::Streaming { serial, .. } | Status::Listening { serial, .. } = &status
@@ -1164,6 +1170,17 @@ impl Controller {
         }
         st.status = Some(status);
         self.publish(&mut st);
+    }
+
+    fn stop_after_encoder_failure(&self, generation: u64) {
+        let _lifecycle = self.lifecycle.lock().unwrap();
+        let mut st = self.state.lock().unwrap();
+        if st.generation != generation || !st.camera_on {
+            return;
+        }
+        st.camera_on = false;
+        st.notice = Some(Notice::EncoderFailed);
+        self.rebuild_pipeline(st);
     }
 
     /// Keeps a phone's Wi-Fi id when a pipeline got it back under a new serial, so the picked
@@ -3222,6 +3239,34 @@ fn record_stream_status(st: &mut State, status: &Status) {
     st.last_stream_hw = st.plain_hw.get(serial).and_then(PlainIdentity::hw).map(str::to_string);
 }
 
+#[derive(Debug, PartialEq, Eq)]
+enum StatusReaction {
+    None,
+    LensHidden,
+    StopCamera,
+}
+
+fn react_to_status(st: &mut State, status: &Status) -> StatusReaction {
+    match status {
+        Status::NoPicture { serial } => {
+            let model = st.devices.iter().find(|d| &d.serial == serial).and_then(|d| d.model.clone());
+            if let (Some(model), Some(id)) = (model, st.running_camera.clone()) {
+                log::warn!("camera {id} on {model} sends no picture, hiding it");
+                st.settings.mark_broken(&model, &id);
+                st.settings.camera_id = None;
+                st.notice = Some(Notice::LensHidden { id });
+                return StatusReaction::LensHidden;
+            }
+            StatusReaction::None
+        }
+        Status::EncoderFailed { serial } => {
+            log::warn!("video encoder failed on {serial}, stopping camera without hiding lens");
+            StatusReaction::StopCamera
+        }
+        _ => StatusReaction::None,
+    }
+}
+
 /// The phone a pipeline status is about.
 fn status_serial(status: &Status) -> Option<&str> {
     match status {
@@ -3229,7 +3274,8 @@ fn status_serial(status: &Status) -> Option<&str> {
         | Status::Streaming { serial, .. }
         | Status::Listening { serial, .. }
         | Status::Reconnecting { serial, .. }
-        | Status::NoPicture { serial } => Some(serial),
+        | Status::NoPicture { serial }
+        | Status::EncoderFailed { serial } => Some(serial),
         Status::WaitingForDevice | Status::Error { .. } | Status::Stopped => None,
     }
 }
@@ -4726,6 +4772,63 @@ pub(super) mod tests {
         assert_eq!(host.started, Some((Some((1920, 1080)), true)));
         assert!(!host.preview_cleared);
         assert_eq!(host.published, vec![Some(Notice::LensHidden { id: "4".into() })]);
+    }
+
+    #[test]
+    fn encoder_failure_stops_camera_without_marking_lens_broken() {
+        let settings = Settings { camera_id: Some("0".into()), ..Default::default() };
+        let mut st = test_state(settings);
+        st.devices.push(Device {
+            serial: "a52s".into(),
+            state: "device".into(),
+            model: Some("SM-A528B".into()),
+            transport_id: None,
+        });
+        st.phones.insert(
+            "a52s".into(),
+            PhoneInfo {
+                name: Some("Galaxy A52s".into()),
+                android: Some("14".into()),
+                sdk: Some(34),
+                cameras: vec![CameraInfo {
+                    id: "0".into(),
+                    facing: "back".into(),
+                    sensor: (4000, 3000),
+                    sizes: vec![(3840, 2160), (1920, 1080)],
+                    fps: vec![30],
+                    high_speed: Vec::new(),
+                    zoom: None,
+                }],
+            },
+        );
+        st.running_camera = Some("0".into());
+        st.camera_on = true;
+        let forgotten = Forgotten::default();
+
+        let encoder_status = Status::EncoderFailed { serial: "a52s".into() };
+        assert_eq!(status_serial(&encoder_status), Some("a52s"));
+        assert_eq!(
+            serde_json::to_value(&encoder_status).unwrap(),
+            serde_json::json!({"kind": "encoderFailed", "serial": "a52s"})
+        );
+        assert_eq!(
+            serde_json::to_value(Notice::EncoderFailed).unwrap(),
+            serde_json::json!({"kind": "encoderFailed"})
+        );
+
+        assert_eq!(react_to_status(&mut st, &encoder_status), StatusReaction::StopCamera);
+        assert!(st.settings.broken_cameras.is_empty());
+        assert_eq!(st.settings.camera_id.as_deref(), Some("0"));
+        assert!(hidden_cameras(&st, &forgotten).is_empty());
+        assert_eq!(st.notice, None);
+
+        // NoPicture still marks the lens broken, resets camera_id, hides it, and sets LensHidden.
+        let no_pic = Status::NoPicture { serial: "a52s".into() };
+        assert_eq!(react_to_status(&mut st, &no_pic), StatusReaction::LensHidden);
+        assert!(st.settings.is_broken("SM-A528B", "0"));
+        assert_eq!(st.settings.camera_id, None);
+        assert_eq!(hidden_cameras(&st, &forgotten), vec!["0"]);
+        assert_eq!(st.notice, Some(Notice::LensHidden { id: "0".into() }));
     }
 
     #[test]
