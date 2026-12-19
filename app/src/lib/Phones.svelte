@@ -25,7 +25,11 @@
   let addressOpen = $state(false);
   let addressInput = $state<HTMLInputElement>();
 
-  const usbPhone = $derived(snap.devices.find((d) => d.state === "device" && !d.wifi) ?? null);
+  const readyUsb = $derived(snap.devices.filter((d) => d.state === "device" && !d.wifi));
+  const usbPhone = $derived(
+    readyUsb.find((d) => d.serial === snap.settings.phone) ?? (readyUsb.length === 1 ? readyUsb[0] : null),
+  );
+  const pickUsbFirst = $derived(snap.usbChoices.length > 0 || (readyUsb.length > 1 && !usbPhone));
   const current = $derived(snap.device?.serial ?? null);
   const remembered = $derived(new Map(snap.wifiPhones.filter((p) => p.serial).map((p) => [p.serial!, p])));
   const offline = $derived(snap.wifiPhones.filter((p) => !p.serial));
@@ -251,11 +255,15 @@
       {:else}
         <p>{t("wifi.cable.steps")}</p>
         <p class="warning"><ShieldAlert size={16} />{t("wifi.cable.warning")}</p>
-        <button class="btn accent" disabled={busy || !usbPhone} onclick={() => run(api.wifiFromCable)}>
+        <button class="btn accent" disabled={busy || !usbPhone || pickUsbFirst} onclick={() => run(api.wifiFromCable)}>
           {#if busy}<LoaderCircle size={18} class="spin" />{/if}
           {t("wifi.cable.go")}
         </button>
-        {#if !usbPhone}<p class="row-hint">{t("wifi.err.noUsbPhone")}</p>{/if}
+        {#if pickUsbFirst}
+          <p class="row-hint">{t("wifi.err.pickPhone")}</p>
+        {:else if !usbPhone}
+          <p class="row-hint">{t("wifi.err.noUsbPhone")}</p>
+        {/if}
       {/if}
 
       {#if error}

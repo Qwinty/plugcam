@@ -85,6 +85,18 @@ export function otherReadyPhones(s: Snapshot): DeviceView[] {
   return s.devices.filter((d) => d.state === "device" && d.serial !== current);
 }
 
+/** Labels for USB device choice buttons, adding the last four serial characters when two share a name. */
+export function usbChoiceLabels(choices: readonly DeviceView[]): { device: DeviceView; label: string }[] {
+  const base = choices.map((d) => d.name ?? d.model);
+  const counts = new Map<string, number>();
+  for (const name of base) counts.set(name, (counts.get(name) ?? 0) + 1);
+  return choices.map((device, i) => {
+    const name = base[i];
+    const label = (counts.get(name) ?? 0) > 1 ? `${name} (…${device.serial.slice(-4)})` : name;
+    return { device, label };
+  });
+}
+
 /** Installed Windows build whose virtual camera DLL is unregistered; mic-only still works. */
 export function installedCameraMissing(s: Snapshot): boolean {
   return s.os === "windows" && !s.portable && s.cameraMissing;
@@ -105,6 +117,7 @@ export function statusInfo(s: Snapshot): StatusInfo {
   }
   const d = s.device;
   if (!d) {
+    if (s.usbChoices.length) return { tone: "warn", title: t("status.pickUsb"), hint: t("status.pickUsb.hint") };
     const picked = pickedPhoneName(s);
     if (picked) {
       const hasOther = otherReadyPhones(s).length > 0;

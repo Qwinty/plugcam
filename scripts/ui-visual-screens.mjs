@@ -48,10 +48,12 @@ export const SCREENS = [
   { name: "video-paused-mic", fixture: "videoPausedMic", ready: [".stage .paused .orb", ".stage .pause-btn.paused"] },
   { name: "slowmo-link", fixture: "cameraOff", click: ".hint-action .wifi-link", ready: "#set-high-speed", reveal: true },
   { name: "phones-useOther", click: "aside header .icon-btn", afterClickFixture: "pickAway", ready: ".status-actions .wifi-link" },
+  { name: "main-pick-usb", fixture: "usbChoice", ready: '.status-actions [data-testid="use-device"]' },
   { name: "onboarding-1", click: [".status-actions .wifi-link", "aside header .icon-btn", "aside .link.first ~ button.link:last-child"],
     ready: "main .page" },
   { name: "onboarding-2", click: ".page .nav .accent", ready: ".page .nav button:not(.accent)" },
   { name: "onboarding-3", click: ".page .nav .accent", ready: [".page .live.ok", ".page .why"] },
+  { name: "onboarding-3-pick", fixture: "usbChoice", ready: '.page [data-testid="use-device"]' },
   { name: "onboarding-3-seen", fixture: "samsungUsb", ready: ".page .live .spin" },
   { name: "onboarding-samsung-2", click: ".page .nav button:not(.accent)", ready: [".page .brands", ".page .detected"] },
   { name: "onboarding-samsung-1", click: ".page .nav button:not(.accent)", ready: [".page .brands", ".page .detected"] },
@@ -83,7 +85,7 @@ export function createSnapshot(language, version) {
     previewGeneration: 0,
     micOn: false, mic: { supported: false, status: { kind: "unsupported" }, device: null, devices: [], backend: null, install: { kind: "idle" } },
     cameraOn: true, status: { kind: "streaming", serial: device.serial, device: device.name, width: 1920, height: 1080 },
-    device, devices: [device], wifiPhones: [{ id: "wifi-galaxy", name: "Galaxy S24 Ultra", serial: null, plain: false, picked: false }],
+    device, devices: [device], usbChoices: [], wifiPhones: [{ id: "wifi-galaxy", name: "Galaxy S24 Ultra", serial: null, plain: false, picked: false }],
     cameras: [
       { id: "0", facing: "back", megapixels: 50, zoomMin: 1, zoomMax: 8 },
       { id: "2", facing: "back", megapixels: 12, zoomMin: 0.5, zoomMax: 4 },
@@ -250,6 +252,23 @@ export const FIXTURES = {
       settings: { ...base.settings, phone: phone.id },
       wifiPhones: [{ ...phone, picked: true }, ...otherPhones],
       pickedWifi: true,
+    };
+  },
+  /**
+   * Two ready USB devices attached in automatic mode: the app waits for the user to pick one.
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  usbChoice(base) {
+    /** @satisfies {import("../app/src/lib/api.ts").DeviceView} */
+    const quest = { serial: "usb-quest", model: "Quest_3", name: null, wifi: false, state: "device", oldAndroid: null };
+    return {
+      ...base,
+      device: null,
+      cameraOn: false,
+      status: { kind: "stopped" },
+      devices: [device, quest],
+      usbChoices: [device, quest],
     };
   },
 };

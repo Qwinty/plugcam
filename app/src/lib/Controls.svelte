@@ -29,7 +29,7 @@
   import { cropEdit } from "./cropEdit.svelte";
   import { t } from "./i18n";
   import { holdRepeat } from "./holdRepeat";
-  import { micAppName, micNotice, otherReadyPhones, statusInfo, type MicMeter } from "./status";
+  import { micAppName, micNotice, otherReadyPhones, statusInfo, usbChoiceLabels, type MicMeter } from "./status";
   import MicGlyph from "./MicGlyph.svelte";
   import Segmented from "./Segmented.svelte";
   import Select from "./Select.svelte";
@@ -91,6 +91,7 @@
 
   const info = $derived(statusInfo(snap));
   const otherReady = $derived(otherReadyPhones(snap));
+  const usbChoices = $derived(usbChoiceLabels(snap.usbChoices));
   const pickedAway = $derived(snap.settings.phone !== null && !snap.device && !snap.problem);
   const pickedBlocked = $derived(
     snap.settings.phone !== null && snap.device !== null && snap.device.state !== "device" && !snap.problem && otherReady.length > 0,
@@ -225,6 +226,14 @@
           {#if otherReady.length === 0}
             <button class="wifi-link" onclick={onphones}><Wifi size={14} />{t("phones.connectWifi")}</button>
           {/if}
+        </div>
+      {:else if snap.usbChoices.length && !snap.device && !snap.problem}
+        <div class="status-actions">
+          {#each usbChoices as { device, label } (device.serial)}
+            <button class="wifi-link" data-testid="use-device" onclick={() => api.selectPhone(device.serial)}>
+              {t("phones.useOther", { name: label })}
+            </button>
+          {/each}
         </div>
       {:else if !snap.device && !snap.problem}
         <button class="wifi-link" onclick={onphones}><Wifi size={14} />{t("phones.connectWifi")}</button>
@@ -620,6 +629,7 @@
     color: var(--accent-text);
     font: inherit;
     font-size: 12px;
+    text-align: start;
     cursor: pointer;
   }
   .wifi-link:hover {

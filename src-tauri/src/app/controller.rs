@@ -215,6 +215,8 @@ pub struct Snapshot {
     pub lag_ms: Option<u32>,
     /// Every phone adb lists, to pick one from.
     pub devices: Vec<DeviceView>,
+    /// Ready USB devices waiting for the user's pick in automatic mode (two or more on the cable).
+    pub usb_choices: Vec<DeviceView>,
     /// Phones remembered for Wi-Fi and whether each is connected now.
     pub wifi_phones: Vec<WifiPhoneView>,
     /// Whether `settings.phone` refers to a Wi-Fi phone (`false` when automatic or USB).
@@ -769,8 +771,12 @@ impl Controller {
                 .filter(|p| p.too_old())
                 .map(|p| p.android.clone().unwrap_or_else(|| "?".to_string())),
         };
-        let device = st.active(&self.forgotten.lock().unwrap()).map(view);
-        let usable = usable_cameras(st, &self.forgotten.lock().unwrap());
+        let forgotten = self.forgotten.lock().unwrap();
+        let device = st.active(&forgotten).map(view);
+        let usb_choices = st.usb_choices(&forgotten).into_iter().map(view).collect();
+        let usable = usable_cameras(st, &forgotten);
+        let hidden_cameras = hidden_cameras(st, &forgotten);
+        drop(forgotten);
         let selected = selected_camera(&st.settings, &usable);
         let s = &st.settings;
         let output_aspect = s.output_aspect();
@@ -800,7 +806,7 @@ impl Controller {
                     zoom_max: c.zoom.map(|z| z.1),
                 })
                 .collect(),
-            hidden_cameras: hidden_cameras(st, &self.forgotten.lock().unwrap()),
+            hidden_cameras,
             selected_camera: selected.map(|c| c.id.clone()),
             output_aspect,
             tiers: tier_options(output_aspect, selected),
@@ -815,6 +821,7 @@ impl Controller {
             bitrate: st.bitrate,
             lag_ms: st.lag_ms,
             devices: st.devices.iter().map(view).collect(),
+            usb_choices,
             wifi_phones: st
                 .settings
                 .wifi_phones
@@ -1928,9 +1935,7 @@ impl Controller {
         let adb = self.adb()?;
         let (serial, name) = {
             let st = self.state.lock().unwrap();
-            let usb = st.devices.iter().filter(|d| d.is_ready() && !d.is_wifi());
-            let chosen = usb.clone().find(|d| st.settings.phone.as_ref() == Some(&d.serial)).or(usb.clone().next());
-            let d = chosen.ok_or("noUsbPhone")?;
+            let d = pick_usb_for_wifi(&st.devices, st.settings.phone.as_deref())?;
             (d.serial.clone(), st.phones.get(&d.serial).and_then(|p| p.name.clone()))
         };
         let address = wifi::switch_from_cable(&adb, &serial).map_err(|e| match e {
@@ -2572,9 +2577,32 @@ impl State {
             }
             None => {
                 let usable = || self.devices.iter().filter(|d| wanted(&d.serial));
+                if !adb::usb_choices(usable()).is_empty() {
+                    return None;
+                }
                 adb::choose(usable(), None).or_else(|| usable().next())
             }
         }
+    }
+
+    /// Ready USB devices waiting for the user's pick in automatic mode.
+    fn usb_choices(&self, forgotten: &Forgotten) -> Vec<&Device> {
+        if self.settings.phone.is_some() {
+            return Vec::new();
+        }
+        adb::usb_choices(self.devices.iter().filter(|d| !forgotten.contains(&d.serial)))
+    }
+}
+
+/// Picks the ready USB device to switch to Wi-Fi: the explicitly picked USB phone if present,
+/// else the sole ready USB phone; refuses to guess when two or more USB devices are attached.
+fn pick_usb_for_wifi<'a>(devices: &'a [Device], picked: Option<&str>) -> Result<&'a Device, &'static str> {
+    let usb: Vec<&Device> = devices.iter().filter(|d| d.is_ready() && !d.is_wifi()).collect();
+    let chosen = picked.and_then(|p| usb.iter().copied().find(|d| d.serial == p));
+    match (chosen, usb.as_slice()) {
+        (Some(d), _) | (None, &[d]) => Ok(d),
+        (None, []) => Err("noUsbPhone"),
+        (None, _) => Err("pickPhone"),
     }
 }
 
@@ -3518,6 +3546,7 @@ pub(super) mod tests {
             bitrate: 0,
             lag_ms: None,
             devices: Vec::new(),
+            usb_choices: Vec::new(),
             wifi_phones: Vec::new(),
             picked_wifi: false,
             zoom: 1.0,
@@ -3736,6 +3765,52 @@ pub(super) mod tests {
         st.devices.clear();
         st.settings.phone = None;
         assert!(st.active(&forgotten).is_none());
+    }
+
+    #[test]
+    fn active_waits_for_pick_when_multiple_usb_devices_are_ready_in_auto_mode() {
+        let forgotten = Forgotten::default();
+        let mut st = test_state(Settings::default());
+        // Two ready USB devices (+ unauthorized USB + Wi-Fi) in auto mode: active is None, usb_choices has the 2 ready USB ones.
+        st.devices = vec![
+            device("1.2.3.4:5555", "device"),
+            device("usb1", "device"),
+            device("unauth", "unauthorized"),
+            device("quest3", "device"),
+        ];
+        assert!(st.active(&forgotten).is_none());
+        let choices: Vec<&str> = st.usb_choices(&forgotten).into_iter().map(|d| d.serial.as_str()).collect();
+        assert_eq!(choices, vec!["usb1", "quest3"]);
+
+        // Explicit pick selects that phone and clears usb_choices.
+        st.settings.phone = Some("quest3".into());
+        assert_eq!(st.active(&forgotten).unwrap().serial, "quest3");
+        assert!(st.usb_choices(&forgotten).is_empty());
+
+        // Single ready USB + Wi-Fi in auto mode: USB is active and usb_choices is empty.
+        st.settings.phone = None;
+        st.devices = vec![device("1.2.3.4:5555", "device"), device("usb1", "device")];
+        assert_eq!(st.active(&forgotten).unwrap().serial, "usb1");
+        assert!(st.usb_choices(&forgotten).is_empty());
+
+        // Snapshot serializes usbChoices in camelCase.
+        let json = serde_json::to_value(empty_snapshot()).unwrap();
+        assert_eq!(json["usbChoices"], serde_json::json!([]));
+    }
+
+    #[test]
+    fn pick_usb_for_wifi_refuses_to_guess_with_multiple_usb_devices() {
+        let wifi_only = vec![device("1.2.3.4:5555", "device"), device("unauth", "unauthorized")];
+        assert_eq!(pick_usb_for_wifi(&wifi_only, None), Err("noUsbPhone"));
+
+        let one_usb = vec![device("1.2.3.4:5555", "device"), device("usb1", "device")];
+        assert_eq!(pick_usb_for_wifi(&one_usb, None).unwrap().serial, "usb1");
+        assert_eq!(pick_usb_for_wifi(&one_usb, Some("1.2.3.4:5555")).unwrap().serial, "usb1");
+
+        let two_usb = vec![device("usb1", "device"), device("quest3", "device")];
+        assert_eq!(pick_usb_for_wifi(&two_usb, None), Err("pickPhone"));
+        assert_eq!(pick_usb_for_wifi(&two_usb, Some("1.2.3.4:5555")), Err("pickPhone"));
+        assert_eq!(pick_usb_for_wifi(&two_usb, Some("quest3")).unwrap().serial, "quest3");
     }
 
     #[test]

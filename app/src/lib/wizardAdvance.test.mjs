@@ -52,3 +52,8 @@ test("the phone going away during the pause cancels it, and a later reconnect st
 test("no second pause starts while one is running", () => {
   assert.deepEqual(run([look(false, 3), look(true, 3), look(true, 3)]), [null, "arm", null]);
 });
+
+test("picking one of several USB devices on the cable step arms auto-advance", () => {
+  // With 2+ USB devices in auto mode, snap.device is null (connected = false) until the user picks one.
+  assert.deepEqual(run([look(false, 1), look(false, 2), look(false, 3), look(true, 3)]), [null, null, null, "arm"]);
+});

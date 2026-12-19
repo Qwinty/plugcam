@@ -579,14 +579,29 @@ fn parse_route_src(output: &str) -> Option<String> {
     line.split_whitespace().skip_while(|w| *w != "src").nth(1).map(str::to_string)
 }
 
+/// Ready USB devices when two or more are connected and automatic mode cannot tell which one
+/// is the phone. Empty when zero or one ready USB device is attached.
+pub fn usb_choices<'a>(devices: impl IntoIterator<Item = &'a Device>) -> Vec<&'a Device> {
+    let usb: Vec<&Device> = devices.into_iter().filter(|d| d.is_ready() && !d.is_wifi()).collect();
+    if usb.len() >= 2 { usb } else { Vec::new() }
+}
+
 /// The phone to use. A picked phone is used only when it is ready: another phone never takes
-/// its place while it is away. With no pick (`None`), the first ready phone on USB, else the
+/// its place while it is away. With no pick (`None`), the sole ready USB phone, none when two
+/// or more ready USB devices are connected (so the user picks via `usb_choices`), else the
 /// first ready one on Wi-Fi.
 pub fn choose<'a>(devices: impl IntoIterator<Item = &'a Device>, preferred: Option<&str>) -> Option<&'a Device> {
     let ready: Vec<&Device> = devices.into_iter().filter(|d| d.is_ready()).collect();
     match preferred {
         Some(p) => ready.into_iter().find(|d| d.serial == p),
-        None => ready.iter().copied().find(|d| !d.is_wifi()).or_else(|| ready.first().copied()),
+        None => {
+            let mut usb = ready.iter().copied().filter(|d| !d.is_wifi());
+            match (usb.next(), usb.next()) {
+                (Some(one), None) => Some(one),
+                (Some(_), Some(_)) => None, // several on the cable: user picks (usb_choices)
+                (None, _) => ready.first().copied(), // Wi-Fi only: unchanged
+            }
+        }
     }
 }
 
@@ -976,12 +991,46 @@ mod tests {
         let d = |serial: &str, state: &str| Device { serial: serial.into(), state: state.into(), model: None, transport_id: None };
         let list = [d("1.2.3.4:5555", "device"), d("abc", "unauthorized"), d("usb1", "device")];
         assert_eq!(choose(&list, None).unwrap().serial, "usb1");
+        assert!(usb_choices(&list).is_empty());
         assert_eq!(choose(&list, Some("1.2.3.4:5555")).unwrap().serial, "1.2.3.4:5555");
         assert_eq!(choose(&list, Some("usb1")).unwrap().serial, "usb1");
         // Not ready or gone: wait for the picked phone instead of taking another one.
         assert!(choose(&list, Some("abc")).is_none());
         assert!(choose(&list, Some("gone")).is_none());
         assert!(choose(&list[1..2], None).is_none());
+    }
+
+    #[test]
+    fn choose_waits_for_pick_when_multiple_ready_usb_devices_are_connected() {
+        let d = |serial: &str, state: &str| Device { serial: serial.into(), state: state.into(), model: None, transport_id: None };
+        // Single USB device: picked immediately, no choices.
+        let one_usb = [d("usb1", "device")];
+        assert_eq!(choose(&one_usb, None).unwrap().serial, "usb1");
+        assert!(usb_choices(&one_usb).is_empty());
+
+        // Single USB + Wi-Fi: USB wins, no choices.
+        let usb_and_wifi = [d("1.2.3.4:5555", "device"), d("usb1", "device")];
+        assert_eq!(choose(&usb_and_wifi, None).unwrap().serial, "usb1");
+        assert!(usb_choices(&usb_and_wifi).is_empty());
+
+        // Two ready USB devices in auto mode: do not guess, expose both in usb_choices.
+        let two_usb = [d("usb1", "device"), d("quest3", "device")];
+        assert!(choose(&two_usb, None).is_none());
+        let choices: Vec<&str> = usb_choices(&two_usb).into_iter().map(|dev| dev.serial.as_str()).collect();
+        assert_eq!(choices, vec!["usb1", "quest3"]);
+        // Explicit pick still selects the chosen USB device.
+        assert_eq!(choose(&two_usb, Some("quest3")).unwrap().serial, "quest3");
+
+        // Two ready USB + unauthorized USB + Wi-Fi: only the two ready USB devices are offered.
+        let mixed = [d("1.2.3.4:5555", "device"), d("usb1", "device"), d("unauth", "unauthorized"), d("quest3", "device")];
+        assert!(choose(&mixed, None).is_none());
+        let mixed_choices: Vec<&str> = usb_choices(&mixed).into_iter().map(|dev| dev.serial.as_str()).collect();
+        assert_eq!(mixed_choices, vec!["usb1", "quest3"]);
+
+        // Wi-Fi only (even multiple): unchanged, first ready Wi-Fi device is chosen.
+        let wifi_only = [d("1.2.3.4:5555", "device"), d("1.2.3.5:5555", "device")];
+        assert_eq!(choose(&wifi_only, None).unwrap().serial, "1.2.3.4:5555");
+        assert!(usb_choices(&wifi_only).is_empty());
     }
 
     #[test]

@@ -18,7 +18,7 @@ registerHooks({
 });
 
 const { setOs } = await import("./i18n.ts");
-const { installedCameraMissing, statusInfo, wifiLagMs } = await import("./status.ts");
+const { installedCameraMissing, statusInfo, usbChoiceLabels, wifiLagMs } = await import("./status.ts");
 
 function makeSnapshot(overrides = {}) {
   return {
@@ -84,6 +84,7 @@ function makeSnapshot(overrides = {}) {
     bitrate: 0,
     lagMs: null,
     devices: [],
+    usbChoices: [],
     wifiPhones: [],
     pickedWifi: false,
     zoom: 1,
@@ -199,3 +200,35 @@ for (const status of [
     assert.equal(statusInfo(snap).tone, "ok");
   });
 }
+
+test("multiple USB devices in auto mode ask the user to pick one", () => {
+  const pixel = makeSnapshot().device;
+  const quest = { serial: "usb-quest", model: "Quest 3", name: null, wifi: false, state: "device", oldAndroid: null };
+  const snap = makeSnapshot({
+    device: null,
+    devices: [pixel, quest],
+    usbChoices: [pixel, quest],
+  });
+
+  assert.deepEqual(statusInfo(snap), {
+    tone: "warn",
+    title: "Several devices are connected",
+    hint: "Choose the phone to use as the camera",
+  });
+});
+
+test("usbChoiceLabels disambiguates duplicate device names with the last four serial characters", () => {
+  const dev = (serial, model, name) => ({ serial, model, name, wifi: false, state: "device", oldAndroid: null });
+  const distinct = usbChoiceLabels([
+    dev("usb-pixel", "Pixel 8 Pro", "Pixel 8 Pro"),
+    dev("usb-quest", "Quest_3", null),
+  ]);
+  assert.deepEqual(distinct.map((c) => c.label), ["Pixel 8 Pro", "Quest_3"]);
+
+  const duplicates = usbChoiceLabels([
+    dev("R58N1234ABCD", "Pixel 8", "Pixel 8"),
+    dev("R58N9999WXYZ", "Pixel 8", null),
+    dev("usb-quest", "Quest 3", "Quest 3"),
+  ]);
+  assert.deepEqual(duplicates.map((c) => c.label), ["Pixel 8 (…ABCD)", "Pixel 8 (…WXYZ)", "Quest 3"]);
+});

@@ -255,6 +255,8 @@ export interface Snapshot {
   lagMs: number | null;
   /** Every phone adb lists. */
   devices: DeviceView[];
+  /** Ready USB devices waiting for the user's pick in automatic mode (two or more on the cable). */
+  usbChoices: DeviceView[];
   wifiPhones: WifiPhoneView[];
   /** Whether `settings.phone` refers to a Wi-Fi phone (`false` when automatic or USB). */
   pickedWifi: boolean;

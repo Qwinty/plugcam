@@ -2,7 +2,7 @@
   import * as api from "./api";
   import type { Snapshot, UsbPhoneBrand } from "./api";
   import { t } from "./i18n";
-  import { isNoPermissions, micAppName } from "./status";
+  import { isNoPermissions, micAppName, usbChoiceLabels } from "./status";
   import { ADVANCE_DELAY_MS, initialAutoAdvance, observe, onPauseEnd } from "./wizardAdvance";
   import { Check, CircleAlert, CircleCheck, Info, ExternalLink, LoaderCircle, Usb } from "@lucide/svelte";
 
@@ -12,6 +12,7 @@
   const connected = $derived(snap.device?.state === "device");
   const unauthorized = $derived(snap.device?.state === "unauthorized");
   const noPermissions = $derived(!!snap.device && isNoPermissions(snap.device.state));
+  const usbChoices = $derived(usbChoiceLabels(snap.usbChoices));
   const titles = ["wiz.1.title", "wiz.2.title", "wiz.3.title", "wiz.4.title"] as const;
   const texts = ["wiz.1.text", "wiz.2.text", "wiz.3.text", "wiz.4.text"] as const;
 
@@ -172,6 +173,9 @@
         {#if connected}
           <Check size={16} />
           <span>{t("wiz.3.found", { name: snap.device?.name ?? snap.device?.model ?? "" })}</span>
+        {:else if snap.usbChoices.length}
+          <Info size={16} />
+          <span>{t("wiz.3.pick")}</span>
         {:else if unauthorized}
           <Info size={16} />
           <span>{t("status.unauthorized.hint")}</span>
@@ -186,6 +190,15 @@
           <span>{t("status.noPhone")}</span>
         {/if}
       </div>
+      {#if !connected && snap.usbChoices.length}
+        <div class="choices">
+          {#each usbChoices as { device, label } (device.serial)}
+            <button class="btn" data-testid="use-device" onclick={() => api.selectPhone(device.serial)}>
+              {t("phones.useOther", { name: label })}
+            </button>
+          {/each}
+        </div>
+      {/if}
       {#if connected && !offersMic}
         <p class="why">{t("wiz.3.ready")}</p>
       {/if}
@@ -429,6 +442,18 @@
   }
   .live :global(.spin) {
     animation: spin 0.9s linear infinite;
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .choices .btn {
+    min-height: 32px;
+    padding: 4px 12px;
+    font-size: 13px;
+    text-align: center;
+    text-wrap: balance;
   }
   @keyframes spin {
     to {
