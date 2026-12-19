@@ -18,7 +18,8 @@ import {
   scaleUp,
   matchFrame,
   edgeHandleShown,
-  modeAfterKey,
+  cropReadout,
+  cropShortcutAction,
   EDGE_MIN,
 } from "./cropGeometry.ts";
 
@@ -434,13 +435,101 @@ test("an edge handle stays while it is dragged, even on a side under 64px", () =
   assert.equal(edgeHandleShown(10, true), true);
 });
 
-test("arrow keys in the mode group switch the mode; other keys do not", () => {
-  for (const key of ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]) {
-    assert.equal(modeAfterKey("frame", key), "free");
-    assert.equal(modeAfterKey("free", key), "frame");
-  }
-  assert.equal(modeAfterKey("frame", "Enter"), null);
-  assert.equal(modeAfterKey("free", "a"), null);
+test("cropReadout reports unknown picture, clean full frame, bars, upscaled, and mirrored cases", () => {
+  const noCrop = { left: 0, right: 0, top: 0, bottom: 0 };
+  assert.deepEqual(cropReadout(noCrop, "frame", null, WIDE, 0, false), {
+    known: false,
+    aspect: "frame",
+    bars: "none",
+    upscaled: false,
+    cropped: false,
+  });
+  assert.deepEqual(cropReadout({ left: 10, right: 10, top: 0, bottom: 0 }, "free", [0, 0], WIDE, 0, false), {
+    known: false,
+    aspect: "free",
+    bars: "none",
+    upscaled: false,
+    cropped: true,
+  });
+  assert.deepEqual(cropReadout(noCrop, "frame", WIDE, WIDE, 0, false), {
+    known: true,
+    aspect: "frame",
+    kept: WIDE,
+    bars: "none",
+    upscaled: false,
+    cropped: false,
+  });
+  assert.deepEqual(cropReadout({ left: 13, right: 12, top: 10, bottom: 23 }, "free", WIDE, WIDE, 0, false), {
+    known: true,
+    aspect: "free",
+    kept: [1442, 724],
+    bars: "topBottom",
+    upscaled: false,
+    cropped: true,
+  });
+  assert.deepEqual(cropReadout({ left: 25, right: 25, top: 25, bottom: 25 }, "frame", WIDE, WIDE, 0, false), {
+    known: true,
+    aspect: "frame",
+    kept: [960, 540],
+    bars: "none",
+    upscaled: true,
+    cropped: true,
+  });
+  assert.deepEqual(cropReadout({ left: 10.01, right: 79.99, top: 10, bottom: 80 }, "free", WIDE, WIDE, 0, true), {
+    known: true,
+    aspect: "free",
+    kept: [194, 108],
+    bars: "topBottom",
+    upscaled: false,
+    cropped: true,
+  });
+});
+
+test("cropShortcutAction honors crop dock container vs radio and button focus", () => {
+  const el = (tokens) => ({
+    closest(selector) {
+      return selector
+        .split(",")
+        .map((s) => s.trim())
+        .some((part) => tokens.includes(part))
+        ? true
+        : null;
+    },
+  });
+  // Programmatic focus on the non-interactive crop dock container (div[role=region][tabindex=-1]).
+  const dock = el(["div", "[role=region]"]);
+  assert.deepEqual(cropShortcutAction("ArrowRight", { shiftKey: false, known: true, target: dock }), {
+    kind: "nudge",
+    dx: 0.01,
+    dy: 0,
+    resize: false,
+  });
+  assert.deepEqual(cropShortcutAction("ArrowDown", { shiftKey: true, known: true, target: dock }), {
+    kind: "nudge",
+    dx: 0,
+    dy: 0.01,
+    resize: true,
+  });
+  assert.deepEqual(cropShortcutAction("Enter", { shiftKey: false, known: true, target: dock }), { kind: "done" });
+  assert.deepEqual(cropShortcutAction("Escape", { shiftKey: false, known: true, target: dock }), { kind: "cancel" });
+
+  // Adjacent branch: user-focused mode radio (<button role="radio">) owns arrows & Enter, Esc still cancels.
+  const radio = el(["button", "[role=radio]", "[role=radiogroup]"]);
+  assert.equal(cropShortcutAction("ArrowLeft", { shiftKey: false, known: true, target: radio }), null);
+  assert.equal(cropShortcutAction("ArrowRight", { shiftKey: false, known: true, target: radio }), null);
+  assert.equal(cropShortcutAction("Enter", { shiftKey: false, known: true, target: radio }), null);
+  assert.deepEqual(cropShortcutAction("Escape", { shiftKey: false, known: true, target: radio }), { kind: "cancel" });
+
+  // Adjacent branch: focused Cancel / Whole picture / Done button owns Enter, Esc still cancels.
+  const button = el(["button"]);
+  assert.equal(cropShortcutAction("Enter", { shiftKey: false, known: true, target: button }), null);
+  assert.deepEqual(cropShortcutAction("Escape", { shiftKey: false, known: true, target: button }), { kind: "cancel" });
+
+  // Listbox owns Escape, Enter, and arrows; unknown picture disables arrow nudge.
+  const listbox = el(["[role=listbox]"]);
+  assert.equal(cropShortcutAction("Escape", { shiftKey: false, known: true, target: listbox }), null);
+  assert.equal(cropShortcutAction("ArrowRight", { shiftKey: false, known: false, target: dock }), null);
+  assert.deepEqual(cropShortcutAction("Enter", { shiftKey: false, known: false, target: dock }), { kind: "done" });
 });
 
 test("keptPixels and bars match Rust in_source + rect across all 8 (rotation, mirror) combos", () => {

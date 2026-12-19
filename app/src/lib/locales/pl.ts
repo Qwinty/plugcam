@@ -40,6 +40,8 @@ const pl: Messages = {
   "camera.stopping": "Wyłączanie…",
   "preview.off": "Kamera jest wyłączona",
   "preview.off.hint": "Kliknij „Włącz kamerę” — obraz z telefonu pojawi się tutaj i w „Plugcam Camera”",
+  "preview.noPhone": "Brak obrazu",
+  "preview.noPhone.hint": "Gdy telefon się połączy, obraz pojawi się tutaj i w „Plugcam Camera”",
   "preview.waiting": "Czekam na pierwszą klatkę…",
   "preview.inApps": "W Zoomie, Discordzie, Telegramie lub OBS wybierz kamerę „Plugcam Camera”",
   "live": "Na żywo",

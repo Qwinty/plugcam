@@ -40,6 +40,8 @@ const ptBR: Messages = {
   "camera.stopping": "Desligando…",
   "preview.off": "A câmera está desligada",
   "preview.off.hint": "Clique em “Ligar câmera” — a imagem do celular aparece aqui e na “Plugcam Camera”",
+  "preview.noPhone": "Sem vídeo ainda",
+  "preview.noPhone.hint": "Assim que um celular conectar, a imagem aparece aqui e na “Plugcam Camera”",
   "preview.waiting": "Aguardando o primeiro quadro…",
   "preview.inApps": "No Zoom, Discord, Telegram ou OBS, escolha a câmera “Plugcam Camera”",
   "live": "Ao vivo",

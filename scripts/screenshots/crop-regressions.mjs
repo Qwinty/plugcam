@@ -31,17 +31,17 @@ try {
 
   if (process.env.CHECK_MIRROR_BARS === "1") {
     const before = await cdp.evalJs(`({
-      text: document.querySelector(".crop-overlay .info")?.textContent?.trim(),
-      warn: document.querySelector(".crop-overlay .info")?.classList.contains("warn"),
+      text: document.querySelector('[data-testid="crop-dock"] .info')?.textContent?.trim(),
+      warn: document.querySelector('[data-testid="crop-dock"] .info')?.classList.contains("warn"),
     })`);
     assert.ok(before.text?.includes("194") && before.text?.includes("108"), `expected 194 x 108 readout, got ${before.text}`);
     assert.equal(before.warn, true, `expected warn class on mirrored 194x108 bars, got ${JSON.stringify(before)}`);
 
     // Switch Free -> Match frame: must snap to even source pixels so the warning clears.
-    await cdp.evalJs(`document.querySelector('.crop-overlay [role="radiogroup"] [role="radio"]:first-child')?.click()`);
+    await cdp.evalJs(`document.querySelector('[data-testid="crop-dock"] [role="radiogroup"] [role="radio"]:first-child')?.click()`);
     const after = await cdp.evalJs(`({
-      text: document.querySelector(".crop-overlay .info")?.textContent?.trim(),
-      warn: document.querySelector(".crop-overlay .info")?.classList.contains("warn"),
+      text: document.querySelector('[data-testid="crop-dock"] .info')?.textContent?.trim(),
+      warn: document.querySelector('[data-testid="crop-dock"] .info')?.classList.contains("warn"),
       frameWarn: document.querySelector(".crop-overlay .frame")?.classList.contains("warn"),
     })`);
     assert.equal(after.warn, false, `Match frame must clear .warn on info pill, got ${JSON.stringify(after)}`);
@@ -86,13 +86,13 @@ try {
     // --- 2. Arrow keys on focused mode radio group switch mode without moving crop ---
     const beforeRadio = await frameRect();
     const focusedMode = await cdp.evalJs(`(() => {
-      const r = document.querySelector('.crop-overlay [role="radiogroup"] [role="radio"][aria-checked="true"]');
+      const r = document.querySelector('[data-testid="crop-dock"] [role="radiogroup"] [role="radio"][aria-checked="true"]');
       r.focus();
       return r.textContent.trim();
     })()`);
     await key("ArrowRight", "ArrowRight");
     const afterRadio = await cdp.evalJs(`({
-      checked: document.querySelector('.crop-overlay [role="radiogroup"] [role="radio"][aria-checked="true"]').textContent.trim(),
+      checked: document.querySelector('[data-testid="crop-dock"] [role="radiogroup"] [role="radio"][aria-checked="true"]').textContent.trim(),
       activeRole: document.activeElement?.getAttribute("role"),
       activeText: document.activeElement?.textContent?.trim(),
     })`);
@@ -107,7 +107,7 @@ try {
 
     await key("ArrowLeft", "ArrowLeft");
     const backRadio = await cdp.evalJs(
-      `document.querySelector('.crop-overlay [role="radiogroup"] [role="radio"][aria-checked="true"]').textContent.trim()`,
+      `document.querySelector('[data-testid="crop-dock"] [role="radiogroup"] [role="radio"][aria-checked="true"]').textContent.trim()`,
     );
     assert.equal(backRadio, focusedMode, "ArrowLeft must restore the previous radio mode");
 

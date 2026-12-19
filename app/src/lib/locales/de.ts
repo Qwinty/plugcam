@@ -40,6 +40,8 @@ const de: Messages = {
   "camera.stopping": "Schalte aus…",
   "preview.off": "Die Kamera ist aus",
   "preview.off.hint": "Tippe auf „Kamera einschalten“ – das Bild des Smartphones erscheint hier und in „Plugcam Camera“",
+  "preview.noPhone": "Noch kein Bild",
+  "preview.noPhone.hint": "Sobald ein Smartphone verbunden ist, erscheint das Bild hier und in „Plugcam Camera“",
   "preview.waiting": "Warte auf das erste Bild…",
   "preview.inApps": "Wähle in Zoom, Discord, Telegram oder OBS die Kamera „Plugcam Camera“",
   "live": "Live",

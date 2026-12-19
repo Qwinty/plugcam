@@ -40,6 +40,8 @@ const ja: Messages = {
   "camera.stopping": "オフにしています…",
   "preview.off": "カメラはオフです",
   "preview.off.hint": "「カメラをオン」を押すと、スマートフォンの映像がここと「Plugcam Camera」に表示されます",
+  "preview.noPhone": "まだ映像がありません",
+  "preview.noPhone.hint": "スマートフォンが接続されると、映像がここと「Plugcam Camera」に表示されます",
   "preview.waiting": "最初のフレームを待っています…",
   "preview.inApps": "Zoom、Discord、Telegram、OBS でカメラ「Plugcam Camera」を選んでください",
   "live": "ライブ",

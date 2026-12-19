@@ -6,6 +6,10 @@
 export type Rect = { x0: number; y0: number; x1: number; y1: number };
 export type BarsKind = "none" | "sides" | "topBottom";
 export type Rotation = 0 | 90 | 180 | 270;
+export type CropAspectMode = "frame" | "free";
+export type CropReadout =
+  | { known: false; aspect: CropAspectMode; bars: "none"; upscaled: false; cropped: boolean }
+  | { known: true; aspect: CropAspectMode; kept: Size; bars: BarsKind; upscaled: boolean; cropped: boolean };
 type Point = { x: number; y: number };
 type Size = [number, number];
 type Sides = { left: number; right: number; top: number; bottom: number };
@@ -297,12 +301,24 @@ export function edgeHandleShown(sidePx: number, dragging: boolean): boolean {
   return dragging || sidePx >= EDGE_MIN;
 }
 
-/** Arrow keys inside the Match frame / Free radio group: the mode they switch to, else `null`. */
-export function modeAfterKey(mode: "frame" | "free", key: string): "frame" | "free" | null {
-  if (key === "ArrowLeft" || key === "ArrowUp" || key === "ArrowRight" || key === "ArrowDown") {
-    return mode === "frame" ? "free" : "frame";
+/** Shared pixel/bars/upscaled readout for both the crop overlay and the crop dock bar. */
+export function cropReadout(
+  draft: Sides,
+  aspect: CropAspectMode,
+  picture: Size | null,
+  frame: Size,
+  rotation: Rotation = 0,
+  mirror = false,
+): CropReadout {
+  const cropped = draft.left !== 0 || draft.right !== 0 || draft.top !== 0 || draft.bottom !== 0;
+  if (!picture || !(picture[0] > 0 && picture[1] > 0)) {
+    return { known: false, aspect, bars: "none", upscaled: false, cropped };
   }
-  return null;
+  const r = rectOf(draft);
+  const kept = keptPixels(r, picture, rotation, mirror);
+  const barsKind = bars(r, picture, frame, rotation, mirror);
+  const upscaled = barsKind === "none" && scaleUp(r, picture, frame, rotation, mirror);
+  return { known: true, aspect, kept, bars: barsKind, upscaled, cropped };
 }
 
 /** Whether the kept part has to be scaled up (by more than 1%) to fill its place in the frame. */
@@ -322,4 +338,36 @@ export function scaleUp(r: Rect, picture: Size, frame: Size, rotation: Rotation 
     }
   }
   return Math.min(outW / cw, outH / ch) > 1.01;
+}
+
+export const CROP_OWN_ENTER = "button, a, input, select, textarea, [role=listbox], [role=option], [contenteditable]";
+export const CROP_OWN_ESC = "input, select, textarea, [role=listbox], [role=option], [contenteditable]";
+export const CROP_OWN_ARROWS =
+  "input, select, textarea, [role=listbox], [role=option], [role=slider], [role=radiogroup], [role=radio], [contenteditable]";
+export const CROP_NUDGE_STEP = 0.01;
+
+export type CropShortcutAction =
+  | { kind: "cancel" }
+  | { kind: "done" }
+  | { kind: "nudge"; dx: number; dy: number; resize: boolean };
+
+const CROP_ARROWS: Record<string, [number, number]> = {
+  ArrowLeft: [-CROP_NUDGE_STEP, 0],
+  ArrowRight: [CROP_NUDGE_STEP, 0],
+  ArrowUp: [0, -CROP_NUDGE_STEP],
+  ArrowDown: [0, CROP_NUDGE_STEP],
+};
+
+/** Maps a window keydown during crop mode to a crop-level shortcut, respecting focused controls. */
+export function cropShortcutAction(
+  key: string,
+  opts: { shiftKey: boolean; known: boolean; target: { closest(selector: string): unknown } | null },
+): CropShortcutAction | null {
+  if (key === "Escape" && !opts.target?.closest(CROP_OWN_ESC)) return { kind: "cancel" };
+  if (key === "Enter" && !opts.target?.closest(CROP_OWN_ENTER)) return { kind: "done" };
+  if (key in CROP_ARROWS && opts.known && !opts.target?.closest(CROP_OWN_ARROWS)) {
+    const [dx, dy] = CROP_ARROWS[key];
+    return { kind: "nudge", dx, dy, resize: opts.shiftKey };
+  }
+  return null;
 }

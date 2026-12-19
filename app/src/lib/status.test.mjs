@@ -18,7 +18,7 @@ registerHooks({
 });
 
 const { setOs } = await import("./i18n.ts");
-const { installedCameraMissing, statusInfo, usbChoiceLabels, wifiLagMs } = await import("./status.ts");
+const { installedCameraMissing, stageCopy, statusInfo, usbChoiceLabels, wifiLagMs } = await import("./status.ts");
 
 function makeSnapshot(overrides = {}) {
   return {
@@ -121,6 +121,31 @@ test("Wi-Fi lag is hidden without a live Wi-Fi camera measurement", () => {
   assert.equal(wifiLagMs({ ...wifiStream, lagMs: null }), null);
   assert.equal(wifiLagMs({ ...wifiStream, status: { kind: "stopped" } }), null);
   assert.equal(wifiLagMs({ ...wifiStream, cameraOn: false }), null);
+});
+
+test("stageCopy deduplicates no-phone copy from sidebar status while keeping ready and error states", () => {
+  const noPhone = makeSnapshot({ device: null });
+  const sidebar = statusInfo(noPhone);
+  const stage = stageCopy(noPhone);
+  assert.equal(stage.empty.title, "No video yet");
+  assert.notEqual(stage.empty.title, sidebar.title);
+  assert.notEqual(stage.empty.hint, sidebar.hint);
+
+  const readyOff = makeSnapshot({ cameraOn: false });
+  assert.equal(stageCopy(readyOff).empty.title, "The camera is off");
+  assert.deepEqual(stageCopy(readyOff).waiting, { title: "Waiting for the first frame…", hint: "" });
+
+  const reconnecting = makeSnapshot({
+    cameraOn: true,
+    status: { kind: "reconnecting", attempt: 2, tries: 5 },
+  });
+  assert.equal(stageCopy(reconnecting).waiting.title, statusInfo(reconnecting).title);
+
+  const pickUsb = makeSnapshot({
+    device: null,
+    usbChoices: [makeSnapshot().device],
+  });
+  assert.equal(stageCopy(pickUsb).empty.title, statusInfo(pickUsb).title);
 });
 
 test("installed Windows with unregistered camera shows reinstall error when mic is off", () => {

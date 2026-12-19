@@ -102,6 +102,44 @@ export function installedCameraMissing(s: Snapshot): boolean {
   return s.os === "windows" && !s.portable && s.cameraMissing;
 }
 
+export interface StageCopy {
+  empty: { title: string; hint: string };
+  waiting: { title: string; hint: string };
+}
+
+/** Empty and waiting copy for the video stage, avoiding verbatim duplication of the sidebar status. */
+export function stageCopy(s: Snapshot): StageCopy {
+  const ready =
+    s.device?.state === "device" && !s.device.oldAndroid && !s.problem && !(installedCameraMissing(s) && !s.micOn);
+
+  let empty: { title: string; hint: string };
+  if (ready) {
+    empty = { title: t("preview.off"), hint: t("preview.off.hint") };
+  } else if (
+    !s.device &&
+    !s.problem &&
+    !(installedCameraMissing(s) && !s.micOn) &&
+    !s.usbChoices.length &&
+    !pickedPhoneName(s)
+  ) {
+    empty = { title: t("preview.noPhone"), hint: t("preview.noPhone.hint") };
+  } else {
+    const info = statusInfo(s);
+    empty = { title: info.title, hint: info.hint };
+  }
+
+  const kind = s.status?.kind;
+  let waiting: { title: string; hint: string };
+  if (ready && kind !== "error" && kind !== "noPicture" && kind !== "encoderFailed" && kind !== "reconnecting") {
+    waiting = { title: t("preview.waiting"), hint: "" };
+  } else {
+    const info = statusInfo(s);
+    waiting = { title: info.title, hint: info.hint };
+  }
+
+  return { empty, waiting };
+}
+
 export function statusInfo(s: Snapshot): StatusInfo {
   if (s.problem) {
     // Starts with ADB_MISSING in controller.rs; an antivirus usually took adb.exe away.

@@ -40,6 +40,8 @@ const tr: Messages = {
   "camera.stopping": "Kapanıyor…",
   "preview.off": "Kamera kapalı",
   "preview.off.hint": "“Kamerayı aç”a basın; telefonun görüntüsü burada ve “Plugcam Camera”da görünür",
+  "preview.noPhone": "Henüz görüntü yok",
+  "preview.noPhone.hint": "Bir telefon bağlandığında görüntüsü burada ve “Plugcam Camera”da görünür",
   "preview.waiting": "İlk kare bekleniyor…",
   "preview.inApps": "Zoom, Discord, Telegram veya OBS’de “Plugcam Camera” kamerasını seçin",
   "live": "Canlı",

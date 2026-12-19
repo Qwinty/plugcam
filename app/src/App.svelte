@@ -4,7 +4,7 @@
   import type { Snapshot, UpdateView } from "./lib/api";
   import { setLanguage, setOs, t } from "./lib/i18n";
   import { MIN_STEP_MS, SILENT_METER, stepMeter, type MeterState } from "./lib/mic-meter";
-  import { gainDb, LOUD_GAIN_DB, micAppName, micLive, statusInfo, wifiLagMs, type MicMeter } from "./lib/status";
+  import { gainDb, LOUD_GAIN_DB, micAppName, micLive, stageCopy, wifiLagMs, type MicMeter } from "./lib/status";
   import Controls from "./lib/Controls.svelte";
   import Preview from "./lib/Preview.svelte";
   import Settings, { type SettingsFocus } from "./lib/Settings.svelte";
@@ -181,15 +181,6 @@
     return t(s.cameraOn ? "preview.inApps.both" : "preview.inApps.mic", { name: micAppName(s) });
   }
 
-  // With the camera off the stage repeats what to do next, so the empty space is useful.
-  function emptyStage(s: Snapshot) {
-    if (s.device?.state === "device" && !s.device.oldAndroid && !s.problem) {
-      return { title: t("preview.off"), hint: t("preview.off.hint") };
-    }
-    const info = statusInfo(s);
-    return { title: info.title, hint: info.hint };
-  }
-
   /** The phone's picture size as the camera shows it: turned with the rotation. */
   function shownPicture(s: Snapshot): [number, number] | null {
     if (s.status?.kind !== "streaming") return null;
@@ -197,15 +188,7 @@
     return s.settings.rotation === 90 || s.settings.rotation === 270 ? [height, width] : [width, height];
   }
 
-  function waitingStage(s: Snapshot) {
-    const kind = s.status?.kind;
-    const ok = s.device?.state === "device" && !s.device.oldAndroid;
-    if (ok && kind !== "error" && kind !== "noPicture" && kind !== "encoderFailed" && kind !== "reconnecting") {
-      return { title: t("preview.waiting"), hint: "" };
-    }
-    const info = statusInfo(s);
-    return { title: info.title, hint: info.hint };
-  }
+  const stage = $derived(snap ? stageCopy(snap) : null);
 </script>
 
 {#if snap}
@@ -223,8 +206,9 @@
             previewGeneration={snap.previewGeneration}
             live={snap.fps > 0 ? t("live.fps", { fps: Math.round(snap.fps) }) : t("live")}
             {lag}
-            empty={emptyStage(snap)}
-            waiting={waitingStage(snap)}
+            apps={appsLine(snap)}
+            empty={stage!.empty}
+            waiting={stage!.waiting}
             crop={snap.settings.crop}
             cropAspect={snap.settings.cropAspect}
             rotation={snap.settings.rotation}
@@ -232,7 +216,6 @@
             frame={[snap.settings.vcamWidth, snap.settings.vcamHeight]}
             picture={shownPicture(snap)}
             mic={micLive(snap) ? { name: micAppName(snap), meter: shownMeter } : null} />
-          <p class="apps">{appsLine(snap)}</p>
         </div>
         <aside bind:this={asideEl}>
           {#if screen === "settings"}
@@ -280,19 +263,8 @@
   .video {
     display: flex;
     flex-direction: column;
-    gap: 8px;
     min-height: 0;
     padding: 12px 0 12px 12px;
-  }
-  .video > :global(.stage) {
-    flex: 1;
-  }
-  .apps {
-    margin: 0;
-    font-size: 12px;
-    color: var(--text-2);
-    text-align: center;
-    text-wrap: balance;
   }
   aside {
     overflow-y: auto;
@@ -313,15 +285,6 @@
     }
     .video {
       padding: 12px 12px 0;
-    }
-    /* The stage has the shape of the camera frame, so a 9:16 one is not squeezed into 16:9. */
-    .video > :global(.stage) {
-      flex: none;
-      aspect-ratio: var(--frame-aspect, 16 / 9);
-      height: auto;
-      /* At most 70vh tall: the width is what that height allows at this shape. */
-      width: min(100%, calc(70vh * var(--frame-ratio, 1.7778)));
-      margin-inline: auto;
     }
     aside {
       overflow: visible;

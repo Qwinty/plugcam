@@ -6,6 +6,7 @@
   import { subscribePreview, onPreviewClear, setPreviewActive, setPreviewWidth, setCropPreview, setVideoPaused } from "./api";
   import type { Crop, CropAspect } from "./api";
   import type { Rotation } from "./cropGeometry";
+  import CropBar from "./CropBar.svelte";
   import CropOverlay from "./CropOverlay.svelte";
   import { cropEdit, startCropEdit, finishCropEdit } from "./cropEdit.svelte";
   import { t } from "./i18n";
@@ -20,6 +21,7 @@
     previewGeneration = 0,
     live,
     lag,
+    apps,
     empty,
     waiting,
     crop,
@@ -40,6 +42,8 @@
     live: string;
     /** Wi-Fi lag in the live chip, or `null` when it does not apply. */
     lag: string | null;
+    /** Line below the stage telling apps which camera/microphone to pick. */
+    apps: string;
     /** What the stage says with no picture and the camera off. */
     empty: { title: string; hint: string };
     /** What it says while the camera is on but no frame has come yet. */
@@ -165,89 +169,109 @@
   </div>
 {/snippet}
 
-<div class="stage" class:dim={cameraOn && !streaming && hasFrame}>
-  <canvas bind:this={canvas} width="960" height="540" class:hidden={!hasFrame || paused}></canvas>
+<div class="viewer">
+  <div class="stage" class:dim={cameraOn && !streaming && hasFrame}>
+    <canvas bind:this={canvas} width="960" height="540" class:hidden={!hasFrame || paused}></canvas>
 
-  {#if paused}
-    <div class="empty paused" class:voice={!!mic}>
-      {#if mic}
-        {@render voiceOrb(mic)}
-      {:else}
-        <VideoOff size={32} aria-hidden="true" />
-      {/if}
-      <span class="title">{t("video.paused")}</span>
-      <span class="hint">{mic ? t("video.paused.mic", { name: mic.name }) : t("video.paused.hint")}</span>
-    </div>
-  {:else if !hasFrame && !cameraOn && mic}
-    <div class="empty voice">
-      {@render voiceOrb(mic)}
-      <span class="title">{t("preview.mic.title")}</span>
-      <span class="hint">{t("preview.mic.hint", { name: mic.name })}</span>
-      <span class="sub">{t("preview.mic.sub")}</span>
-    </div>
-  {:else if !hasFrame}
-    <div class="empty">
-      {#if cameraOn}
-        <LoaderCircle size={28} class="spin" aria-hidden="true" />
-        <span class="title">{waiting.title}</span>
-        {#if waiting.hint}<span class="hint">{waiting.hint}</span>{/if}
-      {:else}
-        <Video size={32} aria-hidden="true" />
-        <span class="title">{empty.title}</span>
-        {#if empty.hint}<span class="hint">{empty.hint}</span>{/if}
-      {/if}
-    </div>
-  {/if}
-
-  {#if streaming && hasFrame && !paused && !cropEdit.active}
-    <div class="chip" aria-hidden="true">
-      <span class="dot"></span>{live}
-      {#if lag}<span class="chip-sep"></span><span class="chip-lag">{lag}</span>{/if}
-      {#if mic}<span class="chip-sep"></span><MicGlyph size={14} level={mic.meter.level} hot={mic.meter.hot} stage />{/if}
-    </div>
-  {/if}
-
-  {#if cameraOn && !cropEdit.active}
-    <div class="stage-actions">
-      {#if streaming && hasFrame && !paused}
-        <button
-          class="stage-btn crop-btn"
-          title={t("crop.edit")}
-          aria-label={t("crop.edit")}
-          onclick={() => startCropEdit(crop, cropAspect)}>
-          <CropIcon size={18} aria-hidden="true" />
-        </button>
-      {/if}
-      <button
-        class="stage-btn pause-btn"
-        class:paused
-        title={t(paused ? "video.resume" : "video.pause")}
-        aria-label={t(paused ? "video.resume" : "video.pause")}
-        onclick={togglePause}>
-        {#if paused}
-          <Play size={16} class="play-icon" aria-hidden="true" />
+    {#if paused}
+      <div class="empty paused" class:voice={!!mic}>
+        {#if mic}
+          {@render voiceOrb(mic)}
         {:else}
-          <Pause size={16} aria-hidden="true" />
+          <VideoOff size={32} aria-hidden="true" />
         {/if}
-      </button>
-    </div>
-  {/if}
+        <span class="title">{t("video.paused")}</span>
+        <span class="hint">{mic ? t("video.paused.mic", { name: mic.name }) : t("video.paused.hint")}</span>
+      </div>
+    {:else if !hasFrame && !cameraOn && mic}
+      <div class="empty voice">
+        {@render voiceOrb(mic)}
+        <span class="title">{t("preview.mic.title")}</span>
+        <span class="hint">{t("preview.mic.hint", { name: mic.name })}</span>
+        <span class="sub">{t("preview.mic.sub")}</span>
+      </div>
+    {:else if !hasFrame}
+      <div class="empty">
+        {#if cameraOn}
+          <LoaderCircle size={28} class="spin" aria-hidden="true" />
+          <span class="title">{waiting.title}</span>
+          {#if waiting.hint}<span class="hint">{waiting.hint}</span>{/if}
+        {:else}
+          <Video size={32} aria-hidden="true" />
+          <span class="title">{empty.title}</span>
+          {#if empty.hint}<span class="hint">{empty.hint}</span>{/if}
+        {/if}
+      </div>
+    {/if}
 
-  {#if cropEdit.active}
-    <CropOverlay
-      frameWidth={frame[0]}
-      frameHeight={frame[1]}
-      pictureWidth={picture?.[0] ?? 0}
-      pictureHeight={picture?.[1] ?? 0}
-      {rotation}
-      {mirror} />
-  {/if}
+    {#if streaming && hasFrame && !paused}
+      <div class="chip" class:crop-hidden={cropEdit.active} aria-hidden="true">
+        <span class="dot"></span>{live}
+        {#if lag}<span class="chip-sep"></span><span class="chip-lag">{lag}</span>{/if}
+        {#if mic}<span class="chip-sep"></span><MicGlyph size={14} level={mic.meter.level} hot={mic.meter.hot} stage />{/if}
+      </div>
+    {/if}
+
+    {#if cameraOn && (hasFrame || paused)}
+      <div class="stage-actions" class:crop-hidden={cropEdit.active} inert={cropEdit.active}>
+        {#if streaming && hasFrame && !paused}
+          <button
+            type="button"
+            class="stage-btn crop-btn"
+            data-testid="crop-btn"
+            title={t("crop.edit")}
+            aria-label={t("crop.edit")}
+            onclick={(e) => startCropEdit(crop, cropAspect, e.currentTarget)}>
+            <CropIcon size={18} aria-hidden="true" />
+          </button>
+        {/if}
+        <button
+          type="button"
+          class="stage-btn pause-btn"
+          class:paused
+          title={t(paused ? "video.resume" : "video.pause")}
+          aria-label={t(paused ? "video.resume" : "video.pause")}
+          onclick={togglePause}>
+          {#if paused}
+            <Play size={16} class="play-icon" aria-hidden="true" />
+          {:else}
+            <Pause size={16} aria-hidden="true" />
+          {/if}
+        </button>
+      </div>
+    {/if}
+
+    {#if cropEdit.active}
+      <CropOverlay
+        frameWidth={frame[0]}
+        frameHeight={frame[1]}
+        pictureWidth={picture?.[0] ?? 0}
+        pictureHeight={picture?.[1] ?? 0}
+        {rotation}
+        {mirror} />
+    {/if}
+  </div>
+
+  <div class="dock" data-testid="dock" class:cropping={cropEdit.active}>
+    <p class="apps dock-layer" inert={cropEdit.active}>{apps}</p>
+    <div class="dock-crop dock-layer" inert={!cropEdit.active}>
+      <CropBar active={cropEdit.active} savedCrop={crop} savedAspect={cropAspect} {frame} {picture} {rotation} {mirror} />
+    </div>
+  </div>
 </div>
 
 <style>
+  .viewer {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    container: viewer / inline-size;
+  }
   .stage {
+    flex: 1;
     position: relative;
-    height: 100%;
     min-height: 0;
     border-radius: 8px;
     overflow: hidden;
@@ -255,6 +279,81 @@
     outline: 1px solid var(--stage-outline);
     outline-offset: -1px;
   }
+  /* Fixed-height dock cell stacking `.apps` and `<CropBar>` in the same grid area so entering or
+     leaving crop mode never resizes `.stage` or `<canvas>` by even 1px. */
+  .dock {
+    flex: none;
+    display: grid;
+    align-items: stretch;
+    block-size: 80px;
+    overflow: hidden;
+  }
+  @container viewer (min-width: 780px) {
+    .dock {
+      block-size: 46px;
+    }
+  }
+  @container viewer (max-width: 499px) {
+    .dock {
+      block-size: 106px;
+    }
+  }
+  .dock-layer {
+    grid-area: 1 / 1;
+    min-width: 0;
+    min-height: 0;
+  }
+  .apps {
+    margin: 0;
+    align-self: center;
+    font-size: 12px;
+    color: var(--text-2);
+    text-align: center;
+    text-wrap: balance;
+    opacity: 1;
+    translate: 0 0;
+    visibility: visible;
+    transition:
+      opacity 180ms var(--ease-out),
+      translate 180ms var(--ease-out),
+      visibility 0s linear 0s;
+  }
+  .dock.cropping .apps {
+    opacity: 0;
+    translate: 0 4px;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 140ms var(--ease-out),
+      translate 140ms var(--ease-out),
+      visibility 0s linear 140ms;
+  }
+  .dock-crop {
+    height: 100%;
+    opacity: 0;
+    translate: 0 6px;
+    scale: 0.99;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      translate var(--dur-fast) var(--ease-out),
+      scale var(--dur-fast) var(--ease-out),
+      visibility 0s linear var(--dur-fast);
+  }
+  .dock.cropping .dock-crop {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      opacity var(--dur-base) var(--ease-out),
+      translate var(--dur-base) var(--ease-out),
+      scale var(--dur-base) var(--ease-out),
+      visibility 0s linear 0s;
+  }
+
   canvas {
     position: absolute;
     inset: 0;
@@ -262,13 +361,14 @@
     height: 100%;
     object-fit: contain;
     display: block;
-    transition-property: opacity;
-    transition-duration: 200ms;
+    opacity: 1;
+    transition: opacity 160ms var(--ease-out);
   }
-  .hidden {
-    visibility: hidden;
+  canvas.hidden {
+    opacity: 0;
+    pointer-events: none;
   }
-  .dim canvas {
+  .dim canvas:not(.hidden) {
     opacity: 0.35;
   }
   .empty {
@@ -311,6 +411,13 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+    opacity: 1;
+    scale: 1;
+    visibility: visible;
+    transition:
+      opacity 180ms var(--ease-out),
+      scale 180ms var(--ease-out),
+      visibility 0s linear 0s;
   }
   .stage-actions {
     position: absolute;
@@ -320,6 +427,24 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    opacity: 1;
+    scale: 1;
+    visibility: visible;
+    transition:
+      opacity 180ms var(--ease-out),
+      scale 180ms var(--ease-out),
+      visibility 0s linear 0s;
+  }
+  .chip.crop-hidden,
+  .stage-actions.crop-hidden {
+    opacity: 0;
+    scale: 0.96;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      scale var(--dur-fast) var(--ease-out),
+      visibility 0s linear var(--dur-fast);
   }
   .stage-btn {
     display: grid;
@@ -332,37 +457,46 @@
     color: #fff;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    transition-property: opacity, scale, background-color, color;
-    transition-duration: 150ms;
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      scale 160ms var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
   }
-  .stage-btn:active {
-    scale: 0.94;
+  .stage-btn:not(:disabled):active {
+    scale: var(--press-scale);
   }
   .stage-btn:focus-visible {
     outline: 2px solid #fff;
     outline-offset: 2px;
   }
   .pause-btn.paused {
-    background: var(--accent);
-    color: var(--on-accent);
+    background: var(--stage-accent);
+    color: var(--stage-on-accent);
   }
   .pause-btn :global(.play-icon) {
     translate: 1px 0;
   }
   .crop-btn {
-    opacity: 0;
+    opacity: 0.82;
   }
   .crop-btn:focus-visible {
     opacity: 1;
+  }
+  @media (hover: none) {
+    .crop-btn {
+      opacity: 1;
+    }
   }
   @media (hover: hover) {
     .stage-btn:hover {
       background: rgb(0 0 0 / 0.8);
     }
     .pause-btn.paused:hover {
-      background: var(--accent-hover);
+      background: color-mix(in srgb, var(--stage-accent) 88%, #000);
     }
-    .stage:hover .crop-btn {
+    .stage:hover .crop-btn,
+    .crop-btn:hover {
       opacity: 1;
     }
   }
@@ -415,9 +549,30 @@
     font-size: 12px;
     color: rgb(255 255 255 / 0.5);
   }
+  @media (max-width: 719px) {
+    .viewer {
+      flex: none;
+    }
+    /* The stage has the shape of the camera frame, so a 9:16 one is not squeezed into 16:9. */
+    .stage {
+      flex: none;
+      aspect-ratio: var(--frame-aspect, 16 / 9);
+      height: auto;
+      /* At most 70vh tall: the width is what that height allows at this shape. */
+      width: min(100%, calc(70vh * var(--frame-ratio, 1.7778)));
+      margin-inline: auto;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     .ring {
       display: none;
+    }
+    .dock.cropping .apps,
+    .dock-crop,
+    .chip.crop-hidden,
+    .stage-actions.crop-hidden {
+      translate: none;
+      scale: none;
     }
   }
 </style>

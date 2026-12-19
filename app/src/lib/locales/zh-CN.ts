@@ -40,6 +40,8 @@ const zhCN: Messages = {
   "camera.stopping": "正在关闭…",
   "preview.off": "摄像头已关闭",
   "preview.off.hint": "点击“打开摄像头”，手机画面会显示在这里和“Plugcam Camera”中",
+  "preview.noPhone": "暂无画面",
+  "preview.noPhone.hint": "连接手机后，画面会显示在这里和“Plugcam Camera”中",
   "preview.waiting": "正在等待第一帧…",
   "preview.inApps": "在 Zoom、Discord、Telegram 或 OBS 中选择“Plugcam Camera”摄像头",
   "live": "直播中",

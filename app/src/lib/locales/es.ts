@@ -40,6 +40,8 @@ const es: Messages = {
   "camera.stopping": "Apagando…",
   "preview.off": "La cámara está apagada",
   "preview.off.hint": "Pulsa «Encender cámara»: la imagen del teléfono aparece aquí y en «Plugcam Camera»",
+  "preview.noPhone": "Todavía no hay vídeo",
+  "preview.noPhone.hint": "Cuando se conecte un teléfono, su imagen aparecerá aquí y en «Plugcam Camera»",
   "preview.waiting": "Esperando el primer fotograma…",
   "preview.inApps": "En Zoom, Discord, Telegram u OBS elige la cámara «Plugcam Camera»",
   "live": "En directo",

@@ -40,6 +40,8 @@ const en = {
   "camera.stopping": "Turning off…",
   "preview.off": "The camera is off",
   "preview.off.hint": "Press “Turn camera on” — the phone’s picture shows up here and in “Plugcam Camera”",
+  "preview.noPhone": "No video yet",
+  "preview.noPhone.hint": "Once a phone connects, its picture shows up here and in “Plugcam Camera”",
   "preview.waiting": "Waiting for the first frame…",
   "preview.inApps": "In Zoom, Discord, Telegram or OBS pick the “Plugcam Camera” camera",
   "live": "Live",

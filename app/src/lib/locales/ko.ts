@@ -40,6 +40,8 @@ const ko: Messages = {
   "camera.stopping": "끄는 중…",
   "preview.off": "카메라가 꺼져 있습니다",
   "preview.off.hint": "‘카메라 켜기’를 누르면 휴대폰 화면이 여기와 ‘Plugcam Camera’에 나타납니다",
+  "preview.noPhone": "아직 영상이 없습니다",
+  "preview.noPhone.hint": "휴대폰이 연결되면 화면이 여기와 ‘Plugcam Camera’에 나타납니다",
   "preview.waiting": "첫 프레임을 기다리는 중…",
   "preview.inApps": "Zoom, Discord, Telegram, OBS에서 ‘Plugcam Camera’ 카메라를 선택하세요",
   "live": "라이브",

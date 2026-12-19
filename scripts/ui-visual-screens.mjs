@@ -19,7 +19,7 @@ export const SCREENS = [
   { name: "main", click: ".color .head", ready: ".color .head[aria-expanded=true]",
     shots: [{ name: "main-color", selector: ".color", width: 980 }] },
   { name: "wifi-lag", fixture: "wifiLag", ready: [".chip-lag", ".chip .mic-glyph", ".crop-btn", ".stage .pause-btn"] },
-  { name: "crop", fixture: "base", click: ".stage .crop-btn", ready: ".crop-overlay .frame" },
+  { name: "crop", fixture: "base", click: ".stage .crop-btn", ready: [".crop-overlay .frame", '[data-testid="crop-dock"]'] },
   { name: "settings", click: ['[data-testid="crop-cancel"]', '[data-testid="open-settings"]'], ready: "aside .panel:has(header h1) select",
     shots: [{ name: "settings-diagnostics", selector: "aside .section:has(button.link):has(.row button.btn)", width: 980 },
       { name: "settings-about", selector: "aside .section:has(button.link.first)", width: 980 }] },
@@ -50,6 +50,7 @@ export const SCREENS = [
   { name: "main-win11-activation-failed", fixture: "win11ActivationFailed", ready: '[data-testid="win11-error"] .setup-detail' },
   { name: "video-paused", fixture: "videoPaused", ready: [".stage .paused", ".stage .pause-btn.paused"] },
   { name: "video-paused-mic", fixture: "videoPausedMic", ready: [".stage .paused .orb", ".stage .pause-btn.paused"] },
+  { name: "camera-waiting", fixture: "cameraWaiting", ready: ".stage:not(:has(.pause-btn)) .empty" },
   { name: "slowmo-link", fixture: "cameraOff", click: ".hint-action .wifi-link", ready: "#set-high-speed", reveal: true },
   { name: "phones-useOther", click: "aside header .icon-btn", afterClickFixture: "pickAway", ready: ".status-actions .wifi-link" },
   { name: "main-pick-usb", fixture: "usbChoice", ready: '.status-actions [data-testid="use-device"]' },
@@ -226,6 +227,14 @@ export const FIXTURES = {
    */
   videoPausedMic(base) {
     return { ...FIXTURES.settingsMic(base), videoPaused: true };
+  },
+  /**
+   * Camera turned on and waiting for the first frame: no Pause button on the empty stage.
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  cameraWaiting(base) {
+    return { ...base, cameraOn: true, previewGeneration: 1, status: { kind: "connecting", serial: device.serial } };
   },
   /**
    * A Samsung phone plugged in with USB debugging still off: adb lists nothing yet.

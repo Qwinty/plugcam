@@ -40,6 +40,8 @@ const fr: Messages = {
   "camera.stopping": "Extinction…",
   "preview.off": "La caméra est éteinte",
   "preview.off.hint": "Appuyez sur « Allumer la caméra » : l’image du téléphone apparaît ici et dans « Plugcam Camera »",
+  "preview.noPhone": "Aucune image pour l’instant",
+  "preview.noPhone.hint": "Dès qu’un téléphone est connecté, son image apparaît ici et dans « Plugcam Camera »",
   "preview.waiting": "En attente de la première image…",
   "preview.inApps": "Dans Zoom, Discord, Telegram ou OBS, choisissez la caméra « Plugcam Camera »",
   "live": "En direct",

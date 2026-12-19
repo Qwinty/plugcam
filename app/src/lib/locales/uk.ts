@@ -40,6 +40,8 @@ const uk: Messages = {
   "camera.stopping": "Вимикаємо…",
   "preview.off": "Камеру вимкнено",
   "preview.off.hint": "Натисніть «Увімкнути камеру» — зображення з телефона з’явиться тут і в «Plugcam Camera»",
+  "preview.noPhone": "Поки немає відео",
+  "preview.noPhone.hint": "Щойно телефон підключиться, зображення з’явиться тут і в «Plugcam Camera»",
   "preview.waiting": "Чекаємо на перший кадр…",
   "preview.inApps": "У Zoom, Discord, Telegram чи OBS виберіть камеру «Plugcam Camera»",
   "live": "В ефірі",

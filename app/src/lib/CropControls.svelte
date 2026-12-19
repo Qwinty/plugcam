@@ -34,7 +34,7 @@
       title={t("crop.edit")}
       aria-label={t("crop.edit")}
       disabled={disabled || !streaming || cropEdit.active}
-      onclick={() => startCropEdit(value, aspect)}>
+      onclick={(e) => startCropEdit(value, aspect, e.currentTarget)}>
       <CropIcon size={20} />
     </button>
     <button
