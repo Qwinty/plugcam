@@ -11,7 +11,7 @@ const placeholders = /\{(\w+)\}/g;
 // Approximate advance widths leave room for padding and icons at the minimum window.
 const COMPACT_GROUPS = [
   { max: 15, keys: ["wifi.method.qr", "wifi.method.code", "wifi.method.cable"] },
-  { max: 20, keys: ["crop.mode.frame", "crop.mode.free", "crop.full", "crop.cancel", "crop.done", "upd.chip"] },
+  { max: 20, keys: ["crop.mode.frame", "crop.mode.free", "crop.full", "crop.cancel", "crop.done"] },
   { max: 22, keys: ["facing.back", "facing.front", "conn.usb", "conn.wifi", "app.back", "wiz.skip", "wiz.next", "wiz.done"] },
   { max: 28, keys: [
     "app.settings", "phones.title", "phones.list", "wifi.add", "sec.camera", "sec.picture", "sec.phone", "sec.format",

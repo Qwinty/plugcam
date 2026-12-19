@@ -46,12 +46,14 @@ export const SCREENS = [
   { name: "mic-only", fixture: "micOnly", ready: ".mic-btn[aria-pressed=true]",
     shots: [{ name: "mic-only-controls", selector: "aside .section:has(.hint)", width: 980 }] },
   { name: "notice-encoder-failed", fixture: "encoderFailed", ready: ".notice.error" },
+  { name: "notice-start-failed", fixture: "startFailed", ready: [".notice.error", '[data-testid="notice-retry"]'] },
+  { name: "mic-failed", fixture: "micFailed", ready: [".mic-notice.error", '[data-testid="notice-retry"]'] },
   { name: "main-win11-privacy-denied", fixture: "win11PrivacyDenied", ready: '[data-testid="win11-error"] .btn.accent' },
   { name: "main-win11-activation-failed", fixture: "win11ActivationFailed", ready: '[data-testid="win11-error"] .setup-detail' },
   { name: "video-paused", fixture: "videoPaused", ready: [".stage .paused", ".stage .pause-btn.paused"] },
   { name: "video-paused-mic", fixture: "videoPausedMic", ready: [".stage .paused .orb", ".stage .pause-btn.paused"] },
   { name: "camera-waiting", fixture: "cameraWaiting", ready: ".stage:not(:has(.pause-btn)) .empty" },
-  { name: "slowmo-link", fixture: "cameraOff", click: ".hint-action .wifi-link", ready: "#set-high-speed", reveal: true },
+  { name: "slowmo-link", fixture: "cameraOff", click: ['[data-testid="format-toggle"]', ".hint-action .wifi-link"], ready: "#set-high-speed", reveal: true },
   { name: "phones-useOther", click: "aside header .icon-btn", afterClickFixture: "pickAway", ready: ".status-actions .wifi-link" },
   { name: "main-pick-usb", fixture: "usbChoice", ready: '.status-actions [data-testid="use-device"]' },
   { name: "onboarding-1", click: [".status-actions .wifi-link", '[data-testid="open-settings"]', "aside .link.first ~ button.link:last-child"],
@@ -213,6 +215,24 @@ export const FIXTURES = {
    */
   encoderFailed(base) {
     return { ...FIXTURES.cameraOff(base), notice: { kind: "encoderFailed" } };
+  },
+  /**
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  startFailed(base) {
+    return { ...FIXTURES.cameraOff(base), notice: { kind: "startFailed", message: "camera busy" } };
+  },
+  /**
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  micFailed(base) {
+    const micBase = FIXTURES.settingsMic(base);
+    return {
+      ...micBase,
+      mic: { ...micBase.mic, status: { kind: "failed", message: "device disconnected" } },
+    };
   },
   /**
    * @param {import("../app/src/lib/api.ts").Snapshot} base

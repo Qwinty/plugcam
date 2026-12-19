@@ -102,6 +102,9 @@ body {
     padding-bottom: 8px;
     margin-bottom: -8px;
   }
+  main aside:has(.sticky-top) {
+    scroll-padding-top: 184px;
+  }
 }
 
 /* Windows 11: the window paints Mica behind a transparent page. */
@@ -183,10 +186,6 @@ svg.lucide {
     scale 160ms var(--ease-out),
     background-color var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out);
-}
-.icon-btn:not(:disabled):active {
-  background: var(--control-pressed);
-  scale: var(--press-scale);
 }
 .icon-btn:disabled {
   color: var(--text-3);
@@ -271,6 +270,11 @@ svg.lucide {
   .btn.accent:hover:not(:disabled) {
     background: var(--accent-hover);
   }
+}
+.icon-btn:not(:disabled):active,
+.icon-btn.outlined:not(:disabled):active {
+  background: var(--control-pressed);
+  scale: var(--press-scale);
 }
 
 .disclosure {

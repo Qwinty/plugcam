@@ -18,8 +18,8 @@
     Download,
     ShieldCheck,
     LoaderCircle,
+    ChevronDown,
     ChevronRight,
-    Mic,
     MicOff,
     CircleCheck,
     ExternalLink,
@@ -43,6 +43,7 @@
     meter,
     onsettings,
     onhighspeed,
+    onOpenDiagnostics,
     onphones,
     onupdate,
   }: {
@@ -53,6 +54,8 @@
     onsettings: () => void;
     /** Opens Settings at the slow-motion switch that unlocks 60 fps. */
     onhighspeed: () => void;
+    /** Opens Settings scrolled to Diagnostics. */
+    onOpenDiagnostics: () => void;
     onphones: () => void;
     onupdate: () => void;
   } = $props();
@@ -114,6 +117,11 @@
   const setSize = (size: [number, number]) => api.updateSettings({ vcamWidth: size[0], vcamHeight: size[1] });
   const has60 = $derived(snap.fpsOptions.some((o) => o.value === 60));
   const fps = $derived(s.fps === 60 && has60 ? 60 : 30);
+  let formatOpen = $state(false);
+  const activeTier = $derived(snap.tiers.find((o) => o.size[0] === s.vcamWidth && o.size[1] === s.vcamHeight));
+  const formatSummary = $derived(
+    [snap.outputAspect, activeTier ? TIER_LABELS[activeTier.tier] : `${s.vcamWidth}×${s.vcamHeight}`, t("quality.fpsValue", { v: fps })].join(" · "),
+  );
 
   // Quick zoom values the running lens can reach, like the 1x/2x/5x of a camera app.
   const zoomPresets = $derived(
@@ -145,13 +153,55 @@
     }
   }
 
+  async function retryCamera() {
+    busy = "starting";
+    try {
+      await api.setCamera(true);
+    } finally {
+      busy = null;
+    }
+  }
+
   // Windows has no virtual microphone of its own: the first press without a cable opens its install card.
   let setupOpen = $state(false);
   let cableReady = $state(false);
+  let micRetrying = $state(false);
   const needsCable = $derived(snap.os === "windows" && snap.mic.devices.length === 0);
   const showSetup = $derived(setupOpen && needsCable);
   const install = $derived(snap.mic.install);
   const micProblem = $derived(micNotice(snap));
+  const hasAlerts = $derived(
+    (snap.cameraMissing && (snap.portable || snap.os === "linux")) ||
+      !!(win11 && win11Error) ||
+      showSetup ||
+      cableReady ||
+      !!micProblem ||
+      !!snap.notice,
+  );
+
+  // Reveal newly appeared notices or the VB-CABLE card when the sidebar is scrolled past the sticky top block.
+  let alertAnchor = $state<HTMLElement>();
+  let prevAlertKey: string | undefined = undefined;
+  const alertKey = $derived(
+    [
+      showSetup ? "setup" : "",
+      cableReady ? "cableReady" : "",
+      micProblem ? `mic:${snap.mic.status.kind}` : "",
+      snap.notice ? `notice:${snap.notice.kind}` : "",
+    ]
+      .filter(Boolean)
+      .join("|"),
+  );
+  $effect(() => {
+    const key = alertKey;
+    const prev = prevAlertKey;
+    prevAlertKey = key;
+    if (prev === undefined || !key || key === prev) return;
+    const aside = alertAnchor?.closest("aside");
+    if (aside && aside.scrollTop > 0) {
+      alertAnchor?.scrollIntoView({ block: "nearest" });
+    }
+  });
 
   async function toggleMic() {
     if (snap.micOn) {
@@ -161,6 +211,16 @@
       setupOpen = !setupOpen;
     } else {
       await api.setMic(true);
+    }
+  }
+
+  async function retryMic() {
+    micRetrying = true;
+    try {
+      if (snap.micOn) await api.setMic(false);
+      await api.setMic(true);
+    } finally {
+      micRetrying = false;
     }
   }
 
@@ -179,211 +239,254 @@
 </script>
 
 <div class="panel">
-  <header>
-    <div class="badge"><Smartphone size={20} /></div>
-    <button class="phone" title={t("phones.title")} onclick={onphones}>
-      <span class="phone-text">
-        <span class="name">{snap.device?.name ?? snap.device?.model ?? "Plugcam"}</span>
-        <span class="conn">
-          {#if snap.device}
-            {#if snap.device.wifi}<Wifi size={14} />{:else}<Usb size={14} />{/if}
-            {t(snap.device.wifi ? "conn.wifi" : "conn.usb")}
-            {#if snap.device.wifi && streaming && snap.bitrate > 0}· {t("set.mbps", { v: Math.round(snap.bitrate / 1e5) / 10 })}{/if}
-          {:else}
-            {t("phones.title")}
-          {/if}
+  <div class="sticky-top">
+    <header>
+      <div class="badge"><Smartphone size={20} /></div>
+      <button class="phone" title={t("phones.title")} onclick={onphones}>
+        <span class="phone-text">
+          <span class="name">{snap.device?.name ?? snap.device?.model ?? "Plugcam"}</span>
+          <span class="conn">
+            {#if snap.device}
+              {#if snap.device.wifi}<Wifi size={14} />{:else}<Usb size={14} />{/if}
+              {t(snap.device.wifi ? "conn.wifi" : "conn.usb")}
+              {#if snap.device.wifi && streaming && snap.bitrate > 0}· {t("set.mbps", { v: Math.round(snap.bitrate / 1e5) / 10 })}{/if}
+            {:else}
+              {t("phones.title")}
+            {/if}
+          </span>
         </span>
-      </span>
-      <ChevronRight size={16} />
-    </button>
-    {#if update.version}
-      <button class="update-chip" title={t("upd.available.short", { v: update.version })} onclick={onupdate}>
-        <Download size={14} />{t("upd.chip")}
+        <ChevronRight size={16} />
       </button>
-    {/if}
-    <button class="icon-btn" data-testid="open-settings" title={t("app.settings")} aria-label={t("app.settings")} onclick={onsettings}>
-      <SettingsIcon size={20} />
-    </button>
-  </header>
+      <div class="header-actions">
+        {#if update.version}
+          <button
+            class="icon-btn update-btn"
+            data-testid="update"
+            title={t("upd.available.short", { v: update.version })}
+            aria-label={t("upd.available.short", { v: update.version })}
+            onclick={onupdate}>
+            <Download size={18} />
+            <span class="update-dot" aria-hidden="true"></span>
+          </button>
+        {/if}
+        <button class="icon-btn" data-testid="open-settings" title={t("app.settings")} aria-label={t("app.settings")} onclick={onsettings}>
+          <SettingsIcon size={20} />
+        </button>
+      </div>
+    </header>
 
-  <div class="status tone-{info.tone}" role="status">
-    <span class="dot"></span>
-    <div class="status-text">
-      <span class="status-title">{info.title}</span>
-      {#if info.hint}<span class="status-hint">{info.hint}</span>{/if}
-      {#if pickedAway || pickedBlocked}
-        <div class="status-actions">
-          {#if otherReady.length === 1}
-            {@const other = otherReady[0]}
-            {@const otherName = other.name ?? snap.wifiPhones.find((p) => p.serial === other.serial)?.name ?? other.model}
-            <button class="wifi-link" onclick={() => api.selectPhone(other.serial)}>
-              {t("phones.useOther", { name: otherName })}
-            </button>
-          {:else if otherReady.length > 1}
-            <button class="wifi-link" onclick={onphones}>{t("phones.pickAnother")}</button>
-          {/if}
-          <button class="wifi-link" onclick={() => api.selectPhone(null)}>{t("phones.switchAuto")}</button>
-          {#if otherReady.length === 0}
-            <button class="wifi-link" onclick={onphones}><Wifi size={14} />{t("phones.connectWifi")}</button>
-          {/if}
-        </div>
-      {:else if snap.usbChoices.length && !snap.device && !snap.problem}
-        <div class="status-actions">
-          {#each usbChoices as { device, label } (device.serial)}
-            <button class="wifi-link" data-testid="use-device" onclick={() => api.selectPhone(device.serial)}>
-              {t("phones.useOther", { name: label })}
-            </button>
-          {/each}
-        </div>
-      {:else if !snap.device && !snap.problem}
-        <button class="wifi-link" onclick={onphones}><Wifi size={14} />{t("phones.connectWifi")}</button>
+    <div class="status tone-{info.tone}" role="status">
+      <span class="dot"></span>
+      <div class="status-text">
+        <span class="status-title">{info.title}</span>
+        {#if info.hint}<span class="status-hint">{info.hint}</span>{/if}
+        {#if pickedAway || pickedBlocked}
+          <div class="status-actions">
+            {#if otherReady.length === 1}
+              {@const other = otherReady[0]}
+              {@const otherName = other.name ?? snap.wifiPhones.find((p) => p.serial === other.serial)?.name ?? other.model}
+              <button class="wifi-link" onclick={() => api.selectPhone(other.serial)}>
+                {t("phones.useOther", { name: otherName })}
+              </button>
+            {:else if otherReady.length > 1}
+              <button class="wifi-link" onclick={onphones}>{t("phones.pickAnother")}</button>
+            {/if}
+            <button class="wifi-link" onclick={() => api.selectPhone(null)}>{t("phones.switchAuto")}</button>
+            {#if otherReady.length === 0}
+              <button class="wifi-link" onclick={onphones}><Wifi size={14} />{t("phones.connectWifi")}</button>
+            {/if}
+          </div>
+        {:else if snap.usbChoices.length && !snap.device && !snap.problem}
+          <div class="status-actions">
+            {#each usbChoices as { device, label } (device.serial)}
+              <button class="wifi-link" data-testid="use-device" onclick={() => api.selectPhone(device.serial)}>
+                {t("phones.useOther", { name: label })}
+              </button>
+            {/each}
+          </div>
+        {:else if !snap.device && !snap.problem}
+          <button class="wifi-link" onclick={onphones}><Wifi size={14} />{t("phones.connectWifi")}</button>
+        {/if}
+      </div>
+    </div>
+
+    <div class="power-row">
+      <button
+        class="btn power"
+        class:accent={!snap.cameraOn}
+        disabled={busy !== null || (!snap.cameraOn && (!!snap.problem || snap.cameraMissing || !!snap.device?.oldAndroid))}
+        onclick={toggleCamera}>
+        {#if snap.cameraOn}<VideoOff size={18} />{:else}<Video size={18} />{/if}
+        {#if busy === "starting"}{t("camera.starting")}{:else if busy === "stopping"}{t("camera.stopping")}{:else if snap.cameraOn}{t(
+            "camera.off",
+          )}{:else}{t("camera.on")}{/if}
+      </button>
+      {#if snap.mic.supported}
+        <button
+          class="icon-btn outlined mic-btn"
+          class:pending={showSetup}
+          data-testid="mic-toggle"
+          aria-pressed={needsCable && !snap.micOn ? undefined : snap.micOn}
+          aria-expanded={needsCable && !snap.micOn ? showSetup : undefined}
+          aria-label={t("mic.title")}
+          title={t(snap.micOn ? "mic.off" : "mic.on")}
+          onclick={toggleMic}>
+          {#if snap.micOn}<MicGlyph level={meter.level} hot={meter.hot} />{:else}<MicOff size={20} />{/if}
+        </button>
       {/if}
     </div>
   </div>
 
-  {#if snap.cameraMissing && (snap.portable || snap.os === "linux")}
-    <div class="setup card">
-      <div class="setup-text">
-        <span class="setup-title">{t("portable.camera.title")}</span>
-        <span class="setup-hint">{t(addFailed ? "portable.camera.failed" : "portable.camera.hint")}</span>
-      </div>
-      <button class="btn" disabled={adding} onclick={addCamera}>
-        {#if adding}<LoaderCircle size={18} class="spin" />{:else}<ShieldCheck size={18} />{/if}
-        {t("portable.camera.add")}
-      </button>
-    </div>
-  {/if}
-
-  {#if win11 && win11Error}
-    {@const stuck = win11.switching || win11Busy}
-    <div class="setup card" data-testid="win11-error" role="alert">
-      <div class="setup-text">
-        {#if win11Error.kind === "privacyDenied"}
-          <span class="setup-title">{t("win11.err.privacy.title")}</span>
-          <span class="setup-hint">{t("win11.err.privacy.body")}</span>
-        {:else if win11Error.kind === "activationFailed"}
-          <span class="setup-title">{t("win11.err.activation.title")}</span>
-          <span class="setup-hint">{t("win11.err.activation.body")}</span>
-          <code class="setup-detail">{win11Error.detail}</code>
-        {:else}
-          <span class="setup-title">{t("win11.err.switch.title")}</span>
-          <span class="setup-hint">{t("win11.err.switch.body")}</span>
-          <code class="setup-detail">{win11Error.detail}</code>
-        {/if}
-      </div>
-      <div class="setup-actions">
-        {#if win11Error.kind === "privacyDenied"}
-          <button class="btn accent" disabled={stuck} onclick={() => win11Action(api.openCameraPrivacySettings)}>
-            <ExternalLink size={16} />{t("win11.err.privacy.open")}
+  {#if hasAlerts}
+    <div class="alerts" bind:this={alertAnchor}>
+      {#if snap.cameraMissing && (snap.portable || snap.os === "linux")}
+        <div class="setup card">
+          <div class="setup-text">
+            <span class="setup-title">{t("portable.camera.title")}</span>
+            <span class="setup-hint">{t(addFailed ? "portable.camera.failed" : "portable.camera.hint")}</span>
+          </div>
+          <button class="btn" disabled={adding} onclick={addCamera}>
+            {#if adding}<LoaderCircle size={18} class="spin" />{:else}<ShieldCheck size={18} />{/if}
+            {t("portable.camera.add")}
           </button>
-          <button class="btn" disabled={stuck} onclick={() => win11Action(api.retryWin11Camera)}>{t("win11.err.retry")}</button>
-        {:else if win11Error.kind === "activationFailed"}
-          <button class="btn accent" disabled={stuck} onclick={() => win11Action(api.retryWin11Camera)}>{t("win11.err.retry")}</button>
-          <button class="btn" disabled={stuck} onclick={() => win11Action(() => api.setWin11Camera(false))}>{t("win11.err.classic")}</button>
-        {:else}
-          <button class="btn accent" disabled={stuck} onclick={() => win11Action(() => api.setWin11Camera(!win11.on))}>
-            {t("win11.err.retry")}
-          </button>
-        {/if}
-      </div>
-    </div>
-  {/if}
+        </div>
+      {/if}
 
-  <div class="power-row">
-    <button
-      class="btn power"
-      class:accent={!snap.cameraOn}
-      disabled={busy !== null || (!snap.cameraOn && (!!snap.problem || snap.cameraMissing || !!snap.device?.oldAndroid))}
-      onclick={toggleCamera}>
-      {#if snap.cameraOn}<VideoOff size={18} />{:else}<Video size={18} />{/if}
-      {#if busy === "starting"}{t("camera.starting")}{:else if busy === "stopping"}{t("camera.stopping")}{:else if snap.cameraOn}{t(
-          "camera.off",
-        )}{:else}{t("camera.on")}{/if}
-    </button>
-    {#if snap.mic.supported}
-      <button
-        class="icon-btn outlined mic-btn"
-        class:pending={showSetup}
-        data-testid="mic-toggle"
-        aria-pressed={snap.micOn}
-        aria-label={t("mic.title")}
-        title={t(snap.micOn ? "mic.off" : "mic.on")}
-        onclick={toggleMic}>
-        {#if snap.micOn}<MicGlyph level={meter.level} hot={meter.hot} />{:else if showSetup}<Mic size={20} />{:else}<MicOff size={20} />{/if}
-      </button>
-    {/if}
-  </div>
-
-  {#if showSetup}
-    <div class="mic-setup card" data-testid="mic-install">
-      <div class="mic-setup-text">
-        <span class="mic-setup-title">{t("mic.title")}</span>
-        <span class="mic-setup-hint">
-          {#if install.kind === "rebootRequired"}
-            {t("mic.reboot")}
-          {:else if install.kind === "failed"}
-            {t("mic.install.failed", { message: install.message })}
-          {:else}
-            {t("mic.setup.body")}
-          {/if}
-        </span>
-      </div>
-      <div class="mic-setup-actions">
-        {#if install.kind !== "rebootRequired"}
-          <button class="btn accent" disabled={install.kind === "installing"} onclick={installCable}>
-            {#if install.kind === "installing"}
-              <LoaderCircle size={16} class="spin" />{t("mic.installing")}
+      {#if win11 && win11Error}
+        {@const stuck = win11.switching || win11Busy}
+        <div class="setup card" data-testid="win11-error" role="alert">
+          <div class="setup-text">
+            {#if win11Error.kind === "privacyDenied"}
+              <span class="setup-title">{t("win11.err.privacy.title")}</span>
+              <span class="setup-hint">{t("win11.err.privacy.body")}</span>
+            {:else if win11Error.kind === "activationFailed"}
+              <span class="setup-title">{t("win11.err.activation.title")}</span>
+              <span class="setup-hint">{t("win11.err.activation.body")}</span>
+              <code class="setup-detail">{win11Error.detail}</code>
             {:else}
-              {t(install.kind === "failed" ? "upd.retry" : "mic.install")}
+              <span class="setup-title">{t("win11.err.switch.title")}</span>
+              <span class="setup-hint">{t("win11.err.switch.body")}</span>
+              <code class="setup-detail">{win11Error.detail}</code>
             {/if}
+          </div>
+          <div class="setup-actions">
+            {#if win11Error.kind === "privacyDenied"}
+              <button class="btn accent" disabled={stuck} onclick={() => win11Action(api.openCameraPrivacySettings)}>
+                <ExternalLink size={16} />{t("win11.err.privacy.open")}
+              </button>
+              <button class="btn" disabled={stuck} onclick={() => win11Action(api.retryWin11Camera)}>{t("win11.err.retry")}</button>
+            {:else if win11Error.kind === "activationFailed"}
+              <button class="btn accent" disabled={stuck} onclick={() => win11Action(api.retryWin11Camera)}>{t("win11.err.retry")}</button>
+              <button class="btn" disabled={stuck} onclick={() => win11Action(() => api.setWin11Camera(false))}>{t("win11.err.classic")}</button>
+            {:else}
+              <button class="btn accent" disabled={stuck} onclick={() => win11Action(() => api.setWin11Camera(!win11.on))}>
+                {t("win11.err.retry")}
+              </button>
+            {/if}
+          </div>
+        </div>
+      {/if}
+
+      {#if showSetup}
+        <div class="mic-setup card" data-testid="mic-install">
+          <div class="mic-setup-text">
+            <span class="mic-setup-title">{t("mic.title")}</span>
+            <span class="mic-setup-hint">
+              {#if install.kind === "rebootRequired"}
+                {t("mic.reboot")}
+              {:else if install.kind === "failed"}
+                {t("mic.install.failed", { message: install.message })}
+              {:else}
+                {t("mic.setup.body")}
+              {/if}
+            </span>
+          </div>
+          <div class="mic-setup-actions">
+            {#if install.kind !== "rebootRequired"}
+              <button class="btn accent" disabled={install.kind === "installing"} onclick={installCable}>
+                {#if install.kind === "installing"}
+                  <LoaderCircle size={16} class="spin" />{t("mic.installing")}
+                {:else}
+                  {t(install.kind === "failed" ? "upd.retry" : "mic.install")}
+                {/if}
+              </button>
+            {/if}
+            {#if install.kind === "failed"}
+              <button class="text-btn" onclick={() => api.openUrl("https://vb-cable.com")}>vb-cable.com <ExternalLink size={14} /></button>
+            {/if}
+            {#if install.kind !== "installing"}
+              <button class="text-btn" onclick={() => (setupOpen = false)}>
+                {t(install.kind === "rebootRequired" ? "notice.close" : "mic.notNow")}
+              </button>
+            {/if}
+          </div>
+        </div>
+      {/if}
+
+      {#if cableReady}
+        <div class="mic-notice ok" role="status">
+          <CircleCheck size={16} />
+          <span>{t("mic.done", { name: micAppName(snap) })}</span>
+          <button class="icon-btn small" aria-label={t("notice.close")} title={t("notice.close")} onclick={() => (cableReady = false)}>
+            <X size={16} />
           </button>
-        {/if}
-        {#if install.kind === "failed"}
-          <button class="text-btn" onclick={() => api.openUrl("https://vb-cable.com")}>vb-cable.com <ExternalLink size={14} /></button>
-        {/if}
-        {#if install.kind !== "installing"}
-          <button class="text-btn" onclick={() => (setupOpen = false)}>
-            {t(install.kind === "rebootRequired" ? "notice.close" : "mic.notNow")}
+        </div>
+      {/if}
+
+      {#if micProblem}
+        <div class="mic-notice pad" class:error={micProblem.tone === "error"} role="alert">
+          {#if micProblem.tone === "error"}<CircleAlert size={16} />{:else}<Info size={16} />{/if}
+          <div class="notice-body">
+            <span>{micProblem.text}</span>
+            {#if snap.mic.status.kind === "failed"}
+              <div class="notice-actions">
+                <button class="btn small" data-testid="notice-retry" disabled={micRetrying} onclick={retryMic}>
+                  {t("notice.retry")}
+                </button>
+                <button class="wifi-link" data-testid="notice-diagnostics" onclick={onOpenDiagnostics}>
+                  {t("set.diag")}
+                </button>
+              </div>
+            {/if}
+          </div>
+        </div>
+      {/if}
+
+      {#if snap.notice}
+        <div class="notice" class:error={snap.notice.kind === "startFailed" || snap.notice.kind === "encoderFailed"} role="alert">
+          {#if snap.notice.kind === "startFailed" || snap.notice.kind === "encoderFailed"}<CircleAlert size={16} />{:else}<Info size={16} />{/if}
+          <div class="notice-body">
+            <span>
+              {#if snap.notice.kind === "lensHidden"}
+                {t("notice.lensHidden", { id: snap.notice.id })}
+              {:else if snap.notice.kind === "sizeChanged"}
+                {t("notice.sizeChanged", { size: `${snap.notice.width}\u00A0×\u00A0${snap.notice.height}` })}
+              {:else if snap.notice.kind === "encoderFailed"}
+                {t("notice.encoderFailed")}
+              {:else}
+                {t("notice.startFailed", { message: snap.notice.message })}
+              {/if}
+            </span>
+            {#if snap.notice.kind === "startFailed"}
+              <div class="notice-actions">
+                <button
+                  class="btn small"
+                  data-testid="notice-retry"
+                  disabled={busy !== null || !!snap.problem || snap.cameraMissing || !!snap.device?.oldAndroid}
+                  onclick={retryCamera}>
+                  {t("notice.retry")}
+                </button>
+                <button class="wifi-link" data-testid="notice-diagnostics" onclick={onOpenDiagnostics}>
+                  {t("set.diag")}
+                </button>
+              </div>
+            {/if}
+          </div>
+          <button class="icon-btn small" aria-label={t("notice.close")} title={t("notice.close")} onclick={api.dismissNotice}>
+            <X size={16} />
           </button>
-        {/if}
-      </div>
-    </div>
-  {/if}
-
-  {#if cableReady}
-    <div class="mic-notice ok" role="status">
-      <CircleCheck size={16} />
-      <span>{t("mic.done", { name: micAppName(snap) })}</span>
-      <button class="icon-btn small" aria-label={t("notice.close")} title={t("notice.close")} onclick={() => (cableReady = false)}>
-        <X size={16} />
-      </button>
-    </div>
-  {/if}
-
-  {#if micProblem}
-    <div class="mic-notice pad" class:error={micProblem.tone === "error"} role="alert">
-      {#if micProblem.tone === "error"}<CircleAlert size={16} />{:else}<Info size={16} />{/if}
-      <span>{micProblem.text}</span>
-    </div>
-  {/if}
-
-  {#if snap.notice}
-    <div class="notice" class:error={snap.notice.kind === "startFailed" || snap.notice.kind === "encoderFailed"} role="alert">
-      {#if snap.notice.kind === "startFailed" || snap.notice.kind === "encoderFailed"}<CircleAlert size={16} />{:else}<Info size={16} />{/if}
-      <span>
-        {#if snap.notice.kind === "lensHidden"}
-          {t("notice.lensHidden", { id: snap.notice.id })}
-        {:else if snap.notice.kind === "sizeChanged"}
-          {t("notice.sizeChanged", { size: `${snap.notice.width}\u00A0×\u00A0${snap.notice.height}` })}
-        {:else if snap.notice.kind === "encoderFailed"}
-          {t("notice.encoderFailed")}
-        {:else}
-          {t("notice.startFailed", { message: snap.notice.message })}
-        {/if}
-      </span>
-      <button class="icon-btn small" aria-label={t("notice.close")} title={t("notice.close")} onclick={api.dismissNotice}>
-        <X size={16} />
-      </button>
+        </div>
+      {/if}
     </div>
   {/if}
 
@@ -415,62 +518,6 @@
           </span>
           <button class="btn small" onclick={api.showHiddenLenses}>{t("lens.hidden.show")}</button>
         </div>
-      </div>
-    {/if}
-  </section>
-
-  <section class="section">
-    <h2>{t("sec.format")}</h2>
-    <Segmented
-      label={t("quality.shape")}
-      value={snap.outputAspect}
-      onchange={(a: OutputAspect) => {
-        const o = snap.aspects.find((x) => x.aspect === a);
-        if (o) setSize(o.size);
-      }}
-      options={snap.aspects.map((o) => ({
-        value: o.aspect,
-        label: o.aspect,
-        title: t(cropEdit.active ? "quality.shapeBusy" : SHAPE_TITLES[o.aspect]),
-        disabled: cropEdit.active,
-      }))} />
-    <Segmented
-      label={t("quality.resolution")}
-      value={sizeKey(s.vcamWidth, s.vcamHeight)}
-      onchange={(v: string) => {
-        const o = snap.tiers.find((x) => sizeKey(x.size[0], x.size[1]) === v);
-        if (o) setSize(o.size);
-      }}
-      options={snap.tiers.map((o) => {
-        const chosen = o.size[0] === s.vcamWidth && o.size[1] === s.vcamHeight;
-        const off = !o.available && !chosen;
-        return {
-          value: sizeKey(o.size[0], o.size[1]),
-          label: TIER_LABELS[o.tier],
-          title: off ? t("quality.sizeNa") : undefined,
-          disabled: off,
-        };
-      })} />
-    <Segmented
-      label={t("quality.fps")}
-      value={fps}
-      onchange={(v: number) => api.updateSettings({ fps: v === 60 ? 60 : 30 })}
-      options={[30, 60].map((v) => ({
-        value: v,
-        label: t("quality.fpsValue", { v }),
-        title: v === 30 || has60 ? undefined : t(snap.highSpeedOffered ? "quality.fpsHighSpeedOff" : "quality.fpsNa"),
-        disabled: v === 60 && !has60,
-      }))} />
-    <p class="hint">{t("quality.size", { size: `${s.vcamWidth}\u00A0×\u00A0${s.vcamHeight}` })}</p>
-    {#if snap.capture?.highSpeed}
-      <p class="hint">{t("quality.highSpeed")}</p>
-    {:else if snap.upscaled && snap.capture}
-      <p class="hint">{t("quality.upscaled", { size: `${snap.capture.size[0]} × ${snap.capture.size[1]}` })}</p>
-    {/if}
-    {#if snap.highSpeedOffered && !has60}
-      <div class="hint-action">
-        <p class="hint">{t("quality.fpsHighSpeedOff")}</p>
-        <button class="wifi-link" onclick={onhighspeed}>{t("quality.fpsHighSpeedOn")}</button>
       </div>
     {/if}
   </section>
@@ -557,6 +604,77 @@
       <ColorControls value={s.color} language={snap.language} disabled={!snap.cameraOn} />
     </div>
   </section>
+
+  <section class="section" aria-label={t("sec.format")}>
+    <div class="card format-card">
+      <button class="format-head" data-testid="format-toggle" aria-expanded={formatOpen} onclick={() => (formatOpen = !formatOpen)}>
+        <span class="row-text">
+          <span class="format-title">{t("sec.format")}</span>
+          <span class="row-hint">{formatSummary}</span>
+        </span>
+        <span class="chevron" class:open={formatOpen}><ChevronDown size={18} /></span>
+      </button>
+
+      <div class="disclosure" class:open={formatOpen}>
+        <div class="disclosure-body" inert={!formatOpen}>
+          <div class="format-body">
+            <Segmented
+              label={t("quality.shape")}
+              value={snap.outputAspect}
+              onchange={(a: OutputAspect) => {
+                const o = snap.aspects.find((x) => x.aspect === a);
+                if (o) setSize(o.size);
+              }}
+              options={snap.aspects.map((o) => ({
+                value: o.aspect,
+                label: o.aspect,
+                title: t(cropEdit.active ? "quality.shapeBusy" : SHAPE_TITLES[o.aspect]),
+                disabled: cropEdit.active,
+              }))} />
+            <Segmented
+              label={t("quality.resolution")}
+              value={sizeKey(s.vcamWidth, s.vcamHeight)}
+              onchange={(v: string) => {
+                const o = snap.tiers.find((x) => sizeKey(x.size[0], x.size[1]) === v);
+                if (o) setSize(o.size);
+              }}
+              options={snap.tiers.map((o) => {
+                const chosen = o.size[0] === s.vcamWidth && o.size[1] === s.vcamHeight;
+                const off = !o.available && !chosen;
+                return {
+                  value: sizeKey(o.size[0], o.size[1]),
+                  label: TIER_LABELS[o.tier],
+                  title: off ? t("quality.sizeNa") : undefined,
+                  disabled: off,
+                };
+              })} />
+            <Segmented
+              label={t("quality.fps")}
+              value={fps}
+              onchange={(v: number) => api.updateSettings({ fps: v === 60 ? 60 : 30 })}
+              options={[30, 60].map((v) => ({
+                value: v,
+                label: t("quality.fpsValue", { v }),
+                title: v === 30 || has60 ? undefined : t(snap.highSpeedOffered ? "quality.fpsHighSpeedOff" : "quality.fpsNa"),
+                disabled: v === 60 && !has60,
+              }))} />
+            <p class="hint">{t("quality.size", { size: `${s.vcamWidth}\u00A0×\u00A0${s.vcamHeight}` })}</p>
+            {#if snap.capture?.highSpeed}
+              <p class="hint">{t("quality.highSpeed")}</p>
+            {:else if snap.upscaled && snap.capture}
+              <p class="hint">{t("quality.upscaled", { size: `${snap.capture.size[0]} × ${snap.capture.size[1]}` })}</p>
+            {/if}
+            {#if snap.highSpeedOffered && !has60}
+              <div class="hint-action">
+                <p class="hint">{t("quality.fpsHighSpeedOff")}</p>
+                <button class="wifi-link" onclick={onhighspeed}>{t("quality.fpsHighSpeedOn")}</button>
+              </div>
+            {/if}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 </div>
 
 <style>
@@ -565,10 +683,37 @@
     flex-direction: column;
     gap: 16px;
   }
+  .sticky-top {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  @media (min-width: 720px) {
+    .sticky-top {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--sticky-bg);
+      padding: 16px 4px 12px;
+      margin: 0 -4px -4px;
+      border-bottom: 1px solid var(--divider);
+    }
+  }
+  .alerts {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
   header {
     display: flex;
     align-items: center;
     gap: 6px;
+  }
+  .header-actions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
   }
   .badge {
     flex: none;
@@ -595,11 +740,10 @@
     font: inherit;
     text-align: start;
     cursor: pointer;
-    transition-property: background-color;
-    transition-duration: 150ms;
+    transition: background-color var(--dur-fast) var(--ease-out);
   }
-  .phone:hover {
-    background: var(--control-hover);
+  .phone:not(:disabled):active {
+    background: var(--control-pressed);
   }
   .phone > :global(svg) {
     color: var(--text-2);
@@ -613,7 +757,7 @@
   .status-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 12px;
+    gap: 0 12px;
     margin-top: 2px;
   }
   .status-actions .wifi-link {
@@ -624,18 +768,22 @@
     align-items: center;
     gap: 4px;
     align-self: flex-start;
+    min-height: 24px;
     margin-top: 2px;
-    padding: 0;
+    padding: 2px 0;
     border: 0;
+    border-radius: 4px;
     background: none;
     color: var(--accent-text);
     font: inherit;
     font-size: 12px;
+    line-height: 1.3;
     text-align: start;
     cursor: pointer;
+    transition: scale 160ms var(--ease-out);
   }
-  .wifi-link:hover {
-    text-decoration: underline;
+  .wifi-link:not(:disabled):active {
+    scale: var(--press-scale);
   }
   .name {
     font-size: 16px;
@@ -649,13 +797,13 @@
     gap: 4px;
     font-size: 12px;
     color: var(--text-2);
+    white-space: nowrap;
   }
 
   .status {
     display: flex;
     align-items: flex-start;
     gap: 10px;
-    margin-top: -4px;
   }
   .status-text {
     display: flex;
@@ -710,38 +858,30 @@
     width: 40px;
     height: 40px;
   }
-  .mic-btn[aria-pressed="false"] {
+  .mic-btn:not([aria-pressed="true"]):not(.pending) {
     color: var(--text-2);
   }
   .mic-btn.pending {
-    border-color: transparent;
-    background: var(--accent-soft);
+    border: 1.5px solid var(--accent);
+    background: var(--control);
     color: var(--accent-text);
   }
 
-  .update-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    flex: none;
-    height: 26px;
-    padding: 0 10px;
-    border: 0;
-    border-radius: 13px;
+  .update-btn {
+    position: relative;
+    border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
     background: var(--accent-soft);
     color: var(--accent-text);
-    font: inherit;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition-property: scale, background-color;
-    transition-duration: 150ms;
   }
-  .update-chip:hover {
-    background: color-mix(in srgb, var(--accent-soft), var(--accent) 10%);
-  }
-  .update-chip:active {
-    scale: 0.96;
+  .update-dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 1.5px var(--sticky-bg);
   }
   .setup {
     display: flex;
@@ -794,9 +934,30 @@
   .notice > :global(svg) {
     margin-top: 2px;
   }
-  .notice span {
+  .notice.error > :global(svg),
+  .alerts :global(.mic-notice.error > svg) {
+    color: var(--error);
+  }
+  .notice-body {
     flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .notice-body > span {
+    padding-block: 1px;
     text-wrap: pretty;
+    overflow-wrap: anywhere;
+  }
+  .notice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+  }
+  .notice-actions .wifi-link {
+    margin-top: 0;
   }
   .icon-btn.small {
     width: 24px;
@@ -857,15 +1018,13 @@
     font-size: 13px;
     font-variant-numeric: tabular-nums;
     cursor: pointer;
-    transition-property: scale, background-color, color;
-    transition-duration: 150ms;
-    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    transition:
+      scale 160ms var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
   }
-  .preset:hover {
-    background: var(--control-hover);
-  }
-  .preset:active {
-    scale: 0.96;
+  .preset:not(:disabled):active {
+    scale: var(--press-scale);
   }
   .preset[aria-pressed="true"] {
     border-color: transparent;
@@ -873,6 +1032,55 @@
     color: var(--accent-text);
     font-weight: 600;
   }
+
+  .format-card {
+    display: flex;
+    flex-direction: column;
+  }
+  .format-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .format-head[aria-expanded="true"] {
+    border-radius: 7px 7px 0 0;
+  }
+  .format-head:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+    border-radius: 8px;
+  }
+  .format-title {
+    font-weight: 600;
+  }
+  .chevron {
+    display: grid;
+    color: var(--text-2);
+    transition: rotate var(--dur-fast) var(--ease-out);
+  }
+  .chevron.open {
+    rotate: 180deg;
+  }
+  .format-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 8px 10px;
+    border-top: 1px solid var(--divider);
+  }
+
   .hint {
     margin: 0 2px;
     font-size: 12px;
@@ -893,7 +1101,49 @@
   .hint-action .hint {
     margin: 0;
   }
-  .card.off :global(.row-text > span:first-child) {
+  .card.off :global(.row-text > span:first-child),
+  .card.off :global(.row-hint) {
     color: var(--text-3);
+  }
+
+  @media (hover: hover) {
+    .phone:hover {
+      background: var(--control-hover);
+    }
+    .wifi-link:hover {
+      text-decoration: underline;
+    }
+    .update-btn:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--accent-soft), var(--accent) 12%);
+    }
+    .preset:hover:not(:disabled) {
+      background: var(--control-hover);
+    }
+    .format-head:hover {
+      background: var(--control-hover);
+    }
+  }
+  .update-btn:not(:disabled):active {
+    background: color-mix(in srgb, var(--accent-soft), var(--accent) 18%);
+    scale: var(--press-scale);
+  }
+
+  @media (forced-colors: active) {
+    .update-btn {
+      border-color: ButtonText;
+    }
+    .update-dot {
+      background: Highlight;
+      forced-color-adjust: none;
+    }
+    .mic-btn.pending {
+      border-color: Highlight;
+      border-style: dashed;
+    }
+    .mic-btn[aria-pressed="true"] {
+      background: Highlight;
+      color: HighlightText;
+      border-color: Highlight;
+    }
   }
 </style>

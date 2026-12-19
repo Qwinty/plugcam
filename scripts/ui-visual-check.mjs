@@ -299,13 +299,21 @@ const revealCycle = `(async () => {
   const frame = () => new Promise(requestAnimationFrame);
   window.visualFixture("cameraOff");
   await frame();
+  const toggle = document.querySelector('[data-testid="format-toggle"]');
+  if (!toggle) throw new Error("missing format toggle");
+  if (toggle.getAttribute("aria-expanded") !== "true") {
+    toggle.click();
+    await frame();
+  }
   const aside = document.querySelector("aside");
   const scrolls = getComputedStyle(aside).overflowY !== "visible";
   if (scrolls) aside.scrollTop = 320;
   else window.scrollTo(0, 320);
   await frame();
   if ((scrolls ? aside.scrollTop : window.scrollY) === 0) throw new Error("the sidebar did not scroll before the shortcut");
-  document.querySelector(".hint-action .wifi-link").click();
+  const link = document.querySelector(".hint-action .wifi-link");
+  if (!link || !link.checkVisibility()) throw new Error("the slow-motion link is not visible");
+  link.click();
   await frame();
   await frame();
   const input = document.querySelector("#set-high-speed");
@@ -438,7 +446,7 @@ async function loadApp(cdp, url, snapshots, theme) {
       const deadline = performance.now() + 5000;
       function ready() {
         if (document.documentElement?.lang === ${JSON.stringify(snapshots.base.language)} &&
-            document.querySelector(".stage canvas:not(.hidden)") && document.querySelector(".update-chip")) resolve();
+            document.querySelector(".stage canvas:not(.hidden)") && document.querySelector('[data-testid="update"]')) resolve();
         else if (performance.now() > deadline) reject(new Error("Timed out waiting for the localized streaming UI"));
         else requestAnimationFrame(ready);
       }

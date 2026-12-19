@@ -25,11 +25,14 @@
   let returnFocusTestId: string | null = null;
   let returnFocusEl: HTMLElement | null = null;
 
+  const FOCUSABLE = 'button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
+
   async function go(next: Screen, opts?: { focus?: SettingsFocus | PhonesFocus }) {
     if (screen === "main" && next !== "main") {
       const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       if (active && asideEl?.contains(active)) {
-        returnFocusTestId = active.closest<HTMLElement>("[data-testid]")?.dataset.testid ?? null;
+        const opener = active.closest<HTMLElement>("[data-testid]");
+        returnFocusTestId = opener?.matches(FOCUSABLE) ? (opener.dataset.testid ?? null) : null;
         returnFocusEl = active;
       } else {
         returnFocusTestId = null;
@@ -53,8 +56,11 @@
 
     await tick();
     if (next === "main" && prev !== "main") {
+      const candidate = returnFocusTestId
+        ? asideEl?.querySelector<HTMLElement>(`[data-testid="${CSS.escape(returnFocusTestId)}"]`)
+        : null;
       const target =
-        (returnFocusTestId ? asideEl?.querySelector<HTMLElement>(`[data-testid="${CSS.escape(returnFocusTestId)}"]`) : null) ??
+        (candidate && candidate.matches(FOCUSABLE) && !candidate.matches(":disabled") ? candidate : null) ??
         (returnFocusEl?.isConnected ? returnFocusEl : null) ??
         asideEl?.querySelector<HTMLElement>('[data-testid="open-settings"]') ??
         null;
@@ -237,6 +243,7 @@
               meter={shownMeter}
               onsettings={() => go("settings")}
               onhighspeed={() => go("settings", { focus: "highSpeed" })}
+              onOpenDiagnostics={() => go("settings", { focus: "diagnostics" })}
               onphones={() => go("phones")}
               onupdate={() => (dialog = { mode: "update" })} />
           {/if}
