@@ -63,10 +63,11 @@
     border: 1px solid var(--stroke);
   }
   button {
+    position: relative;
     flex: 1 1 auto;
     min-width: 0;
     min-height: 30px;
-    padding: 3px 6px;
+    padding: 2px 6px 4px;
     border: 1px solid transparent;
     border-radius: 6px;
     background: transparent;
@@ -91,9 +92,27 @@
   }
   button.on {
     background: var(--seg-active);
-    border-color: var(--control-stroke-strong);
+    border-color: var(--control-border);
+    border-top-color: var(--control-border-top);
+    border-bottom-color: var(--control-border-bottom);
     box-shadow: 0 1px 2px var(--shadow);
     font-weight: 600;
+  }
+  button.on::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    margin-inline: auto;
+    bottom: 2px;
+    width: 16px;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--accent);
+    opacity: 0.9;
+    pointer-events: none;
+  }
+  button.on:disabled::after {
+    opacity: 0.4;
   }
   button:disabled {
     color: var(--text-3);
@@ -109,6 +128,9 @@
       border-color: Highlight;
       background: Highlight;
       color: HighlightText;
+    }
+    button.on::after {
+      background: HighlightText;
     }
     button.on:focus-visible {
       outline-color: CanvasText;

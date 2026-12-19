@@ -9,6 +9,12 @@
   --control-pressed: rgb(249 249 249 / 0.5);
   --stroke: rgb(0 0 0 / 0.08);
   --control-stroke-strong: rgb(0 0 0 / 0.45);
+  --control-border: rgb(0 0 0 / 0.08);
+  --control-border-top: var(--control-border);
+  --control-border-bottom: rgb(0 0 0 / 0.16);
+  --flyout-bg: #f9f9f9;
+  --flyout-border: rgb(0 0 0 / 0.1);
+  --flyout-shadow: 0 8px 20px rgb(0 0 0 / 0.14), 0 2px 6px rgb(0 0 0 / 0.08);
   --seg-active: var(--card-solid);
   --divider: rgb(0 0 0 / 0.06);
   --shadow: rgb(0 0 0 / 0.12);
@@ -53,6 +59,12 @@
     --control-pressed: rgb(255 255 255 / 0.04);
     --stroke: rgb(255 255 255 / 0.08);
     --control-stroke-strong: rgb(255 255 255 / 0.54);
+    --control-border: rgb(255 255 255 / 0.08);
+    --control-border-top: rgb(255 255 255 / 0.13);
+    --control-border-bottom: rgb(255 255 255 / 0.07);
+    --flyout-bg: #2c2c2c;
+    --flyout-border: rgb(255 255 255 / 0.09);
+    --flyout-shadow: 0 8px 24px rgb(0 0 0 / 0.45), 0 2px 8px rgb(0 0 0 / 0.28);
     --seg-active: #454545;
     --divider: rgb(255 255 255 / 0.06);
     --shadow: rgb(0 0 0 / 0.4);

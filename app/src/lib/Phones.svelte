@@ -661,16 +661,22 @@
   input {
     min-height: 32px;
     padding: 0 10px;
-    border: 1px solid var(--control-stroke-strong);
+    border: 1px solid var(--control-border);
+    border-bottom-color: var(--control-stroke-strong);
     border-radius: 4px;
     background: var(--control);
     color: var(--text);
   }
   input:focus {
-    border-bottom: 2px solid var(--accent);
+    border-bottom-color: var(--accent);
+    box-shadow: inset 0 -1px 0 var(--accent);
   }
   input[aria-invalid="true"] {
     border-color: var(--error);
+  }
+  input[aria-invalid="true"]:focus {
+    border-bottom-color: var(--error);
+    box-shadow: inset 0 -1px 0 var(--error);
   }
   input.code {
     font-size: 18px;

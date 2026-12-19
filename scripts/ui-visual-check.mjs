@@ -244,15 +244,18 @@ function inspectDom(classify, required) {
     inspectText(parent, text, range.getClientRects());
   }
   const canvas = document.createElement("canvas").getContext("2d");
-  for (const select of document.querySelectorAll("main select")) {
-    if (!select.getClientRects().length) continue;
-    const css = styles(select);
+  for (const combo of document.querySelectorAll('main [role="combobox"]')) {
+    if (!combo.getClientRects().length) continue;
+    const label = combo.querySelector(".label") ?? combo;
+    const css = styles(label);
     canvas.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
-    const available = select.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
-    for (const option of select.options) {
-      const width = canvas.measureText(option.text).width;
+    const available = label === combo
+      ? combo.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight)
+      : label.clientWidth;
+    for (const option of JSON.parse(combo.getAttribute("data-options") ?? "[]")) {
+      const width = canvas.measureText(option.label).width;
       if (width > available + 1) {
-        failures.push(`select ${select.getAttribute("aria-label")}: option ${JSON.stringify(option.text)} ${Math.ceil(width)}px > ${Math.floor(available)}px`);
+        failures.push(`select ${combo.getAttribute("aria-label")}: option ${JSON.stringify(option.label)} ${Math.ceil(width)}px > ${Math.floor(available)}px`);
       }
     }
   }
@@ -327,6 +330,19 @@ const revealCycle = `(async () => {
   document.querySelector("aside header .icon-btn").click();
   await frame();
 })()`;
+
+async function clickSelectors(cdp, selectors) {
+  const list = [selectors ?? []].flat();
+  if (!list.length) return;
+  await cdp.evalJs(`(async () => {
+    for (const selector of ${JSON.stringify(list)}) {
+      const control = document.querySelector(selector);
+      if (!control || control.disabled) throw new Error("Cannot click " + selector);
+      control.click();
+      await new Promise(requestAnimationFrame);
+    }
+  })()`);
+}
 
 async function enterScreen(cdp, screen) {
   if (screen.reveal) {
@@ -486,6 +502,10 @@ async function runMatrix(cdp, server, options, output) {
             await resize(cdp, viewport);
             await cdp.evalJs("window.scrollTo(0, 0); for (const el of document.querySelectorAll('aside, .page')) el.scrollTop = 0");
             await settled(cdp);
+            if (screen.viewportClick) {
+              await clickSelectors(cdp, screen.viewportClick);
+              await settled(cdp);
+            }
             const issues = [...await cdp.evalJs(inspect), ...caseErrors(cdp.events.splice(0))];
             for (const detail of new Set(issues)) failures.push({ case: context, detail });
             checked++;
@@ -505,6 +525,10 @@ async function runMatrix(cdp, server, options, output) {
                 await capture(shot.name);
               }
             }
+          }
+          if (screen.leaveClick) {
+            await clickSelectors(cdp, screen.leaveClick);
+            await settled(cdp);
           }
         }
         for (const detail of caseErrors(cdp.events.splice(0))) failures.push({ case: `${locale} / ${theme} / final render`, detail });
