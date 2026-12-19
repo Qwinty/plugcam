@@ -2,11 +2,12 @@
   import * as api from "./api";
   import type { Snapshot, UsbPhoneBrand } from "./api";
   import { t } from "./i18n";
+  import { rovingTarget } from "./roving";
   import { isNoPermissions, micAppName, usbChoiceLabels } from "./status";
   import { ADVANCE_DELAY_MS, initialAutoAdvance, observe, onPauseEnd } from "./wizardAdvance";
-  import { Check, CircleAlert, CircleCheck, Info, ExternalLink, LoaderCircle, Usb } from "@lucide/svelte";
+  import { Check, CircleAlert, CircleCheck, Info, ExternalLink, LoaderCircle, Usb, Wifi } from "@lucide/svelte";
 
-  let { snap, ondone }: { snap: Snapshot; ondone: () => void } = $props();
+  let { snap, ondone, onwifi }: { snap: Snapshot; ondone: () => void; onwifi: () => void } = $props();
 
   let step = $state(1);
   const connected = $derived(snap.device?.state === "device");
@@ -15,6 +16,7 @@
   const usbChoices = $derived(usbChoiceLabels(snap.usbChoices));
   const titles = ["wiz.1.title", "wiz.2.title", "wiz.3.title", "wiz.4.title"] as const;
   const texts = ["wiz.1.text", "wiz.2.text", "wiz.3.text", "wiz.4.text"] as const;
+  const routeSteps = ["wiz.route.1", "wiz.route.2", "wiz.route.3"] as const;
 
   // Where the Settings path differs: the brand picks which text steps 1 and 2 show.
   type Brand = "android" | "samsung" | "xiaomi" | "pixel";
@@ -54,6 +56,23 @@
     return brand === "android" ? texts[step - 1] : BRAND_TEXTS[brand][step - 1];
   });
 
+  const brandButtons: (HTMLButtonElement | undefined)[] = [];
+  const activeBrandTab = $derived(Math.max(0, BRANDS.findIndex((b) => b.id === brand)));
+
+  function onBrandKey(e: KeyboardEvent, index: number) {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    const next = rovingTarget(
+      e.key,
+      index,
+      BRANDS.map(() => true),
+      "horizontal",
+    );
+    if (next === null) return;
+    e.preventDefault();
+    brandButtons[next]?.focus();
+    picked = BRANDS[next].id;
+  }
+
   // The optional fourth step sets up the phone microphone where Windows needs a virtual cable and none is installed.
   const cableReady = $derived(snap.mic.devices.length > 0);
   const offersMic = $derived(snap.os === "windows" && snap.mic.supported && !cableReady);
@@ -89,6 +108,11 @@
   function finish() {
     api.updateSettings({ onboardingDone: true });
     ondone();
+  }
+
+  function goWifi() {
+    api.updateSettings({ onboardingDone: true });
+    onwifi();
   }
 </script>
 
@@ -152,11 +176,25 @@
       {/if}
     </div>
 
+    <div class="progress-bar" aria-hidden="true">
+      {#each Array.from({ length: total }, (_, i) => i + 1) as n (n)}
+        <span class="progress-seg" class:filled={n <= step}></span>
+      {/each}
+    </div>
+
     <h1>{t(titles[step - 1])}</h1>
     {#if step <= 2}
       <div class="brands" role="radiogroup" aria-label={t("wiz.brand.label")}>
-        {#each BRANDS as b (b.id)}
-          <button type="button" role="radio" aria-checked={b.id === brand} class:on={b.id === brand} onclick={() => (picked = b.id)}>{b.label}</button>
+        {#each BRANDS as b, i (b.id)}
+          <button
+            type="button"
+            role="radio"
+            bind:this={brandButtons[i]}
+            aria-checked={b.id === brand}
+            tabindex={i === activeBrandTab ? 0 : -1}
+            class:on={b.id === brand}
+            onkeydown={(e) => onBrandKey(e, i)}
+            onclick={() => (picked = b.id)}>{b.label}</button>
         {/each}
       </div>
       {#if detected && brand === detected}
@@ -171,7 +209,9 @@
     {#if step === 3}
       <div class="live" class:ok={connected}>
         {#if connected}
-          <Check size={16} />
+          <svg class="ok-check" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" />
+          </svg>
           <span>{t("wiz.3.found", { name: snap.device?.name ?? snap.device?.model ?? "" })}</span>
         {:else if snap.usbChoices.length}
           <Info size={16} />
@@ -240,6 +280,30 @@
       {/if}
     {:else}
       <p class="why">{t("wiz.why")}</p>
+    {/if}
+
+    {#if step <= 3}
+      <ol class="route card">
+        {#each routeSteps as key, idx (key)}
+          {@const n = idx + 1}
+          {@const isDone = n < step || (step === 3 && n === 3 && connected)}
+          {@const isActive = n === step && !isDone}
+          <li class:done={isDone} class:active={isActive} aria-current={isActive ? "step" : undefined}>
+            <span class="route-num" aria-hidden="true">
+              {#if isDone}<Check size={11} />{:else}{n}{/if}
+            </span>
+            <span class="route-label">{t(key)}</span>
+          </li>
+        {/each}
+      </ol>
+
+      <div class="wifi-opt">
+        <Wifi size={14} class="wifi-ico" />
+        <div class="wifi-copy">
+          <span class="wifi-prompt">{t("wiz.wifi.prompt")}</span>
+          <button type="button" class="text-btn wifi-go" data-testid="onboarding-wifi" onclick={goWifi}>{t("wiz.wifi.link")}</button>
+        </div>
+      </div>
     {/if}
 
     <div class="nav">
@@ -356,9 +420,10 @@
   .page {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
     padding: 16px 20px 20px;
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .top {
     display: flex;
@@ -372,8 +437,23 @@
     color: var(--text-2);
     font-variant-numeric: tabular-nums;
   }
+  .progress-bar {
+    display: flex;
+    gap: 6px;
+    margin-top: -2px;
+  }
+  .progress-seg {
+    flex: 1;
+    height: 3px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--text) 14%, transparent);
+    transition: background-color var(--dur-base) var(--ease-out);
+  }
+  .progress-seg.filled {
+    background: var(--accent);
+  }
   h1 {
-    margin: 8px 0 0;
+    margin: 6px 0 0;
     font-size: 20px;
     font-weight: 600;
     line-height: 1.2;
@@ -403,11 +483,13 @@
     font: inherit;
     font-size: 12px;
     cursor: pointer;
-    transition-property: background-color, color;
-    transition-duration: 150ms;
+    transition:
+      scale 160ms var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
   }
-  .brands button:hover:not(.on) {
-    background: var(--control-hover);
+  .brands button:not(:disabled):active {
+    scale: var(--press-scale);
   }
   .brands button.on {
     border-color: transparent;
@@ -416,7 +498,7 @@
     font-weight: 600;
   }
   .brands button:focus-visible {
-    outline: 2px solid var(--text);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 1px;
   }
   .detected {
@@ -439,6 +521,124 @@
   .live.ok {
     background: var(--ok-soft);
     border-color: transparent;
+    opacity: 1;
+    scale: 1;
+    transition:
+      opacity var(--dur-base) var(--ease-out),
+      scale var(--dur-base) var(--ease-out),
+      background-color var(--dur-base) var(--ease-out);
+  }
+  @starting-style {
+    .live.ok {
+      opacity: 0;
+      scale: 0.97;
+    }
+  }
+  .ok-check {
+    flex: none;
+    fill: none;
+    stroke: var(--ok);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ok-check path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .ok-check path {
+      animation: check-draw 240ms var(--ease-out) both;
+    }
+  }
+  @keyframes check-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  .route {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .route li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--text-2);
+  }
+  .route li.active {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .route-num {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    border: 1px solid var(--stroke);
+    background: var(--control);
+    color: var(--text-2);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .route li.active .route-num {
+    border-color: transparent;
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .route li.done .route-num {
+    border-color: transparent;
+    background: var(--ok-soft);
+    color: var(--ok);
+  }
+  .route-label {
+    min-width: 0;
+    text-wrap: pretty;
+  }
+  .wifi-opt {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--text-2);
+  }
+  .wifi-opt :global(.wifi-ico) {
+    margin-top: 2px;
+    color: var(--accent-text);
+  }
+  .wifi-copy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 4px;
+    row-gap: 2px;
+    min-width: 0;
+  }
+  .wifi-prompt {
+    text-wrap: pretty;
+  }
+  .wifi-go {
+    min-height: 24px;
+    padding: 2px 4px;
+    margin: -2px -4px;
+    font-size: 12px;
+    font-weight: 500;
+    text-align: start;
+    max-width: 100%;
   }
   .choices {
     display: flex;
@@ -457,11 +657,17 @@
   }
   .nav {
     margin-top: auto;
+    padding-top: 4px;
     display: flex;
     gap: 8px;
   }
   .nav .btn {
     flex: 1;
+  }
+  @media (hover: hover) {
+    .brands button:hover:not(.on) {
+      background: var(--control-hover);
+    }
   }
   @media (max-width: 719px) {
     .layout {

@@ -245,3 +245,25 @@ test("encoderFailed maps to an error status with the actionable resolution hint"
     hint: "The phone could not encode video at this resolution. The lens works: choose a lower resolution or frame rate, then turn the camera on.",
   });
 });
+
+const { autoStartQr } = await import("./status.ts");
+
+test("autoStartQr starts immediately only for wifi focus or when no phones exist yet", () => {
+  const empty = makeSnapshot({ device: null, devices: [], wifiPhones: [] });
+  assert.equal(autoStartQr(empty), true);
+  assert.equal(autoStartQr(empty, null), true);
+  assert.equal(autoStartQr(empty, "wifi"), true);
+
+  const withUsb = makeSnapshot({ devices: [makeSnapshot().device], wifiPhones: [] });
+  assert.equal(autoStartQr(withUsb), false);
+  assert.equal(autoStartQr(withUsb, null), false);
+  assert.equal(autoStartQr(withUsb, "wifi"), true);
+
+  const withSavedWifi = makeSnapshot({
+    device: null,
+    devices: [],
+    wifiPhones: [{ id: "wifi-1", name: "Pixel 8", serial: null, plain: false, picked: false }],
+  });
+  assert.equal(autoStartQr(withSavedWifi), false);
+  assert.equal(autoStartQr(withSavedWifi, "wifi"), true);
+});

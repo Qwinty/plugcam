@@ -8,18 +8,18 @@
   import Controls from "./lib/Controls.svelte";
   import Preview from "./lib/Preview.svelte";
   import Settings, { type SettingsFocus } from "./lib/Settings.svelte";
-  import Phones from "./lib/Phones.svelte";
+  import Phones, { type PhonesFocus } from "./lib/Phones.svelte";
   import Onboarding from "./lib/Onboarding.svelte";
   import UpdateDialog from "./lib/UpdateDialog.svelte";
   import { releasesSince, type Release } from "./lib/releaseNotes";
 
   type Screen = "main" | "settings" | "phones" | "wizard";
-  type PhonesFocus = "wifi";
 
   let snap = $state<Snapshot | null>(null);
   let screen = $state<Screen>("main");
   let update = $state<UpdateView>({ phase: "idle", version: null, notes: null, progress: null, error: null, portable: false, manual: false });
   let settingsFocus = $state<SettingsFocus | null>(null);
+  let phonesFocus = $state<PhonesFocus | null>(null);
   let dialog = $state<{ mode: "update" } | { mode: "whatsNew"; releases: Release[] } | null>(null);
   let asideEl = $state<HTMLElement>();
   let returnFocusTestId: string | null = null;
@@ -47,6 +47,7 @@
 
     settingsFocus =
       next === "settings" && (opts?.focus === "highSpeed" || opts?.focus === "diagnostics") ? opts.focus : null;
+    phonesFocus = next === "phones" && opts?.focus === "wifi" ? "wifi" : null;
     const prev = screen;
     screen = next;
 
@@ -60,7 +61,7 @@
       returnFocusTestId = null;
       returnFocusEl = null;
       target?.focus({ preventScroll: true });
-    } else if (next === "phones") {
+    } else if (next === "phones" && phonesFocus === null) {
       asideEl?.querySelector<HTMLElement>("h1[tabindex]")?.focus({ preventScroll: true });
     }
   }
@@ -210,7 +211,7 @@
 {#if snap}
   {#key snap.language}
     {#if screen === "wizard"}
-      <Onboarding {snap} ondone={() => go("main")} />
+      <Onboarding {snap} ondone={() => go("main")} onwifi={() => go("phones", { focus: "wifi" })} />
     {:else}
       <main class="layout">
         <div class="video" style:--frame-aspect="{snap.settings.vcamWidth} / {snap.settings.vcamHeight}"
@@ -245,7 +246,7 @@
               onupdate={() => (dialog = { mode: "update" })}
               onwhatsnew={showWhatsNew} />
           {:else if screen === "phones"}
-            <Phones {snap} onback={() => go("main")} />
+            <Phones {snap} focus={phonesFocus} onback={() => go("main")} />
           {:else}
             <Controls
               {snap}

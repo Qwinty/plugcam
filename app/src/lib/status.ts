@@ -171,3 +171,8 @@ export function statusInfo(s: Snapshot): StatusInfo {
     }
   }
 }
+
+/** Whether Phones should start QR pairing immediately instead of waiting for a click. */
+export function autoStartQr(s: Snapshot, focus: "wifi" | null = null): boolean {
+  return focus === "wifi" || (s.devices.length === 0 && s.wifiPhones.length === 0);
+}
