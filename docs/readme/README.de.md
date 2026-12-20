@@ -55,7 +55,7 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
   <tr><td><b>Echte virtuelle Kamera</b></td><td>Registriert <b>Plugcam Camera</b> via DirectShow unter Windows (Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, Firefox, Google Meet), optionalen <b>Windows-11-Media-Foundation</b>-Modus (Windows-Kamera, neues Microsoft Teams, Store-Apps) und V4L2 (<code>v4l2loopback</code>) unter Linux.</td></tr>
   <tr><td><b>Handy-Mikrofon inklusive</b></td><td>Nur Kamera (Standard, null Audio-Last), Kamera + Mikrofon oder nur Mikrofon, per USB oder WLAN. Verarbeitung in Rust mit Verstärkung und sanftem Limiter; unter Windows über vorhandenes virtuelles Kabel oder 1-Klick-VB-CABLE, unter Linux über PipeWire/PulseAudio ohne <code>sudo</code>.</td></tr>
   <tr><td><b>Bis zu 4K + volle Kontrolle</b></td><td>Bis zu 4K, sofern die Handykamera das aufnimmt, mit 30 fps (oder 60 fps wo unterstützt). Hardware-H.264 (und optional H.265/HEVC auf unterstützten Windows-PCs), OpenH264 unter Linux. Video pausieren mit neutralem Bild, Objektivwahl, 1×/2×/5×-Zoom, Zuschnitt, 16:9 / 4:3 / 1:1 / 9:16, Drehung, Spiegelung, Taschenlampe und Farbregler.</td></tr>
-  <tr><td><b>Leicht und dauerhaft kostenlos</b></td><td>6,5 MB Windows-Installer (4,4 MB Linux-<code>.deb</code>, 5,8 MB Fedora-<code>.rpm</code>); unter Windows 5 MB RAM im Infobereich und unter 1 % CPU beim Streaming im Hintergrund. Apache-2.0, ohne Werbung, Konto oder Telemetrie, 13 Sprachen.</td></tr>
+  <tr><td><b>Leicht und dauerhaft kostenlos</b></td><td>6,6 MB Windows-Installer (4,4 MB Linux-<code>.deb</code>, 5,8 MB Fedora-<code>.rpm</code>); unter Windows 5 MB RAM im Infobereich, unter 1 % CPU beim Streaming und optionales Streaming bei Bedarf (das Smartphone wartet, bis eine App die Kamera öffnet). Apache-2.0, ohne Werbung, Konto oder Telemetrie, 13 Sprachen.</td></tr>
 </table>
 
 ---
@@ -77,7 +77,7 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
 1. **Installieren** eines x86-64-Pakets aus dem [neuesten Release](https://github.com/Qwinty/plugcam/releases/latest):
    - **`.deb` (4,4 MB)** für Debian/Ubuntu und Ableger: `sudo apt install ./Plugcam_x.y.z_amd64.deb` (enthält `adb` und udev-Regeln).
    - **`.rpm` (5,8 MB)** für Fedora: `sudo dnf install ./Plugcam-x.y.z-1.x86_64.rpm` (zieht `android-tools` und udev-Regeln mit).
-   - **`.AppImage` (80,7 MB)** bündelt WebKitGTK für andere Distributionen: `chmod +x Plugcam_*.AppImage` und starten. Installiere `adb` separat (`sudo apt install adb`, `sudo dnf install android-tools` oder `sudo pacman -S android-tools`).
+   - **`.AppImage` (80,8 MB)** bündelt WebKitGTK für andere Distributionen: `chmod +x Plugcam_*.AppImage` und starten. Installiere `adb` separat (`sudo apt install adb`, `sudo dnf install android-tools` oder `sudo pacman -S android-tools`).
 2. **`v4l2loopback` installieren:** `sudo apt install v4l2loopback-dkms` (Arch: `v4l2loopback-dkms` aus Extra samt passenden Kernel-Headern wie `linux-headers`; Fedora: `v4l2loopback` aus RPM Fusion). Ist noch keine virtuelle Kamera geladen, zeigt Plugcam **Virtuelle Kamera einrichten → Kamera hinzufügen**; manuell lädst du es per `sudo modprobe v4l2loopback devices=1 card_label="Plugcam Camera" exclusive_caps=1`. Ist `v4l2loopback` bereits geladen (z. B. `OBS Virtual Camera`), lässt Plugcam es laufen und nutzt das Gerät mit, sobald es frei ist.
 3. **Verbinden und starten.** Aktiviere USB-Debugging (*Entwickleroptionen → USB-Debugging*), schließe das Smartphone an, tippe *Zulassen* und drücke **Kamera einschalten**. Wähle **Plugcam Camera** (oder das wiederverwendete Gerät) in deiner Video-App. WLAN funktioniert genauso wie unter Windows.
 4. **Optional — Handy-Mikrofon.** Klicke auf die Mikrofon-Taste neben der Kamera-Taste. Keine Zusatzinstallation nötig: Plugcam stellt im Benutzerbereich **Plugcam Microphone** über PipeWire (oder PulseAudio) bereit, ohne `sudo` und ohne DKMS.
@@ -154,7 +154,7 @@ Apps, die man meist zuerst ausprobiert (Stand September 2026; Mikrofonzeile Deze
 | Verbindung | **USB, WLAN** | USB, WLAN | USB, WLAN | USB, WLAN | USB, WLAN | WLAN + Bluetooth |
 | Handy-Mikrofon | **ja (USB/WLAN, ohne Werbung/Limit)** | ja | ja | ja (Testlimits gelten) | ja (Audio-Regler: nur macOS) | nein |
 | Open Source | **ja, Apache-2.0** | nur PC-Client | nein | nein | nein | nein |
-| Download für Windows | **6,5 MB** | 98 MB | 8,8 MB, braucht .NET Desktop Runtime | ca. 43 MB | ca. 475 MB | in Windows 11 enthalten |
+| Download für Windows | **6,6 MB** | 98 MB | 8,8 MB, braucht .NET Desktop Runtime | ca. 43 MB | ca. 475 MB | in Windows 11 enthalten |
 
 Zwei app-freie Optionen, die du vielleicht schon hast: Android 14+ bietet teils einen eigenen USB-Webcam-Modus (bei Pixel-Geräten aktiv), und [scrcpy](https://github.com/Genymobile/scrcpy) zeigt die Kamera in einem Fenster (unter Windows braucht es OBS als Webcam-Brücke).
 

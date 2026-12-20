@@ -37,7 +37,7 @@ export default {
       ['USB でも Wi-Fi でも', 'QR コードか 6 桁のコードで一度ペア設定するか、ケーブル接続中のスマートフォンをワンクリックで Wi-Fi に切り替えます。その後は自動で再接続し、選んだスマートフォンを使い続けます。'],
       ['最大 4K、30 または 60 fps', 'スマートフォンのカメラが撮影できれば 4K、対応機種なら 60 fps。ハードウェア H.264（対応する Windows PC ではオプションで H.265/HEVC も利用可能）でエンコードし、デコードは Windows では GPU、Linux では OpenH264 で行います。'],
       ['スマートフォンのマイクも', 'スマートフォンのマイクをカメラと一緒にも単独でも USB・Wi-Fi 経由で送信でき、ゲイン調整とソフト リミッターも備えます。Windows は仮想ケーブル（またはワンクリック導入の VB-CABLE）、Linux は PipeWire / PulseAudio を利用し、APK・FFmpeg・root は不要です。'],
-      ['PC に軽い', 'Windows では、タスクトレイで待機中のメモリ使用量は 5 MB、そのまま配信しても CPU 使用率は 1% 未満。Windows 用インストーラーは {win}、Linux 用の <code>.deb</code> は {deb}、Fedora 用の <code>.rpm</code> は {rpm} です。'],
+      ['PC に軽い', 'Windows ではタスクトレイ待機時 5 MB、配信中も CPU 1% 未満で、アプリがカメラを開いたときだけ配信するオンデマンド機能も選べます。Windows 用インストーラーは {win}、Linux 用の <code>.deb</code> は {deb}、Fedora 用の <code>.rpm</code> は {rpm} です。'],
       ['ずっと無料', '透かし、広告、時間制限、アカウント、テレメトリはありません。映像が PC とローカル ネットワークの外に出ることもありません。'],
       ['カメラの操作がひととおりそろう', '前面・背面カメラと各レンズの切り替え、ニュートラル画面でビデオを一時停止、ズーム、クロップ、16:9 / 4:3 / 1:1 / 9:16 の出力比率、ライト、回転、左右反転、色の調整。'],
       ['Windows と Linux に対応', 'Windows 10 / 11（既定で DirectShow ＋ オプションの Windows 11 Media Foundation カメラ、インストーラーまたはポータブル版 zip、署名付きアップデートはワンクリック）と、64 ビット Linux（<code>.deb</code>、<code>.rpm</code>、または AppImage、<code>v4l2loopback</code> を使用）。'],
