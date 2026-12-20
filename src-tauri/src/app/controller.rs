@@ -10,7 +10,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
@@ -18,7 +19,7 @@ use tauri::{AppHandle, Emitter};
 
 use crate::adb::{self, Adb, Device, DeviceEvent, MdnsKind, MdnsService};
 use crate::audio::{AudioBus, MeterSlot};
-use crate::pipeline::{AudioStatus, ExpectedHw, Pipeline, PipelineConfig, PipelineMic, Status};
+use crate::pipeline::{AudioStatus, ExpectedHw, OpeningFrame, Pipeline, PipelineConfig, PipelineMic, Status};
 use crate::platform::{Os, UsbPhoneBrand};
 use crate::preview::PreviewSlot;
 use crate::scrcpy::cameras::{self, CameraInfo, CaptureMode, FpsOption};
@@ -33,6 +34,17 @@ use super::i18n;
 use crate::{platform, portable, resources};
 
 const DEVICE_POLL: Duration = Duration::from_millis(1500);
+/// Consumer poll cadence while on-demand streaming is active.
+const ON_DEMAND_POLL: Duration = Duration::from_millis(100);
+/// Minimum spacing between two counted consumer reads (tolerates timer jitter while filtering
+/// back-to-back spurious wakeups from unrelated notifications).
+const ON_DEMAND_READ_GAP: Duration = Duration::from_millis(80);
+/// Consecutive connected reads required before waking the phone stream (~200 ms at 100 ms poll),
+/// filtering brief camera-enumeration probes from browsers, Teams, and Discord.
+const ON_DEMAND_CONNECT_READS: u8 = 2;
+/// Grace delay after the last consumer disconnects or the preview window closes before stopping
+/// the phone stream.
+const ON_DEMAND_STOP_DELAY: Duration = Duration::from_secs(1);
 /// After this long without zoom messages, the zoom the phone reported is trusted over the
 /// steps counted here (a message sent before the camera was ready is dropped by the server).
 const ZOOM_RESYNC: Duration = Duration::from_secs(1);
@@ -177,6 +189,10 @@ fn camera_privacy_denied() -> bool {
 pub struct Snapshot {
     pub settings: Settings,
     pub camera_on: bool,
+    /// On-demand mode is holding the virtual camera parked while no app or preview window uses it.
+    pub standby: bool,
+    /// This platform can detect camera consumers, so Settings offers on-demand streaming.
+    pub on_demand_supported: bool,
     /// The camera stays on but apps see a neutral slate; the microphone is untouched. Only
     /// while `camera_on`, and not saved.
     pub video_paused: bool,
@@ -398,7 +414,10 @@ struct PlainGuard<'a> {
 struct State {
     settings: Settings,
     camera_on: bool,
-    /// Session-only; cleared whenever the camera goes off.
+    /// On-demand standby: `camera_on` is armed, the virtual camera is parked, and no phone stream
+    /// is running until an app or the preview window opens it. Never true while `mic_on` or off.
+    standby: bool,
+    /// Session-only; cleared whenever the camera goes off or enters standby.
     video_paused: bool,
     mic_on: bool,
     vmic: Option<VirtualMic>,
@@ -484,6 +503,33 @@ impl WizardGate {
     }
 }
 
+#[derive(Default)]
+struct DemandWake {
+    stop: bool,
+    seq: u64,
+}
+
+#[derive(Default)]
+struct DemandSignal {
+    state: Mutex<DemandWake>,
+    changed: Condvar,
+}
+
+impl DemandSignal {
+    fn notify(&self) {
+        let mut s = self.state.lock().unwrap();
+        s.seq = s.seq.wrapping_add(1);
+        self.changed.notify_one();
+    }
+
+    fn stop(&self) {
+        let mut s = self.state.lock().unwrap();
+        s.stop = true;
+        s.seq = s.seq.wrapping_add(1);
+        self.changed.notify_one();
+    }
+}
+
 pub struct Controller {
     app: AppHandle,
     lifecycle: Mutex<()>,
@@ -498,6 +544,8 @@ pub struct Controller {
     device_watch: Mutex<Option<DeviceWatch>>,
     /// Without adb there is no device watch; this wakes the USB look-up thread instead.
     usb_kick: Mutex<Option<Sender<DeviceEvent>>>,
+    demand_signal: DemandSignal,
+    demand_thread: Mutex<Option<JoinHandle<()>>>,
     wizard: WizardGate,
     /// The QR code on screen, tagged so a wait for an older one gives up.
     qr: Mutex<Option<(u64, QrPairing)>>,
@@ -551,6 +599,7 @@ impl Controller {
             state: Mutex::new(State {
                 settings,
                 camera_on: false,
+                standby: false,
                 video_paused: false,
                 mic_on: false,
                 vmic: None,
@@ -599,6 +648,8 @@ impl Controller {
             status_tx,
             device_watch: Mutex::new(device_watch),
             usb_kick: Mutex::new(usb_kick),
+            demand_signal: DemandSignal::default(),
+            demand_thread: Mutex::new(None),
             wizard: WizardGate::default(),
             qr: Mutex::new(None),
             qr_counter: AtomicU64::new(0),
@@ -625,6 +676,14 @@ impl Controller {
             .unwrap();
         let c = this.clone();
         std::thread::Builder::new().name("devices".into()).spawn(move || c.watch_devices(device_rx)).unwrap();
+        if vcam::supports_on_demand() {
+            let c = this.clone();
+            let handle = std::thread::Builder::new()
+                .name("on-demand".into())
+                .spawn(move || c.watch_on_demand())
+                .unwrap();
+            *this.demand_thread.lock().unwrap() = Some(handle);
+        }
         if park_at_start {
             // Off the starting thread: Windows can take a moment to activate the camera.
             let c = this.clone();
@@ -709,7 +768,11 @@ impl Controller {
         }
         out += &format!(
             "Camera: {}, lens {:?}, status {:?}, {:.1} fps\n",
-            if st.camera_on { "on" } else { "off" },
+            if st.camera_on {
+                if st.standby { "on (standby)" } else { "on" }
+            } else {
+                "off"
+            },
             st.running_camera,
             st.status,
             st.fps
@@ -792,6 +855,8 @@ impl Controller {
         Snapshot {
             settings: st.settings.clone(),
             camera_on: st.camera_on,
+            standby: st.standby,
+            on_demand_supported: vcam::supports_on_demand(),
             video_paused: st.video_paused,
             preview_generation: self.preview.generation(),
             mic_on: st.mic_on,
@@ -862,6 +927,7 @@ impl Controller {
         if st.last_sent.as_ref().is_none_or(|old| {
             old.language != snap.language
                 || old.camera_on != snap.camera_on
+                || old.standby != snap.standby
                 || old.video_paused != snap.video_paused
                 || old.mic_on != snap.mic_on
                 || (snap.mic_on && old.mic.device != snap.mic.device)
@@ -882,8 +948,10 @@ impl Controller {
             return;
         }
         st.camera_on = on;
+        st.standby = on && st.on_demand_active() && !self.preview.is_enabled();
         st.notice = None;
         self.rebuild_pipeline(st);
+        self.notify_on_demand();
     }
 
     /// Shows apps a neutral slate instead of the picture, or the picture again. The phone keeps
@@ -914,6 +982,7 @@ impl Controller {
         let _lifecycle = self.lifecycle.lock().unwrap();
         let mut st = self.state.lock().unwrap();
         let was_on = st.mic_on;
+        let was_standby = st.standby;
         if on {
             if !vmic::supported() {
                 return Err("microphone not supported on this platform".into());
@@ -925,12 +994,20 @@ impl Controller {
                 return Ok(());
             }
             self.open_mic(&mut st, None);
+            if st.mic_on {
+                // Phone microphone disables on-demand standby so one A/V session stays live.
+                st.standby = false;
+            }
         } else {
             self.stop_mic(&mut st, AudioStatus::Off);
+            if st.on_demand_active() && !self.preview.is_enabled() && !st.has_vcam_consumer() {
+                st.standby = true;
+            }
         }
         self.save(&st.settings);
         if was_on != st.mic_on {
-            self.rebuild_pipeline(st);
+            self.rebuild_pipeline_with(st, was_standby);
+            self.notify_on_demand();
         } else {
             self.publish(&mut st);
         }
@@ -1042,14 +1119,19 @@ impl Controller {
 
     /// The caller holds `lifecycle` while the old pipeline gives back its virtual camera.
     fn rebuild_pipeline(&self, st: MutexGuard<'_, State>) {
-        let can_start = self.adb.is_some() && self.server_file.is_ok();
-        run_rebuild(&self.state, st, can_start, &mut ControllerRebuild::new(self));
+        self.rebuild_pipeline_with(st, false);
     }
 
-    fn start_pipeline(&self, st: &mut State, vcam: Option<VirtualCamera>, keep_last_frame: bool) {
+    fn rebuild_pipeline_with(&self, st: MutexGuard<'_, State>, opening_slate: bool) {
+        let can_start = self.adb.is_some() && self.server_file.is_ok();
+        run_rebuild(&self.state, st, can_start, opening_slate, &mut ControllerRebuild::new(self));
+    }
+
+    fn start_pipeline(&self, st: &mut State, vcam: Option<VirtualCamera>, opening_frame: OpeningFrame) {
         let (Some(adb), Ok(server_file)) = (self.adb.clone(), self.server_file.clone()) else { return };
 
-        let params = st.camera_on.then(|| self.camera_params(st));
+        let camera_active = st.camera_on && !st.standby;
+        let params = camera_active.then(|| self.camera_params(st));
         let generation = st.generation;
         let tx = self.status_tx.clone();
         let zoom_tx = self.status_tx.clone();
@@ -1075,14 +1157,14 @@ impl Controller {
             params,
             manual_bitrate: manual_bitrate(&st.settings),
             mic,
-            keep_last_frame,
-            video_paused: st.camera_on && st.video_paused,
+            opening_frame,
+            video_paused: camera_active && st.video_paused,
             mirror: st.settings.mirror,
             rotation: st.settings.rotation,
             color: st.settings.color,
             crop: st.settings.crop,
             dump: None,
-            preview: st.camera_on.then(|| self.preview.clone()),
+            preview: camera_active.then(|| self.preview.clone()),
             on_zoom: Some(Arc::new(move |z| {
                 let _ = zoom_tx.send((generation, Event::Zoom(z)));
             })),
@@ -1179,8 +1261,10 @@ impl Controller {
             return;
         }
         st.camera_on = false;
+        st.standby = false;
         st.notice = Some(Notice::EncoderFailed);
         self.rebuild_pipeline(st);
+        self.notify_on_demand();
     }
 
     /// Keeps a phone's Wi-Fi id when a pipeline got it back under a new serial, so the picked
@@ -1233,16 +1317,24 @@ impl Controller {
         let picture = new_mode.map(|m| m.size).unwrap_or_else(|| new.capture_target());
         follow_crop(old, &mut new, patch.contains_key("crop"), picture);
         let camera_changed = camera_stream_changed(old, &new, mode(old), new_mode);
+        let vcam_mode_changed = (old.vcam_width, old.vcam_height, old.fps) != (new.vcam_width, new.vcam_height, new.fps);
+        let on_demand_changed = old.on_demand != new.on_demand;
+        let wake_on_demand_off = old.on_demand && !new.on_demand && st.standby;
         let reopen_mic = st.mic_on && old.mic_device != new.mic_device;
-        let restart = (st.camera_on && camera_changed)
+        let restart = (st.camera_on && !st.standby && camera_changed)
+            || (st.camera_on && st.standby && vcam_mode_changed)
+            || wake_on_demand_off
             || (st.mic_on && (reopen_mic || old.mic_source != new.mic_source));
+        if wake_on_demand_off {
+            st.standby = false;
+        }
         let old = std::mem::replace(&mut st.settings, new.clone());
         // Windows Frame Server caches a virtual camera's media types at creation: replace an idle
         // parked camera so apps opening it see the new mode immediately, but keep it alive while
         // an app is already connected.
         let mut parked_to_replace = None;
         let mut parked_size_notice = None;
-        if (old.vcam_width, old.vcam_height, old.fps) != (new.vcam_width, new.vcam_height, new.fps)
+        if vcam_mode_changed
             && !restart
             && let Some(camera) = st.parked_vcam.as_mut()
         {
@@ -1277,7 +1369,7 @@ impl Controller {
         }
         st.notice = parked_size_notice;
         if restart {
-            self.rebuild_pipeline(st);
+            self.rebuild_pipeline_with(st, wake_on_demand_off);
         } else if let Some(old_parked) = parked_to_replace {
             drop(st);
             drop(old_parked);
@@ -1289,6 +1381,9 @@ impl Controller {
             self.publish(&mut st);
         } else {
             self.publish(&mut st);
+        }
+        if on_demand_changed {
+            self.notify_on_demand();
         }
         Ok(())
     }
@@ -1366,6 +1461,10 @@ impl Controller {
 
     /// Before the app exits: stop streaming and release the virtual devices.
     pub fn shutdown(&self) {
+        self.demand_signal.stop();
+        if let Some(handle) = self.demand_thread.lock().unwrap().take() {
+            let _ = handle.join();
+        }
         let watch = self.device_watch.lock().unwrap().take();
         drop(watch);
         // Lets the look-up thread of the no-adb case end.
@@ -1376,6 +1475,7 @@ impl Controller {
             let mut st = self.state.lock().unwrap();
             st.generation += 1;
             st.camera_on = false;
+            st.standby = false;
             st.video_paused = false;
             st.mic_on = false;
             st.pipeline.take()
@@ -1388,6 +1488,93 @@ impl Controller {
         if let Some(mic) = mic {
             mic.close();
         }
+    }
+
+    pub fn set_preview_active(&self, active: bool) {
+        self.preview.set_enabled(active);
+        self.notify_on_demand();
+    }
+
+    pub fn notify_on_demand(&self) {
+        self.demand_signal.notify();
+    }
+
+    /// Watches virtual camera consumer state and window visibility while on-demand mode is active.
+    /// Sleeps indefinitely on a condvar whenever on-demand is inactive (zero idle CPU).
+    fn watch_on_demand(self: Arc<Self>) {
+        let mut gate = OnDemandGate::default();
+        let mut seen_seq = 0u64;
+        loop {
+            let active = self.state.lock().unwrap().on_demand_active();
+            if !active {
+                gate.reset();
+                let mut sig = self.demand_signal.state.lock().unwrap();
+                while !sig.stop && sig.seq == seen_seq {
+                    sig = self.demand_signal.changed.wait(sig).unwrap();
+                }
+                if sig.stop {
+                    return;
+                }
+                seen_seq = sig.seq;
+                continue;
+            }
+
+            let sample = {
+                let st = self.state.lock().unwrap();
+                st.on_demand_active().then(|| (st.standby, self.preview.is_enabled(), st.has_vcam_consumer()))
+            };
+            if let Some((standby, preview_active, vcam_connected)) = sample {
+                match gate.step(standby, preview_active, vcam_connected, Instant::now()) {
+                    DemandAction::Wake => {
+                        self.wake_from_standby();
+                        gate.reset();
+                    }
+                    DemandAction::EnterStandby => {
+                        self.enter_standby();
+                        gate.reset();
+                    }
+                    DemandAction::None => {}
+                }
+            }
+
+            let mut sig = self.demand_signal.state.lock().unwrap();
+            if sig.stop {
+                return;
+            }
+            if sig.seq == seen_seq {
+                let (guard, _) = self.demand_signal.changed.wait_timeout(sig, ON_DEMAND_POLL).unwrap();
+                sig = guard;
+                if sig.stop {
+                    return;
+                }
+            }
+            seen_seq = sig.seq;
+        }
+    }
+
+    fn wake_from_standby(&self) {
+        let _lifecycle = self.lifecycle.lock().unwrap();
+        let mut st = self.state.lock().unwrap();
+        if !st.standby || !st.on_demand_active() {
+            return;
+        }
+        log::info!("on-demand: waking camera stream");
+        st.standby = false;
+        self.rebuild_pipeline_with(st, true);
+    }
+
+    fn enter_standby(&self) {
+        let _lifecycle = self.lifecycle.lock().unwrap();
+        let mut st = self.state.lock().unwrap();
+        if st.standby || !st.on_demand_active() {
+            return;
+        }
+        if self.preview.is_enabled() || st.has_vcam_consumer() {
+            return;
+        }
+        log::info!("on-demand: entering standby");
+        st.standby = true;
+        self.rebuild_pipeline(st);
     }
 
     /// Windows, portable only: adds "Plugcam Camera" to Windows or removes it, after Windows'
@@ -1646,6 +1833,7 @@ impl Controller {
             st.mic_devices = vmic::devices();
             self.save(&st.settings);
             self.rebuild_pipeline(st);
+            self.notify_on_demand();
         }
     }
 
@@ -2024,6 +2212,7 @@ impl Controller {
             st.reset_auto_connect(Instant::now());
             if stop_stream {
                 st.camera_on = false;
+                st.standby = false;
                 st.notice = None;
                 if st.mic_on {
                     self.stop_mic(&mut st, AudioStatus::Off);
@@ -2032,6 +2221,7 @@ impl Controller {
             self.save(&st.settings);
             if stop_stream {
                 self.rebuild_pipeline(st);
+                self.notify_on_demand();
             } else {
                 self.publish(&mut st);
             }
@@ -2247,6 +2437,10 @@ impl RebuildHost for ControllerRebuild<'_> {
         vcam.park();
         self.controller.state.lock().unwrap().parked_vcam = Some(vcam);
     }
+    fn park_standby(&mut self, vcam: VirtualCamera) {
+        vcam.park_standby();
+        self.controller.state.lock().unwrap().parked_vcam = Some(vcam);
+    }
     fn clear_preview(&mut self) {
         self.controller.preview.set_uncropped(false);
         self.controller.preview_clear();
@@ -2254,8 +2448,8 @@ impl RebuildHost for ControllerRebuild<'_> {
     fn mark_audio_gap(&mut self) {
         self.controller.audio_bus.mark_gap();
     }
-    fn start(&mut self, st: &mut State, vcam: Option<VirtualCamera>, keep_last_frame: bool) {
-        self.controller.start_pipeline(st, vcam, keep_last_frame);
+    fn start(&mut self, st: &mut State, vcam: Option<VirtualCamera>, opening_frame: OpeningFrame) {
+        self.controller.start_pipeline(st, vcam, opening_frame);
     }
     fn publish(&mut self, st: &mut State) {
         self.controller.publish(st);
@@ -2271,36 +2465,106 @@ fn park_new_camera<H: RebuildHost>(host: &mut H, size: (u32, u32), fps: u32) -> 
 }
 
 
+struct ReadyVcam<V> {
+    vcam: V,
+    opening: OpeningFrame,
+    size_changed: Option<(u32, u32)>,
+}
+
 /// Result of preparing the virtual camera outside `state` (while holding `lifecycle`).
 enum PreparedVcam<V> {
     None,
-    Reused(V),
-    Retargeted { vcam: V, size_changed: Option<(u32, u32)> },
-    Created { vcam: V, size_changed: Option<(u32, u32)> },
+    Standby { size_changed: Option<(u32, u32)> },
+    Ready(ReadyVcam<V>),
     Failed(String),
 }
 
-fn apply_prepared_vcam<V>(st: &mut State, prepared: PreparedVcam<V>) -> (Option<V>, bool) {
+fn apply_prepared_vcam<V>(st: &mut State, prepared: PreparedVcam<V>, opening_slate: bool) -> (Option<V>, OpeningFrame) {
     match prepared {
-        PreparedVcam::None => (None, false),
-        PreparedVcam::Reused(vcam) => (Some(vcam), true),
-        PreparedVcam::Retargeted { vcam, size_changed } => {
+        PreparedVcam::None => (None, OpeningFrame::Black),
+        PreparedVcam::Standby { size_changed } => {
             if let Some((width, height)) = size_changed {
                 st.notice = Some(Notice::SizeChanged { width, height });
             }
-            (Some(vcam), true)
+            (None, OpeningFrame::Black)
         }
-        PreparedVcam::Created { vcam, size_changed } => {
-            if let Some((width, height)) = size_changed {
+        PreparedVcam::Ready(ready) => {
+            if let Some((width, height)) = ready.size_changed {
                 st.notice = Some(Notice::SizeChanged { width, height });
             }
-            (Some(vcam), false)
+            let opening = if opening_slate { OpeningFrame::Slate } else { ready.opening };
+            (Some(ready.vcam), opening)
         }
         PreparedVcam::Failed(message) => {
             log::error!("creating the camera: {message}");
             st.notice = Some(Notice::StartFailed { message });
             st.camera_on = false;
-            (None, false)
+            st.standby = false;
+            (None, OpeningFrame::Black)
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DemandAction {
+    None,
+    Wake,
+    EnterStandby,
+}
+
+/// Pure debounce state machine for on-demand streaming:
+/// - A visible Plugcam preview window wakes the stream immediately and keeps it alive.
+/// - External camera consumers require `ON_DEMAND_CONNECT_READS` consecutive spaced reads (~200 ms)
+///   before waking, filtering short enumeration probes from browsers, Teams, and Discord.
+/// - Disconnecting all consumers (or closing/minimizing the preview window) applies
+///   `ON_DEMAND_STOP_DELAY` (1 s) before entering standby.
+#[derive(Debug, Default)]
+struct OnDemandGate {
+    connect_reads: u8,
+    last_connect_read: Option<Instant>,
+    disconnected_since: Option<Instant>,
+}
+
+impl OnDemandGate {
+    fn reset(&mut self) {
+        self.connect_reads = 0;
+        self.last_connect_read = None;
+        self.disconnected_since = None;
+    }
+
+    fn step(&mut self, standby: bool, preview_active: bool, vcam_connected: bool, now: Instant) -> DemandAction {
+        if preview_active {
+            self.disconnected_since = None;
+            self.connect_reads = ON_DEMAND_CONNECT_READS;
+            self.last_connect_read = Some(now);
+            return if standby { DemandAction::Wake } else { DemandAction::None };
+        }
+        if vcam_connected {
+            self.disconnected_since = None;
+            if standby {
+                let spaced = self.last_connect_read.is_none_or(|t| now.duration_since(t) >= ON_DEMAND_READ_GAP);
+                if spaced {
+                    self.connect_reads = self.connect_reads.saturating_add(1);
+                    self.last_connect_read = Some(now);
+                }
+                if self.connect_reads >= ON_DEMAND_CONNECT_READS {
+                    return DemandAction::Wake;
+                }
+            }
+            return DemandAction::None;
+        }
+        self.connect_reads = 0;
+        self.last_connect_read = None;
+        if standby {
+            self.disconnected_since = None;
+            return DemandAction::None;
+        }
+        let since = *self.disconnected_since.get_or_insert(now);
+        if now.duration_since(since) >= ON_DEMAND_STOP_DELAY {
+            self.disconnected_since = None;
+            DemandAction::EnterStandby
+        } else {
+            DemandAction::None
         }
     }
 }
@@ -2364,7 +2628,7 @@ trait RebuildHost {
     fn create_vcam(&mut self, width: u32, height: u32, fps: u32) -> Result<Self::Vcam, String>;
     fn clear_preview(&mut self);
     fn mark_audio_gap(&mut self);
-    fn start(&mut self, st: &mut State, vcam: Option<Self::Vcam>, keep_last_frame: bool);
+    fn start(&mut self, st: &mut State, vcam: Option<Self::Vcam>, opening_frame: OpeningFrame);
     fn publish(&mut self, st: &mut State);
 
     /// A persistent camera is kept (`park`ed) while the camera is off and kept alive during
@@ -2381,18 +2645,64 @@ trait RebuildHost {
         None
     }
     fn park(&mut self, _vcam: Self::Vcam) {}
+    fn park_standby(&mut self, vcam: Self::Vcam) {
+        self.park(vcam);
+    }
+}
+
+fn prepare_vcam<H: RebuildHost>(
+    host: &mut H,
+    vcam: Option<H::Vcam>,
+    target_size: (u32, u32),
+    target_fps: u32,
+) -> Result<ReadyVcam<H::Vcam>, String> {
+    let mut size_changed = None;
+    let reused = match vcam {
+        Some(mut v) if host.is_persistent(&v) => {
+            let target = (target_size.0, target_size.1, target_fps);
+            if host.vcam_advertised_mode(&v) == Some(target) || host.vcam_connected(&v) {
+                let size_changed = host.retarget(&mut v, target.0, target.1, target.2);
+                Some(ReadyVcam { vcam: v, opening: OpeningFrame::KeepLast, size_changed })
+            } else {
+                drop(v);
+                None
+            }
+        }
+        Some(v) if host.vcam_dims(&v) == target_size => {
+            Some(ReadyVcam { vcam: v, opening: OpeningFrame::KeepLast, size_changed: None })
+        }
+        Some(v) => {
+            if host.vcam_connected(&v) {
+                size_changed = Some(target_size);
+            }
+            drop(v);
+            None
+        }
+        None => None,
+    };
+    match reused {
+        Some(ready) => Ok(ready),
+        None => host.create_vcam(target_size.0, target_size.1, target_fps).map(|vcam| ReadyVcam {
+            vcam,
+            opening: OpeningFrame::Black,
+            size_changed,
+        }),
+    }
 }
 
 fn run_rebuild<H: RebuildHost>(
     state: &Mutex<State>,
     mut st: MutexGuard<'_, State>,
     can_start: bool,
+    opening_slate: bool,
     host: &mut H,
 ) {
     st.generation += 1;
     let old = st.pipeline.take();
     let had_camera = std::mem::take(&mut st.pipeline_camera);
     let camera_on = st.camera_on;
+    let standby = st.standby && camera_on && !st.mic_on;
+    st.standby = standby;
     let target_size = (st.settings.vcam_width, st.settings.vcam_height);
     let target_fps = st.settings.fps;
     drop(st);
@@ -2405,6 +2715,15 @@ fn run_rebuild<H: RebuildHost>(
         vcam = host.take_parked();
     }
     let prepared = if !wanted {
+        if vcam.is_none()
+            && let Some(parked) = host.take_parked()
+        {
+            if host.is_persistent(&parked) {
+                vcam = Some(parked);
+            } else {
+                drop(parked);
+            }
+        }
         match vcam {
             Some(v) if host.is_persistent(&v) => {
                 let target = (target_size.0, target_size.1, target_fps);
@@ -2420,42 +2739,27 @@ fn run_rebuild<H: RebuildHost>(
             other => drop(other),
         }
         PreparedVcam::None
+    } else if standby {
+        match prepare_vcam(host, vcam, target_size, target_fps) {
+            Ok(ready) => {
+                host.park_standby(ready.vcam);
+                PreparedVcam::Standby { size_changed: ready.size_changed }
+            }
+            Err(message) => PreparedVcam::Failed(message),
+        }
     } else {
-        let mut size_changed = None;
-        let reused = match vcam {
-            Some(mut v) if host.is_persistent(&v) => {
-                let target = (target_size.0, target_size.1, target_fps);
-                if host.vcam_advertised_mode(&v) == Some(target) || host.vcam_connected(&v) {
-                    let size_changed = host.retarget(&mut v, target.0, target.1, target.2);
-                    Some(PreparedVcam::Retargeted { vcam: v, size_changed })
-                } else {
-                    drop(v);
-                    None
-                }
-            }
-            Some(v) if host.vcam_dims(&v) == target_size => Some(PreparedVcam::Reused(v)),
-            Some(v) => {
-                if host.vcam_connected(&v) {
-                    size_changed = Some(target_size);
-                }
-                drop(v);
-                None
-            }
-            None => None,
-        };
-        match reused {
-            Some(prepared) => prepared,
-            None => match host.create_vcam(target_size.0, target_size.1, target_fps) {
-                Ok(vcam) => PreparedVcam::Created { vcam, size_changed },
-                Err(message) => PreparedVcam::Failed(message),
-            },
+        match prepare_vcam(host, vcam, target_size, target_fps) {
+            Ok(ready) => PreparedVcam::Ready(ready),
+            Err(message) => PreparedVcam::Failed(message),
         }
     };
 
     let mut st = state.lock().unwrap();
-    let (vcam, keep_last_frame) = apply_prepared_vcam(&mut st, prepared);
+    let (vcam, opening_frame) = apply_prepared_vcam(&mut st, prepared, opening_slate);
     if !st.camera_on {
         st.video_paused = false;
+    }
+    if !st.camera_on || st.standby {
         st.running_camera = None;
         st.zoom = 1.0;
         st.zoom_sent = None;
@@ -2468,7 +2772,7 @@ fn run_rebuild<H: RebuildHost>(
     st.lag_ms = None;
     host.mark_audio_gap();
     if st.wants_stream() {
-        host.start(&mut st, vcam, keep_last_frame);
+        host.start(&mut st, vcam, opening_frame);
     } else {
         st.status = None;
         st.last_stream_serial = None;
@@ -2512,11 +2816,25 @@ impl State {
     }
 
     fn wants_stream(&self) -> bool {
-        self.camera_on || self.mic_on
+        (self.camera_on && !self.standby) || self.mic_on
+    }
+
+    /// On-demand standby runs only on platforms that report camera consumers, when opted in, while
+    /// the camera is armed and the phone microphone is off.
+    fn on_demand_active(&self) -> bool {
+        vcam::supports_on_demand() && self.settings.on_demand && self.camera_on && !self.mic_on
+    }
+
+    fn has_vcam_consumer(&self) -> bool {
+        if self.standby {
+            self.parked_vcam.as_ref().is_some_and(VirtualCamera::is_connected)
+        } else {
+            self.pipeline.as_ref().is_some_and(Pipeline::is_vcam_connected)
+        }
     }
 
     fn camera_pipeline(&self) -> Option<&Pipeline> {
-        self.pipeline.as_ref().filter(|_| self.camera_on)
+        self.pipeline.as_ref().filter(|_| self.camera_on && !self.standby)
     }
 
     fn selected_mic(&self) -> Option<&MicDevice> {
@@ -2929,10 +3247,11 @@ fn apply_wifi_forget(st: &mut State, forgotten: &mut Forgotten, id: &str) -> (Ve
             (None, _) => !st.devices.iter().any(|d| d.serial == id && d.is_ready()),
             _ => false,
         };
+        let armed = st.camera_on || st.mic_on;
         let stop_stream = if same_last_stream {
-            should_stop_on_forget(st.wants_stream(), picked, st.status.as_ref(), st.last_stream_serial.as_deref(), &serials)
+            should_stop_on_forget(armed, picked, st.status.as_ref(), st.last_stream_serial.as_deref(), &serials)
         } else {
-            st.wants_stream() && picked
+            armed && picked
         };
         return (Vec::new(), stop_stream);
     }
@@ -2948,7 +3267,7 @@ fn apply_wifi_forget(st: &mut State, forgotten: &mut Forgotten, id: &str) -> (Ve
     st.plain_switch_grace.retain(|s, _| !matches_forgotten(s, &serials));
     st.settings.forget_wifi_phone(id);
     let picked = clear_forgotten_pick(&mut st.settings, &serials);
-    let stop_stream = should_stop_on_forget(st.wants_stream(), picked, st.status.as_ref(), st.last_stream_serial.as_deref(), &serials);
+    let stop_stream = should_stop_on_forget(st.camera_on || st.mic_on, picked, st.status.as_ref(), st.last_stream_serial.as_deref(), &serials);
     let listed: Vec<String> = st.devices.iter().filter(|d| serials.contains(&d.serial)).map(|d| d.serial.clone()).collect();
     forgotten.ids.insert(id.to_string());
     forgotten.serials.extend(serials);
@@ -3570,6 +3889,8 @@ pub(super) mod tests {
         Snapshot {
             settings: Settings::default(),
             camera_on: false,
+            standby: false,
+            on_demand_supported: vcam::supports_on_demand(),
             video_paused: false,
             preview_generation: 0,
             mic_on: false,
@@ -3976,6 +4297,7 @@ pub(super) mod tests {
         State {
             settings,
             camera_on: false,
+            standby: false,
             video_paused: false,
             mic_on: false,
             vmic: None,
@@ -4644,7 +4966,7 @@ pub(super) mod tests {
             old_dropped: Option<Rc<RefCell<bool>>>,
             create_result: Option<Result<(), String>>,
             published: Vec<Option<Notice>>,
-            started: Option<(Option<(u32, u32)>, bool)>,
+            started: Option<(Option<(u32, u32)>, OpeningFrame)>,
             started_paused: Option<bool>,
             preview_cleared: bool,
         }
@@ -4675,8 +4997,8 @@ pub(super) mod tests {
                 self.preview_cleared = true;
             }
             fn mark_audio_gap(&mut self) {}
-            fn start(&mut self, st: &mut State, vcam: Option<FakeVcam>, keep_last_frame: bool) {
-                self.started = Some((vcam.map(|v| v.size), keep_last_frame));
+            fn start(&mut self, st: &mut State, vcam: Option<FakeVcam>, opening_frame: OpeningFrame) {
+                self.started = Some((vcam.map(|v| v.size), opening_frame));
                 self.started_paused = Some(st.video_paused);
             }
             fn publish(&mut self, st: &mut State) {
@@ -4702,8 +5024,8 @@ pub(super) mod tests {
             started_paused: None,
             preview_cleared: false,
         };
-        run_rebuild(&state, state.lock().unwrap(), true, &mut host);
-        assert_eq!(host.started, Some((Some((1080, 1920)), false)));
+        run_rebuild(&state, state.lock().unwrap(), true, false, &mut host);
+        assert_eq!(host.started, Some((Some((1080, 1920)), OpeningFrame::Black)));
         assert!(!host.preview_cleared);
         assert_eq!(host.published, vec![Some(Notice::SizeChanged { width: 1080, height: 1920 })]);
         assert!(state.lock().unwrap().camera_on);
@@ -4724,7 +5046,7 @@ pub(super) mod tests {
             started_paused: None,
             preview_cleared: false,
         };
-        run_rebuild(&state, state.lock().unwrap(), true, &mut host);
+        run_rebuild(&state, state.lock().unwrap(), true, false, &mut host);
         assert!(host.started.is_none());
         assert!(host.preview_cleared);
         assert_eq!(host.published, vec![Some(Notice::StartFailed { message: "camera busy".into() })]);
@@ -4748,8 +5070,8 @@ pub(super) mod tests {
             started_paused: None,
             preview_cleared: false,
         };
-        run_rebuild(&state, state.lock().unwrap(), true, &mut host);
-        assert_eq!(host.started, Some((None, false)));
+        run_rebuild(&state, state.lock().unwrap(), true, false, &mut host);
+        assert_eq!(host.started, Some((None, OpeningFrame::Black)));
         assert_eq!(host.published, vec![Some(Notice::StartFailed { message: "camera busy".into() })]);
         assert!(!state.lock().unwrap().camera_on);
 
@@ -4768,8 +5090,8 @@ pub(super) mod tests {
             started_paused: None,
             preview_cleared: false,
         };
-        run_rebuild(&state, state.lock().unwrap(), true, &mut host);
-        assert_eq!(host.started, Some((Some((1920, 1080)), true)));
+        run_rebuild(&state, state.lock().unwrap(), true, false, &mut host);
+        assert_eq!(host.started, Some((Some((1920, 1080)), OpeningFrame::KeepLast)));
         assert!(!host.preview_cleared);
         assert_eq!(host.published, vec![Some(Notice::LensHidden { id: "4".into() })]);
     }
@@ -4850,7 +5172,7 @@ pub(super) mod tests {
             }
             fn clear_preview(&mut self) {}
             fn mark_audio_gap(&mut self) {}
-            fn start(&mut self, st: &mut State, _vcam: Option<()>, _keep_last_frame: bool) {
+            fn start(&mut self, st: &mut State, _vcam: Option<()>, _opening_frame: OpeningFrame) {
                 self.0 = Some(st.camera_on && st.video_paused);
             }
             fn publish(&mut self, _st: &mut State) {}
@@ -4860,7 +5182,7 @@ pub(super) mod tests {
             (st.camera_on, st.mic_on, st.video_paused) = (camera_on, mic_on, paused);
             let state = Mutex::new(st);
             let mut host = Host(None);
-            run_rebuild(&state, state.lock().unwrap(), true, &mut host);
+            run_rebuild(&state, state.lock().unwrap(), true, false, &mut host);
             let paused = state.lock().unwrap().video_paused;
             (paused, host.0)
         };
@@ -4952,7 +5274,9 @@ pub(super) mod tests {
         parked: Option<PersistentCam>,
         running: Option<PersistentCam>,
         started: Vec<Option<u32>>,
+        started_opening: Vec<OpeningFrame>,
         retargets: Vec<(u32, u32, u32)>,
+        standby_parks: u32,
     }
 
     impl RebuildHost for PersistentHost {
@@ -4972,8 +5296,9 @@ pub(super) mod tests {
         }
         fn clear_preview(&mut self) {}
         fn mark_audio_gap(&mut self) {}
-        fn start(&mut self, _st: &mut State, vcam: Option<PersistentCam>, _keep_last_frame: bool) {
+        fn start(&mut self, _st: &mut State, vcam: Option<PersistentCam>, opening_frame: OpeningFrame) {
             self.started.push(vcam.as_ref().map(|v| v.id));
+            self.started_opening.push(opening_frame);
             self.running = vcam;
         }
         fn publish(&mut self, _st: &mut State) {}
@@ -4995,13 +5320,17 @@ pub(super) mod tests {
             vcam.parks += 1;
             self.parked = Some(vcam);
         }
+        fn park_standby(&mut self, vcam: PersistentCam) {
+            self.standby_parks += 1;
+            self.park(vcam);
+        }
     }
 
     #[test]
     fn persistent_camera_is_created_once_and_reused_for_same_mode_sessions() {
         let rebuild = |state: &Mutex<State>, host: &mut PersistentHost, camera_on: bool| {
             state.lock().unwrap().camera_on = camera_on;
-            run_rebuild(state, state.lock().unwrap(), true, host);
+            run_rebuild(state, state.lock().unwrap(), true, false, host);
         };
         let state = Mutex::new(test_state(Settings::default()));
         let mut host = PersistentHost::default();
@@ -5039,7 +5368,7 @@ pub(super) mod tests {
         let state = Mutex::new(test_state(Settings::default()));
         state.lock().unwrap().camera_on = true;
         let mut host = PersistentHost::default();
-        run_rebuild(&state, state.lock().unwrap(), true, &mut host);
+        run_rebuild(&state, state.lock().unwrap(), true, false, &mut host);
         assert_eq!((host.created, host.started), (1, vec![Some(1)]));
     }
 
@@ -5048,7 +5377,7 @@ pub(super) mod tests {
         let state = Mutex::new(test_state(Settings::default()));
         state.lock().unwrap().camera_on = true;
         let mut host = PersistentHost::default();
-        run_rebuild(&state, state.lock().unwrap(), true, &mut host);
+        run_rebuild(&state, state.lock().unwrap(), true, false, &mut host);
         assert_eq!(host.created, 1);
 
         // Idle fps change: no consumer is connected, so recreate to refresh Frame Server's cache.
@@ -5059,7 +5388,7 @@ pub(super) mod tests {
             st.settings.fps = 60;
             st.notice = None;
         }
-        run_rebuild(&state, state.lock().unwrap(), true, &mut host);
+        run_rebuild(&state, state.lock().unwrap(), true, false, &mut host);
         assert_eq!(host.created, 2);
         assert_eq!(host.running.as_ref().map(|v| v.advertised), Some((1920, 1080, 60)));
         assert!(state.lock().unwrap().notice.is_none());
@@ -5074,7 +5403,7 @@ pub(super) mod tests {
             st.settings.fps = 30;
             st.notice = None;
         }
-        run_rebuild(&state, state.lock().unwrap(), true, &mut host);
+        run_rebuild(&state, state.lock().unwrap(), true, false, &mut host);
         assert_eq!(host.created, 2);
         assert_eq!(host.running.as_ref().map(|v| v.id), Some(2));
         assert_eq!(state.lock().unwrap().notice, Some(Notice::SizeChanged { width: 1080, height: 1920 }));
@@ -5083,7 +5412,7 @@ pub(super) mod tests {
         // Once the consumer disconnects and the camera parks, the stale advertised mode refreshes.
         host.running.as_mut().unwrap().active = None;
         state.lock().unwrap().camera_on = false;
-        run_rebuild(&state, state.lock().unwrap(), true, &mut host);
+        run_rebuild(&state, state.lock().unwrap(), true, false, &mut host);
         assert_eq!(host.created, 3);
         assert_eq!(host.parked.as_ref().map(|v| (v.id, v.advertised)), Some((3, (1080, 1920, 30))));
     }
@@ -5214,5 +5543,210 @@ pub(super) mod tests {
             assert!(run_win11_switch(state, &mut host, true).is_err());
             assert!(host.steps.is_empty());
         }
+    }
+
+    #[test]
+    fn on_demand_gate_filters_brief_probes_wakes_on_two_reads_and_applies_stop_grace() {
+        let mut gate = OnDemandGate::default();
+        let t0 = Instant::now();
+        let ms = |n| t0 + Duration::from_millis(n);
+
+        // Single enumeration probe (< 200 ms) must not wake standby.
+        assert_eq!(gate.step(true, false, true, ms(0)), DemandAction::None);
+        assert_eq!(gate.step(true, false, true, ms(20)), DemandAction::None); // spurious wakeup too close
+        assert_eq!(gate.step(true, false, false, ms(100)), DemandAction::None);
+
+        // Two consecutive 100 ms connected reads wake standby.
+        assert_eq!(gate.step(true, false, true, ms(200)), DemandAction::None);
+        assert_eq!(gate.step(true, false, true, ms(300)), DemandAction::Wake);
+        gate.reset();
+
+        // While streaming, disconnect starts the 1 s grace delay; a consumer reconnecting resets it.
+        assert_eq!(gate.step(false, false, false, ms(400)), DemandAction::None);
+        assert_eq!(gate.step(false, false, false, ms(1200)), DemandAction::None);
+        assert_eq!(gate.step(false, false, true, ms(1300)), DemandAction::None);
+        assert_eq!(gate.step(false, false, false, ms(1400)), DemandAction::None);
+        assert_eq!(gate.step(false, false, false, ms(2300)), DemandAction::None);
+        assert_eq!(gate.step(false, false, false, ms(2400)), DemandAction::EnterStandby);
+    }
+
+    #[test]
+    fn on_demand_gate_treats_visible_preview_window_as_immediate_consumer_with_stop_grace() {
+        let mut gate = OnDemandGate::default();
+        let t0 = Instant::now();
+        let ms = |n| t0 + Duration::from_millis(n);
+
+        // Opening the preview window wakes standby immediately without waiting for two polls.
+        assert_eq!(gate.step(true, true, false, ms(0)), DemandAction::Wake);
+        gate.reset();
+
+        // Staying visible keeps the stream alive even with no external app connected.
+        assert_eq!(gate.step(false, true, false, ms(500)), DemandAction::None);
+        assert_eq!(gate.step(false, true, false, ms(5000)), DemandAction::None);
+
+        // Closing/minimizing to tray applies the same 1 s stop delay.
+        assert_eq!(gate.step(false, false, false, ms(5100)), DemandAction::None);
+        assert_eq!(gate.step(false, false, false, ms(6000)), DemandAction::None);
+        assert_eq!(gate.step(false, false, false, ms(6100)), DemandAction::EnterStandby);
+    }
+
+    #[test]
+    fn rebuild_supports_directshow_standby_wake_with_slate_and_drop_on_camera_off() {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        #[derive(Debug)]
+        struct DshowCam {
+            id: u32,
+            size: (u32, u32),
+            dropped: Rc<RefCell<u32>>,
+        }
+        impl Drop for DshowCam {
+            fn drop(&mut self) {
+                *self.dropped.borrow_mut() += 1;
+            }
+        }
+        #[derive(Default)]
+        struct DshowHost {
+            created: u32,
+            dropped: Rc<RefCell<u32>>,
+            parked: Option<DshowCam>,
+            running: Option<DshowCam>,
+            standby_parks: u32,
+            started: Vec<(Option<u32>, OpeningFrame, bool)>,
+            preview_clears: u32,
+        }
+        impl RebuildHost for DshowHost {
+            type Vcam = DshowCam;
+            fn stop_old(&mut self, _old: Option<Pipeline>) -> Option<DshowCam> {
+                self.running.take()
+            }
+            fn vcam_dims(&self, vcam: &DshowCam) -> (u32, u32) {
+                vcam.size
+            }
+            fn vcam_connected(&self, _vcam: &DshowCam) -> bool {
+                false
+            }
+            fn create_vcam(&mut self, w: u32, h: u32, _fps: u32) -> Result<DshowCam, String> {
+                self.created += 1;
+                Ok(DshowCam { id: self.created, size: (w, h), dropped: self.dropped.clone() })
+            }
+            fn clear_preview(&mut self) {
+                self.preview_clears += 1;
+            }
+            fn mark_audio_gap(&mut self) {}
+            fn start(&mut self, st: &mut State, vcam: Option<DshowCam>, opening_frame: OpeningFrame) {
+                let paused = st.camera_on && !st.standby && st.video_paused;
+                self.started.push((vcam.as_ref().map(|v| v.id), opening_frame, paused));
+                self.running = vcam;
+            }
+            fn publish(&mut self, _st: &mut State) {}
+            fn take_parked(&mut self) -> Option<DshowCam> {
+                self.parked.take()
+            }
+            fn park_standby(&mut self, vcam: DshowCam) {
+                self.standby_parks += 1;
+                self.parked = Some(vcam);
+            }
+        }
+
+        let settings = Settings { on_demand: true, ..Settings::default() };
+        let state = Mutex::new(test_state(settings));
+        let mut host = DshowHost::default();
+
+        // Arming in standby creates the DirectShow camera once and parks it without starting a pipeline.
+        {
+            let mut st = state.lock().unwrap();
+            st.camera_on = true;
+            st.standby = true;
+        }
+        run_rebuild(&state, state.lock().unwrap(), true, false, &mut host);
+        assert_eq!((host.created, host.standby_parks, host.started.len()), (1, 1, 0));
+        assert!(host.parked.is_some());
+        assert_eq!(*host.dropped.borrow(), 0);
+
+        // Waking reuses the exact parked camera and opens with OpeningFrame::Slate.
+        state.lock().unwrap().standby = false;
+        run_rebuild(&state, state.lock().unwrap(), true, true, &mut host);
+        assert_eq!(host.created, 1);
+        assert!(host.parked.is_none());
+        assert_eq!(host.started, vec![(Some(1), OpeningFrame::Slate, false)]);
+
+        // Returning to standby stops the pipeline, preserves video_paused, and parks the same camera again.
+        {
+            let mut st = state.lock().unwrap();
+            st.standby = true;
+            st.video_paused = true;
+        }
+        run_rebuild(&state, state.lock().unwrap(), true, false, &mut host);
+        assert_eq!((host.created, host.standby_parks, host.running.is_none()), (1, 2, true));
+        assert!(state.lock().unwrap().video_paused, "standby must not silently clear a user video pause");
+        assert!(host.parked.is_some());
+
+        // Waking into the next app keeps video_paused so the new app never receives live frames.
+        state.lock().unwrap().standby = false;
+        run_rebuild(&state, state.lock().unwrap(), true, true, &mut host);
+        assert_eq!(host.started.last(), Some(&(Some(1), OpeningFrame::Slate, true)));
+
+        // Re-entering standby and turning the camera off clears video_paused and drops the DirectShow camera.
+        state.lock().unwrap().standby = true;
+        run_rebuild(&state, state.lock().unwrap(), true, false, &mut host);
+        assert!(state.lock().unwrap().video_paused);
+        {
+            let mut st = state.lock().unwrap();
+            st.camera_on = false;
+            st.standby = false;
+        }
+        run_rebuild(&state, state.lock().unwrap(), true, false, &mut host);
+        assert!(!state.lock().unwrap().video_paused);
+        assert!(host.parked.is_none());
+        assert_eq!(*host.dropped.borrow(), 1);
+    }
+
+    #[test]
+    fn rebuild_supports_persistent_mf_standby_and_wakes_with_slate_and_negotiated_resize() {
+        let settings = Settings { on_demand: true, ..Settings::default() };
+        let state = Mutex::new(test_state(settings));
+        let mut host = PersistentHost::default();
+
+        // App startup parks the MF camera once.
+        park_new_camera(&mut host, (1920, 1080), 30).unwrap();
+        assert_eq!(host.created, 1);
+
+        // Arming in standby keeps the existing parked MF camera without starting a pipeline.
+        {
+            let mut st = state.lock().unwrap();
+            st.camera_on = true;
+            st.standby = true;
+        }
+        run_rebuild(&state, state.lock().unwrap(), true, false, &mut host);
+        assert_eq!((host.created, host.standby_parks, host.started.len()), (1, 1, 0));
+        assert!(host.parked.is_some());
+
+        // Consumer opens at negotiated 1280x720 while parked; waking reuses the camera with Slate.
+        host.parked.as_mut().unwrap().active = Some((1280, 720));
+        state.lock().unwrap().standby = false;
+        run_rebuild(&state, state.lock().unwrap(), true, true, &mut host);
+        assert_eq!(host.created, 1);
+        assert_eq!(host.started, vec![Some(1)]);
+        assert_eq!(host.started_opening, vec![OpeningFrame::Slate]);
+
+        // Consumer closes and on-demand returns to standby: same MF camera stays parked.
+        host.running.as_mut().unwrap().active = None;
+        state.lock().unwrap().standby = true;
+        run_rebuild(&state, state.lock().unwrap(), true, false, &mut host);
+        assert_eq!((host.created, host.standby_parks), (1, 2));
+        assert!(host.parked.is_some() && host.running.is_none());
+
+        // Enabling phone microphone forces standby off and starts streaming immediately.
+        {
+            let mut st = state.lock().unwrap();
+            st.mic_on = true;
+            st.standby = true; // run_rebuild itself enforces !standby while mic_on
+        }
+        run_rebuild(&state, state.lock().unwrap(), true, true, &mut host);
+        assert!(!state.lock().unwrap().standby);
+        assert_eq!(host.started.len(), 2);
+        assert_eq!(host.started_opening.last(), Some(&OpeningFrame::Slate));
     }
 }

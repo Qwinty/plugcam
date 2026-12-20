@@ -274,6 +274,8 @@ impl VirtualCamera {
 
     pub fn park(&self) {}
 
+    pub fn park_standby(&self) {}
+
     pub fn advertised_mode(&self) -> Option<(u32, u32, u32)> {
         None
     }
@@ -297,6 +299,12 @@ pub enum CameraMode {
 
 pub fn mode() -> CameraMode {
     CameraMode::DirectShow
+}
+
+/// Linux `v4l2loopback` currently stubs `is_connected() -> true`, so on-demand standby stays
+/// hidden and disabled here until reliable consumer detection exists.
+pub fn supports_on_demand() -> bool {
+    false
 }
 
 pub fn is_win11() -> bool {

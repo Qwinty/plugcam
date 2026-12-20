@@ -214,8 +214,9 @@
           style:--frame-ratio={snap.settings.vcamWidth / snap.settings.vcamHeight}>
           <Preview
             cameraOn={snap.cameraOn}
-            streaming={snap.cameraOn && snap.status?.kind === "streaming"}
-            paused={snap.cameraOn && snap.videoPaused}
+            standby={snap.cameraOn && snap.standby}
+            streaming={snap.cameraOn && !snap.standby && snap.status?.kind === "streaming"}
+            paused={snap.cameraOn && !snap.standby && snap.videoPaused}
             previewGeneration={snap.previewGeneration}
             live={snap.fps > 0 ? t("live.fps", { fps: Math.round(snap.fps) }) : t("live")}
             {lag}

@@ -97,6 +97,9 @@ pub struct Settings {
     pub launch_at_login: bool,
     pub close_to_tray: bool,
     pub auto_start_camera: bool,
+    /// Windows only: park the virtual camera and stop the phone stream while no app or preview
+    /// window uses it (disabled while the phone microphone is active).
+    pub on_demand: bool,
     #[serde(default)]
     pub mic_enabled: bool,
     #[serde(default)]
@@ -194,6 +197,7 @@ impl Default for Settings {
             launch_at_login: false,
             close_to_tray: true,
             auto_start_camera: false,
+            on_demand: false,
             mic_enabled: false,
             mic_device: None,
             mic_gain: default_mic_gain(),
@@ -659,5 +663,17 @@ mod tests {
         let s = load(r#"{"quality": "standard", "fps": 45}"#);
         assert_eq!((s.fps, s.vcam_height), (30, 1080));
         assert!(!serde_json::to_string(&s).unwrap().contains("quality"));
+    }
+
+    #[test]
+    fn on_demand_defaults_off_and_round_trips_as_camel_case() {
+        assert!(!Settings::default().on_demand);
+        let legacy: Settings = serde_json::from_str(r#"{"autoStartCamera": true}"#).unwrap();
+        assert!(!legacy.on_demand);
+        let enabled = Settings { on_demand: true, ..Settings::default() };
+        let json = serde_json::to_value(&enabled).unwrap();
+        assert_eq!(json["onDemand"], true);
+        let loaded: Settings = serde_json::from_value(json).unwrap();
+        assert!(loaded.on_demand);
     }
 }

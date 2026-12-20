@@ -30,6 +30,7 @@ export interface Settings {
   launchAtLogin: boolean;
   closeToTray: boolean;
   autoStartCamera: boolean;
+  onDemand: boolean;
   micEnabled: boolean;
   micDevice: string | null;
   micGain: number;
@@ -219,6 +220,10 @@ export interface Win11CameraState {
 export interface Snapshot {
   settings: Settings;
   cameraOn: boolean;
+  /** On-demand mode has parked the virtual camera while no app or preview window uses it. */
+  standby: boolean;
+  /** This platform can detect camera consumers, so Settings offers on-demand streaming. */
+  onDemandSupported: boolean;
   /** The camera stays on but apps see a neutral slate instead of the picture; the microphone is untouched. */
   videoPaused: boolean;
   /** Monotonic preview generation; bumps on every preview clear so delayed pre-pause JPEGs are dropped. */

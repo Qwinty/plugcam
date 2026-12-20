@@ -38,6 +38,12 @@ export const SCREENS = [
     scroll: "aside .section:has(#set-win11)" },
   { name: "settings-video-win11-portable", fixture: "win11Portable", ready: "#set-win11:disabled:not(:checked)",
     scroll: "aside .section:has(#set-win11)" },
+  { name: "settings-on-demand", fixture: "onDemandOn", ready: "#set-on-demand:checked",
+    scroll: "aside .section:has(#set-on-demand)" },
+  { name: "settings-on-demand-mic", fixture: "onDemandMic", ready: "#set-on-demand:checked",
+    scroll: "aside .section:has(#set-on-demand)" },
+  { name: "settings-on-demand-linux", fixture: "onDemandLinux", ready: "aside .panel:not(:has(#set-on-demand))",
+    scroll: "aside .section:has(input[role='switch'])" },
   { name: "phones-lazy", fixture: "base", click: ["aside header .icon-btn", "aside header .phone"],
     ready: ['[data-testid="show-qr"]', "aside .panel:not(:has(.qr svg))"], scroll: "aside .section:has(.seg)" },
   { name: "phones-qr", click: '[data-testid="show-qr"]', ready: ".qr svg", scroll: "aside .section:has(.seg)",
@@ -57,6 +63,7 @@ export const SCREENS = [
   { name: "video-paused", fixture: "videoPaused", ready: [".stage .paused", ".stage .pause-btn.paused"] },
   { name: "video-paused-mic", fixture: "videoPausedMic", ready: [".stage .paused .orb", ".stage .pause-btn.paused"] },
   { name: "camera-waiting", fixture: "cameraWaiting", ready: ".stage:not(:has(.pause-btn)) .empty" },
+  { name: "camera-standby", fixture: "cameraStandby", ready: ".stage:not(:has(.pause-btn)) .empty" },
   { name: "slowmo-link", fixture: "cameraOff", click: ['[data-testid="format-toggle"]', ".hint-action .wifi-link"], ready: "#set-high-speed", reveal: true },
   { name: "phones-useOther", click: "aside header .icon-btn", afterClickFixture: "pickAway", ready: ".status-actions .wifi-link" },
   { name: "main-pick-usb", fixture: "usbChoice", ready: '.status-actions [data-testid="use-device"]' },
@@ -88,10 +95,12 @@ export function createSnapshot(language, version) {
       mirror: false, rotation: 0, color: { brightness: 12, contrast: 4, saturation: -6, warmth: 0 },
       crop: { left: 13, right: 12, top: 10, bottom: 23 }, cropAspect: "free",
       bitrateMbps: 12, vcamWidth: 1920, vcamHeight: 1080, launchAtLogin: false, closeToTray: true, codec: "h264",
-      autoStartCamera: false, micEnabled: false, micDevice: null, micGain: 100, micSource: "auto",
+      autoStartCamera: false, onDemand: false, micEnabled: false, micDevice: null, micGain: 100, micSource: "auto",
       language: null, checkUpdates: true, lastSeenVersion: version,
       phone: null, phoneName: null, detailedLog: false,
     },
+    standby: false,
+    onDemandSupported: true,
     videoPaused: false,
     previewGeneration: 0,
     micOn: false, mic: { supported: false, status: { kind: "unsupported" }, device: null, devices: [], backend: null, install: { kind: "idle" } },
@@ -165,6 +174,31 @@ export const FIXTURES = {
    */
   win11Portable(base) {
     return { ...base, portable: true, win11Camera: { on: false, switching: false, blocked: "portable", error: null } };
+  },
+  /**
+   * Windows with on-demand streaming enabled in Settings.
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  onDemandOn(base) {
+    return { ...base, onDemandSupported: true, settings: { ...base.settings, onDemand: true } };
+  },
+  /**
+   * Windows with on-demand enabled while the phone microphone is active.
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  onDemandMic(base) {
+    const micBase = FIXTURES.settingsMic(base);
+    return { ...micBase, onDemandSupported: true, settings: { ...micBase.settings, onDemand: true } };
+  },
+  /**
+   * Linux hides the on-demand toggle.
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  onDemandLinux(base) {
+    return { ...base, os: "linux", onDemandSupported: false };
   },
   /**
    * Windows camera privacy blocks the Windows 11 camera.
@@ -259,6 +293,21 @@ export const FIXTURES = {
    */
   cameraWaiting(base) {
     return { ...base, cameraOn: true, previewGeneration: 1, status: { kind: "connecting", serial: device.serial } };
+  },
+  /**
+   * Camera armed in on-demand standby: waiting for an app or window to wake the phone stream.
+   * @param {import("../app/src/lib/api.ts").Snapshot} base
+   * @returns {import("../app/src/lib/api.ts").Snapshot}
+   */
+  cameraStandby(base) {
+    return {
+      ...base,
+      cameraOn: true,
+      standby: true,
+      previewGeneration: 1,
+      status: null,
+      settings: { ...base.settings, onDemand: true },
+    };
   },
   /**
    * A Samsung phone plugged in with USB debugging still off: adb lists nothing yet.

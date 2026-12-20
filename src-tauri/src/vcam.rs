@@ -78,6 +78,12 @@ pub fn locate() -> Result<std::path::PathBuf, VcamError> {
     crate::resources::vcam_dll().ok_or_else(|| VcamError::NotFound("plugcam_cam.dll not found".into()))
 }
 
+/// Both Windows virtual cameras (DirectShow and Windows 11 Media Foundation) report whether an
+/// app is reading them, so on-demand streaming works here.
+pub fn supports_on_demand() -> bool {
+    true
+}
+
 /// Path of the registered camera DLL of the current mode, if the camera is installed.
 pub fn installed() -> Option<String> {
     installed_for(mode(), vcam_mf::mf_registered_path, crate::platform::vcam_registered_path)
@@ -214,6 +220,23 @@ impl VirtualCamera {
     pub fn park(&self) {
         if let Backend::Mf(c) = &self.backend {
             c.park();
+        }
+    }
+
+    /// Parks the camera for on-demand standby: the Windows 11 camera stays black without touching
+    /// demand-zero slot pages, while DirectShow holds a neutral slate frame so opening apps get
+    /// a valid frame immediately while the phone stream wakes.
+    pub fn park_standby(&self) {
+        match &self.backend {
+            Backend::Mf(c) => c.park(),
+            Backend::DirectShow(_) => {
+                let slate = crate::frame::slate(crate::frame::FrameShape {
+                    width: self.width(),
+                    height: self.height(),
+                    format: self.format(),
+                });
+                self.send_frame(&slate);
+            }
         }
     }
 
@@ -595,6 +618,99 @@ mod tests {
 
             let _ = mc_stop(control);
             drop(portrait2);
+            release(control);
+            release(null_renderer);
+            release(graph);
+            release(softcam);
+            drop(null_unk);
+            drop(graph_unk);
+            drop(softcam_unk);
+            drop(factory);
+            drop(lib);
+            if com_hr.is_ok() {
+                CoUninitialize();
+            }
+        }
+    }
+
+    #[test]
+    fn directshow_standby_slate_detects_connect_and_disconnect_without_waking_on_enumeration() {
+        let _guard = SHARED_CAMERA_LOCK.lock().unwrap();
+        let dll = test_dll().expect("plugcam_cam.dll must be built or staged for vcam tests");
+        let camera = VirtualCamera::create(&dll, 1280, 720).expect("create DirectShow camera");
+        camera.park_standby();
+        assert!(!camera.is_connected(), "freshly parked camera has no consumer");
+
+        unsafe {
+            let com_hr = CoInitializeEx(None, COINIT_MULTITHREADED);
+            let lib = Library::new(&dll).expect("load plugcam_cam.dll");
+            let get_class_object = *lib
+                .get::<DllGetClassObject>(b"DllGetClassObject\0")
+                .expect("DllGetClassObject export");
+            let mut factory_ptr = std::ptr::null_mut();
+            let hr = get_class_object(&CLSID_PLUGCAM_CAMERA, &IClassFactory::IID, &mut factory_ptr);
+            assert!(hr.is_ok() && !factory_ptr.is_null(), "DllGetClassObject failed: {hr:?}");
+            let factory = IClassFactory::from_raw(factory_ptr);
+            let softcam_unk: IUnknown = factory.CreateInstance(None).expect("create Softcam filter");
+            let softcam = qi(softcam_unk.as_raw(), &IID_IBASE_FILTER);
+
+            // Enumerating / reading media format alone must never flip is_connected().
+            assert_eq!(stream_config_size(softcam), (1280, 720));
+            std::thread::sleep(Duration::from_millis(250));
+            assert!(!camera.is_connected(), "enumeration/GetFormat must not report a connected consumer");
+
+            // Build a running DirectShow graph against the parked camera without sending any more frames.
+            let graph_unk: IUnknown = CoCreateInstance(&CLSID_FILTER_GRAPH_NO_THREAD, None, CLSCTX_INPROC_SERVER)
+                .expect("create FilterGraphNoThread");
+            let null_unk: IUnknown = CoCreateInstance(&CLSID_NULL_RENDERER, None, CLSCTX_INPROC_SERVER)
+                .expect("create NullRenderer");
+            let graph = qi(graph_unk.as_raw(), &IID_IGRAPH_BUILDER);
+            let null_renderer = qi(null_unk.as_raw(), &IID_IBASE_FILTER);
+
+            let add_filter: unsafe extern "system" fn(*mut c_void, *mut c_void, *const u16) -> HRESULT =
+                std::mem::transmute(vtable_fn(graph, 3));
+            let connect_direct: unsafe extern "system" fn(*mut c_void, *mut c_void, *mut c_void, *const c_void) -> HRESULT =
+                std::mem::transmute(vtable_fn(graph, 12));
+            let name_cam: Vec<u16> = "Plugcam Camera\0".encode_utf16().collect();
+            let name_null: Vec<u16> = "Null Renderer\0".encode_utf16().collect();
+            assert!(add_filter(graph, softcam, name_cam.as_ptr()).is_ok());
+            assert!(add_filter(graph, null_renderer, name_null.as_ptr()).is_ok());
+            let out_pin = first_pin(softcam);
+            let in_pin = first_pin(null_renderer);
+            assert!(connect_direct(graph, out_pin, in_pin, std::ptr::null()).is_ok());
+            release(out_pin);
+            release(in_pin);
+
+            let control = qi(graph, &IID_IMEDIA_CONTROL);
+            let mc_run: unsafe extern "system" fn(*mut c_void) -> HRESULT = std::mem::transmute(vtable_fn(control, 7));
+            let mc_stop: unsafe extern "system" fn(*mut c_void) -> HRESULT = std::mem::transmute(vtable_fn(control, 9));
+
+            // Starting the consumer connects against the parked neutral slate immediately.
+            assert!(mc_run(control).is_ok());
+            let deadline = Instant::now() + Duration::from_secs(2);
+            while !camera.is_connected() && Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(25));
+            }
+            assert!(camera.is_connected(), "running consumer must connect while parked on the neutral slate");
+
+            // Stopping the consumer returns is_connected() to false after the receiver watchdog expires.
+            assert!(mc_stop(control).is_ok());
+            let deadline = Instant::now() + Duration::from_secs(2);
+            while camera.is_connected() && Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(25));
+            }
+            assert!(!camera.is_connected(), "stopping consumer must return is_connected() to false");
+
+            // A second consumer start connects again on the same parked camera.
+            assert!(mc_run(control).is_ok());
+            let deadline = Instant::now() + Duration::from_secs(2);
+            while !camera.is_connected() && Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(25));
+            }
+            assert!(camera.is_connected(), "second consumer open must connect again");
+
+            let _ = mc_stop(control);
+            drop(camera);
             release(control);
             release(null_renderer);
             release(graph);

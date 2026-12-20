@@ -386,6 +386,14 @@
         checked={s.closeToTray}
         onchange={(v) => api.updateSettings({ closeToTray: v })} />
       <Toggle label={t("set.autoStart")} checked={s.autoStartCamera} onchange={(v) => api.updateSettings({ autoStartCamera: v })} />
+      {#if snap.onDemandSupported}
+        <Toggle
+          id="set-on-demand"
+          label={t("set.onDemand")}
+          hint={t(s.onDemand && snap.micOn ? "set.onDemand.micHint" : "set.onDemand.hint")}
+          checked={s.onDemand}
+          onchange={(v) => api.updateSettings({ onDemand: v })} />
+      {/if}
     </div>
   </section>
 

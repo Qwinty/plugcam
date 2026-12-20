@@ -89,6 +89,16 @@ pub struct PipelineMic {
     pub on_audio: Arc<dyn Fn(AudioStatus) + Send + Sync>,
 }
 
+/// What the virtual camera shows when a video pipeline opens, before the phone's first frame
+/// arrives (unless video is paused, which always shows the neutral slate).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum OpeningFrame {
+    #[default]
+    Black,
+    KeepLast,
+    Slate,
+}
+
 pub struct PipelineConfig {
     pub adb: Adb,
     pub server_file: PathBuf,
@@ -102,7 +112,7 @@ pub struct PipelineConfig {
     /// `WIFI_START_BITRATE`).
     pub manual_bitrate: Option<u32>,
     pub mic: Option<PipelineMic>,
-    pub keep_last_frame: bool,
+    pub opening_frame: OpeningFrame,
     /// Shows the neutral slate instead of the picture; can change while streaming.
     pub video_paused: bool,
     pub mirror: bool,
@@ -340,6 +350,11 @@ impl Pipeline {
         *self.shared.stats.lock().unwrap()
     }
 
+    /// True while an external app is reading this pipeline's virtual camera.
+    pub fn is_vcam_connected(&self) -> bool {
+        self.vcam.as_ref().is_some_and(|vcam| vcam.lock().is_connected())
+    }
+
     /// Stops streaming and gives the virtual camera back, so it can be reused for the next
     /// pipeline without disappearing from the apps that have it open.
     pub fn stop(mut self) -> Option<VirtualCamera> {
@@ -378,7 +393,7 @@ fn run(config: PipelineConfig, vcam: Option<&PauseVcam<VirtualCamera>>, shared: 
         }
     };
     let stopped = || shared.stop.load(Ordering::SeqCst);
-    let mut video = vcam.map(|vcam| VideoOutput::new(vcam, shared, config.keep_last_frame));
+    let mut video = vcam.map(|vcam| VideoOutput::new(vcam, shared, config.opening_frame));
     let mut vcam_gate = VcamGate::default();
     if let Some(mic) = &config.mic {
         (mic.on_audio)(AudioStatus::Starting);
@@ -1145,12 +1160,13 @@ fn disconnected_frame(converter: &mut FrameConverter, paused: bool) -> &[u8] {
     if paused { converter.show_slate() } else { converter.dim() }
 }
 
-/// The first frame of a new output: the slate if paused, black unless the last picture stays.
-fn opening_frame(converter: &mut FrameConverter, keep_last_frame: bool, paused: bool) -> Option<&[u8]> {
-    if paused {
+/// The first frame of a new output: the slate if paused or waking from standby, black unless
+/// the last picture stays.
+fn opening_frame(converter: &mut FrameConverter, opening: OpeningFrame, paused: bool) -> Option<&[u8]> {
+    if paused || opening == OpeningFrame::Slate {
         Some(converter.show_slate())
     } else {
-        (!keep_last_frame).then(|| converter.output())
+        (opening == OpeningFrame::Black).then(|| converter.output())
     }
 }
 
@@ -1160,14 +1176,14 @@ struct VideoOutput<'a> {
 }
 
 impl<'a> VideoOutput<'a> {
-    fn new(vcam: &'a PauseVcam<VirtualCamera>, shared: &Shared, keep_last_frame: bool) -> Self {
+    fn new(vcam: &'a PauseVcam<VirtualCamera>, shared: &Shared, opening: OpeningFrame) -> Self {
         let (w, h, format) = {
             let cam = vcam.lock();
             (cam.width(), cam.height(), cam.format())
         };
         let mut converter = FrameConverter::with_format(w, h, format);
         vcam.with_pause_state(&shared.video_paused, |cam, paused| {
-            if let Some(frame) = opening_frame(&mut converter, keep_last_frame, paused) {
+            if let Some(frame) = opening_frame(&mut converter, opening, paused) {
                 cam.send_frame(frame);
             }
         });
@@ -2035,17 +2051,19 @@ mod tests {
         show_colored_picture(&mut converter, w, h);
         assert_eq!(disconnected_frame(&mut converter, true), expected);
 
-        // A new output (rebuild with the camera kept) opens on the slate, whether or not the
-        // last picture is normally kept.
-        for keep_last_frame in [false, true] {
+        // A new output (rebuild with the camera kept) opens on the slate when paused, regardless
+        // of the requested opening frame mode.
+        for opening in [OpeningFrame::Black, OpeningFrame::KeepLast, OpeningFrame::Slate] {
             let mut converter = FrameConverter::new(w, h);
-            let first = opening_frame(&mut converter, keep_last_frame, true).expect("opens on the slate").to_vec();
+            let first = opening_frame(&mut converter, opening, true).expect("opens on the slate").to_vec();
             assert!(is_neutral(&first));
             assert_eq!(first, expected);
         }
         let mut converter = FrameConverter::new(w, h);
-        assert_eq!(opening_frame(&mut converter, false, false), Some(&vec![0u8; (w * h * 3) as usize][..]));
-        assert_eq!(opening_frame(&mut converter, true, false), None);
+        assert_eq!(opening_frame(&mut converter, OpeningFrame::Black, false), Some(&vec![0u8; (w * h * 3) as usize][..]));
+        assert_eq!(opening_frame(&mut converter, OpeningFrame::KeepLast, false), None);
+        let mut converter = FrameConverter::new(w, h);
+        assert_eq!(opening_frame(&mut converter, OpeningFrame::Slate, false), Some(&expected[..]));
     }
 
     #[test]
@@ -2212,9 +2230,10 @@ mod tests {
         let jpeg_of = |bgr: &[u8]| PreviewEncoder::new(960).encode(bgr, w, h).unwrap();
         let is_jpeg = |jpeg: &[u8]| jpeg.starts_with(&[0xFF, 0xD8]) && jpeg.ends_with(&[0xFF, 0xD9]);
 
-        // A new output opens black, or on the slate when paused.
-        assert_eq!(opening_frame(&mut converter, false, false), Some(&black_frame(shape)[..]));
-        assert_eq!(opening_frame(&mut converter, false, true), Some(&expected_slate[..]));
+        // A new output opens black, or on the slate when paused or waking from standby.
+        assert_eq!(opening_frame(&mut converter, OpeningFrame::Black, false), Some(&black_frame(shape)[..]));
+        assert_eq!(opening_frame(&mut converter, OpeningFrame::Black, true), Some(&expected_slate[..]));
+        assert_eq!(opening_frame(&mut converter, OpeningFrame::Slate, false), Some(&expected_slate[..]));
         converter.set_output(shape);
 
         // A live picture reaches the camera as NV12 and the preview as a small BGR picture.

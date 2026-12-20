@@ -16,6 +16,7 @@
   let {
     streaming,
     cameraOn,
+    standby = false,
     paused,
     previewGeneration = 0,
     live,
@@ -33,6 +34,8 @@
   }: {
     streaming: boolean;
     cameraOn: boolean;
+    /** On-demand standby: the virtual camera is parked waiting for an app or this window. */
+    standby?: boolean;
     /** The camera is on but its video is paused: apps and this stage show a neutral slate. */
     paused: boolean;
     /** Monotonic preview generation from the backend; advances on clear so delayed pre-pause JPEGs drop. */
@@ -191,7 +194,11 @@
       </div>
     {:else if !hasFrame}
       <div class="empty">
-        {#if cameraOn}
+        {#if cameraOn && standby}
+          <Video size={32} aria-hidden="true" />
+          <span class="title">{waiting.title}</span>
+          {#if waiting.hint}<span class="hint">{waiting.hint}</span>{/if}
+        {:else if cameraOn}
           <LoaderCircle size={28} class="spin" aria-hidden="true" />
           <span class="title">{waiting.title}</span>
           {#if waiting.hint}<span class="hint">{waiting.hint}</span>{/if}

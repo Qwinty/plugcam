@@ -130,7 +130,10 @@ export function stageCopy(s: Snapshot): StageCopy {
 
   const kind = s.status?.kind;
   let waiting: { title: string; hint: string };
-  if (ready && kind !== "error" && kind !== "noPicture" && kind !== "encoderFailed" && kind !== "reconnecting") {
+  if (s.cameraOn && s.standby) {
+    const info = statusInfo(s);
+    waiting = { title: info.title, hint: info.hint };
+  } else if (ready && kind !== "error" && kind !== "noPicture" && kind !== "encoderFailed" && kind !== "reconnecting") {
     waiting = { title: t("preview.waiting"), hint: "" };
   } else {
     const info = statusInfo(s);
@@ -178,6 +181,10 @@ export function statusInfo(s: Snapshot): StatusInfo {
   if (s.status?.kind === "listening") return { tone: "live", title: t("status.streaming"), hint: t("status.mic.only") };
   if (d.oldAndroid && (s.cameraOn || !s.micOn)) {
     return { tone: "error", title: t("status.oldAndroid", { version: d.oldAndroid }), hint: t("status.oldAndroid.hint") };
+  }
+  if (s.cameraOn && s.standby) {
+    if (s.videoPaused) return { tone: "warn", title: t("video.paused"), hint: t("video.paused.hint") };
+    return { tone: "ok", title: t("status.standby"), hint: t("status.standby.hint") };
   }
   if (!s.cameraOn || !s.status) return { tone: "ok", title: t("status.ready"), hint: "" };
 

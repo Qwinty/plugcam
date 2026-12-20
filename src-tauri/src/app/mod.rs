@@ -102,7 +102,7 @@ fn window_active(window: &Window) -> bool {
 
 fn set_window_active(app: &AppHandle, active: bool) {
     let c = app.state::<Arc<Controller>>();
-    c.preview.set_enabled(active);
+    c.set_preview_active(active);
     if active && c.wizard_open() {
         // Look for a phone's USB maker right away rather than at the next poll.
         c.kick_device_watch();
@@ -152,7 +152,7 @@ pub fn run() {
                 controller.preview.set_uncropped(false);
                 app.state::<MicChannel>().clear(app, &controller);
                 if controller.snapshot().settings.close_to_tray {
-                    controller.preview.set_enabled(false);
+                    controller.set_preview_active(false);
                     controller.set_wizard_open(false);
                 } else {
                     api.prevent_close();
@@ -172,6 +172,7 @@ pub fn run() {
                 *channel = None;
                 controller.preview.set_uncropped(false);
                 controller.preview.release();
+                controller.notify_on_demand();
                 controller.set_wizard_open(false);
                 drop(channel);
                 app.state::<MicChannel>().clear(app, &controller);
@@ -303,7 +304,7 @@ fn start_preview_thread(app: AppHandle, controller: Arc<Controller>) {
                 if ch.send(InvokeResponseBody::Raw(packet)).is_err() {
                     let channel = holder.0.lock().unwrap();
                     if channel.as_ref().is_some_and(|current| current.id() == ch.id()) {
-                        controller.preview.set_enabled(false);
+                        controller.set_preview_active(false);
                     }
                 }
             }
@@ -399,7 +400,7 @@ fn subscribe_preview(channel: Channel<InvokeResponseBody>, holder: State<Preview
     let mut current = holder.0.lock().unwrap();
     c.preview.set_uncropped(false);
     *current = Some(channel);
-    c.preview.set_enabled(true);
+    c.set_preview_active(true);
 }
 
 #[tauri::command]

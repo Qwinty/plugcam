@@ -158,7 +158,7 @@ fn run(args: Args) -> Result<(), String> {
             params: Some(args.camera.clone()),
             manual_bitrate: args.camera.bit_rate,
             mic: None,
-            keep_last_frame: false,
+            opening_frame: Default::default(),
             video_paused: false,
             mirror,
             rotation: 0,

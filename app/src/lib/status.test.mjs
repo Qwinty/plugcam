@@ -39,6 +39,7 @@ function makeSnapshot(overrides = {}) {
       launchAtLogin: false,
       closeToTray: true,
       autoStartCamera: false,
+      onDemand: false,
       micEnabled: false,
       micDevice: null,
       micGain: 100,
@@ -51,6 +52,8 @@ function makeSnapshot(overrides = {}) {
       detailedLog: false,
     },
     cameraOn: false,
+    standby: false,
+    onDemandSupported: true,
     micOn: false,
     mic: {
       supported: true,
@@ -291,4 +294,33 @@ test("autoStartQr starts immediately only for wifi focus or when no phones exist
   });
   assert.equal(autoStartQr(withSavedWifi), false);
   assert.equal(autoStartQr(withSavedWifi, "wifi"), true);
+});
+
+test("on-demand standby maps to a calm waiting status and keeps paused video visible", () => {
+  const standby = makeSnapshot({
+    cameraOn: true,
+    standby: true,
+    status: null,
+  });
+  assert.deepEqual(statusInfo(standby), {
+    tone: "ok",
+    title: "Waiting for an app",
+    hint: "Phone starts when a video app uses Plugcam Camera",
+  });
+  assert.deepEqual(stageCopy(standby).waiting, {
+    title: "Waiting for an app",
+    hint: "Phone starts when a video app uses Plugcam Camera",
+  });
+
+  const standbyPaused = makeSnapshot({
+    cameraOn: true,
+    standby: true,
+    videoPaused: true,
+    status: null,
+  });
+  assert.deepEqual(statusInfo(standbyPaused), {
+    tone: "warn",
+    title: "Video paused",
+    hint: "Apps see a neutral screen instead of your picture",
+  });
 });

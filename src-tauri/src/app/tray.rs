@@ -26,11 +26,12 @@ struct TrayLabels {
 
 impl TrayLabels {
     fn new(snap: &Snapshot, t: &i18n::TrayTexts) -> Self {
-        let mut tooltip = match (snap.camera_on, snap.mic_on) {
-            (true, true) => format!("{}\n{}", t.tooltip_on, t.status_mic_only),
-            (false, true) => format!("Plugcam — {}", t.status_mic_only),
-            (true, false) => t.tooltip_on.into(),
-            (false, false) => t.tooltip_off.into(),
+        let mut tooltip = match (snap.camera_on, snap.standby, snap.mic_on) {
+            (true, true, false) => t.tooltip_standby.into(),
+            (true, _, true) => format!("{}\n{}", t.tooltip_on, t.status_mic_only),
+            (false, _, true) => format!("Plugcam — {}", t.status_mic_only),
+            (true, false, false) => t.tooltip_on.into(),
+            (false, _, false) => t.tooltip_off.into(),
         };
         if snap.mic_on && let Some(device) = &snap.mic.device {
             tooltip.push_str(&format!(" ({})", device.app_name));
@@ -146,5 +147,11 @@ mod tests {
         assert_eq!(labels(true, true), (t.resume_video, true));
         // A stale flag with the camera off never offers "Resume".
         assert_eq!(labels(false, true), (t.pause_video, false));
+
+        // Standby keeps the camera armed ("Turn camera off"), shows standby tooltip, and keeps Pause/Resume reachable.
+        let standby = TrayLabels::new(&Snapshot { camera_on: true, standby: true, ..empty_snapshot() }, &t);
+        assert_eq!((standby.camera, standby.pause, standby.pause_enabled, standby.tooltip.as_str()), (t.off, t.pause_video, true, t.tooltip_standby));
+        let standby_paused = TrayLabels::new(&Snapshot { camera_on: true, standby: true, video_paused: true, ..empty_snapshot() }, &t);
+        assert_eq!((standby_paused.camera, standby_paused.pause, standby_paused.pause_enabled, standby_paused.tooltip.as_str()), (t.off, t.resume_video, true, t.tooltip_standby));
     }
 }
