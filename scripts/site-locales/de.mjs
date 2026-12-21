@@ -1,4 +1,4 @@
-// Strings may hold trusted inline HTML. Placeholders: {version} {win} {zip} {deb} {rpm} {appImage} {date} {langs} {linuxGuide} {micGuide}.
+// Strings may hold trusted inline HTML. Placeholders: {version} {win} {zip} {deb} {rpm} {appImage} {date} {langs} {windowsGuide} {linuxGuide} {micGuide}.
 export default {
   size: { unit: 'MB', decimal: ',', sep: ' ' },
   months: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
@@ -14,6 +14,7 @@ export default {
   nav: { compare: 'Vergleich', faq: 'FAQ' },
   guides: {
     label: "Anleitungen",
+    windows: "Windows-Einrichtung",
     linux: "Linux-Einrichtung",
     mic: "Android-Mikrofon am PC",
     alt: "DroidCam- & WO-Mic-Alternative",
@@ -44,7 +45,7 @@ export default {
       ['Nichts auf dem Smartphone', 'Plugcam startet während der Übertragung per USB-Debugging den Kamerateil von scrcpy auf dem Smartphone und entfernt ihn wieder, wenn du aufhörst. Keine APK, kein Root.'],
       ['USB oder WLAN', 'Kopple das Smartphone einmal per QR-Code oder sechsstelligem Code, oder hol es mit einem Klick vom Kabel ins WLAN. Danach verbindet es sich von selbst und bleibt bei dem Smartphone, das du gewählt hast.'],
       ['Bis zu 4K, 30 oder 60 fps', '4K, sofern die Kamera des Smartphones das aufnimmt, 60 fps auf geeigneten Smartphones. H.264 per Hardware (plus optional H.265/HEVC auf unterstützten Windows-PCs); unter Windows wird auf dem Grafikchip dekodiert, unter Linux mit OpenH264.'],
-      ['Auch das Handy-Mikrofon', 'Sende das Handy-Mikrofon zusammen mit der Kamera oder allein per USB oder WLAN, mit Verstärkungsregler und sanftem Limiter. Nutzt ein virtuelles Kabel (oder VB-CABLE mit einem Klick) unter Windows und PipeWire oder PulseAudio unter Linux — ohne APK, FFmpeg und Root.'],
+      ['Auch das Handy-Mikrofon', 'Sende das <a href="{micGuide}">Handy-Mikrofon</a> zusammen mit der Kamera oder allein per USB oder WLAN, mit Verstärkungsregler und sanftem Limiter. Nutzt ein virtuelles Kabel (oder VB-CABLE mit einem Klick) unter Windows und PipeWire oder PulseAudio unter Linux — ohne APK, FFmpeg und Root.'],
       ['Leicht für deinen PC', 'Unter Windows 5 MB Arbeitsspeicher im Infobereich, unter 1 % CPU beim Streaming und optionales Streaming bei Bedarf (das Smartphone wartet, bis eine App die Kamera öffnet). Ein Windows-Installer mit {win}, ein Linux-<code>.deb</code> mit {deb} oder ein Fedora-<code>.rpm</code> mit {rpm}.'],
       ['Dauerhaft kostenlos', 'Keine Wasserzeichen, keine Werbung, kein Zeitlimit, kein Konto, keine Telemetrie. Das Video verlässt weder deinen PC noch dein lokales Netzwerk.'],
       ['Alle Kamera-Regler', 'Front- oder Rückkamera und jedes Objektiv, Video pausieren mit neutraler Pause-Tafel, Zoom, Zuschnitt, Ausgabeformate 16:9 / 4:3 / 1:1 / 9:16, Taschenlampe, Drehung, Spiegelbild und Farbregler.'],
@@ -57,9 +58,9 @@ export default {
     h2: 'Loslegen',
     sub: 'Beim ersten Mal sind es drei Schritte. Danach reicht es, das Smartphone anzustecken oder im selben WLAN zu sein und einen Knopf zu drücken.',
     steps: [
-      ['Plugcam installieren', 'Aus dem <a href="https://github.com/Qwinty/plugcam/releases/latest">neuesten Release</a>: Unter Windows startest du den Installer oder das portable Zip (fragt einmal nach Administratorrechten, um die Kamera hinzuzufügen). Unter Linux installierst du das <code>.deb</code>, <code>.rpm</code> (Fedora) oder das AppImage plus <code>v4l2loopback</code> und klickst dann auf „Kamera hinzufügen“ (<a href="{linuxGuide}">Linux-Einrichtung</a>).'],
+      ['Plugcam installieren', 'Aus dem <a href="https://github.com/Qwinty/plugcam/releases/latest">neuesten Release</a>: Unter Windows startest du den Installer oder das portable Zip (fragt einmal nach Administratorrechten, um die Kamera hinzuzufügen; <a href="{windowsGuide}">Windows-Einrichtung</a>). Unter Linux installierst du das <code>.deb</code>, <code>.rpm</code> (Fedora) oder das AppImage plus <code>v4l2loopback</code> und klickst dann auf „Kamera hinzufügen“ (<a href="{linuxGuide}">Linux-Einrichtung</a>).'],
       ['USB-Debugging einschalten', 'Auf dem Smartphone: Einstellungen → Über das Telefon, siebenmal auf Build-Nummer tippen, dann Entwickleroptionen → USB-Debugging. Die markenabhängige Ersteinrichtung von Plugcam passt die Schritte für Samsung, Xiaomi, Pixel und OnePlus an.'],
-      ['Anschließen und streamen', 'Tippe auf dem Smartphone auf Zulassen und drücke Kamera einschalten. Wähle in deiner Video-App Plugcam Camera. Für WLAN öffnest du Smartphones und WLAN in der Seitenleiste und koppelst das Smartphone per QR-Code oder Kopplungscode, oder du drückst Über Kabel. Du willst auch das Handy-Mikrofon? Drücke die Mikrofon-Taste neben der Kamera-Taste: Unter Linux funktioniert es sofort, unter Windows nutzt Plugcam ein vorhandenes virtuelles Kabel oder installiert VB-CABLE für dich.'],
+      ['Anschließen und streamen', 'Tippe auf dem Smartphone auf Zulassen und drücke Kamera einschalten. Wähle in deiner Video-App Plugcam Camera. Für WLAN öffnest du Smartphones und WLAN in der Seitenleiste und koppelst das Smartphone per QR-Code oder Kopplungscode, oder du drückst Über Kabel. Du willst auch das <a href="{micGuide}">Handy-Mikrofon</a>? Drücke die Mikrofon-Taste neben der Kamera-Taste: Unter Linux funktioniert es sofort, unter Windows nutzt Plugcam ein vorhandenes virtuelles Kabel oder installiert VB-CABLE für dich.'],
     ],
   },
 

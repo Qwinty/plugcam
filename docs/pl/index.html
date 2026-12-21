@@ -297,9 +297,10 @@ h1 {
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
 .dl-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 14px; font-size: 14px; color: var(--muted); }
-.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; white-space: nowrap; }
 .dl-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
 .dl-links .sep { color: var(--line); user-select: none; }
+@media (max-width: 480px) { .dl-links { gap: 8px 12px; font-size: 13.5px; } .dl-links .sep { display: none; } }
 .meta { margin-top: 12px; font-size: 14px; color: var(--muted); }
 .dl-note { margin: 6px auto 0; max-width: 56em; font-size: 13px; color: var(--muted); text-wrap: balance; }
 .dl-note a { white-space: nowrap; }
@@ -366,6 +367,7 @@ footer a { color: var(--muted); }
 .guide-head h1 { margin: 0 0 16px; max-width: 18em; font-size: clamp(30px, 5vw, 44px); text-align: left; }
 .guide-head .lede { margin: 0 0 24px; max-width: 44em; text-align: left; }
 .guide-head .cta { justify-content: flex-start; }
+.guide-head .dl-links { justify-content: flex-start; }
 .guide-head .meta { margin-top: 12px; }
 
 .guide-body { padding-bottom: 8px; }
@@ -455,7 +457,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         <div class="fact"><b>Nic na telefonie</b><span>Na czas transmisji Plugcam uruchamia część kamerową scrcpy przez debugowanie USB, a po zatrzymaniu ją usuwa. Bez APK i bez roota.</span></div>
         <div class="fact"><b>USB lub Wi-Fi</b><span>Sparuj telefon raz kodem QR lub sześciocyfrowym kodem albo przełącz go z kabla na Wi-Fi jednym kliknięciem. Łączy się sam i zostaje przy telefonie, który wybrałeś.</span></div>
         <div class="fact"><b>Do 4K, 30 lub 60 kl./s</b><span>4K, jeśli kamera telefonu to nagrywa, 60 kl./s na telefonach, które to obsługują. Sprzętowy H.264 (oraz opcjonalny H.265/HEVC na obsługujących go komputerach z Windows); dekodowanie na GPU w Windows i przez OpenH264 w Linuksie.</span></div>
-        <div class="fact"><b>Także mikrofon telefonu</b><span>Przesyłaj mikrofon telefonu razem z kamerą lub osobno przez USB albo Wi-Fi, z regulacją wzmocnienia i łagodnym limiterem. Korzysta z wirtualnego kabla (lub VB-CABLE jednym kliknięciem) w Windows oraz PipeWire lub PulseAudio w Linuksie — bez APK, FFmpeg i roota.</span></div>
+        <div class="fact"><b>Także mikrofon telefonu</b><span>Przesyłaj <a href="../android-microphone/">mikrofon telefonu</a> razem z kamerą lub osobno przez USB albo Wi-Fi, z regulacją wzmocnienia i łagodnym limiterem. Korzysta z wirtualnego kabla (lub VB-CABLE jednym kliknięciem) w Windows oraz PipeWire lub PulseAudio w Linuksie — bez APK, FFmpeg i roota.</span></div>
         <div class="fact"><b>Lekki dla komputera</b><span>W Windows 5 MB pamięci w zasobniku, poniżej 1% procesora podczas transmisji oraz opcjonalna transmisja na żądanie (telefon czeka, aż aplikacja otworzy kamerę). Instalator dla Windows ma 6,6 MB, pakiet <code>.deb</code> dla Linuksa 4,4 MB, a pakiet <code>.rpm</code> dla Fedory 5,8 MB.</span></div>
         <div class="fact"><b>Za darmo na stałe</b><span>Bez znaków wodnych, reklam, limitów czasu, konta i telemetrii. Obraz nigdy nie opuszcza komputera i sieci lokalnej.</span></div>
         <div class="fact"><b>Pełna kontrola kamery</b><span>Kamera przednia lub tylna i każdy obiektyw, Wstrzymaj wideo z neutralną planszą, zoom, kadrowanie, proporcje 16:9 / 4:3 / 1:1 / 9:16, latarka, obrót, odbicie lustrzane i ustawienia koloru.</span></div>
@@ -468,9 +470,9 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <h2>Jak zacząć</h2>
       <p class="sub">Za pierwszym razem są trzy kroki. Potem wystarczy podłączyć telefon albo być w tej samej sieci Wi-Fi i nacisnąć jeden przycisk.</p>
       <ol class="steps">
-        <li><b>Zainstaluj Plugcam</b><span>Z <a href="https://github.com/Qwinty/plugcam/releases/latest">najnowszego wydania</a>: w Windows uruchom instalator lub przenośny zip (raz poprosi o uprawnienia administratora, żeby dodać kamerę). W Linuksie zainstaluj <code>.deb</code>, <code>.rpm</code> (Fedora) lub AppImage razem z <code>v4l2loopback</code>, potem kliknij „Dodaj kamerę” (<a href="../linux/">instalacja w Linuksie</a>).</span></li>
+        <li><b>Zainstaluj Plugcam</b><span>Z <a href="https://github.com/Qwinty/plugcam/releases/latest">najnowszego wydania</a>: w Windows uruchom instalator lub przenośny zip (raz poprosi o uprawnienia administratora, żeby dodać kamerę; <a href="../windows/">instalacja w Windows</a>). W Linuksie zainstaluj <code>.deb</code>, <code>.rpm</code> (Fedora) lub AppImage razem z <code>v4l2loopback</code>, potem kliknij „Dodaj kamerę” (<a href="../linux/">instalacja w Linuksie</a>).</span></li>
         <li><b>Włącz debugowanie USB</b><span>Na telefonie: Ustawienia → Informacje o telefonie, stuknij siedem razy „Numer kompilacji”, potem Opcje programisty → Debugowanie USB. Przewodnik pierwszego uruchomienia w Plugcam dopasowuje kroki do marki telefonu (Samsung, Xiaomi, Pixel i OnePlus).</span></li>
-        <li><b>Podłącz i nadawaj</b><span>Stuknij na telefonie „Zezwól” i naciśnij „Włącz kamerę”. W aplikacji do wideo wybierz Plugcam Camera. Dla Wi-Fi otwórz „Telefony i Wi-Fi” w panelu bocznym i sparuj telefon kodem QR lub kodem parowania albo naciśnij „Z kabla”. Chcesz też mikrofon telefonu? Naciśnij przycisk mikrofonu obok przycisku kamery: w Linuksie działa od razu, a w Windows Plugcam użyje istniejącego wirtualnego kabla albo zainstaluje VB-CABLE za ciebie.</span></li>
+        <li><b>Podłącz i nadawaj</b><span>Stuknij na telefonie „Zezwól” i naciśnij „Włącz kamerę”. W aplikacji do wideo wybierz Plugcam Camera. Dla Wi-Fi otwórz „Telefony i Wi-Fi” w panelu bocznym i sparuj telefon kodem QR lub kodem parowania albo naciśnij „Z kabla”. Chcesz też <a href="../android-microphone/">mikrofon telefonu</a>? Naciśnij przycisk mikrofonu obok przycisku kamery: w Linuksie działa od razu, a w Windows Plugcam użyje istniejącego wirtualnego kabla albo zainstaluje VB-CABLE za ciebie.</span></li>
       </ol>
     </section>
 
@@ -577,7 +579,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   </main>
 
   <footer>
-    <div id="guides" class="footer-guides">Poradniki: <a href="../linux/" hreflang="en">Konfiguracja w Linuksie</a> · <a href="../android-microphone/" hreflang="en">Mikrofon Androida na PC</a> · <a href="../droidcam-alternative/" hreflang="en">Alternatywa dla DroidCam i WO Mic</a> · <a href="../troubleshooting/" hreflang="en">Rozwiązywanie problemów</a> <span class="lang-note">(po angielsku)</span></div>
+    <div id="guides" class="footer-guides">Poradniki: <a href="../windows/" hreflang="en">Konfiguracja w Windows</a> · <a href="../linux/" hreflang="en">Konfiguracja w Linuksie</a> · <a href="../android-microphone/" hreflang="en">Mikrofon Androida na PC</a> · <a href="../droidcam-alternative/" hreflang="en">Alternatywa dla DroidCam i WO Mic</a> · <a href="../troubleshooting/" hreflang="en">Rozwiązywanie problemów</a> <span class="lang-note">(po angielsku)</span></div>
     <div class="footer-meta">
       <span>Plugcam to wolne oprogramowanie na licencji <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, autor: Maxim Esipov. Oparty na <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a> i <a href="https://github.com/cisco/openh264">OpenH264</a>.</span>
       <span>Zaktualizowano 20 grudnia 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a> · <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md#code-signing-policy">Polityka podpisywania kodu</a></span>

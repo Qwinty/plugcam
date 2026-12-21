@@ -297,9 +297,10 @@ h1 {
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
 .dl-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 14px; font-size: 14px; color: var(--muted); }
-.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; white-space: nowrap; }
 .dl-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
 .dl-links .sep { color: var(--line); user-select: none; }
+@media (max-width: 480px) { .dl-links { gap: 8px 12px; font-size: 13.5px; } .dl-links .sep { display: none; } }
 .meta { margin-top: 12px; font-size: 14px; color: var(--muted); }
 .dl-note { margin: 6px auto 0; max-width: 56em; font-size: 13px; color: var(--muted); text-wrap: balance; }
 .dl-note a { white-space: nowrap; }
@@ -366,6 +367,7 @@ footer a { color: var(--muted); }
 .guide-head h1 { margin: 0 0 16px; max-width: 18em; font-size: clamp(30px, 5vw, 44px); text-align: left; }
 .guide-head .lede { margin: 0 0 24px; max-width: 44em; text-align: left; }
 .guide-head .cta { justify-content: flex-start; }
+.guide-head .dl-links { justify-content: flex-start; }
 .guide-head .meta { margin-top: 12px; }
 
 .guide-body { padding-bottom: 8px; }
@@ -455,7 +457,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         <div class="fact"><b>Nichts auf dem Smartphone</b><span>Plugcam startet während der Übertragung per USB-Debugging den Kamerateil von scrcpy auf dem Smartphone und entfernt ihn wieder, wenn du aufhörst. Keine APK, kein Root.</span></div>
         <div class="fact"><b>USB oder WLAN</b><span>Kopple das Smartphone einmal per QR-Code oder sechsstelligem Code, oder hol es mit einem Klick vom Kabel ins WLAN. Danach verbindet es sich von selbst und bleibt bei dem Smartphone, das du gewählt hast.</span></div>
         <div class="fact"><b>Bis zu 4K, 30 oder 60 fps</b><span>4K, sofern die Kamera des Smartphones das aufnimmt, 60 fps auf geeigneten Smartphones. H.264 per Hardware (plus optional H.265/HEVC auf unterstützten Windows-PCs); unter Windows wird auf dem Grafikchip dekodiert, unter Linux mit OpenH264.</span></div>
-        <div class="fact"><b>Auch das Handy-Mikrofon</b><span>Sende das Handy-Mikrofon zusammen mit der Kamera oder allein per USB oder WLAN, mit Verstärkungsregler und sanftem Limiter. Nutzt ein virtuelles Kabel (oder VB-CABLE mit einem Klick) unter Windows und PipeWire oder PulseAudio unter Linux — ohne APK, FFmpeg und Root.</span></div>
+        <div class="fact"><b>Auch das Handy-Mikrofon</b><span>Sende das <a href="android-microphone/">Handy-Mikrofon</a> zusammen mit der Kamera oder allein per USB oder WLAN, mit Verstärkungsregler und sanftem Limiter. Nutzt ein virtuelles Kabel (oder VB-CABLE mit einem Klick) unter Windows und PipeWire oder PulseAudio unter Linux — ohne APK, FFmpeg und Root.</span></div>
         <div class="fact"><b>Leicht für deinen PC</b><span>Unter Windows 5 MB Arbeitsspeicher im Infobereich, unter 1 % CPU beim Streaming und optionales Streaming bei Bedarf (das Smartphone wartet, bis eine App die Kamera öffnet). Ein Windows-Installer mit 6,6 MB, ein Linux-<code>.deb</code> mit 4,4 MB oder ein Fedora-<code>.rpm</code> mit 5,8 MB.</span></div>
         <div class="fact"><b>Dauerhaft kostenlos</b><span>Keine Wasserzeichen, keine Werbung, kein Zeitlimit, kein Konto, keine Telemetrie. Das Video verlässt weder deinen PC noch dein lokales Netzwerk.</span></div>
         <div class="fact"><b>Alle Kamera-Regler</b><span>Front- oder Rückkamera und jedes Objektiv, Video pausieren mit neutraler Pause-Tafel, Zoom, Zuschnitt, Ausgabeformate 16:9 / 4:3 / 1:1 / 9:16, Taschenlampe, Drehung, Spiegelbild und Farbregler.</span></div>
@@ -468,9 +470,9 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <h2>Loslegen</h2>
       <p class="sub">Beim ersten Mal sind es drei Schritte. Danach reicht es, das Smartphone anzustecken oder im selben WLAN zu sein und einen Knopf zu drücken.</p>
       <ol class="steps">
-        <li><b>Plugcam installieren</b><span>Aus dem <a href="https://github.com/Qwinty/plugcam/releases/latest">neuesten Release</a>: Unter Windows startest du den Installer oder das portable Zip (fragt einmal nach Administratorrechten, um die Kamera hinzuzufügen). Unter Linux installierst du das <code>.deb</code>, <code>.rpm</code> (Fedora) oder das AppImage plus <code>v4l2loopback</code> und klickst dann auf „Kamera hinzufügen“ (<a href="../linux/">Linux-Einrichtung</a>).</span></li>
+        <li><b>Plugcam installieren</b><span>Aus dem <a href="https://github.com/Qwinty/plugcam/releases/latest">neuesten Release</a>: Unter Windows startest du den Installer oder das portable Zip (fragt einmal nach Administratorrechten, um die Kamera hinzuzufügen; <a href="../windows/">Windows-Einrichtung</a>). Unter Linux installierst du das <code>.deb</code>, <code>.rpm</code> (Fedora) oder das AppImage plus <code>v4l2loopback</code> und klickst dann auf „Kamera hinzufügen“ (<a href="../linux/">Linux-Einrichtung</a>).</span></li>
         <li><b>USB-Debugging einschalten</b><span>Auf dem Smartphone: Einstellungen → Über das Telefon, siebenmal auf Build-Nummer tippen, dann Entwickleroptionen → USB-Debugging. Die markenabhängige Ersteinrichtung von Plugcam passt die Schritte für Samsung, Xiaomi, Pixel und OnePlus an.</span></li>
-        <li><b>Anschließen und streamen</b><span>Tippe auf dem Smartphone auf Zulassen und drücke Kamera einschalten. Wähle in deiner Video-App Plugcam Camera. Für WLAN öffnest du Smartphones und WLAN in der Seitenleiste und koppelst das Smartphone per QR-Code oder Kopplungscode, oder du drückst Über Kabel. Du willst auch das Handy-Mikrofon? Drücke die Mikrofon-Taste neben der Kamera-Taste: Unter Linux funktioniert es sofort, unter Windows nutzt Plugcam ein vorhandenes virtuelles Kabel oder installiert VB-CABLE für dich.</span></li>
+        <li><b>Anschließen und streamen</b><span>Tippe auf dem Smartphone auf Zulassen und drücke Kamera einschalten. Wähle in deiner Video-App Plugcam Camera. Für WLAN öffnest du Smartphones und WLAN in der Seitenleiste und koppelst das Smartphone per QR-Code oder Kopplungscode, oder du drückst Über Kabel. Du willst auch das <a href="android-microphone/">Handy-Mikrofon</a>? Drücke die Mikrofon-Taste neben der Kamera-Taste: Unter Linux funktioniert es sofort, unter Windows nutzt Plugcam ein vorhandenes virtuelles Kabel oder installiert VB-CABLE für dich.</span></li>
       </ol>
     </section>
 
@@ -577,7 +579,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   </main>
 
   <footer>
-    <div id="guides" class="footer-guides">Anleitungen: <a href="../linux/" hreflang="en">Linux-Einrichtung</a> · <a href="android-microphone/" hreflang="de">Android-Mikrofon am PC</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam- & WO-Mic-Alternative</a> · <a href="../troubleshooting/" hreflang="en">Fehlerbehebung</a> <span class="lang-note">(teils auf Englisch)</span></div>
+    <div id="guides" class="footer-guides">Anleitungen: <a href="../windows/" hreflang="en">Windows-Einrichtung</a> · <a href="../linux/" hreflang="en">Linux-Einrichtung</a> · <a href="android-microphone/" hreflang="de">Android-Mikrofon am PC</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam- & WO-Mic-Alternative</a> · <a href="../troubleshooting/" hreflang="en">Fehlerbehebung</a> <span class="lang-note">(teils auf Englisch)</span></div>
     <div class="footer-meta">
       <span>Plugcam ist freie Software unter <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, von Maxim Esipov. Basiert auf <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a> und <a href="https://github.com/cisco/openh264">OpenH264</a>.</span>
       <span>Aktualisiert am 20. Dezember 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a> · <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md#code-signing-policy">Code-Signing-Richtlinie</a></span>

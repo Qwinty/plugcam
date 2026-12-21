@@ -71,7 +71,7 @@ https://github.com/user-attachments/assets/6d505b68-8ea7-4996-96c7-9bba302664ec
 4. **Optional — Wi-Fi.** Open *Phones and Wi-Fi* in the side panel and pair by QR code or 6-digit code (*Developer options → Wireless debugging*), or click *From cable* while plugged in. Phone and PC must be on the same network.
 5. **Optional — phone microphone.** Click the microphone button next to the camera button (or switch from the tray) for camera + mic or mic only. Plugcam reuses a virtual cable you already have (VB-CABLE, Voicemeeter, Steam Streaming Microphone) or installs the official 1.3 MB VB-CABLE on request after verifying VB-Audio's Authenticode signature, keeping your default Windows audio devices intact (Windows may ask for a restart once). Pick the cable's output (e.g. **CABLE Output**) as the microphone in your call app. See the [Android microphone guide](https://qwinty.github.io/plugcam/android-microphone/).
 
-**SmartScreen & updates:** The Windows binary is not code-signed yet, so SmartScreen may show *"Windows protected your PC"* — click *More info → Run anyway*, or verify `SHA256SUMS` per [SECURITY.md](SECURITY.md). Plugcam checks GitHub once a day for updates (can be turned off in Settings); clicking *Update* downloads, verifies the updater signature, installs, and restarts for both installed and portable builds.
+**SmartScreen & updates:** The Windows binary is not code-signed yet, so SmartScreen may show *"Windows protected your PC"* — click *More info → Run anyway*, or verify `SHA256SUMS` per [SECURITY.md](SECURITY.md). Plugcam checks GitHub once a day for updates (can be turned off in Settings); clicking *Update* downloads, verifies the updater signature, installs, and restarts for both installed and portable builds. Full Windows walkthrough: [Windows setup guide](https://qwinty.github.io/plugcam/windows/).
 
 ### Linux
 
@@ -103,6 +103,7 @@ Updates on Linux notify you and open GitHub Releases when you click *Update → 
 | Resource | Read when… |
 |---|---|
 | [Website](https://qwinty.github.io/plugcam/) | You want the full product overview and FAQ in 11 languages. |
+| [Windows setup guide](https://qwinty.github.io/plugcam/windows/) | Choosing installer vs portable ZIP, USB/Wi-Fi setup, DirectShow vs Windows 11 Media Foundation (New Teams), SmartScreen, and Windows fixes. |
 | [Android microphone guide](https://qwinty.github.io/plugcam/android-microphone/) | Setting up phone audio on Windows (VB-CABLE) or Linux (PipeWire/PulseAudio), or comparing WO Mic / AudioRelay. |
 | [Linux setup guide](https://qwinty.github.io/plugcam/linux/) | Installing `.deb`, `.rpm` vs AppImage, configuring `v4l2loopback`, Secure Boot/MOK, or debugging Linux video/audio. |
 | [DroidCam & WO Mic alternative](https://qwinty.github.io/plugcam/droidcam-alternative/) | Full comparison against DroidCam, Iriun, iVCam, Camo, WO Mic, AudioRelay, and open-source peers. |

@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plugcam on Windows 10 &amp; 11: Android Webcam &amp; Mic Setup Guide</title>
+<meta name="description" content="Set up Plugcam on Windows 10 &amp; 11: installer vs portable ZIP, USB &amp; Wi-Fi, DirectShow vs Windows 11 Media Foundation (New Teams), SmartScreen and fixes.">
+<link rel="canonical" href="https://qwinty.github.io/plugcam/windows/">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/icon-256.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131417" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Plugcam on Windows 10 &amp; 11: use an Android phone as a webcam and microphone">
+<meta property="og:description" content="Set up Plugcam on Windows 10 &amp; 11: installer vs portable ZIP, USB &amp; Wi-Fi, DirectShow vs Windows 11 Media Foundation (New Teams), SmartScreen and fixes.">
+<meta property="og:url" content="https://qwinty.github.io/plugcam/windows/">
+<meta property="og:image" content="https://qwinty.github.io/plugcam/screenshots/main-light-en.png">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Plugcam on Windows 10 & 11: Android phone as a webcam and microphone",
+      "description": "Set up Plugcam on Windows 10 & 11: installer vs portable ZIP, USB & Wi-Fi, DirectShow vs Windows 11 Media Foundation (New Teams), SmartScreen and fixes.",
+      "inLanguage": "en",
+      "image": "https://qwinty.github.io/plugcam/screenshots/main-light-en.png",
+      "datePublished": "2026-12-21",
+      "dateModified": "2026-12-21",
+      "url": "https://qwinty.github.io/plugcam/windows/",
+      "author": {
+        "@type": "Person",
+        "name": "Maxim Esipov"
+      },
+      "publisher": {
+        "@type": "Person",
+        "name": "Maxim Esipov"
+      },
+      "about": {
+        "@id": "https://qwinty.github.io/plugcam/#app"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Plugcam",
+          "item": "https://qwinty.github.io/plugcam/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Windows setup",
+          "item": "https://qwinty.github.io/plugcam/windows/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "inLanguage": "en",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Should I use the Windows installer or the portable ZIP?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use the Windows installer (-setup.exe) if you want the opt-in Windows 11 camera mode for New Microsoft Teams and Windows Camera. Use the portable ZIP if you prefer keeping settings next to Plugcam.exe and only need DirectShow apps such as Zoom, Discord, OBS and browsers."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I use Plugcam with New Microsoft Teams or Windows Camera?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Install Plugcam for all users in Program Files on Windows 11, open Settings → Video → Windows 11 camera, and allow the one-time administrator prompt. Active calls must reselect Plugcam Camera. On Windows 10 or portable builds, use Microsoft Teams in Chrome or Edge."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does Windows SmartScreen warn when I run Plugcam?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Plugcam is open source and not yet signed with a paid Windows code-signing certificate, so SmartScreen warns by reputation. Verify your download against SHA256SUMS as described in SECURITY.md, then click More info → Run anyway."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Plugcam work on Windows 10?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, on 64-bit Windows 10 with the default DirectShow virtual camera, which works in Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, Firefox and Google Meet. Only the opt-in Media Foundation camera mode requires Windows 11."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<style>
+:root {
+  --bg: #f7f7f8;
+  --surface: #ffffff;
+  --text: #1b1b1f;
+  --muted: #5d5f66;
+  --line: #e3e4e8;
+  --accent: #005fb8;
+  --accent-hover: #1a6fc0;
+  --on-accent: #ffffff;
+  --accent-soft: rgb(0 95 184 / 0.08);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 40px rgb(0 0 0 / 0.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131417;
+    --surface: #1c1d21;
+    --text: #ececef;
+    --muted: #a0a2aa;
+    --line: #2d2f35;
+    --accent: #60cdff;
+    --accent-hover: #86d9ff;
+    --on-accent: #0b1a26;
+    --accent-soft: rgb(96 205 255 / 0.1);
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 40px rgb(0 0 0 / 0.45);
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+a { color: var(--accent); text-underline-offset: 2px; }
+a:hover { color: var(--accent-hover); }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+@media (min-width: 720px) { .wrap { padding: 0 32px; } }
+
+header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 0; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 600; font-size: 18px; }
+.brand img { width: 28px; height: 28px; }
+nav { display: flex; gap: 20px; font-size: 15px; }
+nav a { color: var(--muted); text-decoration: none; }
+nav a:hover { color: var(--text); }
+@media (max-width: 480px) { nav .opt { display: none; } }
+.top-end { display: flex; align-items: center; gap: 16px; min-width: 0; }
+@media (min-width: 720px) { .top-end { gap: 20px; } }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.lang-switch { position: relative; font-size: 14px; }
+.lang-switch summary {
+  display: inline-flex; align-items: center; gap: 6px; list-style: none; cursor: pointer;
+  padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--muted); font-weight: 600; line-height: 1.4;
+  user-select: none; -webkit-user-select: none;
+}
+.lang-switch summary::-webkit-details-marker { display: none; }
+.lang-switch summary:hover, .lang-switch[open] summary { color: var(--text); border-color: var(--muted); }
+.lang-switch summary:focus-visible, .lang-switch a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lang-switch svg { width: 16px; height: 16px; flex: none; }
+.lang-switch .chev { width: 12px; height: 12px; transition: transform 0.15s; }
+.lang-switch[open] .chev { transform: rotate(180deg); }
+.lang-menu {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 10;
+  list-style: none; margin: 0; padding: 6px; min-width: 176px; max-width: calc(100vw - 32px);
+  max-height: min(70vh, 520px); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
+}
+.lang-menu a {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 12px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: 15px; white-space: nowrap;
+}
+.lang-menu a:hover { background: var(--accent-soft); color: var(--text); }
+.lang-menu a[aria-current="page"] { color: var(--accent); font-weight: 600; }
+.lang-menu a[aria-current="page"]::after { content: "✓"; font-size: 13px; }
+
+.hero { text-align: center; padding: 56px 0 40px; }
+.hero img.logo { width: 88px; height: 88px; margin-bottom: 20px; }
+h1 {
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: clamp(32px, 6vw, 52px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-weight: 650;
+  margin: 0 auto 18px;
+  max-width: 16em;
+  text-wrap: balance;
+}
+.lede { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 40em; margin: 0 auto 32px; text-wrap: pretty; }
+.cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 22px; border-radius: 8px;
+  font-weight: 600; font-size: 16px; text-decoration: none;
+  border: 1px solid var(--line); color: var(--text); background: var(--surface);
+}
+.btn:hover { color: var(--text); border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
+.dl-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 14px; font-size: 14px; color: var(--muted); }
+.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; white-space: nowrap; }
+.dl-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.dl-links .sep { color: var(--line); user-select: none; }
+@media (max-width: 480px) { .dl-links { gap: 8px 12px; font-size: 13.5px; } .dl-links .sep { display: none; } }
+.meta { margin-top: 12px; font-size: 14px; color: var(--muted); }
+.dl-note { margin: 6px auto 0; max-width: 56em; font-size: 13px; color: var(--muted); text-wrap: balance; }
+.dl-note a { white-space: nowrap; }
+
+.shot { margin: 16px auto 0; max-width: 960px; }
+.shot img {
+  display: block; width: 100%; height: auto;
+  border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+
+section { padding: 64px 0 0; }
+h2 { font-size: 28px; line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 8px; font-weight: 650; }
+.sub { color: var(--muted); margin: 0 0 28px; max-width: 44em; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.fact { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+.fact b { display: block; font-size: 17px; margin-bottom: 4px; }
+.fact span { color: var(--muted); font-size: 15px; }
+
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+ol.steps li { counter-increment: s; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+ol.steps li::before {
+  content: counter(s); display: inline-grid; place-items: center;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 14px; margin-bottom: 10px;
+}
+ol.steps b { display: block; margin-bottom: 4px; }
+ol.steps span { color: var(--muted); font-size: 15px; }
+
+.table { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin-bottom: 16px; }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 15px; }
+td { min-width: 120px; }
+th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child th, tr:last-child td { border-bottom: 0; }
+thead th { font-weight: 600; white-space: nowrap; }
+tbody th { font-weight: 500; color: var(--muted); white-space: nowrap; }
+td.us, th.us { background: var(--accent-soft); }
+thead th.us { color: var(--accent); }
+.note { color: var(--muted); font-size: 15px; max-width: 48em; }
+
+.faq { display: grid; gap: 0; border-top: 1px solid var(--line); }
+.faq div { padding: 22px 0; border-bottom: 1px solid var(--line); }
+.faq h3 { font-size: 18px; line-height: 1.35; margin: 0 0 6px; font-weight: 600; }
+.faq p { margin: 0; color: var(--muted); max-width: 48em; }
+code { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; font-size: 0.9em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+
+.final { text-align: center; padding: 72px 0 8px; }
+.final h2 { margin-bottom: 20px; }
+footer { padding: 48px 0 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
+footer a { color: var(--muted); }
+.footer-guides { flex: 1 0 100%; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--line); scroll-margin-top: 16px; }
+.footer-guides a { text-decoration: none; font-weight: 600; }
+.footer-guides a:hover { color: var(--text); text-decoration: underline; }
+.footer-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; flex: 1 0 100%; min-width: 0; }
+.footer-meta p { margin: 0; max-width: 48em; }
+
+.breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); padding: 8px 0 0; }
+.breadcrumb a { color: var(--muted); text-decoration: none; }
+.breadcrumb a:hover { color: var(--text); text-decoration: underline; }
+.breadcrumb [aria-current="page"] { color: var(--text); }
+.breadcrumb .sep { opacity: 0.6; }
+
+.guide-head { padding: 32px 0 8px; }
+.guide-head h1 { margin: 0 0 16px; max-width: 18em; font-size: clamp(30px, 5vw, 44px); text-align: left; }
+.guide-head .lede { margin: 0 0 24px; max-width: 44em; text-align: left; }
+.guide-head .cta { justify-content: flex-start; }
+.guide-head .dl-links { justify-content: flex-start; }
+.guide-head .meta { margin-top: 12px; }
+
+.guide-body { padding-bottom: 8px; }
+.guide-body section { padding: 40px 0 0; }
+.guide-body section[id] { scroll-margin-top: 16px; }
+.guide-body h2 { margin-bottom: 12px; }
+.guide-body h3 { font-size: 18px; line-height: 1.35; margin: 24px 0 6px; font-weight: 600; }
+.guide-body p, .guide-body ul, .guide-body ol { max-width: 48em; margin: 0 0 14px; overflow-wrap: break-word; }
+.guide-body ul, .guide-body ol { padding-left: 1.4em; }
+.guide-body li { margin: 0 0 6px; }
+.guide-body li > ul, .guide-body li > ol { margin-top: 6px; }
+.guide-body pre { max-width: 48em; margin: 0 0 16px; padding: 14px 16px; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font-size: 14px; line-height: 1.5; }
+.guide-body pre code { display: block; padding: 0; background: none; border-radius: 0; overflow-wrap: normal; white-space: pre; font-size: inherit; }
+.callout { max-width: 48em; margin: 0 0 16px; padding: 14px 18px; background: var(--accent-soft); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; }
+.callout > :last-child { margin-bottom: 0; }
+.guide-body .callout p { margin-bottom: 8px; }
+.guide-body .table { margin: 0 0 16px; }
+.table.compact table { min-width: 540px; }
+.table.compact tbody th { white-space: normal; min-width: 110px; }
+.table.compact td { min-width: 140px; }
+.guide-body .faq { max-width: 48em; }
+
+html:lang(ja) body { font-family: "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI", "Meiryo UI", "Hiragino Sans", "Noto Sans CJK JP", system-ui, sans-serif; line-break: strict; word-break: auto-phrase; }
+html:lang(zh-Hans) body { font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif; line-break: strict; }
+html:lang(ja) h1, html:lang(zh-Hans) h1 { font-family: inherit; letter-spacing: 0; line-height: 1.25; font-weight: 700; }
+html:lang(ja) h2, html:lang(zh-Hans) h2 { letter-spacing: 0; }
+html:lang(ja) .faq p, html:lang(zh-Hans) .faq p, html:lang(ja) .sub, html:lang(zh-Hans) .sub { line-height: 1.75; }
+html:lang(ja) code, html:lang(zh-Hans) code { word-break: normal; }
+html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../"><img src="../assets/icon.svg" alt="" width="28" height="28">Plugcam</a>
+    <div class="top-end">
+      <nav>
+        <a class="opt" href="../#compare">Compare</a>
+        <a class="opt" href="../#faq">FAQ</a>
+        <a class="opt" href="#guides">Guides</a>
+        <a href="https://github.com/Qwinty/plugcam">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../">Plugcam</a><span class="sep" aria-hidden="true">/</span><span aria-current="page">Windows setup</span></nav>
+
+    <div class="guide-head">
+      <h1>Plugcam on Windows 10 & 11: Android phone as a webcam and microphone</h1>
+      <p class="lede">Plugcam runs on 64-bit Windows 10 and 11 as a lightweight Rust graphical desktop app (GUI) via an installer or portable ZIP, with nothing installed on the phone. Use DirectShow out of the box for Zoom, Discord, OBS and browsers, or enable the opt-in Windows 11 camera mode for New Microsoft Teams and Windows Camera.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Download Plugcam</a>
+        <a class="btn" href="../">Overview</a>
+      </div>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_x64-setup.exe">Windows installer (6.6 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_x64-portable.zip">Portable .zip (8.2 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.6.0">All releases & SHA-256</a></div>
+    </div>
+
+    <div class="guide-body">
+      <section id="install">
+        <h2>Choose installer or portable ZIP (and SmartScreen)</h2>
+
+<p>Download a 64-bit Windows build from the <a href="https://github.com/Qwinty/plugcam/releases/latest">latest release</a> (<a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">verify download</a>):</p>
+<ul>
+  <li><b><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_x64-setup.exe">Windows installer (<code>-setup.exe</code>)</a> (recommended):</b> installs for all users in <code>Program Files</code>, asks for administrator rights once to register <b>Plugcam Camera</b>, supports one-click signed auto-updates, and is required for the opt-in <b>Windows 11 camera</b> (Media Foundation) mode.</li>
+  <li><b><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_x64-portable.zip">Portable ZIP (<code>-portable.zip</code>)</a>:</b> extract anywhere and run <code>Plugcam.exe</code>. Settings stay beside the executable in <code>data\settings.json</code>. On first start, click <b>Add camera</b> (one administrator prompt) to register the DirectShow camera. Supports one-click signed updates, but stays on DirectShow (no Windows 11 Media Foundation DLL). Before deleting a portable folder, click <b>Settings → About → Remove Plugcam Camera from Windows</b>.</li>
+</ul>
+<div class="callout">
+<p><b>Windows SmartScreen warning ("Windows protected your PC")?</b> Plugcam is open source and not yet signed with a paid Windows code-signing certificate, so SmartScreen warns by reputation. Verify <code>SHA256SUMS</code> first per <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">SECURITY.md</a>, then click <b>More info → Run anyway</b>.</p>
+</div>
+      </section>
+      <section id="usb-wifi">
+        <h2>Connect your phone over USB or Wi-Fi</h2>
+
+<ul>
+  <li><b>USB cable (lowest latency):</b> turn on <b>Developer options → USB debugging</b> on the phone (<a href="../#start">three-step overview</a> — Plugcam's brand-aware first-run guide detects your phone by USB vendor ID and tailors steps for Samsung, Xiaomi/Redmi/POCO, Google Pixel and OnePlus/OPPO/Realme). Plug in a data-capable cable, unlock the phone, tap <b>Allow</b> (tick <i>Always allow from this computer</i>) and press <b>Turn camera on</b>. If two or more ready phones are plugged in, Plugcam asks which phone to use instead of guessing.</li>
+  <li><b>Wi-Fi:</b> keep the PC and phone on the same local network (5 GHz recommended), open <b>Phones and Wi-Fi</b> in the side panel, and pair once by <b>QR code</b> or <b>6-digit pairing code</b> (<i>Developer options → Wireless debugging</i>). Paired phones reconnect on their own, stay pinned and keep delay under roughly half a second. You can also click <b>From cable</b> to move a USB-connected phone to Wi-Fi — note that <b>From cable</b> is unencrypted and ends when the phone restarts, so use it only on your own network.</li>
+</ul>
+<p>If Windows asks about <code>adb.exe</code> in Windows Firewall on first Wi-Fi setup, allow it on private networks.</p>
+      </section>
+      <section id="windows-11-camera">
+        <h2>DirectShow vs Windows 11 Media Foundation (and Microsoft Teams)</h2>
+
+<p>Plugcam exposes a single <b>Plugcam Camera</b> to Windows using one of two backends:</p>
+<div class="table compact">
+<table>
+  <thead>
+    <tr><th></th><th class="us">DirectShow (default)</th><th>Windows 11 camera (Media Foundation, opt-in)</th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Where it works</th><td class="us">Windows 10 &amp; 11 (installer, per-user or portable ZIP)</td><td>Windows 11 (build 22000+) installed for all users in <code>Program Files</code></td></tr>
+    <tr><th scope="row">Apps that see it</th><td class="us">Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, Firefox, Google Meet</td><td>All of those (including 32-bit DirectShow apps) plus <b>New Microsoft Teams</b>, Windows Camera, Windows Settings preview and Store / UWP apps</td></tr>
+    <tr><th scope="row">How to switch</th><td class="us">Active by default</td><td><b>Settings → Video → Windows 11 camera</b> (one UAC prompt, no Plugcam restart; active calls must reselect <b>Plugcam Camera</b>)</td></tr>
+    <tr><th scope="row">Video features</th><td class="us">Up to 4K 30/60 fps, Pause video slate, on-demand streaming</td><td>Native NV12 up to 4K 60 fps, 16 output sizes, Pause video slate, on-demand streaming</td></tr>
+  </tbody>
+</table>
+</div>
+<p><b>Microsoft Teams tip:</b> New Microsoft Teams on Windows 11 is an MSIX/Store app that reads Media Foundation virtual cameras. Install Plugcam in <code>Program Files</code> using the installer and turn on <b>Settings → Video → Windows 11 camera</b>, then pick <b>Plugcam Camera</b> in Teams. The chosen mode is machine-wide across Windows users and survives installer upgrades. On Windows 10 or portable ZIP builds, Microsoft Teams in Chrome or Edge works with DirectShow.</p>
+      </section>
+      <section id="mic-and-tray">
+        <h2>Phone microphone, tray and on-demand streaming</h2>
+
+<ul>
+  <li><b>Phone microphone:</b> click the microphone button next to the camera button (off by default, zero audio overhead). Plugcam reuses VB-CABLE, Voicemeeter or Steam Streaming Microphone if installed, or offers a one-click install of the official VB-CABLE driver after verifying VB-Audio's Authenticode signature without changing your default speakers or mic. Pick <b>CABLE Output</b> (or your cable) in Zoom, Discord, Teams or OBS. Full steps in the <a href="../android-microphone/">Android microphone guide</a>.</li>
+  <li><b>Low CPU in the tray:</b> closing the window to the tray destroys the UI WebView completely while the Rust pipeline keeps streaming below 1% CPU on a typical desktop.</li>
+  <li><b>On-demand streaming (opt-in):</b> turn on <b>Settings → Startup → Stream only when needed</b> to keep <b>Plugcam Camera</b> available while keeping the phone idle in the tray until a video app or the Plugcam window opens the camera. Works with both DirectShow and Windows 11 Media Foundation, preserves <b>Pause video</b> across standby, and stays always on while the phone microphone is active.</li>
+  <li><b>Optional H.265 / HEVC:</b> on Windows PCs with an HEVC decoder available, <b>Settings → Video → Video codec</b> lets you switch to H.265 for sharper detail at the same bit rate, falling back to H.264 automatically if the phone does not support it.</li>
+</ul>
+      </section>
+      <section id="troubleshooting">
+        <h2>Windows troubleshooting and limitations</h2>
+
+<ul>
+  <li><b>Windows is blocking the camera (privacy settings):</b> if Windows camera privacy denies desktop apps access, Plugcam shows an inline recovery card with <b>Open privacy settings</b> to enable camera access and retry.</li>
+  <li><b>Smart App Control on Windows 11:</b> until code signing lands, Windows 11 Smart App Control in Enforcement mode may block the unsigned Media Foundation COM DLL. Plugcam shows a recovery card with one-click <b>Use classic camera</b> to switch back to DirectShow.</li>
+  <li><b>Phone not detected over USB:</b> use a data-capable cable, unlock the phone and tap <b>Allow</b>. If Windows Update did not install an ADB driver, install the <a href="https://developer.android.com/studio/run/win-usb">Google USB Driver</a> or your phone maker's USB driver. If an antivirus quarantined <code>adb.exe</code>, restore it or reinstall Plugcam.</li>
+  <li><b>Phone not found over Wi-Fi:</b> allow <code>adb.exe</code> on private networks in Windows Firewall, disable a VPN on the phone while pairing (or enter the phone's Wi-Fi IP with the Wireless debugging port), and avoid guest Wi-Fi with AP isolation or a phone hotspot.</li>
+  <li><b>Honest limitations:</b> camera capture requires Android 12+ (microphone-only works on Android 11+); iPhone and macOS are not supported; Windows releases target 64-bit x86-64 Windows 10 and 11; Windows 10, per-user installs and portable ZIP builds stay on DirectShow; Windows binaries are currently unsigned (see <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">SECURITY.md</a>).</li>
+</ul>
+<p>More fixes for audio, lenses, OBS and Wi-Fi lag live in <a href="../troubleshooting/">Troubleshooting &amp; compatibility</a>. Looking for Linux instead? See the <a href="../linux/">Linux setup guide</a>, or compare features in the <a href="../droidcam-alternative/">DroidCam &amp; WO Mic comparison</a>. Still stuck? Save a file via <b>Settings → Diagnostics → Save report</b> and attach it to a <a href="https://github.com/Qwinty/plugcam/issues">GitHub issue</a>.</p>
+      </section>
+      <section id="faq">
+        <h2>FAQ</h2>
+        <div class="faq">
+            <div>
+              <h3>Should I use the Windows installer or the portable ZIP?</h3>
+              <p>Use the Windows installer (-setup.exe) if you want the opt-in Windows 11 camera mode for New Microsoft Teams and Windows Camera. Use the portable ZIP if you prefer keeping settings next to Plugcam.exe and only need DirectShow apps such as Zoom, Discord, OBS and browsers.</p>
+            </div>
+            <div>
+              <h3>How do I use Plugcam with New Microsoft Teams or Windows Camera?</h3>
+              <p>Install Plugcam for all users in Program Files on Windows 11, open Settings → Video → Windows 11 camera, and allow the one-time administrator prompt. Active calls must reselect Plugcam Camera. On Windows 10 or portable builds, use Microsoft Teams in Chrome or Edge.</p>
+            </div>
+            <div>
+              <h3>Why does Windows SmartScreen warn when I run Plugcam?</h3>
+              <p>Plugcam is open source and not yet signed with a paid Windows code-signing certificate, so SmartScreen warns by reputation. Verify your download against SHA256SUMS as described in SECURITY.md, then click More info → Run anyway.</p>
+            </div>
+            <div>
+              <h3>Does Plugcam work on Windows 10?</h3>
+              <p>Yes, on 64-bit Windows 10 with the default DirectShow virtual camera, which works in Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, Firefox and Google Meet. Only the opt-in Media Foundation camera mode requires Windows 11.</p>
+            </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="final">
+      <h2>Try it with your phone</h2>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Download Plugcam</a>
+      </div>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_x64-setup.exe">Windows installer (6.6 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_x64-portable.zip">Portable .zip (8.2 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.6.0">All releases & SHA-256</a></div>
+    </div>
+  </main>
+
+  <footer>
+    <div id="guides" class="footer-guides">Guides: <a href="../windows/" hreflang="en" aria-current="page">Windows setup</a> · <a href="../linux/" hreflang="en">Linux setup</a> · <a href="../android-microphone/" hreflang="en">Android microphone on PC</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam & WO Mic alternative</a> · <a href="../troubleshooting/" hreflang="en">Troubleshooting</a></div>
+    <div class="footer-meta">
+      <span>Plugcam is free software under <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, by Maxim Esipov.</span>
+      <span>Updated 21 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+    </div>
+  </footer>
+</div>
+</body>
+</html>

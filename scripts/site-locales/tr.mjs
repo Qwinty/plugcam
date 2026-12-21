@@ -1,4 +1,4 @@
-// Strings may hold trusted inline HTML. Placeholders: {version} {win} {zip} {deb} {rpm} {appImage} {date} {langs} {linuxGuide} {micGuide}.
+// Strings may hold trusted inline HTML. Placeholders: {version} {win} {zip} {deb} {rpm} {appImage} {date} {langs} {windowsGuide} {linuxGuide} {micGuide}.
 // UI terms follow app/src/lib/locales/tr.ts.
 export default {
   size: { unit: 'MB', decimal: ',', sep: ' ' },
@@ -37,7 +37,7 @@ export default {
       ['Telefona hiçbir şey kurulmaz', 'Plugcam, siz yayın yaparken scrcpy’nin kamera kısmını USB hata ayıklama üzerinden çalıştırır, durduğunuzda kaldırır. APK yok, root yok.'],
       ['USB veya Wi-Fi', 'Telefonu bir kez QR kodu veya altı haneli kodla eşleyin ya da tek tıkla kablodan Wi-Fi’ye geçirin. Kendiliğinden yeniden bağlanır ve seçtiğiniz telefonda kalır.'],
       ['4K’ya kadar, 30 veya 60 fps', 'Telefonun kamerası çekebiliyorsa 4K, destekleyen telefonlarda 60 fps. Donanım H.264 (desteklenen Windows bilgisayarlarda isteğe bağlı H.265/HEVC dahil); Windows’ta GPU’da, Linux’ta OpenH264 ile çözülür.'],
-      ['Telefon mikrofonu da', 'Telefonun mikrofonunu kamerayla birlikte veya tek başına USB ya da Wi-Fi üzerinden gönderin; kazanç ayarı ve yumuşak sınırlayıcı dahildir. Windows’ta sanal kablo (veya tek tıkla VB-CABLE), Linux’ta PipeWire veya PulseAudio kullanır — APK, FFmpeg ve root gerekmez.'],
+      ['Telefon mikrofonu da', '<a href="{micGuide}">Telefonun mikrofonunu</a> kamerayla birlikte veya tek başına USB ya da Wi-Fi üzerinden gönderin; kazanç ayarı ve yumuşak sınırlayıcı dahildir. Windows’ta sanal kablo (veya tek tıkla VB-CABLE), Linux’ta PipeWire veya PulseAudio kullanır — APK, FFmpeg ve root gerekmez.'],
       ['Bilgisayarınızı yormaz', 'Windows’ta bildirim alanında 5 MB bellek, yayın yaparken %1’in altında işlemci ve isteğe bağlı yalnızca gerektiğinde yayın (uygulama kamerayı açana kadar telefon bekler). {win} Windows yükleyicisi, {deb} Linux <code>.deb</code> paketi veya {rpm} Fedora <code>.rpm</code> paketi.'],
       ['Sonsuza dek ücretsiz', 'Filigran, reklam, süre sınırı, hesap ve telemetri yok. Video bilgisayarınızdan ve yerel ağınızdan hiç çıkmaz.'],
       ['Tam kamera denetimi', 'Ön veya arka kamera ve her lens, nötr ekranla Videoyu duraklat, yakınlaştırma, kırpma, 16:9 / 4:3 / 1:1 / 9:16 çıkış şekilleri, el feneri, döndürme, ayna görüntüsü ve renk ayarları.'],
@@ -50,9 +50,9 @@ export default {
     h2: 'Başlarken',
     sub: 'İlk seferde üç adım var. Sonrasında telefonu takın ya da aynı Wi-Fi’de olun ve tek düğmeye basın.',
     steps: [
-      ['Plugcam’i kurun', '<a href="https://github.com/Qwinty/plugcam/releases/latest">Son sürümden</a>: Windows’ta yükleyiciyi veya taşınabilir zip’i çalıştırın (kamerayı eklemek için bir kez yönetici izni ister). Linux’ta <code>.deb</code>, <code>.rpm</code> (Fedora) veya AppImage ile birlikte <code>v4l2loopback</code> kurun, sonra “Kamerayı ekle”ye tıklayın (<a href="{linuxGuide}">Linux kurulumu</a>).'],
+      ['Plugcam’i kurun', '<a href="https://github.com/Qwinty/plugcam/releases/latest">Son sürümden</a>: Windows’ta yükleyiciyi veya taşınabilir zip’i çalıştırın (kamerayı eklemek için bir kez yönetici izni ister; <a href="{windowsGuide}">Windows kurulumu</a>). Linux’ta <code>.deb</code>, <code>.rpm</code> (Fedora) veya AppImage ile birlikte <code>v4l2loopback</code> kurun, sonra “Kamerayı ekle”ye tıklayın (<a href="{linuxGuide}">Linux kurulumu</a>).'],
       ['USB hata ayıklamayı açın', 'Telefonda: Ayarlar → Telefon hakkında, “Yapım numarası”na yedi kez dokunun, sonra Geliştirici seçenekleri → USB hata ayıklama. Plugcam’in markaya duyarlı ilk kurulum rehberi adımları Samsung, Xiaomi, Pixel ve OnePlus için uyarlar.'],
-      ['Takın ve yayın yapın', 'Telefonda “İzin ver”e dokunun ve “Kamerayı aç”a basın. Görüntülü görüşme uygulamanızda Plugcam Camera’yı seçin. Wi-Fi için yan paneldeki “Telefonlar ve Wi-Fi”yi açıp telefonu QR kodu veya eşleme koduyla eşleyin ya da “Kablodan”a basın. Telefonun mikrofonunu da mı istiyorsunuz? Kamera düğmesinin yanındaki mikrofon düğmesine basın: Linux’ta olduğu gibi çalışır, Windows’ta Plugcam mevcut bir sanal kabloyu kullanır ya da sizin için VB-CABLE’ı kurar.'],
+      ['Takın ve yayın yapın', 'Telefonda “İzin ver”e dokunun ve “Kamerayı aç”a basın. Görüntülü görüşme uygulamanızda Plugcam Camera’yı seçin. Wi-Fi için yan paneldeki “Telefonlar ve Wi-Fi”yi açıp telefonu QR kodu veya eşleme koduyla eşleyin ya da “Kablodan”a basın. <a href="{micGuide}">Telefonun mikrofonunu</a> da mı istiyorsunuz? Kamera düğmesinin yanındaki mikrofon düğmesine basın: Linux’ta olduğu gibi çalışır, Windows’ta Plugcam mevcut bir sanal kabloyu kullanır ya da sizin için VB-CABLE’ı kurar.'],
     ],
   },
 
@@ -104,6 +104,7 @@ export default {
 
   guides: {
     label: "Rehberler",
+    windows: "Windows kurulumu",
     linux: "Linux kurulumu",
     mic: "Bilgisayarda Android mikrofonu",
     alt: "DroidCam ve WO Mic alternatifi",

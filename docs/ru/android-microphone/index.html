@@ -41,7 +41,7 @@
       "inLanguage": "ru",
       "image": "https://qwinty.github.io/plugcam/screenshots/main-light-ru.png",
       "datePublished": "2026-12-16",
-      "dateModified": "2026-12-18",
+      "dateModified": "2026-12-21",
       "url": "https://qwinty.github.io/plugcam/ru/android-microphone/",
       "author": {
         "@type": "Person",
@@ -207,9 +207,10 @@ h1 {
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
 .dl-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 14px; font-size: 14px; color: var(--muted); }
-.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; white-space: nowrap; }
 .dl-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
 .dl-links .sep { color: var(--line); user-select: none; }
+@media (max-width: 480px) { .dl-links { gap: 8px 12px; font-size: 13.5px; } .dl-links .sep { display: none; } }
 .meta { margin-top: 12px; font-size: 14px; color: var(--muted); }
 .dl-note { margin: 6px auto 0; max-width: 56em; font-size: 13px; color: var(--muted); text-wrap: balance; }
 .dl-note a { white-space: nowrap; }
@@ -276,6 +277,7 @@ footer a { color: var(--muted); }
 .guide-head h1 { margin: 0 0 16px; max-width: 18em; font-size: clamp(30px, 5vw, 44px); text-align: left; }
 .guide-head .lede { margin: 0 0 24px; max-width: 44em; text-align: left; }
 .guide-head .cta { justify-content: flex-start; }
+.guide-head .dl-links { justify-content: flex-start; }
 .guide-head .meta { margin-top: 12px; }
 
 .guide-body { padding-bottom: 8px; }
@@ -342,6 +344,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Скачать Plugcam</a>
         <a class="btn" href="../">Обзор</a>
       </div>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_x64-setup.exe">Windows установщик (6,6 МБ)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_amd64.deb">Linux .deb (4,4 МБ)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam-0.6.0-1.x86_64.rpm">Fedora .rpm (5,8 МБ)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_amd64.AppImage">AppImage (80,8 МБ)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.6.0">Все релизы и SHA-256</a></div>
     </div>
 
     <div class="guide-body">
@@ -355,7 +358,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 
 <p>В Windows нет встроенного виртуального микрофона, поэтому Plugcam отправляет голос в виртуальный аудиокабель.</p>
 <ol>
-  <li><a href="https://github.com/Qwinty/plugcam/releases/latest">Установите Plugcam</a> (<a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">проверка загрузки</a>) и подключите телефон по USB или Wi-Fi.</li>
+  <li><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_x64-setup.exe">Установите Plugcam для Windows</a> (или откройте <a href="https://github.com/Qwinty/plugcam/releases/latest">все сборки</a>; <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">проверка загрузки</a>) и подключите телефон по USB или Wi-Fi. Подробности про установщик, portable и Windows 11 см. в <a href="../../windows/" hreflang="en">руководстве по Windows (EN)</a>.</li>
   <li>Нажмите кнопку микрофона. Если у вас уже установлен VB-CABLE, Voicemeeter или Steam Streaming Microphone, Plugcam использует его. Если нет — предложит в один клик установить официальный бесплатный драйвер VB-CABLE (с проверкой цифровой подписи). Ваши колонки и основной микрофон не собьются; Windows может попросить перезагрузку.</li>
   <li>Оставьте камеру выключенной для режима "только микрофон" или включите оба устройства.</li>
   <li>В Zoom, Discord, OBS или браузере выберите <b>CABLE Output</b> (или ваш виртуальный кабель) в качестве микрофона.</li>
@@ -397,7 +400,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   </tbody>
 </table>
 </div>
-<p class="note">Где сильнее конкуренты: WO Mic работает по Bluetooth и на старых Android, а AudioRelay умеет передавать звук с ПК на телефон и работает на macOS. Выбирайте Plugcam, если нужен бесплатный open-source микрофон (и камера) без APK на телефоне, без рекламы и без root на Linux.</p>
+<p class="note">Где сильнее конкуренты: WO Mic работает по Bluetooth и на старых Android, а AudioRelay умеет передавать звук с ПК на телефон и работает на macOS. Выбирайте Plugcam, если нужен бесплатный open-source микрофон (и камера) без APK на телефоне, без рекламы и без root на Linux. Подробнее о сравнении микрофона и камеры — в <a href="../../droidcam-alternative/#mic-apps" hreflang="en">полном сравнении с DroidCam и WO Mic (EN)</a>.</p>
       </section>
       <section id="faq">
         <h2>Частые вопросы</h2>
@@ -423,14 +426,15 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Скачать Plugcam</a>
       </div>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_x64-setup.exe">Windows установщик (6,6 МБ)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_amd64.deb">Linux .deb (4,4 МБ)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam-0.6.0-1.x86_64.rpm">Fedora .rpm (5,8 МБ)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_amd64.AppImage">AppImage (80,8 МБ)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.6.0">Все релизы и SHA-256</a></div>
     </div>
   </main>
 
   <footer>
-    <div id="guides" class="footer-guides">Руководства: <a href="../../linux/" hreflang="en">Настройка Linux</a> · <a href="./" hreflang="ru" aria-current="page">Микрофон Android на ПК</a> · <a href="../../droidcam-alternative/" hreflang="en">Сравнение с DroidCam и WO Mic</a> · <a href="../../troubleshooting/" hreflang="en">Решение проблем</a> <span class="lang-note">(часть на английском)</span></div>
+    <div id="guides" class="footer-guides">Руководства: <a href="../../windows/" hreflang="en">Настройка Windows</a> · <a href="../../linux/" hreflang="en">Настройка Linux</a> · <a href="./" hreflang="ru" aria-current="page">Микрофон Android на ПК</a> · <a href="../../droidcam-alternative/" hreflang="en">Сравнение с DroidCam и WO Mic</a> · <a href="../../troubleshooting/" hreflang="en">Решение проблем</a> <span class="lang-note">(часть на английском)</span></div>
     <div class="footer-meta">
       <span>Plugcam — свободная программа под лицензией <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, автор Максим Есипов.</span>
-      <span>Обновлено 18 декабря 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+      <span>Обновлено 21 декабря 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
     </div>
   </footer>
 </div>

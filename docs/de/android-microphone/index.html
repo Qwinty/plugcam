@@ -41,7 +41,7 @@
       "inLanguage": "de",
       "image": "https://qwinty.github.io/plugcam/screenshots/main-light-de.png",
       "datePublished": "2026-12-16",
-      "dateModified": "2026-12-18",
+      "dateModified": "2026-12-21",
       "url": "https://qwinty.github.io/plugcam/de/android-microphone/",
       "author": {
         "@type": "Person",
@@ -207,9 +207,10 @@ h1 {
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
 .dl-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 14px; font-size: 14px; color: var(--muted); }
-.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; white-space: nowrap; }
 .dl-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
 .dl-links .sep { color: var(--line); user-select: none; }
+@media (max-width: 480px) { .dl-links { gap: 8px 12px; font-size: 13.5px; } .dl-links .sep { display: none; } }
 .meta { margin-top: 12px; font-size: 14px; color: var(--muted); }
 .dl-note { margin: 6px auto 0; max-width: 56em; font-size: 13px; color: var(--muted); text-wrap: balance; }
 .dl-note a { white-space: nowrap; }
@@ -276,6 +277,7 @@ footer a { color: var(--muted); }
 .guide-head h1 { margin: 0 0 16px; max-width: 18em; font-size: clamp(30px, 5vw, 44px); text-align: left; }
 .guide-head .lede { margin: 0 0 24px; max-width: 44em; text-align: left; }
 .guide-head .cta { justify-content: flex-start; }
+.guide-head .dl-links { justify-content: flex-start; }
 .guide-head .meta { margin-top: 12px; }
 
 .guide-body { padding-bottom: 8px; }
@@ -342,6 +344,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Plugcam herunterladen</a>
         <a class="btn" href="../">Übersicht</a>
       </div>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_x64-setup.exe">Windows-Installer (6,6 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_amd64.deb">Linux .deb (4,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam-0.6.0-1.x86_64.rpm">Fedora .rpm (5,8 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_amd64.AppImage">AppImage (80,8 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.6.0">Alle Releases & SHA-256</a></div>
     </div>
 
     <div class="guide-body">
@@ -355,7 +358,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 
 <p>Windows hat kein eingebautes virtuelles Mikrofon, daher leitet Plugcam deine Stimme in ein virtuelles Audiokabel.</p>
 <ol>
-  <li><a href="https://github.com/Qwinty/plugcam/releases/latest">Plugcam installieren</a> (<a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">Download prüfen</a>) und das Smartphone per USB oder WLAN verbinden.</li>
+  <li><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_x64-setup.exe">Plugcam für Windows installieren</a> (oder ein anderes Paket im <a href="https://github.com/Qwinty/plugcam/releases/latest">aktuellen Release</a> wählen; <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">Download prüfen</a>) und das Smartphone per USB oder WLAN verbinden. Details gibt es in der <a href="../../windows/" hreflang="en">Windows-Anleitung (EN)</a>.</li>
   <li>Auf die Mikrofon-Taste klicken. Falls VB-CABLE, Voicemeeter oder Steam Streaming Microphone bereits installiert ist, nutzt Plugcam dieses Kabel. Sonst bietet es an, den kostenlosen offiziellen VB-CABLE-Treiber zu installieren (Signatur wird geprüft, deine Standard-Ausgabegeräte bleiben erhalten; eventuell ist ein Neustart nötig).</li>
   <li>Kamera ausgeschaltet lassen für reinen Mikrofonbetrieb oder beides aktivieren.</li>
   <li>In Discord, Zoom, OBS oder im Browser <b>CABLE Output</b> (bzw. dein Kabel) als Mikrofon wählen.</li>
@@ -393,7 +396,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   </tbody>
 </table>
 </div>
-<p class="note">WO Mic unterstützt Bluetooth und ältere Android-Geräte; AudioRelay überträgt auch PC-Ton aufs Handy und läuft unter macOS. Wähle Plugcam, wenn du keine APK installieren möchtest, eine werbefreie Open-Source-Lösung suchst oder Kamera und Mikrofon in einer App willst.</p>
+<p class="note">WO Mic unterstützt Bluetooth und ältere Android-Geräte; AudioRelay überträgt auch PC-Ton aufs Handy und läuft unter macOS. Wähle Plugcam, wenn du keine APK installieren möchtest, eine werbefreie Open-Source-Lösung suchst oder Kamera und Mikrofon in einer App willst. Siehe auch den <a href="../../droidcam-alternative/#mic-apps" hreflang="en">vollständigen Vergleich mit DroidCam &amp; WO Mic (EN)</a>.</p>
       </section>
       <section id="faq">
         <h2>Häufige Fragen</h2>
@@ -419,14 +422,15 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Plugcam herunterladen</a>
       </div>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_x64-setup.exe">Windows-Installer (6,6 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_amd64.deb">Linux .deb (4,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam-0.6.0-1.x86_64.rpm">Fedora .rpm (5,8 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_amd64.AppImage">AppImage (80,8 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.6.0">Alle Releases & SHA-256</a></div>
     </div>
   </main>
 
   <footer>
-    <div id="guides" class="footer-guides">Anleitungen: <a href="../../linux/" hreflang="en">Linux-Einrichtung</a> · <a href="./" hreflang="de" aria-current="page">Android-Mikrofon am PC</a> · <a href="../../droidcam-alternative/" hreflang="en">DroidCam- &amp; WO-Mic-Alternative</a> · <a href="../../troubleshooting/" hreflang="en">Fehlerbehebung</a> <span class="lang-note">(teils auf Englisch)</span></div>
+    <div id="guides" class="footer-guides">Anleitungen: <a href="../../windows/" hreflang="en">Windows-Einrichtung</a> · <a href="../../linux/" hreflang="en">Linux-Einrichtung</a> · <a href="./" hreflang="de" aria-current="page">Android-Mikrofon am PC</a> · <a href="../../droidcam-alternative/" hreflang="en">DroidCam- &amp; WO-Mic-Alternative</a> · <a href="../../troubleshooting/" hreflang="en">Fehlerbehebung</a> <span class="lang-note">(teils auf Englisch)</span></div>
     <div class="footer-meta">
       <span>Plugcam ist freie Software unter <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, von Maxim Esipov.</span>
-      <span>Aktualisiert am 18. Dezember 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+      <span>Aktualisiert am 21. Dezember 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
     </div>
   </footer>
 </div>

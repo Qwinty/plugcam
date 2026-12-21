@@ -297,9 +297,10 @@ h1 {
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
 .dl-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 14px; font-size: 14px; color: var(--muted); }
-.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; white-space: nowrap; }
 .dl-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
 .dl-links .sep { color: var(--line); user-select: none; }
+@media (max-width: 480px) { .dl-links { gap: 8px 12px; font-size: 13.5px; } .dl-links .sep { display: none; } }
 .meta { margin-top: 12px; font-size: 14px; color: var(--muted); }
 .dl-note { margin: 6px auto 0; max-width: 56em; font-size: 13px; color: var(--muted); text-wrap: balance; }
 .dl-note a { white-space: nowrap; }
@@ -366,6 +367,7 @@ footer a { color: var(--muted); }
 .guide-head h1 { margin: 0 0 16px; max-width: 18em; font-size: clamp(30px, 5vw, 44px); text-align: left; }
 .guide-head .lede { margin: 0 0 24px; max-width: 44em; text-align: left; }
 .guide-head .cta { justify-content: flex-start; }
+.guide-head .dl-links { justify-content: flex-start; }
 .guide-head .meta { margin-top: 12px; }
 
 .guide-body { padding-bottom: 8px; }
@@ -455,7 +457,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         <div class="fact"><b>手机上什么都不用装</b><span>传输期间，Plugcam 通过 USB 调试在手机上运行 scrcpy 的摄像头部分，停止后再将其移除。没有 APK，也不需要 root。</span></div>
         <div class="fact"><b>USB 或 Wi-Fi</b><span>用二维码或六位配对码配对一次手机，或者一键把已用数据线连接的手机切换到 Wi-Fi。之后会自动重连，并一直使用你选定的那部手机。</span></div>
         <div class="fact"><b>最高 4K，30 或 60 帧/秒</b><span>手机摄像头能拍到 4K 就支持 4K，支持的手机可达 60 帧/秒。硬件编码 H.264（在支持的 Windows 电脑上可选 H.265/HEVC）；解码在 Windows 上由显卡完成，在 Linux 上使用 OpenH264。</span></div>
-        <div class="fact"><b>还有手机麦克风</b><span>支持通过 USB 或 Wi-Fi 将手机麦克风与摄像头一起或单独传输，内置增益调节与柔和限幅器。Windows 使用虚拟声卡线缆（或一键安装 VB-CABLE），Linux 使用 PipeWire 或 PulseAudio——同样无需 APK、FFmpeg 或 root。</span></div>
+        <div class="fact"><b>还有手机麦克风</b><span>支持通过 USB 或 Wi-Fi 将<a href="../android-microphone/">手机麦克风</a>与摄像头一起或单独传输，内置增益调节与柔和限幅器。Windows 使用虚拟声卡线缆（或一键安装 VB-CABLE），Linux 使用 PipeWire 或 PulseAudio——同样无需 APK、FFmpeg 或 root。</span></div>
         <div class="fact"><b>对电脑很轻</b><span>在 Windows 上，托盘待命仅占 5 MB 内存、推流 CPU 不到 1%，还可选按需传输（应用打开摄像头时才开始推流）。Windows 安装程序 6.6 MB，Linux 的 <code>.deb</code> 包 4.4 MB，Fedora 的 <code>.rpm</code> 包 5.8 MB。</span></div>
         <div class="fact"><b>永久免费</b><span>没有水印、广告、时长限制、账号和遥测。视频不会离开你的电脑和局域网。</span></div>
         <div class="fact"><b>完整的摄像头控制</b><span>前置或后置摄像头及各个镜头、暂停视频（显示中性占位画面）、变焦、裁剪、16:9 / 4:3 / 1:1 / 9:16 输出比例、手电筒、旋转、镜像和色彩调节。</span></div>
@@ -468,9 +470,9 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <h2>快速开始</h2>
       <p class="sub">第一次只需三步。之后插上手机，或者连上同一个 Wi-Fi，按一下按钮就行。</p>
       <ol class="steps">
-        <li><b>安装 Plugcam</b><span>从<a href="https://github.com/Qwinty/plugcam/releases/latest">最新版本</a>获取：在 Windows 上运行安装程序或便携版 zip（会请求一次管理员权限，用于添加摄像头）。在 Linux 上安装 <code>.deb</code>、<code>.rpm</code>（Fedora）或 AppImage，加上 <code>v4l2loopback</code>，然后点击“添加摄像头”（<a href="../linux/">Linux 安装说明</a>）。</span></li>
+        <li><b>安装 Plugcam</b><span>从<a href="https://github.com/Qwinty/plugcam/releases/latest">最新版本</a>获取：在 Windows 上运行安装程序或便携版 zip（会请求一次管理员权限，用于添加摄像头；<a href="../windows/">Windows 安装说明</a>）。在 Linux 上安装 <code>.deb</code>、<code>.rpm</code>（Fedora）或 AppImage，加上 <code>v4l2loopback</code>，然后点击“添加摄像头”（<a href="../linux/">Linux 安装说明</a>）。</span></li>
         <li><b>开启 USB 调试</b><span>在手机上：设置 → 关于手机，连续点按版本号七次，然后进入开发者选项 → USB 调试。Plugcam 的分品牌初始设置向导会针对三星、小米、Pixel 和一加提供对应步骤。</span></li>
-        <li><b>连接并开始传输</b><span>在手机上点按“允许”，然后点击“打开摄像头”。在视频软件中选择 Plugcam Camera。想用 Wi-Fi，就在侧边栏打开“手机和 Wi-Fi”，通过二维码或配对码配对手机，或者点击“通过数据线”。想同时用手机麦克风？点击摄像头按钮旁边的麦克风按钮：Linux 上开箱即用，Windows 上 Plugcam 会使用你已有的虚拟线缆，或为你安装 VB-CABLE。</span></li>
+        <li><b>连接并开始传输</b><span>在手机上点按“允许”，然后点击“打开摄像头”。在视频软件中选择 Plugcam Camera。想用 Wi-Fi，就在侧边栏打开“手机和 Wi-Fi”，通过二维码或配对码配对手机，或者点击“通过数据线”。想同时用<a href="../android-microphone/">手机麦克风</a>？点击摄像头按钮旁边的麦克风按钮：Linux 上开箱即用，Windows 上 Plugcam 会使用你已有的虚拟线缆，或为你安装 VB-CABLE。</span></li>
       </ol>
     </section>
 
@@ -577,7 +579,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   </main>
 
   <footer>
-    <div id="guides" class="footer-guides">指南: <a href="../linux/" hreflang="en">Linux 安装说明</a> · <a href="../android-microphone/" hreflang="en">Android 手机麦克风指南</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam 与 WO Mic 对比</a> · <a href="../troubleshooting/" hreflang="en">故障排查与兼容性</a> <span class="lang-note">（英文）</span></div>
+    <div id="guides" class="footer-guides">指南: <a href="../windows/" hreflang="en">Windows 安装说明</a> · <a href="../linux/" hreflang="en">Linux 安装说明</a> · <a href="../android-microphone/" hreflang="en">Android 手机麦克风指南</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam 与 WO Mic 对比</a> · <a href="../troubleshooting/" hreflang="en">故障排查与兼容性</a> <span class="lang-note">（英文）</span></div>
     <div class="footer-meta">
       <span>Plugcam 是基于 <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a> 许可的自由软件，作者 Maxim Esipov。基于 <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>、<a href="https://github.com/tshino/softcam">Softcam</a> 和 <a href="https://github.com/cisco/openh264">OpenH264</a> 构建。</span>
       <span>更新于 2026年12月20日 · <a href="https://github.com/Qwinty/plugcam">GitHub</a> · <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md#code-signing-policy">代码签名政策</a></span>

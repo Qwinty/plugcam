@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plugcam on Linux: Android phone webcam and mic, setup guide</title>
-<meta name="description" content="Set up Plugcam on Linux: .deb, .rpm (Fedora) or AppImage, v4l2loopback virtual camera, Secure Boot, permissions and the PipeWire or PulseAudio phone microphone.">
+<title>Android Phone as a Webcam on Linux (v4l2loopback GUI) | Plugcam</title>
+<meta name="description" content="Graphical desktop app (GUI) to use an Android phone as a Linux webcam and mic via v4l2loopback and PipeWire/PulseAudio: .deb, .rpm (Fedora) and AppImage.">
 <link rel="canonical" href="https://qwinty.github.io/plugcam/linux/">
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/icon-256.png">
@@ -12,8 +12,8 @@
 <meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#131417" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Plugcam on Linux: use an Android phone as a webcam and microphone">
-<meta property="og:description" content="Set up Plugcam on Linux: .deb, .rpm (Fedora) or AppImage, v4l2loopback virtual camera, Secure Boot, permissions and the PipeWire or PulseAudio phone microphone.">
+<meta property="og:title" content="Android phone as a webcam on Linux — v4l2loopback GUI &amp; mic setup">
+<meta property="og:description" content="Graphical desktop app (GUI) to use an Android phone as a Linux webcam and mic via v4l2loopback and PipeWire/PulseAudio: .deb, .rpm (Fedora) and AppImage.">
 <meta property="og:url" content="https://qwinty.github.io/plugcam/linux/">
 <meta property="og:image" content="https://qwinty.github.io/plugcam/screenshots/main-light-en.png">
 <meta property="og:locale" content="en_US">
@@ -24,12 +24,12 @@
   "@graph": [
     {
       "@type": "TechArticle",
-      "headline": "Plugcam on Linux: Android phone as a webcam and microphone",
-      "description": "Set up Plugcam on Linux: .deb, .rpm (Fedora) or AppImage, v4l2loopback virtual camera, Secure Boot, permissions and the PipeWire or PulseAudio phone microphone.",
+      "headline": "Android phone as a webcam on Linux (v4l2loopback GUI)",
+      "description": "Graphical desktop app (GUI) to use an Android phone as a Linux webcam and mic via v4l2loopback and PipeWire/PulseAudio: .deb, .rpm (Fedora) and AppImage.",
       "inLanguage": "en",
       "image": "https://qwinty.github.io/plugcam/screenshots/main-light-en.png",
       "datePublished": "2026-12-11",
-      "dateModified": "2026-12-18",
+      "dateModified": "2026-12-21",
       "url": "https://qwinty.github.io/plugcam/linux/",
       "author": {
         "@type": "Person",
@@ -195,9 +195,10 @@ h1 {
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
 .dl-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 14px; font-size: 14px; color: var(--muted); }
-.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; white-space: nowrap; }
 .dl-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
 .dl-links .sep { color: var(--line); user-select: none; }
+@media (max-width: 480px) { .dl-links { gap: 8px 12px; font-size: 13.5px; } .dl-links .sep { display: none; } }
 .meta { margin-top: 12px; font-size: 14px; color: var(--muted); }
 .dl-note { margin: 6px auto 0; max-width: 56em; font-size: 13px; color: var(--muted); text-wrap: balance; }
 .dl-note a { white-space: nowrap; }
@@ -264,6 +265,7 @@ footer a { color: var(--muted); }
 .guide-head h1 { margin: 0 0 16px; max-width: 18em; font-size: clamp(30px, 5vw, 44px); text-align: left; }
 .guide-head .lede { margin: 0 0 24px; max-width: 44em; text-align: left; }
 .guide-head .cta { justify-content: flex-start; }
+.guide-head .dl-links { justify-content: flex-start; }
 .guide-head .meta { margin-top: 12px; }
 
 .guide-body { padding-bottom: 8px; }
@@ -313,29 +315,30 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../">Plugcam</a><span class="sep" aria-hidden="true">/</span><span aria-current="page">Linux setup</span></nav>
 
     <div class="guide-head">
-      <h1>Plugcam on Linux: Android phone as a webcam and microphone</h1>
-      <p class="lede">Plugcam runs on 64-bit x86-64 Linux as a <code>.deb</code> package, a native Fedora <code>.rpm</code> package, or an AppImage. The camera shows up as a <code>v4l2loopback</code> device and the microphone as <code>Plugcam Microphone</code>, with nothing installed on the phone.</p>
+      <h1>Android phone as a webcam on Linux (v4l2loopback GUI)</h1>
+      <p class="lede">Plugcam is a lightweight Rust graphical desktop app (GUI) for 64-bit x86-64 Linux that turns an Android phone into a <code>v4l2loopback</code> webcam and PipeWire/PulseAudio microphone over USB or Wi-Fi — with no phone app and no command line needed for everyday use. Install it as a <code>.deb</code>, a native Fedora <code>.rpm</code>, or an AppImage.</p>
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Download Plugcam</a>
         <a class="btn" href="../">Overview</a>
       </div>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_amd64.deb">Linux .deb (4.4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam-0.6.0-1.x86_64.rpm">Fedora .rpm (5.8 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_amd64.AppImage">AppImage (80.8 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.6.0">All releases & SHA-256</a></div>
     </div>
 
     <div class="guide-body">
       <section id="install">
         <h2>Choose your package: .deb, .rpm or AppImage</h2>
 
-<p>Download an x86-64 package from the <a href="https://github.com/Qwinty/plugcam/releases/latest">latest release</a> (<a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">verify download</a>).</p>
+<p>Download an x86-64 package directly below or from the <a href="https://github.com/Qwinty/plugcam/releases/latest">latest release</a> (<a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">verify download</a>):</p>
 <ul>
-  <li><b><code>.deb</code></b> is the light package for Debian, Ubuntu and related distros. Installing it pulls in <code>adb</code> and its udev rules:</li>
+  <li><b><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_amd64.deb"><code>.deb</code></a></b> is the light package for Debian, Ubuntu and related distros. Installing it pulls in <code>adb</code> and its udev rules:</li>
 </ul>
 <pre><code>sudo apt install ./Plugcam_*_amd64.deb</code></pre>
 <ul>
-  <li><b><code>.rpm</code></b> is the native package for Fedora. Installing it pulls in <code>android-tools</code> and udev rules:</li>
+  <li><b><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam-0.6.0-1.x86_64.rpm"><code>.rpm</code></a></b> is the native package for Fedora. Installing it pulls in <code>android-tools</code> and udev rules:</li>
 </ul>
 <pre><code>sudo dnf install ./Plugcam-*.x86_64.rpm</code></pre>
 <ul>
-  <li><b><code>.AppImage</code></b> bundles WebKitGTK and works on Arch and other distros. Make it executable and open it:</li>
+  <li><b><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_amd64.AppImage"><code>.AppImage</code></a></b> bundles WebKitGTK and works on Arch and other distros. Make it executable and open it:</li>
 </ul>
 <pre><code>chmod +x Plugcam_*.AppImage
 ./Plugcam_*.AppImage</code></pre>
@@ -359,7 +362,7 @@ sudo pacman -S android-tools    # Arch</code></pre>
 <div class="callout">
 <p><b>Secure Boot on?</b> A DKMS module has to be signed before the kernel will load it. When <code>apt</code> installs <code>v4l2loopback-dkms</code> it offers to enroll a key (MOK). Finish the enrollment at the next reboot, or <code>v4l2loopback</code> will refuse to load.</p>
 </div>
-<p>Once the virtual camera is ready, <a href="../">turn on USB debugging</a> on the phone, plug it in, tap <b>Allow</b> and press <b>Turn camera on</b>. Wi-Fi pairing works the same as on Windows.</p>
+<p>Once the virtual camera is ready, <a href="../#start">turn on USB debugging</a> on the phone, plug it in, tap <b>Allow</b> and press <b>Turn camera on</b>. Wi-Fi pairing works the same as on Windows (see the <a href="../windows/">Windows setup guide</a> if you also run Windows).</p>
       </section>
       <section id="permissions">
         <h2>Permissions and desktop integration</h2>
@@ -412,14 +415,15 @@ sudo pacman -S android-tools    # Arch</code></pre>
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Download Plugcam</a>
       </div>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_amd64.deb">Linux .deb (4.4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam-0.6.0-1.x86_64.rpm">Fedora .rpm (5.8 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_amd64.AppImage">AppImage (80.8 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.6.0">All releases & SHA-256</a></div>
     </div>
   </main>
 
   <footer>
-    <div id="guides" class="footer-guides">Guides: <a href="../linux/" hreflang="en" aria-current="page">Linux setup</a> · <a href="../android-microphone/" hreflang="en">Android microphone on PC</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam & WO Mic alternative</a> · <a href="../troubleshooting/" hreflang="en">Troubleshooting</a></div>
+    <div id="guides" class="footer-guides">Guides: <a href="../windows/" hreflang="en">Windows setup</a> · <a href="../linux/" hreflang="en" aria-current="page">Linux setup</a> · <a href="../android-microphone/" hreflang="en">Android microphone on PC</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam & WO Mic alternative</a> · <a href="../troubleshooting/" hreflang="en">Troubleshooting</a></div>
     <div class="footer-meta">
       <span>Plugcam is free software under <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, by Maxim Esipov.</span>
-      <span>Updated 18 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+      <span>Updated 21 December 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
     </div>
   </footer>
 </div>

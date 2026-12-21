@@ -15,8 +15,9 @@
 
 ## Guides
 
+- [Windows setup](https://qwinty.github.io/plugcam/windows/): Windows 10 and 11 setup guide for Plugcam: installer vs portable ZIP, USB debugging and Wi-Fi pairing, DirectShow vs opt-in Windows 11 Media Foundation camera (New Teams, Windows Camera), on-demand streaming, troubleshooting and limitations.
 - [Android microphone](https://qwinty.github.io/plugcam/android-microphone/): How to use an Android phone as a Windows or Linux PC microphone over USB or Wi-Fi with Plugcam, with no app on the phone, plus a comparison with WO Mic and AudioRelay.
-- [Linux setup](https://qwinty.github.io/plugcam/linux/): Linux install and troubleshooting guide for Plugcam: .deb, .rpm (Fedora) and AppImage, v4l2loopback virtual camera, Secure Boot and MOK, permissions, and the PipeWire or PulseAudio phone microphone.
+- [Linux setup](https://qwinty.github.io/plugcam/linux/): Linux install and troubleshooting guide for Plugcam (v4l2loopback GUI): .deb, .rpm (Fedora) and AppImage, v4l2loopback virtual camera, Secure Boot and MOK, permissions, and the PipeWire or PulseAudio phone microphone.
 - [DroidCam & WO Mic alternative](https://qwinty.github.io/plugcam/droidcam-alternative/): Honest comparison and switching guide for Plugcam vs DroidCam, Iriun, iVCam, Camo, Phone Link, WO Mic, AudioRelay, Telescope, Owlmic, VCamdroid, Android Webcam Project, BestCam and scrcpy, including tradeoffs.
 - [Troubleshooting](https://qwinty.github.io/plugcam/troubleshooting/): Symptom-by-symptom troubleshooting and compatibility guide for Plugcam: Microsoft Store/Windows Camera vs DirectShow, Discord/Zoom audio & VB-CABLE, Linux v4l2loopback Secure Boot/MOK, USB detection, Wi-Fi lag, SmartScreen and broken Android lenses.
 

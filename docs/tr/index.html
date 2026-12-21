@@ -297,9 +297,10 @@ h1 {
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
 .dl-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 14px; font-size: 14px; color: var(--muted); }
-.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; white-space: nowrap; }
 .dl-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
 .dl-links .sep { color: var(--line); user-select: none; }
+@media (max-width: 480px) { .dl-links { gap: 8px 12px; font-size: 13.5px; } .dl-links .sep { display: none; } }
 .meta { margin-top: 12px; font-size: 14px; color: var(--muted); }
 .dl-note { margin: 6px auto 0; max-width: 56em; font-size: 13px; color: var(--muted); text-wrap: balance; }
 .dl-note a { white-space: nowrap; }
@@ -366,6 +367,7 @@ footer a { color: var(--muted); }
 .guide-head h1 { margin: 0 0 16px; max-width: 18em; font-size: clamp(30px, 5vw, 44px); text-align: left; }
 .guide-head .lede { margin: 0 0 24px; max-width: 44em; text-align: left; }
 .guide-head .cta { justify-content: flex-start; }
+.guide-head .dl-links { justify-content: flex-start; }
 .guide-head .meta { margin-top: 12px; }
 
 .guide-body { padding-bottom: 8px; }
@@ -455,7 +457,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         <div class="fact"><b>Telefona hiçbir şey kurulmaz</b><span>Plugcam, siz yayın yaparken scrcpy’nin kamera kısmını USB hata ayıklama üzerinden çalıştırır, durduğunuzda kaldırır. APK yok, root yok.</span></div>
         <div class="fact"><b>USB veya Wi-Fi</b><span>Telefonu bir kez QR kodu veya altı haneli kodla eşleyin ya da tek tıkla kablodan Wi-Fi’ye geçirin. Kendiliğinden yeniden bağlanır ve seçtiğiniz telefonda kalır.</span></div>
         <div class="fact"><b>4K’ya kadar, 30 veya 60 fps</b><span>Telefonun kamerası çekebiliyorsa 4K, destekleyen telefonlarda 60 fps. Donanım H.264 (desteklenen Windows bilgisayarlarda isteğe bağlı H.265/HEVC dahil); Windows’ta GPU’da, Linux’ta OpenH264 ile çözülür.</span></div>
-        <div class="fact"><b>Telefon mikrofonu da</b><span>Telefonun mikrofonunu kamerayla birlikte veya tek başına USB ya da Wi-Fi üzerinden gönderin; kazanç ayarı ve yumuşak sınırlayıcı dahildir. Windows’ta sanal kablo (veya tek tıkla VB-CABLE), Linux’ta PipeWire veya PulseAudio kullanır — APK, FFmpeg ve root gerekmez.</span></div>
+        <div class="fact"><b>Telefon mikrofonu da</b><span><a href="../android-microphone/">Telefonun mikrofonunu</a> kamerayla birlikte veya tek başına USB ya da Wi-Fi üzerinden gönderin; kazanç ayarı ve yumuşak sınırlayıcı dahildir. Windows’ta sanal kablo (veya tek tıkla VB-CABLE), Linux’ta PipeWire veya PulseAudio kullanır — APK, FFmpeg ve root gerekmez.</span></div>
         <div class="fact"><b>Bilgisayarınızı yormaz</b><span>Windows’ta bildirim alanında 5 MB bellek, yayın yaparken %1’in altında işlemci ve isteğe bağlı yalnızca gerektiğinde yayın (uygulama kamerayı açana kadar telefon bekler). 6,6 MB Windows yükleyicisi, 4,4 MB Linux <code>.deb</code> paketi veya 5,8 MB Fedora <code>.rpm</code> paketi.</span></div>
         <div class="fact"><b>Sonsuza dek ücretsiz</b><span>Filigran, reklam, süre sınırı, hesap ve telemetri yok. Video bilgisayarınızdan ve yerel ağınızdan hiç çıkmaz.</span></div>
         <div class="fact"><b>Tam kamera denetimi</b><span>Ön veya arka kamera ve her lens, nötr ekranla Videoyu duraklat, yakınlaştırma, kırpma, 16:9 / 4:3 / 1:1 / 9:16 çıkış şekilleri, el feneri, döndürme, ayna görüntüsü ve renk ayarları.</span></div>
@@ -468,9 +470,9 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <h2>Başlarken</h2>
       <p class="sub">İlk seferde üç adım var. Sonrasında telefonu takın ya da aynı Wi-Fi’de olun ve tek düğmeye basın.</p>
       <ol class="steps">
-        <li><b>Plugcam’i kurun</b><span><a href="https://github.com/Qwinty/plugcam/releases/latest">Son sürümden</a>: Windows’ta yükleyiciyi veya taşınabilir zip’i çalıştırın (kamerayı eklemek için bir kez yönetici izni ister). Linux’ta <code>.deb</code>, <code>.rpm</code> (Fedora) veya AppImage ile birlikte <code>v4l2loopback</code> kurun, sonra “Kamerayı ekle”ye tıklayın (<a href="../linux/">Linux kurulumu</a>).</span></li>
+        <li><b>Plugcam’i kurun</b><span><a href="https://github.com/Qwinty/plugcam/releases/latest">Son sürümden</a>: Windows’ta yükleyiciyi veya taşınabilir zip’i çalıştırın (kamerayı eklemek için bir kez yönetici izni ister; <a href="../windows/">Windows kurulumu</a>). Linux’ta <code>.deb</code>, <code>.rpm</code> (Fedora) veya AppImage ile birlikte <code>v4l2loopback</code> kurun, sonra “Kamerayı ekle”ye tıklayın (<a href="../linux/">Linux kurulumu</a>).</span></li>
         <li><b>USB hata ayıklamayı açın</b><span>Telefonda: Ayarlar → Telefon hakkında, “Yapım numarası”na yedi kez dokunun, sonra Geliştirici seçenekleri → USB hata ayıklama. Plugcam’in markaya duyarlı ilk kurulum rehberi adımları Samsung, Xiaomi, Pixel ve OnePlus için uyarlar.</span></li>
-        <li><b>Takın ve yayın yapın</b><span>Telefonda “İzin ver”e dokunun ve “Kamerayı aç”a basın. Görüntülü görüşme uygulamanızda Plugcam Camera’yı seçin. Wi-Fi için yan paneldeki “Telefonlar ve Wi-Fi”yi açıp telefonu QR kodu veya eşleme koduyla eşleyin ya da “Kablodan”a basın. Telefonun mikrofonunu da mı istiyorsunuz? Kamera düğmesinin yanındaki mikrofon düğmesine basın: Linux’ta olduğu gibi çalışır, Windows’ta Plugcam mevcut bir sanal kabloyu kullanır ya da sizin için VB-CABLE’ı kurar.</span></li>
+        <li><b>Takın ve yayın yapın</b><span>Telefonda “İzin ver”e dokunun ve “Kamerayı aç”a basın. Görüntülü görüşme uygulamanızda Plugcam Camera’yı seçin. Wi-Fi için yan paneldeki “Telefonlar ve Wi-Fi”yi açıp telefonu QR kodu veya eşleme koduyla eşleyin ya da “Kablodan”a basın. <a href="../android-microphone/">Telefonun mikrofonunu</a> da mı istiyorsunuz? Kamera düğmesinin yanındaki mikrofon düğmesine basın: Linux’ta olduğu gibi çalışır, Windows’ta Plugcam mevcut bir sanal kabloyu kullanır ya da sizin için VB-CABLE’ı kurar.</span></li>
       </ol>
     </section>
 
@@ -577,7 +579,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   </main>
 
   <footer>
-    <div id="guides" class="footer-guides">Rehberler: <a href="../linux/" hreflang="en">Linux kurulumu</a> · <a href="../android-microphone/" hreflang="en">Bilgisayarda Android mikrofonu</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam ve WO Mic alternatifi</a> · <a href="../troubleshooting/" hreflang="en">Sorun giderme</a> <span class="lang-note">(İngilizce)</span></div>
+    <div id="guides" class="footer-guides">Rehberler: <a href="../windows/" hreflang="en">Windows kurulumu</a> · <a href="../linux/" hreflang="en">Linux kurulumu</a> · <a href="../android-microphone/" hreflang="en">Bilgisayarda Android mikrofonu</a> · <a href="../droidcam-alternative/" hreflang="en">DroidCam ve WO Mic alternatifi</a> · <a href="../troubleshooting/" hreflang="en">Sorun giderme</a> <span class="lang-note">(İngilizce)</span></div>
     <div class="footer-meta">
       <span>Plugcam, Maxim Esipov tarafından geliştirilen <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a> lisanslı özgür bir yazılımdır. <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a> ve <a href="https://github.com/cisco/openh264">OpenH264</a> üzerine kurulmuştur.</span>
       <span>Güncelleme: 20 Aralık 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a> · <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md#code-signing-policy">Kod imzalama politikası</a></span>

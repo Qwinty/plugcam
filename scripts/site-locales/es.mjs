@@ -1,4 +1,4 @@
-// Strings may hold trusted inline HTML. Placeholders: {version} {win} {zip} {deb} {rpm} {appImage} {date} {langs} {linuxGuide} {micGuide}.
+// Strings may hold trusted inline HTML. Placeholders: {version} {win} {zip} {deb} {rpm} {appImage} {date} {langs} {windowsGuide} {linuxGuide} {micGuide}.
 export default {
   size: { unit: 'MB', decimal: ',', sep: ' ' },
   months: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
@@ -14,6 +14,7 @@ export default {
   nav: { compare: 'Comparación', faq: 'Preguntas' },
   guides: {
     label: "Guías",
+    windows: "Configuración en Windows",
     linux: "Configuración en Linux",
     mic: "Micrófono Android en el PC",
     alt: "Alternativa a DroidCam y WO Mic",
@@ -44,7 +45,7 @@ export default {
       ['Nada en el teléfono', 'Mientras transmites, Plugcam ejecuta la parte de cámara de scrcpy mediante la depuración USB y la quita cuando paras. Sin APK y sin root.'],
       ['USB o Wi-Fi', 'Vincula el teléfono una vez con un código QR o un código de seis dígitos, o pasa a Wi-Fi con un clic un teléfono conectado por cable. Se reconecta solo y se queda con el teléfono que elegiste.'],
       ['Hasta 4K, 30 o 60 fps', '4K si la cámara del teléfono lo capta y 60 fps en teléfonos compatibles. H.264 por hardware (más H.265/HEVC opcional en PCs con Windows compatibles); se decodifica en la GPU en Windows y con OpenH264 en Linux.'],
-      ['También el micrófono del teléfono', 'Envía el micrófono del teléfono con la cámara o solo, por USB o Wi-Fi, con ganancia y limitador suave. Usa un cable virtual (o VB-CABLE en un clic) en Windows y PipeWire o PulseAudio en Linux: sin APK, sin FFmpeg y sin root.'],
+      ['También el micrófono del teléfono', 'Envía el <a href="{micGuide}">micrófono del teléfono</a> con la cámara o solo, por USB o Wi-Fi, con ganancia y limitador suave. Usa un cable virtual (o VB-CABLE en un clic) en Windows y PipeWire o PulseAudio en Linux: sin APK, sin FFmpeg y sin root.'],
       ['Ligero para tu PC', 'En Windows, 5 MB de memoria en la bandeja, menos del 1 % de la CPU al transmitir y transmisión opcional bajo demanda (el teléfono espera hasta que una app abra la cámara). Un instalador de Windows de {win}, un <code>.deb</code> para Linux de {deb} o un <code>.rpm</code> para Fedora de {rpm}.'],
       ['Gratis para siempre', 'Sin marcas de agua, anuncios, límite de tiempo, cuenta ni telemetría. El vídeo no sale de tu PC ni de tu red local.'],
       ['Todos los controles de la cámara', 'Cámara trasera o frontal y cada lente, Pausar vídeo con pantalla neutra, zoom, recorte, formatos de salida 16:9 / 4:3 / 1:1 / 9:16, linterna, rotación, imagen en espejo y controles de color.'],
@@ -57,9 +58,9 @@ export default {
     h2: 'Primeros pasos',
     sub: 'La primera vez son tres pasos. Después, basta con conectar el teléfono, o estar en la misma red Wi-Fi, y pulsar un botón.',
     steps: [
-      ['Instala Plugcam', 'Desde la <a href="https://github.com/Qwinty/plugcam/releases/latest">última versión</a>: en Windows, ejecuta el instalador o el zip portátil (pide permisos de administrador una vez, para añadir la cámara). En Linux, instala el <code>.deb</code>, <code>.rpm</code> (Fedora) o el AppImage junto con <code>v4l2loopback</code> y pulsa «Añadir cámara» (<a href="{linuxGuide}">configuración en Linux</a>).'],
+      ['Instala Plugcam', 'Desde la <a href="https://github.com/Qwinty/plugcam/releases/latest">última versión</a>: en Windows, ejecuta el instalador o el zip portátil (pide permisos de administrador una vez, para añadir la cámara; <a href="{windowsGuide}">configuración en Windows</a>). En Linux, instala el <code>.deb</code>, <code>.rpm</code> (Fedora) o el AppImage junto con <code>v4l2loopback</code> y pulsa «Añadir cámara» (<a href="{linuxGuide}">configuración en Linux</a>).'],
       ['Activa la depuración USB', 'En el teléfono: Ajustes → Información del teléfono, toca siete veces Número de compilación y luego Opciones para desarrolladores → Depuración USB. La guía inicial de Plugcam adapta los pasos según la marca (Samsung, Xiaomi, Pixel y OnePlus).'],
-      ['Conecta y transmite', 'Toca Permitir en el teléfono y pulsa Encender cámara. En tu app de vídeo, elige Plugcam Camera. Para Wi-Fi, abre Teléfonos y Wi-Fi en el panel lateral y vincula el teléfono con código QR o código de sincronización, o pulsa Desde el cable. ¿Quieres también el micrófono del teléfono? Pulsa el botón del micrófono junto al de la cámara: en Linux funciona tal cual, y en Windows Plugcam usa un cable virtual que ya tengas o instala VB-CABLE por ti.'],
+      ['Conecta y transmite', 'Toca Permitir en el teléfono y pulsa Encender cámara. En tu app de vídeo, elige Plugcam Camera. Para Wi-Fi, abre Teléfonos y Wi-Fi en el panel lateral y vincula el teléfono con código QR o código de sincronización, o pulsa Desde el cable. ¿Quieres también el <a href="{micGuide}">micrófono del teléfono</a>? Pulsa el botón del micrófono junto al de la cámara: en Linux funciona tal cual, y en Windows Plugcam usa un cable virtual que ya tengas o instala VB-CABLE por ti.'],
     ],
   },
 

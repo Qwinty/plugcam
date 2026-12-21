@@ -1,4 +1,4 @@
-// Strings may hold trusted inline HTML. Placeholders: {version} {win} {zip} {deb} {rpm} {appImage} {date} {langs} {linuxGuide} {micGuide}.
+// Strings may hold trusted inline HTML. Placeholders: {version} {win} {zip} {deb} {rpm} {appImage} {date} {langs} {windowsGuide} {linuxGuide} {micGuide}.
 export default {
   size: { unit: 'MB', decimal: '.', sep: ' ' },
   months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
@@ -36,7 +36,7 @@ export default {
       ['スマートフォンには何も入れません', '配信中だけ USB デバッグ経由で scrcpy のカメラ部分をスマートフォンで動かし、止めると削除します。APK も root 化も不要です。'],
       ['USB でも Wi-Fi でも', 'QR コードか 6 桁のコードで一度ペア設定するか、ケーブル接続中のスマートフォンをワンクリックで Wi-Fi に切り替えます。その後は自動で再接続し、選んだスマートフォンを使い続けます。'],
       ['最大 4K、30 または 60 fps', 'スマートフォンのカメラが撮影できれば 4K、対応機種なら 60 fps。ハードウェア H.264（対応する Windows PC ではオプションで H.265/HEVC も利用可能）でエンコードし、デコードは Windows では GPU、Linux では OpenH264 で行います。'],
-      ['スマートフォンのマイクも', 'スマートフォンのマイクをカメラと一緒にも単独でも USB・Wi-Fi 経由で送信でき、ゲイン調整とソフト リミッターも備えます。Windows は仮想ケーブル（またはワンクリック導入の VB-CABLE）、Linux は PipeWire / PulseAudio を利用し、APK・FFmpeg・root は不要です。'],
+      ['スマートフォンのマイクも', '<a href="{micGuide}">スマートフォンのマイク</a>をカメラと一緒にも単独でも USB・Wi-Fi 経由で送信でき、ゲイン調整とソフト リミッターも備えます。Windows は仮想ケーブル（またはワンクリック導入の VB-CABLE）、Linux は PipeWire / PulseAudio を利用し、APK・FFmpeg・root は不要です。'],
       ['PC に軽い', 'Windows ではタスクトレイ待機時 5 MB、配信中も CPU 1% 未満で、アプリがカメラを開いたときだけ配信するオンデマンド機能も選べます。Windows 用インストーラーは {win}、Linux 用の <code>.deb</code> は {deb}、Fedora 用の <code>.rpm</code> は {rpm} です。'],
       ['ずっと無料', '透かし、広告、時間制限、アカウント、テレメトリはありません。映像が PC とローカル ネットワークの外に出ることもありません。'],
       ['カメラの操作がひととおりそろう', '前面・背面カメラと各レンズの切り替え、ニュートラル画面でビデオを一時停止、ズーム、クロップ、16:9 / 4:3 / 1:1 / 9:16 の出力比率、ライト、回転、左右反転、色の調整。'],
@@ -49,9 +49,9 @@ export default {
     h2: '使い方',
     sub: '初回は 3 ステップです。2 回目以降は、スマートフォンをつなぐか同じ Wi-Fi に入って、ボタンを 1 つ押すだけです。',
     steps: [
-      ['Plugcam をインストール', '<a href="https://github.com/Qwinty/plugcam/releases/latest">最新リリース</a>から入手します。Windows ではインストーラーまたはポータブル版 zip を実行します（カメラを追加するため、一度だけ管理者権限を求めます）。Linux では <code>.deb</code>、<code>.rpm</code>（Fedora）、または AppImage と <code>v4l2loopback</code> をインストールし、「カメラを追加」をクリックします（<a href="{linuxGuide}">Linux のセットアップ</a>）。'],
+      ['Plugcam をインストール', '<a href="https://github.com/Qwinty/plugcam/releases/latest">最新リリース</a>から入手します。Windows ではインストーラーまたはポータブル版 zip を実行します（カメラを追加するため、一度だけ管理者権限を求めます。<a href="{windowsGuide}">Windows のセットアップ</a>）。Linux では <code>.deb</code>、<code>.rpm</code>（Fedora）、または AppImage と <code>v4l2loopback</code> をインストールし、「カメラを追加」をクリックします（<a href="{linuxGuide}">Linux のセットアップ</a>）。'],
       ['USB デバッグをオンにする', 'スマートフォンで 設定 → デバイス情報 を開き、ビルド番号を 7 回タップして、開発者向けオプション → USB デバッグ をオンにします。Plugcam の初回ガイドは、Samsung、Xiaomi、Pixel、OnePlus の各メーカーに合わせて手順を案内します。'],
-      ['つないで配信', 'スマートフォンで「許可」をタップし、カメラをオン を押します。ビデオ通話アプリで Plugcam Camera を選びます。Wi-Fi で使うには、サイドパネルの スマートフォンと Wi-Fi を開いて QR コードかペア設定コードでペア設定するか、ケーブルから を押します。スマートフォンのマイクも使うには、カメラ ボタンの隣にあるマイク ボタンを押します。Linux ではそのまま使え、Windows では Plugcam が既存の仮想ケーブルを使うか、VB-CABLE を導入します。'],
+      ['つないで配信', 'スマートフォンで「許可」をタップし、カメラをオン を押します。ビデオ通話アプリで Plugcam Camera を選びます。Wi-Fi で使うには、サイドパネルの スマートフォンと Wi-Fi を開いて QR コードかペア設定コードでペア設定するか、ケーブルから を押します。<a href="{micGuide}">スマートフォンのマイク</a>も使うには、カメラ ボタンの隣にあるマイク ボタンを押します。Linux ではそのまま使え、Windows では Plugcam が既存の仮想ケーブルを使うか、VB-CABLE を導入します。'],
     ],
   },
 
@@ -103,6 +103,7 @@ export default {
 
   guides: {
     label: "ガイド",
+    windows: "Windows のセットアップ",
     linux: "Linux のセットアップ",
     mic: "PC で使う Android マイク",
     alt: "DroidCam・WO Mic との比較",

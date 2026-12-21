@@ -41,7 +41,7 @@
       "inLanguage": "id",
       "image": "https://qwinty.github.io/plugcam/screenshots/main-light-en.png",
       "datePublished": "2026-12-16",
-      "dateModified": "2026-12-18",
+      "dateModified": "2026-12-21",
       "url": "https://qwinty.github.io/plugcam/id/android-microphone/",
       "author": {
         "@type": "Person",
@@ -207,9 +207,10 @@ h1 {
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
 .dl-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 14px; font-size: 14px; color: var(--muted); }
-.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; white-space: nowrap; }
 .dl-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
 .dl-links .sep { color: var(--line); user-select: none; }
+@media (max-width: 480px) { .dl-links { gap: 8px 12px; font-size: 13.5px; } .dl-links .sep { display: none; } }
 .meta { margin-top: 12px; font-size: 14px; color: var(--muted); }
 .dl-note { margin: 6px auto 0; max-width: 56em; font-size: 13px; color: var(--muted); text-wrap: balance; }
 .dl-note a { white-space: nowrap; }
@@ -276,6 +277,7 @@ footer a { color: var(--muted); }
 .guide-head h1 { margin: 0 0 16px; max-width: 18em; font-size: clamp(30px, 5vw, 44px); text-align: left; }
 .guide-head .lede { margin: 0 0 24px; max-width: 44em; text-align: left; }
 .guide-head .cta { justify-content: flex-start; }
+.guide-head .dl-links { justify-content: flex-start; }
 .guide-head .meta { margin-top: 12px; }
 
 .guide-body { padding-bottom: 8px; }
@@ -342,6 +344,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Unduh Plugcam</a>
         <a class="btn" href="../">Ringkasan</a>
       </div>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_x64-setup.exe">Installer Windows (6,6 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_amd64.deb">Linux .deb (4,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam-0.6.0-1.x86_64.rpm">Fedora .rpm (5,8 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_amd64.AppImage">AppImage (80,8 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.6.0">Semua rilis & SHA-256</a></div>
     </div>
 
     <div class="guide-body">
@@ -355,7 +358,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
 
 <p>Windows belum punya mikrofon virtual bawaan, jadi Plugcam mengirim suara Anda ke kabel audio virtual.</p>
 <ol>
-  <li><a href="https://github.com/Qwinty/plugcam/releases/latest">Pasang Plugcam</a> (<a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">verifikasi unduhan</a>) lalu sambungkan HP lewat USB atau Wi-Fi.</li>
+  <li><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_x64-setup.exe">Pasang Plugcam untuk Windows</a> (atau pilih paket lain di <a href="https://github.com/Qwinty/plugcam/releases/latest">rilis terbaru</a>; <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md">verifikasi unduhan</a>) lalu sambungkan HP lewat USB atau Wi-Fi. Detail lengkapnya ada di <a href="../../windows/" hreflang="en">panduan Windows (EN)</a>.</li>
   <li>Klik tombol mikrofon. Jika sudah ada VB-CABLE, Voicemeeter, atau Steam Streaming Microphone, Plugcam langsung memakainya. Jika belum, Plugcam menawarkan pemasangan VB-CABLE gratis resmi (tanda tangan diverifikasi dan speaker bawaan tetap aman; Windows mungkin meminta restart).</li>
   <li>Biarkan kamera mati untuk mikrofon saja, atau nyalakan keduanya.</li>
   <li>Di Discord, Zoom, OBS, atau browser, pilih <b>CABLE Output</b> (atau kabel virtual Anda) sebagai mikrofon.</li>
@@ -393,7 +396,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   </tbody>
 </table>
 </div>
-<p class="note">WO Mic mendukung Bluetooth dan Android versi lama; AudioRelay juga bisa memutar suara PC ke HP dan mendukung macOS. Pilih Plugcam jika Anda tidak ingin memasang APK di HP, butuh open source tanpa iklan, atau ingin webcam dan mikrofon sekaligus.</p>
+<p class="note">WO Mic mendukung Bluetooth dan Android versi lama; AudioRelay juga bisa memutar suara PC ke HP dan mendukung macOS. Pilih Plugcam jika Anda tidak ingin memasang APK di HP, butuh open source tanpa iklan, atau ingin webcam dan mikrofon sekaligus. Lihat juga <a href="../../droidcam-alternative/#mic-apps" hreflang="en">perbandingan lengkap DroidCam &amp; WO Mic (EN)</a>.</p>
       </section>
       <section id="faq">
         <h2>Pertanyaan umum</h2>
@@ -419,14 +422,15 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <div class="cta">
         <a class="btn primary" href="https://github.com/Qwinty/plugcam/releases/latest">Unduh Plugcam</a>
       </div>
+      <div class="dl-links"><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_x64-setup.exe">Installer Windows (6,6 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_amd64.deb">Linux .deb (4,4 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam-0.6.0-1.x86_64.rpm">Fedora .rpm (5,8 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/download/v0.6.0/Plugcam_0.6.0_amd64.AppImage">AppImage (80,8 MB)</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/Qwinty/plugcam/releases/tag/v0.6.0">Semua rilis & SHA-256</a></div>
     </div>
   </main>
 
   <footer>
-    <div id="guides" class="footer-guides">Panduan: <a href="../../linux/" hreflang="en">Penyiapan Linux</a> · <a href="./" hreflang="id" aria-current="page">Mikrofon Android di PC</a> · <a href="../../droidcam-alternative/" hreflang="en">Alternatif DroidCam &amp; WO Mic</a> · <a href="../../troubleshooting/" hreflang="en">Pemecahan masalah</a> <span class="lang-note">(sebagian bahasa Inggris)</span></div>
+    <div id="guides" class="footer-guides">Panduan: <a href="../../windows/" hreflang="en">Penyiapan Windows</a> · <a href="../../linux/" hreflang="en">Penyiapan Linux</a> · <a href="./" hreflang="id" aria-current="page">Mikrofon Android di PC</a> · <a href="../../droidcam-alternative/" hreflang="en">Alternatif DroidCam &amp; WO Mic</a> · <a href="../../troubleshooting/" hreflang="en">Pemecahan masalah</a> <span class="lang-note">(sebagian bahasa Inggris)</span></div>
     <div class="footer-meta">
       <span>Plugcam adalah perangkat lunak bebas berlisensi <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, oleh Maxim Esipov.</span>
-      <span>Diperbarui 18 Desember 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
+      <span>Diperbarui 21 Desember 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a></span>
     </div>
   </footer>
 </div>

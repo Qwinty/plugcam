@@ -1,5 +1,6 @@
 // Localized versions of the /android-microphone/ guide for top non-English GSC geos.
-// Keep release versions and installer MB sizes out of guides so release bumps never drift them.
+// Keep hardcoded release versions and installer MB sizes out of guides: direct package links
+// resolve centrally from scripts/site-locales/shared.mjs via releaseDownloads().
 const RELEASES = 'https://github.com/Qwinty/plugcam/releases/latest';
 const SECURITY = 'https://github.com/Qwinty/plugcam/blob/main/SECURITY.md';
 
@@ -15,7 +16,7 @@ export const localizedMicGuides = [
     english: 'Russian',
     ogLocale: 'ru_RU',
     published: '2026-12-16',
-    updated: '2026-12-18',
+    updated: '2026-12-21',
     langNote: '(часть на английском)',
     months: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
     dateFormat: '{d} {m} {y}',
@@ -27,7 +28,7 @@ export const localizedMicGuides = [
     footerLicense: 'Plugcam — свободная программа под лицензией <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, автор Максим Есипов.',
     footerUpdated: 'Обновлено {date}',
     guidesLabel: 'Руководства',
-    guideLinks: { linux: 'Настройка Linux', mic: 'Микрофон Android на ПК', alt: 'Сравнение с DroidCam и WO Mic', trouble: 'Решение проблем' },
+    guideLinks: { windows: 'Настройка Windows', linux: 'Настройка Linux', mic: 'Микрофон Android на ПК', alt: 'Сравнение с DroidCam и WO Mic', trouble: 'Решение проблем' },
     title: 'Android-телефон как микрофон для ПК без APK | Plugcam',
     description: 'Android-телефон как микрофон для Windows и Linux по USB/Wi-Fi через Plugcam. Без APK, рекламы и лимитов — open-source альтернатива WO Mic и AudioRelay.',
     ogTitle: 'Android-телефон как микрофон для ПК без приложения на телефоне',
@@ -49,7 +50,7 @@ export const localizedMicGuides = [
         html: `
 <p>В Windows нет встроенного виртуального микрофона, поэтому Plugcam отправляет голос в виртуальный аудиокабель.</p>
 <ol>
-  <li><a href="${RELEASES}">Установите Plugcam</a> (<a href="${SECURITY}">проверка загрузки</a>) и подключите телефон по USB или Wi-Fi.</li>
+  <li><a href="{winExe}">Установите Plugcam для Windows</a> (или откройте <a href="${RELEASES}">все сборки</a>; <a href="${SECURITY}">проверка загрузки</a>) и подключите телефон по USB или Wi-Fi. Подробности про установщик, portable и Windows 11 см. в <a href="../../windows/" hreflang="en">руководстве по Windows (EN)</a>.</li>
   <li>Нажмите кнопку микрофона. Если у вас уже установлен VB-CABLE, Voicemeeter или Steam Streaming Microphone, Plugcam использует его. Если нет — предложит в один клик установить официальный бесплатный драйвер VB-CABLE (с проверкой цифровой подписи). Ваши колонки и основной микрофон не собьются; Windows может попросить перезагрузку.</li>
   <li>Оставьте камеру выключенной для режима "только микрофон" или включите оба устройства.</li>
   <li>В Zoom, Discord, OBS или браузере выберите <b>CABLE Output</b> (или ваш виртуальный кабель) в качестве микрофона.</li>
@@ -94,7 +95,7 @@ export const localizedMicGuides = [
   </tbody>
 </table>
 </div>
-<p class="note">Где сильнее конкуренты: WO Mic работает по Bluetooth и на старых Android, а AudioRelay умеет передавать звук с ПК на телефон и работает на macOS. Выбирайте Plugcam, если нужен бесплатный open-source микрофон (и камера) без APK на телефоне, без рекламы и без root на Linux.</p>`,
+<p class="note">Где сильнее конкуренты: WO Mic работает по Bluetooth и на старых Android, а AudioRelay умеет передавать звук с ПК на телефон и работает на macOS. Выбирайте Plugcam, если нужен бесплатный open-source микрофон (и камера) без APK на телефоне, без рекламы и без root на Linux. Подробнее о сравнении микрофона и камеры — в <a href="../../droidcam-alternative/#mic-apps" hreflang="en">полном сравнении с DroidCam и WO Mic (EN)</a>.</p>`,
       },
     ],
     faq: [
@@ -114,7 +115,7 @@ export const localizedMicGuides = [
     english: 'Spanish',
     ogLocale: 'es_ES',
     published: '2026-12-16',
-    updated: '2026-12-18',
+    updated: '2026-12-21',
     langNote: '(algunas en inglés)',
     months: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
     dateFormat: '{d} de {m} de {y}',
@@ -126,7 +127,7 @@ export const localizedMicGuides = [
     footerLicense: 'Plugcam es software libre con licencia <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, de Maxim Esipov.',
     footerUpdated: 'Actualizado el {date}',
     guidesLabel: 'Guías',
-    guideLinks: { linux: 'Configuración en Linux', mic: 'Micrófono Android en el PC', alt: 'Alternativa a DroidCam y WO Mic', trouble: 'Solución de problemas' },
+    guideLinks: { windows: 'Configuración en Windows', linux: 'Configuración en Linux', mic: 'Micrófono Android en el PC', alt: 'Alternativa a DroidCam y WO Mic', trouble: 'Solución de problemas' },
     title: 'Android como micrófono para PC sin instalar app | Plugcam',
     description: 'Usa tu Android como micrófono para Windows o Linux por USB/Wi-Fi con Plugcam. Sin app ni anuncios: alternativa gratis y open source a WO Mic y AudioRelay.',
     ogTitle: 'Usar el celular Android como micrófono para PC sin instalar app',
@@ -148,7 +149,7 @@ export const localizedMicGuides = [
         html: `
 <p>Windows no trae un micrófono virtual integrado, así que Plugcam envía tu voz a un cable de audio virtual.</p>
 <ol>
-  <li><a href="${RELEASES}">Instala Plugcam</a> (<a href="${SECURITY}">verificar descarga</a>) y conecta el teléfono por USB o Wi-Fi.</li>
+  <li><a href="{winExe}">Instala Plugcam para Windows</a> (o elige otro paquete en la <a href="${RELEASES}">última versión</a>; <a href="${SECURITY}">verificar descarga</a>) y conecta el teléfono por USB o Wi-Fi. Más detalles en la <a href="../../windows/" hreflang="en">guía de Windows (EN)</a>.</li>
   <li>Pulsa el botón del micrófono. Si ya tienes VB-CABLE, Voicemeeter o Steam Streaming Microphone, Plugcam lo usa. Si no, te ofrece instalar el controlador gratuito oficial VB-CABLE (verificando su firma y sin cambiar tus altavoces predeterminados; Windows puede pedir reiniciar).</li>
   <li>Deja la cámara apagada si solo quieres micrófono, o enciende ambos.</li>
   <li>En Zoom, Discord, OBS o tu navegador, elige <b>CABLE Output</b> (o tu cable virtual) como micrófono de entrada.</li>
@@ -189,7 +190,7 @@ export const localizedMicGuides = [
   </tbody>
 </table>
 </div>
-<p class="note">WO Mic funciona por Bluetooth y en Android más antiguos; AudioRelay también envía sonido del PC al teléfono y soporta macOS. Elige Plugcam si no quieres instalar ningún APK en el teléfono, buscas código abierto sin límites o quieres webcam y micrófono en una sola app.</p>`,
+<p class="note">WO Mic funciona por Bluetooth y en Android más antiguos; AudioRelay también envía sonido del PC al teléfono y soporta macOS. Elige Plugcam si no quieres instalar ningún APK en el teléfono, buscas código abierto sin límites o quieres webcam y micrófono en una sola app. Consulta también la <a href="../../droidcam-alternative/#mic-apps" hreflang="en">comparativa completa con DroidCam y WO Mic (EN)</a>.</p>`,
       },
     ],
     faq: [
@@ -209,7 +210,7 @@ export const localizedMicGuides = [
     english: 'Brazilian Portuguese',
     ogLocale: 'pt_BR',
     published: '2026-12-16',
-    updated: '2026-12-18',
+    updated: '2026-12-21',
     langNote: '(parte em inglês)',
     months: ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'],
     dateFormat: '{d} de {m} de {y}',
@@ -221,7 +222,7 @@ export const localizedMicGuides = [
     footerLicense: 'O Plugcam é software livre sob a licença <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, de Maxim Esipov.',
     footerUpdated: 'Atualizado em {date}',
     guidesLabel: 'Guias',
-    guideLinks: { linux: 'Configuração no Linux', mic: 'Microfone Android no PC', alt: 'Alternativa ao DroidCam e WO Mic', trouble: 'Solução de problemas' },
+    guideLinks: { windows: 'Configuração no Windows', linux: 'Configuração no Linux', mic: 'Microfone Android no PC', alt: 'Alternativa ao DroidCam e WO Mic', trouble: 'Solução de problemas' },
     title: 'Android como microfone no PC sem instalar app | Plugcam',
     description: 'Use seu Android como microfone no Windows ou Linux por USB/Wi-Fi com o Plugcam. Sem app nem anúncios: alternativa open source ao WO Mic e AudioRelay.',
     ogTitle: 'Usar celular Android como microfone no PC sem app no celular',
@@ -243,7 +244,7 @@ export const localizedMicGuides = [
         html: `
 <p>Como o Windows não tem microfone virtual nativo, o Plugcam envia sua voz para um cabo de áudio virtual.</p>
 <ol>
-  <li><a href="${RELEASES}">Instale o Plugcam</a> (<a href="${SECURITY}">verificar download</a>) e conecte o celular por USB ou Wi-Fi.</li>
+  <li><a href="{winExe}">Instale o Plugcam para Windows</a> (ou veja outros pacotes na <a href="${RELEASES}">versão mais recente</a>; <a href="${SECURITY}">verificar download</a>) e conecte o celular por USB ou Wi-Fi. Mais detalhes no <a href="../../windows/" hreflang="en">guia de Windows (EN)</a>.</li>
   <li>Clique no botão de microfone. Se você já tem VB-CABLE, Voicemeeter ou Steam Streaming Microphone, o Plugcam o utiliza. Caso contrário, oferece instalar o driver gratuito oficial VB-CABLE com verificação de assinatura e sem alterar seus alto-falantes padrão (o Windows pode pedir reinicialização).</li>
   <li>Deixe a câmera desligada para usar só o microfone, ou ligue os dois.</li>
   <li>No Discord, Zoom, OBS ou navegador, escolha <b>CABLE Output</b> (ou seu cabo virtual) como microfone.</li>
@@ -284,7 +285,7 @@ export const localizedMicGuides = [
   </tbody>
 </table>
 </div>
-<p class="note">WO Mic funciona por Bluetooth e em Androids antigos; o AudioRelay também envia áudio do PC para o celular e roda no macOS. Escolha o Plugcam se você quer zero APK no celular, código aberto sem anúncios ou câmera e microfone no mesmo app.</p>`,
+<p class="note">WO Mic funciona por Bluetooth e em Androids antigos; o AudioRelay também envia áudio do PC para o celular e roda no macOS. Escolha o Plugcam se você quer zero APK no celular, código aberto sem anúncios ou câmera e microfone no mesmo app. Veja também o <a href="../../droidcam-alternative/#mic-apps" hreflang="en">comparativo completo com DroidCam e WO Mic (EN)</a>.</p>`,
       },
     ],
     faq: [
@@ -304,7 +305,7 @@ export const localizedMicGuides = [
     english: 'Indonesian',
     ogLocale: 'id_ID',
     published: '2026-12-16',
-    updated: '2026-12-18',
+    updated: '2026-12-21',
     langNote: '(sebagian bahasa Inggris)',
     months: ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'],
     dateFormat: '{d} {m} {y}',
@@ -316,7 +317,7 @@ export const localizedMicGuides = [
     footerLicense: 'Plugcam adalah perangkat lunak bebas berlisensi <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, oleh Maxim Esipov.',
     footerUpdated: 'Diperbarui {date}',
     guidesLabel: 'Panduan',
-    guideLinks: { linux: 'Penyiapan Linux', mic: 'Mikrofon Android di PC', alt: 'Alternatif DroidCam & WO Mic', trouble: 'Pemecahan masalah' },
+    guideLinks: { windows: 'Penyiapan Windows', linux: 'Penyiapan Linux', mic: 'Mikrofon Android di PC', alt: 'Alternatif DroidCam & WO Mic', trouble: 'Pemecahan masalah' },
     title: 'HP Android Jadi Mikrofon PC Tanpa Aplikasi di HP | Plugcam',
     description: 'Gunakan HP Android sebagai mikrofon Windows/Linux lewat USB atau Wi-Fi dengan Plugcam. Tanpa APK & iklan: alternatif open source WO Mic dan AudioRelay.',
     ogTitle: 'Cara menjadikan HP Android sebagai mikrofon PC tanpa aplikasi di HP',
@@ -338,7 +339,7 @@ export const localizedMicGuides = [
         html: `
 <p>Windows belum punya mikrofon virtual bawaan, jadi Plugcam mengirim suara Anda ke kabel audio virtual.</p>
 <ol>
-  <li><a href="${RELEASES}">Pasang Plugcam</a> (<a href="${SECURITY}">verifikasi unduhan</a>) lalu sambungkan HP lewat USB atau Wi-Fi.</li>
+  <li><a href="{winExe}">Pasang Plugcam untuk Windows</a> (atau pilih paket lain di <a href="${RELEASES}">rilis terbaru</a>; <a href="${SECURITY}">verifikasi unduhan</a>) lalu sambungkan HP lewat USB atau Wi-Fi. Detail lengkapnya ada di <a href="../../windows/" hreflang="en">panduan Windows (EN)</a>.</li>
   <li>Klik tombol mikrofon. Jika sudah ada VB-CABLE, Voicemeeter, atau Steam Streaming Microphone, Plugcam langsung memakainya. Jika belum, Plugcam menawarkan pemasangan VB-CABLE gratis resmi (tanda tangan diverifikasi dan speaker bawaan tetap aman; Windows mungkin meminta restart).</li>
   <li>Biarkan kamera mati untuk mikrofon saja, atau nyalakan keduanya.</li>
   <li>Di Discord, Zoom, OBS, atau browser, pilih <b>CABLE Output</b> (atau kabel virtual Anda) sebagai mikrofon.</li>
@@ -379,7 +380,7 @@ export const localizedMicGuides = [
   </tbody>
 </table>
 </div>
-<p class="note">WO Mic mendukung Bluetooth dan Android versi lama; AudioRelay juga bisa memutar suara PC ke HP dan mendukung macOS. Pilih Plugcam jika Anda tidak ingin memasang APK di HP, butuh open source tanpa iklan, atau ingin webcam dan mikrofon sekaligus.</p>`,
+<p class="note">WO Mic mendukung Bluetooth dan Android versi lama; AudioRelay juga bisa memutar suara PC ke HP dan mendukung macOS. Pilih Plugcam jika Anda tidak ingin memasang APK di HP, butuh open source tanpa iklan, atau ingin webcam dan mikrofon sekaligus. Lihat juga <a href="../../droidcam-alternative/#mic-apps" hreflang="en">perbandingan lengkap DroidCam &amp; WO Mic (EN)</a>.</p>`,
       },
     ],
     faq: [
@@ -399,7 +400,7 @@ export const localizedMicGuides = [
     english: 'German',
     ogLocale: 'de_DE',
     published: '2026-12-16',
-    updated: '2026-12-18',
+    updated: '2026-12-21',
     langNote: '(teils auf Englisch)',
     months: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
     dateFormat: '{d}. {m} {y}',
@@ -411,7 +412,7 @@ export const localizedMicGuides = [
     footerLicense: 'Plugcam ist freie Software unter <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, von Maxim Esipov.',
     footerUpdated: 'Aktualisiert am {date}',
     guidesLabel: 'Anleitungen',
-    guideLinks: { linux: 'Linux-Einrichtung', mic: 'Android-Mikrofon am PC', alt: 'DroidCam- & WO-Mic-Alternative', trouble: 'Fehlerbehebung' },
+    guideLinks: { windows: 'Windows-Einrichtung', linux: 'Linux-Einrichtung', mic: 'Android-Mikrofon am PC', alt: 'DroidCam- & WO-Mic-Alternative', trouble: 'Fehlerbehebung' },
     title: 'Android-Handy als PC-Mikrofon ohne Handy-App | Plugcam',
     description: 'Android-Handy per USB/WLAN als Mikrofon für Windows & Linux mit Plugcam. Ohne Handy-App, Werbung & Zeitlimit — Open-Source-Alternative zu WO Mic & AudioRelay.',
     ogTitle: 'Android-Handy als PC-Mikrofon nutzen – ohne App auf dem Smartphone',
@@ -433,7 +434,7 @@ export const localizedMicGuides = [
         html: `
 <p>Windows hat kein eingebautes virtuelles Mikrofon, daher leitet Plugcam deine Stimme in ein virtuelles Audiokabel.</p>
 <ol>
-  <li><a href="${RELEASES}">Plugcam installieren</a> (<a href="${SECURITY}">Download prüfen</a>) und das Smartphone per USB oder WLAN verbinden.</li>
+  <li><a href="{winExe}">Plugcam für Windows installieren</a> (oder ein anderes Paket im <a href="${RELEASES}">aktuellen Release</a> wählen; <a href="${SECURITY}">Download prüfen</a>) und das Smartphone per USB oder WLAN verbinden. Details gibt es in der <a href="../../windows/" hreflang="en">Windows-Anleitung (EN)</a>.</li>
   <li>Auf die Mikrofon-Taste klicken. Falls VB-CABLE, Voicemeeter oder Steam Streaming Microphone bereits installiert ist, nutzt Plugcam dieses Kabel. Sonst bietet es an, den kostenlosen offiziellen VB-CABLE-Treiber zu installieren (Signatur wird geprüft, deine Standard-Ausgabegeräte bleiben erhalten; eventuell ist ein Neustart nötig).</li>
   <li>Kamera ausgeschaltet lassen für reinen Mikrofonbetrieb oder beides aktivieren.</li>
   <li>In Discord, Zoom, OBS oder im Browser <b>CABLE Output</b> (bzw. dein Kabel) als Mikrofon wählen.</li>
@@ -474,7 +475,7 @@ export const localizedMicGuides = [
   </tbody>
 </table>
 </div>
-<p class="note">WO Mic unterstützt Bluetooth und ältere Android-Geräte; AudioRelay überträgt auch PC-Ton aufs Handy und läuft unter macOS. Wähle Plugcam, wenn du keine APK installieren möchtest, eine werbefreie Open-Source-Lösung suchst oder Kamera und Mikrofon in einer App willst.</p>`,
+<p class="note">WO Mic unterstützt Bluetooth und ältere Android-Geräte; AudioRelay überträgt auch PC-Ton aufs Handy und läuft unter macOS. Wähle Plugcam, wenn du keine APK installieren möchtest, eine werbefreie Open-Source-Lösung suchst oder Kamera und Mikrofon in einer App willst. Siehe auch den <a href="../../droidcam-alternative/#mic-apps" hreflang="en">vollständigen Vergleich mit DroidCam &amp; WO Mic (EN)</a>.</p>`,
       },
     ],
     faq: [

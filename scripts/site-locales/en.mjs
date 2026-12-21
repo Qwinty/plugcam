@@ -1,4 +1,4 @@
-// Strings may hold trusted inline HTML. Placeholders: {version} {win} {zip} {deb} {rpm} {appImage} {date} {langs} {linuxGuide} {micGuide}.
+// Strings may hold trusted inline HTML. Placeholders: {version} {win} {zip} {deb} {rpm} {appImage} {date} {langs} {windowsGuide} {linuxGuide} {micGuide}.
 export default {
   size: { unit: 'MB', decimal: '.', sep: ' ' },
   months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
@@ -14,6 +14,7 @@ export default {
   nav: { compare: 'Compare', faq: 'FAQ' },
   guides: {
     label: "Guides",
+    windows: "Windows setup",
     linux: "Linux setup",
     mic: "Android microphone on PC",
     alt: "DroidCam & WO Mic alternative",
@@ -44,7 +45,7 @@ export default {
       ['Nothing on the phone', 'Plugcam runs the camera part of scrcpy over USB debugging while you stream and removes it when you stop. No APK, no root.'],
       ['USB or Wi-Fi', "Low-latency USB cable or Wi-Fi: pair the phone once by QR code or a six-digit code, or move it from the cable with one click. It reconnects on its own and stays on the phone you picked."],
       ['Up to 4K, 30 or 60 fps', "4K if the phone's camera captures it, 60 fps on phones that support it. Hardware H.264 (plus optional H.265/HEVC on supported Windows PCs); decoded on the GPU on Windows and with OpenH264 on Linux."],
-      ['Phone microphone too', "Send the phone's microphone with the camera or on its own, over USB or Wi-Fi, with a gain slider and soft limiter. Uses a virtual cable (or one-click VB-CABLE) on Windows and PipeWire or PulseAudio on Linux — no APK, no FFmpeg, no root."],
+      ['Phone microphone too', "Send the <a href=\"{micGuide}\">phone's microphone</a> with the camera or on its own, over USB or Wi-Fi, with a gain slider and soft limiter. Uses a virtual cable (or one-click VB-CABLE) on Windows and PipeWire or PulseAudio on Linux — no APK, no FFmpeg, no root."],
       ['Light on your PC', '5 MB of memory waiting in the tray, under 1% CPU streaming from there, and opt-in on-demand streaming on Windows so the phone stays idle until an app opens the camera. A {win} Windows installer, {deb} Linux <code>.deb</code> or {rpm} Fedora <code>.rpm</code>.'],
       ['Free for good', 'No watermarks, ads, time limits, account or telemetry. The video never leaves your PC and your local network.'],
       ['Full camera controls', 'Front or back camera and each lens, Pause video with a neutral slate, zoom, crop, 16:9 / 4:3 / 1:1 / 9:16 output shapes, flashlight, rotation, mirror, and color controls.'],
@@ -57,9 +58,9 @@ export default {
     h2: 'Get started',
     sub: 'The first time takes three steps. After that, plug in, or just be on the same Wi-Fi, and press one button.',
     steps: [
-      ['Install Plugcam', 'From the <a href="https://github.com/Qwinty/plugcam/releases/latest">latest release</a>: on Windows, run the installer or portable zip (asks for admin rights once to add the camera). On Linux, install the <code>.deb</code>, <code>.rpm</code> (Fedora) or AppImage plus <code>v4l2loopback</code>, then click Add camera (<a href="{linuxGuide}">Linux setup</a>).'],
+      ['Install Plugcam', 'From the <a href="https://github.com/Qwinty/plugcam/releases/latest">latest release</a>: on Windows, run the installer or portable zip (asks for admin rights once to add the camera; <a href="{windowsGuide}">Windows setup</a>). On Linux, install the <code>.deb</code>, <code>.rpm</code> (Fedora) or AppImage plus <code>v4l2loopback</code>, then click Add camera (<a href="{linuxGuide}">Linux setup</a>).'],
       ['Turn on USB debugging', "On the phone: Settings → About phone, tap Build number seven times, then Developer options → USB debugging. Plugcam's brand-aware first-run guide tailors steps for Samsung, Xiaomi, Pixel and OnePlus."],
-      ['Plug in and stream', 'Tap Allow on the phone and press Turn camera on. In your video app, pick Plugcam Camera. Want the phone\'s microphone too? Press the microphone button next to the camera button: on Linux it works as is, on Windows Plugcam uses a virtual cable you have or installs VB-CABLE for you. For Wi-Fi, open Phones and Wi-Fi in the side panel and pair the phone by QR code or pairing code, or press From cable.'],
+      ['Plug in and stream', 'Tap Allow on the phone and press Turn camera on. In your video app, pick Plugcam Camera. Want the <a href="{micGuide}">phone\'s microphone</a> too? Press the microphone button next to the camera button: on Linux it works as is, on Windows Plugcam uses a virtual cable you have or installs VB-CABLE for you. For Wi-Fi, open Phones and Wi-Fi in the side panel and pair the phone by QR code or pairing code, or press From cable.'],
     ],
   },
 

@@ -1,6 +1,7 @@
 // Standalone English guide pages. Strings marked "trusted inline HTML" may hold markup;
 // everything else is plain text and escaped by the generator.
-// Guides deliberately hold no release version or installer sizes, so a release bump cannot drift them.
+// Guides hold no hardcoded release version or installer sizes: direct download links resolve
+// centrally from scripts/site-locales/shared.mjs via releaseDownloads().
 // Internal links are relative to /<slug>/ ("../" is the homepage).
 const RELEASES_LIST = 'https://github.com/Qwinty/plugcam/releases';
 const RELEASES = `${RELEASES_LIST}/latest`;
@@ -8,9 +9,98 @@ const SECURITY = 'https://github.com/Qwinty/plugcam/blob/main/SECURITY.md';
 
 export const guides = [
   {
+    slug: 'windows',
+    published: '2026-12-21',
+    updated: '2026-12-21',
+    downloads: ['winExe', 'winZip'],
+    title: 'Plugcam on Windows 10 & 11: Android Webcam & Mic Setup Guide',
+    description: 'Set up Plugcam on Windows 10 & 11: installer vs portable ZIP, USB & Wi-Fi, DirectShow vs Windows 11 Media Foundation (New Teams), SmartScreen and fixes.',
+    ogTitle: 'Plugcam on Windows 10 & 11: use an Android phone as a webcam and microphone',
+    h1: 'Plugcam on Windows 10 & 11: Android phone as a webcam and microphone',
+    lead: `Plugcam runs on 64-bit Windows 10 and 11 as a lightweight Rust graphical desktop app (GUI) via an installer or portable ZIP, with nothing installed on the phone. Use DirectShow out of the box for Zoom, Discord, OBS and browsers, or enable the opt-in Windows 11 camera mode for New Microsoft Teams and Windows Camera.`,
+    llmsSummary: 'Windows 10 and 11 setup guide for Plugcam: installer vs portable ZIP, USB debugging and Wi-Fi pairing, DirectShow vs opt-in Windows 11 Media Foundation camera (New Teams, Windows Camera), on-demand streaming, troubleshooting and limitations.',
+    breadcrumb: 'Windows setup',
+    sections: [
+      {
+        id: 'install',
+        h2: 'Choose installer or portable ZIP (and SmartScreen)',
+        html: `
+<p>Download a 64-bit Windows build from the <a href="${RELEASES}">latest release</a> (<a href="${SECURITY}">verify download</a>):</p>
+<ul>
+  <li><b><a href="{winExe}">Windows installer (<code>-setup.exe</code>)</a> (recommended):</b> installs for all users in <code>Program Files</code>, asks for administrator rights once to register <b>Plugcam Camera</b>, supports one-click signed auto-updates, and is required for the opt-in <b>Windows 11 camera</b> (Media Foundation) mode.</li>
+  <li><b><a href="{winZip}">Portable ZIP (<code>-portable.zip</code>)</a>:</b> extract anywhere and run <code>Plugcam.exe</code>. Settings stay beside the executable in <code>data\\settings.json</code>. On first start, click <b>Add camera</b> (one administrator prompt) to register the DirectShow camera. Supports one-click signed updates, but stays on DirectShow (no Windows 11 Media Foundation DLL). Before deleting a portable folder, click <b>Settings → About → Remove Plugcam Camera from Windows</b>.</li>
+</ul>
+<div class="callout">
+<p><b>Windows SmartScreen warning ("Windows protected your PC")?</b> Plugcam is open source and not yet signed with a paid Windows code-signing certificate, so SmartScreen warns by reputation. Verify <code>SHA256SUMS</code> first per <a href="${SECURITY}">SECURITY.md</a>, then click <b>More info → Run anyway</b>.</p>
+</div>`,
+      },
+      {
+        id: 'usb-wifi',
+        h2: 'Connect your phone over USB or Wi-Fi',
+        html: `
+<ul>
+  <li><b>USB cable (lowest latency):</b> turn on <b>Developer options → USB debugging</b> on the phone (<a href="../#start">three-step overview</a> — Plugcam's brand-aware first-run guide detects your phone by USB vendor ID and tailors steps for Samsung, Xiaomi/Redmi/POCO, Google Pixel and OnePlus/OPPO/Realme). Plug in a data-capable cable, unlock the phone, tap <b>Allow</b> (tick <i>Always allow from this computer</i>) and press <b>Turn camera on</b>. If two or more ready phones are plugged in, Plugcam asks which phone to use instead of guessing.</li>
+  <li><b>Wi-Fi:</b> keep the PC and phone on the same local network (5 GHz recommended), open <b>Phones and Wi-Fi</b> in the side panel, and pair once by <b>QR code</b> or <b>6-digit pairing code</b> (<i>Developer options → Wireless debugging</i>). Paired phones reconnect on their own, stay pinned and keep delay under roughly half a second. You can also click <b>From cable</b> to move a USB-connected phone to Wi-Fi — note that <b>From cable</b> is unencrypted and ends when the phone restarts, so use it only on your own network.</li>
+</ul>
+<p>If Windows asks about <code>adb.exe</code> in Windows Firewall on first Wi-Fi setup, allow it on private networks.</p>`,
+      },
+      {
+        id: 'windows-11-camera',
+        h2: 'DirectShow vs Windows 11 Media Foundation (and Microsoft Teams)',
+        html: `
+<p>Plugcam exposes a single <b>Plugcam Camera</b> to Windows using one of two backends:</p>
+<div class="table compact">
+<table>
+  <thead>
+    <tr><th></th><th class="us">DirectShow (default)</th><th>Windows 11 camera (Media Foundation, opt-in)</th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Where it works</th><td class="us">Windows 10 &amp; 11 (installer, per-user or portable ZIP)</td><td>Windows 11 (build 22000+) installed for all users in <code>Program Files</code></td></tr>
+    <tr><th scope="row">Apps that see it</th><td class="us">Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, Firefox, Google Meet</td><td>All of those (including 32-bit DirectShow apps) plus <b>New Microsoft Teams</b>, Windows Camera, Windows Settings preview and Store / UWP apps</td></tr>
+    <tr><th scope="row">How to switch</th><td class="us">Active by default</td><td><b>Settings → Video → Windows 11 camera</b> (one UAC prompt, no Plugcam restart; active calls must reselect <b>Plugcam Camera</b>)</td></tr>
+    <tr><th scope="row">Video features</th><td class="us">Up to 4K 30/60 fps, Pause video slate, on-demand streaming</td><td>Native NV12 up to 4K 60 fps, 16 output sizes, Pause video slate, on-demand streaming</td></tr>
+  </tbody>
+</table>
+</div>
+<p><b>Microsoft Teams tip:</b> New Microsoft Teams on Windows 11 is an MSIX/Store app that reads Media Foundation virtual cameras. Install Plugcam in <code>Program Files</code> using the installer and turn on <b>Settings → Video → Windows 11 camera</b>, then pick <b>Plugcam Camera</b> in Teams. The chosen mode is machine-wide across Windows users and survives installer upgrades. On Windows 10 or portable ZIP builds, Microsoft Teams in Chrome or Edge works with DirectShow.</p>`,
+      },
+      {
+        id: 'mic-and-tray',
+        h2: 'Phone microphone, tray and on-demand streaming',
+        html: `
+<ul>
+  <li><b>Phone microphone:</b> click the microphone button next to the camera button (off by default, zero audio overhead). Plugcam reuses VB-CABLE, Voicemeeter or Steam Streaming Microphone if installed, or offers a one-click install of the official VB-CABLE driver after verifying VB-Audio's Authenticode signature without changing your default speakers or mic. Pick <b>CABLE Output</b> (or your cable) in Zoom, Discord, Teams or OBS. Full steps in the <a href="../android-microphone/">Android microphone guide</a>.</li>
+  <li><b>Low CPU in the tray:</b> closing the window to the tray destroys the UI WebView completely while the Rust pipeline keeps streaming below 1% CPU on a typical desktop.</li>
+  <li><b>On-demand streaming (opt-in):</b> turn on <b>Settings → Startup → Stream only when needed</b> to keep <b>Plugcam Camera</b> available while keeping the phone idle in the tray until a video app or the Plugcam window opens the camera. Works with both DirectShow and Windows 11 Media Foundation, preserves <b>Pause video</b> across standby, and stays always on while the phone microphone is active.</li>
+  <li><b>Optional H.265 / HEVC:</b> on Windows PCs with an HEVC decoder available, <b>Settings → Video → Video codec</b> lets you switch to H.265 for sharper detail at the same bit rate, falling back to H.264 automatically if the phone does not support it.</li>
+</ul>`,
+      },
+      {
+        id: 'troubleshooting',
+        h2: 'Windows troubleshooting and limitations',
+        html: `
+<ul>
+  <li><b>Windows is blocking the camera (privacy settings):</b> if Windows camera privacy denies desktop apps access, Plugcam shows an inline recovery card with <b>Open privacy settings</b> to enable camera access and retry.</li>
+  <li><b>Smart App Control on Windows 11:</b> until code signing lands, Windows 11 Smart App Control in Enforcement mode may block the unsigned Media Foundation COM DLL. Plugcam shows a recovery card with one-click <b>Use classic camera</b> to switch back to DirectShow.</li>
+  <li><b>Phone not detected over USB:</b> use a data-capable cable, unlock the phone and tap <b>Allow</b>. If Windows Update did not install an ADB driver, install the <a href="https://developer.android.com/studio/run/win-usb">Google USB Driver</a> or your phone maker's USB driver. If an antivirus quarantined <code>adb.exe</code>, restore it or reinstall Plugcam.</li>
+  <li><b>Phone not found over Wi-Fi:</b> allow <code>adb.exe</code> on private networks in Windows Firewall, disable a VPN on the phone while pairing (or enter the phone's Wi-Fi IP with the Wireless debugging port), and avoid guest Wi-Fi with AP isolation or a phone hotspot.</li>
+  <li><b>Honest limitations:</b> camera capture requires Android 12+ (microphone-only works on Android 11+); iPhone and macOS are not supported; Windows releases target 64-bit x86-64 Windows 10 and 11; Windows 10, per-user installs and portable ZIP builds stay on DirectShow; Windows binaries are currently unsigned (see <a href="${SECURITY}">SECURITY.md</a>).</li>
+</ul>
+<p>More fixes for audio, lenses, OBS and Wi-Fi lag live in <a href="../troubleshooting/">Troubleshooting &amp; compatibility</a>. Looking for Linux instead? See the <a href="../linux/">Linux setup guide</a>, or compare features in the <a href="../droidcam-alternative/">DroidCam &amp; WO Mic comparison</a>. Still stuck? Save a file via <b>Settings → Diagnostics → Save report</b> and attach it to a <a href="https://github.com/Qwinty/plugcam/issues">GitHub issue</a>.</p>`,
+      },
+    ],
+    faq: [
+      ['Should I use the Windows installer or the portable ZIP?', 'Use the Windows installer (-setup.exe) if you want the opt-in Windows 11 camera mode for New Microsoft Teams and Windows Camera. Use the portable ZIP if you prefer keeping settings next to Plugcam.exe and only need DirectShow apps such as Zoom, Discord, OBS and browsers.'],
+      ['How do I use Plugcam with New Microsoft Teams or Windows Camera?', 'Install Plugcam for all users in Program Files on Windows 11, open Settings → Video → Windows 11 camera, and allow the one-time administrator prompt. Active calls must reselect Plugcam Camera. On Windows 10 or portable builds, use Microsoft Teams in Chrome or Edge.'],
+      ['Why does Windows SmartScreen warn when I run Plugcam?', 'Plugcam is open source and not yet signed with a paid Windows code-signing certificate, so SmartScreen warns by reputation. Verify your download against SHA256SUMS as described in SECURITY.md, then click More info → Run anyway.'],
+      ['Does Plugcam work on Windows 10?', 'Yes, on 64-bit Windows 10 with the default DirectShow virtual camera, which works in Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, Firefox and Google Meet. Only the opt-in Media Foundation camera mode requires Windows 11.'],
+    ],
+  },
+  {
     slug: 'android-microphone',
     published: '2026-12-11',
-    updated: '2026-12-18',
+    updated: '2026-12-21',
+    downloads: ['winExe', 'linDeb', 'linRpm', 'linAppImage'],
     title: 'Android Phone as a PC Microphone, No App | Plugcam',
     description: 'Use an Android phone as a Windows or Linux microphone over USB or Wi-Fi with Plugcam. No app on the phone, no ads or time limits. Free, open source.',
     ogTitle: 'Use your Android phone as a PC microphone with no app on the phone',
@@ -31,7 +121,7 @@ export const guides = [
         html: `
 <p>Windows has no built-in virtual microphone, so Plugcam sends your voice into a virtual audio cable.</p>
 <ol>
-  <li><a href="${RELEASES}">Install Plugcam</a> (<a href="${SECURITY}">verify download</a>) and connect the phone by USB or Wi-Fi.</li>
+  <li><a href="{winExe}">Install Plugcam for Windows</a> (or get another package from the <a href="${RELEASES}">latest release</a>; <a href="${SECURITY}">verify download</a>) and connect the phone by USB or Wi-Fi. For installer vs portable ZIP and Windows 11 camera options, see the <a href="../windows/">Windows setup guide</a>.</li>
   <li>Click the microphone button. If you have VB-CABLE, Voicemeeter or Steam Streaming Microphone, Plugcam uses it. If not, it offers to install the free VB-CABLE driver. Your speakers and default mic stay as they are; Windows may ask for a restart.</li>
   <li>Leave the camera off for microphone only, or turn it on for both.</li>
   <li>In Zoom, Discord, OBS or your browser, pick <b>CABLE Output</b> (or your own cable) as the microphone.</li>
@@ -79,7 +169,7 @@ export const guides = [
   </tbody>
 </table>
 </div>
-<p class="note">Where the others are stronger: WO Mic works over Bluetooth and on older phones, and AudioRelay also plays your PC's sound on the phone and runs on macOS and Android 5+. Choose Plugcam if you want nothing installed on the phone, a microphone on Linux that needs no root, or the camera and microphone in one app.</p>`,
+<p class="note">Where the others are stronger: WO Mic works over Bluetooth and on older phones, and AudioRelay also plays your PC's sound on the phone and runs on macOS and Android 5+. Choose Plugcam if you want nothing installed on the phone, a microphone on Linux that needs no root, or the camera and microphone in one app. For the broader webcam and microphone breakdown, see the <a href="../droidcam-alternative/#mic-apps">DroidCam &amp; WO Mic comparison</a>.</p>`,
       },
     ],
     faq: [
@@ -91,30 +181,31 @@ export const guides = [
   {
     slug: 'linux',
     published: '2026-12-11',
-    updated: '2026-12-18',
-    title: 'Plugcam on Linux: Android phone webcam and mic, setup guide',
-    description: 'Set up Plugcam on Linux: .deb, .rpm (Fedora) or AppImage, v4l2loopback virtual camera, Secure Boot, permissions and the PipeWire or PulseAudio phone microphone.',
-    ogTitle: 'Plugcam on Linux: use an Android phone as a webcam and microphone',
-    h1: 'Plugcam on Linux: Android phone as a webcam and microphone',
-    lead: `Plugcam runs on 64-bit x86-64 Linux as a <code>.deb</code> package, a native Fedora <code>.rpm</code> package, or an AppImage. The camera shows up as a <code>v4l2loopback</code> device and the microphone as <code>Plugcam Microphone</code>, with nothing installed on the phone.`,
-    llmsSummary: 'Linux install and troubleshooting guide for Plugcam: .deb, .rpm (Fedora) and AppImage, v4l2loopback virtual camera, Secure Boot and MOK, permissions, and the PipeWire or PulseAudio phone microphone.',
+    updated: '2026-12-21',
+    downloads: ['linDeb', 'linRpm', 'linAppImage'],
+    title: 'Android Phone as a Webcam on Linux (v4l2loopback GUI) | Plugcam',
+    description: 'Graphical desktop app (GUI) to use an Android phone as a Linux webcam and mic via v4l2loopback and PipeWire/PulseAudio: .deb, .rpm (Fedora) and AppImage.',
+    ogTitle: 'Android phone as a webcam on Linux — v4l2loopback GUI & mic setup',
+    h1: 'Android phone as a webcam on Linux (v4l2loopback GUI)',
+    lead: `Plugcam is a lightweight Rust graphical desktop app (GUI) for 64-bit x86-64 Linux that turns an Android phone into a <code>v4l2loopback</code> webcam and PipeWire/PulseAudio microphone over USB or Wi-Fi — with no phone app and no command line needed for everyday use. Install it as a <code>.deb</code>, a native Fedora <code>.rpm</code>, or an AppImage.`,
+    llmsSummary: 'Linux install and troubleshooting guide for Plugcam (v4l2loopback GUI): .deb, .rpm (Fedora) and AppImage, v4l2loopback virtual camera, Secure Boot and MOK, permissions, and the PipeWire or PulseAudio phone microphone.',
     breadcrumb: 'Linux setup',
     sections: [
       {
         id: 'install',
         h2: 'Choose your package: .deb, .rpm or AppImage',
         html: `
-<p>Download an x86-64 package from the <a href="${RELEASES}">latest release</a> (<a href="${SECURITY}">verify download</a>).</p>
+<p>Download an x86-64 package directly below or from the <a href="${RELEASES}">latest release</a> (<a href="${SECURITY}">verify download</a>):</p>
 <ul>
-  <li><b><code>.deb</code></b> is the light package for Debian, Ubuntu and related distros. Installing it pulls in <code>adb</code> and its udev rules:</li>
+  <li><b><a href="{linDeb}"><code>.deb</code></a></b> is the light package for Debian, Ubuntu and related distros. Installing it pulls in <code>adb</code> and its udev rules:</li>
 </ul>
 <pre><code>sudo apt install ./Plugcam_*_amd64.deb</code></pre>
 <ul>
-  <li><b><code>.rpm</code></b> is the native package for Fedora. Installing it pulls in <code>android-tools</code> and udev rules:</li>
+  <li><b><a href="{linRpm}"><code>.rpm</code></a></b> is the native package for Fedora. Installing it pulls in <code>android-tools</code> and udev rules:</li>
 </ul>
 <pre><code>sudo dnf install ./Plugcam-*.x86_64.rpm</code></pre>
 <ul>
-  <li><b><code>.AppImage</code></b> bundles WebKitGTK and works on Arch and other distros. Make it executable and open it:</li>
+  <li><b><a href="{linAppImage}"><code>.AppImage</code></a></b> bundles WebKitGTK and works on Arch and other distros. Make it executable and open it:</li>
 </ul>
 <pre><code>chmod +x Plugcam_*.AppImage
 ./Plugcam_*.AppImage</code></pre>
@@ -139,7 +230,7 @@ sudo pacman -S android-tools    # Arch</code></pre>`,
 <div class="callout">
 <p><b>Secure Boot on?</b> A DKMS module has to be signed before the kernel will load it. When <code>apt</code> installs <code>v4l2loopback-dkms</code> it offers to enroll a key (MOK). Finish the enrollment at the next reboot, or <code>v4l2loopback</code> will refuse to load.</p>
 </div>
-<p>Once the virtual camera is ready, <a href="../">turn on USB debugging</a> on the phone, plug it in, tap <b>Allow</b> and press <b>Turn camera on</b>. Wi-Fi pairing works the same as on Windows.</p>`,
+<p>Once the virtual camera is ready, <a href="../#start">turn on USB debugging</a> on the phone, plug it in, tap <b>Allow</b> and press <b>Turn camera on</b>. Wi-Fi pairing works the same as on Windows (see the <a href="../windows/">Windows setup guide</a> if you also run Windows).</p>`,
       },
       {
         id: 'permissions',
@@ -181,7 +272,8 @@ sudo pacman -S android-tools    # Arch</code></pre>`,
   {
     slug: 'droidcam-alternative',
     published: '2026-12-16',
-    updated: '2026-12-18',
+    updated: '2026-12-21',
+    downloads: ['winExe', 'linDeb', 'linRpm', 'linAppImage'],
     title: 'Plugcam vs DroidCam, Iriun, iVCam, Camo, WO Mic & AudioRelay',
     description: 'Compare Plugcam (free, lightweight Rust desktop app) with DroidCam, Iriun, iVCam, Camo, WO Mic & AudioRelay. No phone APK, no OBS, no watermarks.',
     ogTitle: 'Plugcam vs DroidCam, Iriun, iVCam, WO Mic & AudioRelay (open-source comparison)',
@@ -197,7 +289,7 @@ sudo pacman -S android-tools    # Arch</code></pre>`,
 <ul>
   <li><b>Lightweight Rust desktop app (GUI), not a CLI tool.</b> Built in Rust with Tauri v2: one button for the camera, one for the microphone, live preview, lens/zoom/crop/color controls, a first-run guide and tray controls — no terminal commands needed for everyday use.</li>
   <li><b>Nothing installed on the phone.</b> Instead of a Play Store companion app, Plugcam runs a checksum-pinned <code>scrcpy-server</code> over ADB while you stream and removes it when you stop. No APK, no root.</li>
-  <li><b>Webcam and microphone in one app.</b> Direct virtual camera (DirectShow on Windows, optional Media Foundation on installed Windows 11 for Windows Camera / New Teams / Store apps, and <code>v4l2loopback</code> on Linux — see the <a href="../linux/">Linux setup guide</a>) plus phone microphone over low-latency USB or Wi-Fi and Pause video with a neutral slate. Works straight inside Zoom, Discord and OBS with no OBS window capture needed.</li>
+  <li><b>Webcam and microphone in one app.</b> Direct virtual camera (DirectShow on Windows, optional Media Foundation on installed Windows 11 for Windows Camera / New Teams / Store apps — see the <a href="../windows/">Windows setup guide</a> — and <code>v4l2loopback</code> on Linux — see the <a href="../linux/">Linux setup guide</a>) plus phone microphone over low-latency USB or Wi-Fi and Pause video with a neutral slate. Works straight inside Zoom, Discord and OBS with no OBS window capture needed.</li>
   <li><b>Free and open source (Apache-2.0).</b> Up to 4K 30/60 fps (whatever the phone's camera exposes), no watermark, no ads, no time limit, no account and no telemetry. <a href="${RELEASES}">Download latest release</a> (<a href="${SECURITY}">verify download</a>).</li>
 </ul>`,
       },
@@ -287,7 +379,8 @@ sudo pacman -S android-tools    # Arch</code></pre>`,
   {
     slug: 'troubleshooting',
     published: '2026-12-16',
-    updated: '2026-12-18',
+    updated: '2026-12-21',
+    downloads: ['winExe', 'linDeb', 'linRpm', 'linAppImage'],
     title: 'Plugcam troubleshooting & compatibility guide (Windows & Linux)',
     description: 'Fix Plugcam issues on Windows & Linux: Windows Camera/UWP vs DirectShow, Discord/Zoom audio, VB-CABLE, v4l2loopback Secure Boot, USB, Wi-Fi lag & SmartScreen.',
     ogTitle: 'Plugcam troubleshooting & compatibility (Windows and Linux)',
@@ -302,7 +395,7 @@ sudo pacman -S android-tools    # Arch</code></pre>`,
         html: `
 <p>By default on Windows, Plugcam registers a <b>DirectShow</b> virtual camera for classic desktop apps and browsers (<b>Zoom, Discord, Telegram Desktop, OBS, Chrome, Edge, Firefox</b> and web calls such as Google Meet).</p>
 <p>Microsoft Store / UWP apps (including Windows Camera, Windows Settings preview and New Microsoft Teams) read Media Foundation virtual cameras. On <b>Windows 11</b> with Plugcam installed for all users in <code>Program Files</code>, turn on <b>Settings → Video → Windows 11 camera</b> (one administrator prompt, no app restart; active calls must reselect <b>Plugcam Camera</b>). Windows 10, per-user installs and portable ZIP builds stay on DirectShow.</p>
-<p>If Windows camera privacy blocks access or Smart App Control rejects the unsigned Media Foundation DLL, Plugcam shows a recovery card to open Windows privacy settings or switch back to the classic camera in one click. If desktop apps do not list <b>Plugcam Camera</b> after installing, re-run the installer (or the portable setup step once as administrator).</p>`,
+<p>If Windows camera privacy blocks access or Smart App Control rejects the unsigned Media Foundation DLL, Plugcam shows a recovery card to open Windows privacy settings or switch back to the classic camera in one click. If desktop apps do not list <b>Plugcam Camera</b> after installing, re-run the installer (or the portable setup step once as administrator). Full steps in the <a href="../windows/#windows-11-camera">Windows setup guide</a>.</p>`,
       },
       {
         id: 'no-audio-discord',

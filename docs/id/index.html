@@ -147,7 +147,7 @@
           "name": "Apakah Plugcam mengirim suara?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ya, mikrofon HP, sejak versi 0.4.0. Tekan tombol mikrofon di samping tombol kamera, atau ubah dari tray, untuk mengirim hanya kamera (bawaan), kamera dan mikrofon, atau hanya mikrofon, lewat USB atau Wi-Fi. Mikrofon mati secara bawaan, sehingga tidak ada beban audio. Di Windows, suara masuk ke kabel virtual: Plugcam mencari kabel yang sudah Anda punya atau memasang VB-CABLE resmi (1,3 MB) atas permintaan, lalu di aplikasi Anda memilih output kabel tersebut sebagai mikrofon (untuk VB-CABLE, CABLE Output). Di Linux, Plugcam menambahkan perangkat Plugcam Microphone lewat PipeWire atau PulseAudio, tanpa sudo. Yang dikirim hanya mikrofon HP, bukan suara yang diputar HP; mode mikrofon saja berjalan mulai Android 11 (kamera membutuhkan Android 12 atau lebih baru). Panduannya: mikrofon Android di PC (dalam bahasa Inggris)."
+            "text": "Ya, mikrofon HP, sejak versi 0.4.0. Tekan tombol mikrofon di samping tombol kamera, atau ubah dari tray, untuk mengirim hanya kamera (bawaan), kamera dan mikrofon, atau hanya mikrofon, lewat USB atau Wi-Fi. Mikrofon mati secara bawaan, sehingga tidak ada beban audio. Di Windows, suara masuk ke kabel virtual: Plugcam mencari kabel yang sudah Anda punya atau memasang VB-CABLE resmi (1,3 MB) atas permintaan, lalu di aplikasi Anda memilih output kabel tersebut sebagai mikrofon (untuk VB-CABLE, CABLE Output). Di Linux, Plugcam menambahkan perangkat Plugcam Microphone lewat PipeWire atau PulseAudio, tanpa sudo. Yang dikirim hanya mikrofon HP, bukan suara yang diputar HP; mode mikrofon saja berjalan mulai Android 11 (kamera membutuhkan Android 12 atau lebih baru). Panduannya: mikrofon Android di PC."
           }
         },
         {
@@ -297,9 +297,10 @@ h1 {
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
 .dl-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 14px; font-size: 14px; color: var(--muted); }
-.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+.dl-links a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; white-space: nowrap; }
 .dl-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
 .dl-links .sep { color: var(--line); user-select: none; }
+@media (max-width: 480px) { .dl-links { gap: 8px 12px; font-size: 13.5px; } .dl-links .sep { display: none; } }
 .meta { margin-top: 12px; font-size: 14px; color: var(--muted); }
 .dl-note { margin: 6px auto 0; max-width: 56em; font-size: 13px; color: var(--muted); text-wrap: balance; }
 .dl-note a { white-space: nowrap; }
@@ -366,6 +367,7 @@ footer a { color: var(--muted); }
 .guide-head h1 { margin: 0 0 16px; max-width: 18em; font-size: clamp(30px, 5vw, 44px); text-align: left; }
 .guide-head .lede { margin: 0 0 24px; max-width: 44em; text-align: left; }
 .guide-head .cta { justify-content: flex-start; }
+.guide-head .dl-links { justify-content: flex-start; }
 .guide-head .meta { margin-top: 12px; }
 
 .guide-body { padding-bottom: 8px; }
@@ -455,7 +457,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         <div class="fact"><b>Tidak ada yang dipasang di HP</b><span>Selama Anda streaming, Plugcam menjalankan bagian kamera scrcpy lewat debugging USB, lalu menghapusnya saat Anda berhenti. Tanpa APK, tanpa root.</span></div>
         <div class="fact"><b>USB atau Wi-Fi</b><span>Pasangkan HP sekali lewat kode QR atau kode enam digit, atau pindahkan dari kabel ke Wi-Fi dengan satu klik. HP tersambung lagi sendiri dan tetap memakai HP yang Anda pilih.</span></div>
         <div class="fact"><b>Sampai 4K, 30 atau 60 fps</b><span>4K jika kamera HP mampu merekamnya, 60 fps di HP yang mendukung. H.264 hardware (plus H.265/HEVC opsional di PC Windows yang mendukung); didekode di GPU pada Windows dan dengan OpenH264 di Linux.</span></div>
-        <div class="fact"><b>Mikrofon HP juga</b><span>Kirim mikrofon HP bersama kamera atau sendiri lewat USB atau Wi-Fi, dengan pengatur gain dan limiter lembut. Memakai kabel virtual (atau VB-CABLE sekali klik) di Windows dan PipeWire atau PulseAudio di Linux — tanpa APK, FFmpeg, atau root.</span></div>
+        <div class="fact"><b>Mikrofon HP juga</b><span>Kirim <a href="android-microphone/">mikrofon HP</a> bersama kamera atau sendiri lewat USB atau Wi-Fi, dengan pengatur gain dan limiter lembut. Memakai kabel virtual (atau VB-CABLE sekali klik) di Windows dan PipeWire atau PulseAudio di Linux — tanpa APK, FFmpeg, atau root.</span></div>
         <div class="fact"><b>Ringan untuk PC Anda</b><span>Di Windows, hanya 5 MB memori di tray, di bawah 1% CPU saat streaming, dan mode streaming sesuai permintaan opsional (HP menunggu sampai aplikasi membuka kamera). Installer Windows 6,6 MB, <code>.deb</code> Linux 4,4 MB, atau <code>.rpm</code> Fedora 5,8 MB.</span></div>
         <div class="fact"><b>Gratis selamanya</b><span>Tanpa watermark, iklan, batas waktu, akun, atau telemetri. Video tidak pernah keluar dari PC dan jaringan lokal Anda.</span></div>
         <div class="fact"><b>Kontrol kamera lengkap</b><span>Kamera depan atau belakang beserta setiap lensa, Jeda video dengan layar netral, zoom, crop, rasio keluaran 16:9 / 4:3 / 1:1 / 9:16, senter, rotasi, mirror, dan pengaturan warna.</span></div>
@@ -468,9 +470,9 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
       <h2>Cara memulai</h2>
       <p class="sub">Pertama kali hanya tiga langkah. Setelah itu, cukup colokkan HP, atau berada di Wi-Fi yang sama, lalu tekan satu tombol.</p>
       <ol class="steps">
-        <li><b>Pasang Plugcam</b><span>Dari <a href="https://github.com/Qwinty/plugcam/releases/latest">rilis terbaru</a>: di Windows, jalankan installer atau zip portabel (meminta izin administrator sekali untuk menambahkan kamera). Di Linux, pasang <code>.deb</code>, <code>.rpm</code> (Fedora), atau AppImage beserta <code>v4l2loopback</code>, lalu klik Tambahkan kamera (<a href="../linux/">panduan Linux</a>).</span></li>
+        <li><b>Pasang Plugcam</b><span>Dari <a href="https://github.com/Qwinty/plugcam/releases/latest">rilis terbaru</a>: di Windows, jalankan installer atau zip portabel (meminta izin administrator sekali untuk menambahkan kamera; <a href="../windows/">panduan Windows</a>). Di Linux, pasang <code>.deb</code>, <code>.rpm</code> (Fedora), atau AppImage beserta <code>v4l2loopback</code>, lalu klik Tambahkan kamera (<a href="../linux/">panduan Linux</a>).</span></li>
         <li><b>Aktifkan debugging USB</b><span>Di HP: Setelan → Tentang ponsel, ketuk Nomor build tujuh kali, lalu Opsi developer → Debugging USB. Panduan awal Plugcam menyesuaikan langkah untuk Samsung, Xiaomi, Pixel, dan OnePlus.</span></li>
-        <li><b>Colokkan dan mulai streaming</b><span>Ketuk Izinkan di HP dan tekan Nyalakan kamera. Di aplikasi video Anda, pilih Plugcam Camera. Untuk Wi-Fi, buka Ponsel dan Wi-Fi di panel samping lalu pasangkan HP dengan kode QR atau kode pemasangan, atau tekan Dari kabel. Ingin mikrofon HP juga? Tekan tombol mikrofon di samping tombol kamera: di Linux langsung bekerja, di Windows Plugcam memakai kabel virtual yang sudah ada atau memasang VB-CABLE untuk Anda.</span></li>
+        <li><b>Colokkan dan mulai streaming</b><span>Ketuk Izinkan di HP dan tekan Nyalakan kamera. Di aplikasi video Anda, pilih Plugcam Camera. Untuk Wi-Fi, buka Ponsel dan Wi-Fi di panel samping lalu pasangkan HP dengan kode QR atau kode pemasangan, atau tekan Dari kabel. Ingin <a href="android-microphone/">mikrofon HP</a> juga? Tekan tombol mikrofon di samping tombol kamera: di Linux langsung bekerja, di Windows Plugcam memakai kabel virtual yang sudah ada atau memasang VB-CABLE untuk Anda.</span></li>
       </ol>
     </section>
 
@@ -542,7 +544,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
         </div>
         <div>
           <h3>Apakah Plugcam mengirim suara?</h3>
-          <p>Ya, mikrofon HP, sejak versi 0.4.0. Tekan tombol mikrofon di samping tombol kamera, atau ubah dari tray, untuk mengirim hanya kamera (bawaan), kamera dan mikrofon, atau hanya mikrofon, lewat USB atau Wi-Fi. Mikrofon mati secara bawaan, sehingga tidak ada beban audio. Di Windows, suara masuk ke kabel virtual: Plugcam mencari kabel yang sudah Anda punya atau memasang VB-CABLE resmi (1,3 MB) atas permintaan, lalu di aplikasi Anda memilih output kabel tersebut sebagai mikrofon (untuk VB-CABLE, <code>CABLE Output</code>). Di Linux, Plugcam menambahkan perangkat <code>Plugcam Microphone</code> lewat PipeWire atau PulseAudio, tanpa <code>sudo</code>. Yang dikirim hanya mikrofon HP, bukan suara yang diputar HP; mode mikrofon saja berjalan mulai Android 11 (kamera membutuhkan Android 12 atau lebih baru). Panduannya: <a href="android-microphone/">mikrofon Android di PC (dalam bahasa Inggris)</a>.</p>
+          <p>Ya, mikrofon HP, sejak versi 0.4.0. Tekan tombol mikrofon di samping tombol kamera, atau ubah dari tray, untuk mengirim hanya kamera (bawaan), kamera dan mikrofon, atau hanya mikrofon, lewat USB atau Wi-Fi. Mikrofon mati secara bawaan, sehingga tidak ada beban audio. Di Windows, suara masuk ke kabel virtual: Plugcam mencari kabel yang sudah Anda punya atau memasang VB-CABLE resmi (1,3 MB) atas permintaan, lalu di aplikasi Anda memilih output kabel tersebut sebagai mikrofon (untuk VB-CABLE, <code>CABLE Output</code>). Di Linux, Plugcam menambahkan perangkat <code>Plugcam Microphone</code> lewat PipeWire atau PulseAudio, tanpa <code>sudo</code>. Yang dikirim hanya mikrofon HP, bukan suara yang diputar HP; mode mikrofon saja berjalan mulai Android 11 (kamera membutuhkan Android 12 atau lebih baru). Panduannya: <a href="android-microphone/">mikrofon Android di PC</a>.</p>
         </div>
         <div>
           <h3>Apakah Plugcam bisa dipakai di Linux?</h3>
@@ -577,7 +579,7 @@ html:lang(ja) .nb, html:lang(zh-Hans) .nb { white-space: nowrap; }
   </main>
 
   <footer>
-    <div id="guides" class="footer-guides">Panduan: <a href="../linux/" hreflang="en">Penyiapan Linux</a> · <a href="android-microphone/" hreflang="id">Mikrofon Android di PC</a> · <a href="../droidcam-alternative/" hreflang="en">Alternatif DroidCam & WO Mic</a> · <a href="../troubleshooting/" hreflang="en">Pemecahan masalah</a> <span class="lang-note">(sebagian bahasa Inggris)</span></div>
+    <div id="guides" class="footer-guides">Panduan: <a href="../windows/" hreflang="en">Penyiapan Windows</a> · <a href="../linux/" hreflang="en">Penyiapan Linux</a> · <a href="android-microphone/" hreflang="id">Mikrofon Android di PC</a> · <a href="../droidcam-alternative/" hreflang="en">Alternatif DroidCam & WO Mic</a> · <a href="../troubleshooting/" hreflang="en">Pemecahan masalah</a> <span class="lang-note">(sebagian bahasa Inggris)</span></div>
     <div class="footer-meta">
       <span>Plugcam adalah perangkat lunak bebas berlisensi <a href="https://github.com/Qwinty/plugcam/blob/main/LICENSE">Apache-2.0</a>, oleh Maxim Esipov. Dibangun di atas <a href="https://github.com/Genymobile/scrcpy">scrcpy</a>, <a href="https://github.com/tshino/softcam">Softcam</a>, dan <a href="https://github.com/cisco/openh264">OpenH264</a>.</span>
       <span>Diperbarui 20 Desember 2026 · <a href="https://github.com/Qwinty/plugcam">GitHub</a> · <a href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md#code-signing-policy">Kebijakan penandatanganan kode</a></span>

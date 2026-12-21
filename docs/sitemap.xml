@@ -177,8 +177,12 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://qwinty.github.io/plugcam/"/>
   </url>
   <url>
+    <loc>https://qwinty.github.io/plugcam/windows/</loc>
+    <lastmod>2026-12-21</lastmod>
+  </url>
+  <url>
     <loc>https://qwinty.github.io/plugcam/android-microphone/</loc>
-    <lastmod>2026-12-18</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/android-microphone/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/android-microphone/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://qwinty.github.io/plugcam/es/android-microphone/"/>
@@ -189,19 +193,19 @@
   </url>
   <url>
     <loc>https://qwinty.github.io/plugcam/linux/</loc>
-    <lastmod>2026-12-18</lastmod>
+    <lastmod>2026-12-21</lastmod>
   </url>
   <url>
     <loc>https://qwinty.github.io/plugcam/droidcam-alternative/</loc>
-    <lastmod>2026-12-18</lastmod>
+    <lastmod>2026-12-21</lastmod>
   </url>
   <url>
     <loc>https://qwinty.github.io/plugcam/troubleshooting/</loc>
-    <lastmod>2026-12-18</lastmod>
+    <lastmod>2026-12-21</lastmod>
   </url>
   <url>
     <loc>https://qwinty.github.io/plugcam/ru/android-microphone/</loc>
-    <lastmod>2026-12-18</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/android-microphone/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/android-microphone/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://qwinty.github.io/plugcam/es/android-microphone/"/>
@@ -212,7 +216,7 @@
   </url>
   <url>
     <loc>https://qwinty.github.io/plugcam/es/android-microphone/</loc>
-    <lastmod>2026-12-18</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/android-microphone/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/android-microphone/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://qwinty.github.io/plugcam/es/android-microphone/"/>
@@ -223,7 +227,7 @@
   </url>
   <url>
     <loc>https://qwinty.github.io/plugcam/pt-br/android-microphone/</loc>
-    <lastmod>2026-12-18</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/android-microphone/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/android-microphone/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://qwinty.github.io/plugcam/es/android-microphone/"/>
@@ -234,7 +238,7 @@
   </url>
   <url>
     <loc>https://qwinty.github.io/plugcam/id/android-microphone/</loc>
-    <lastmod>2026-12-18</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/android-microphone/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/android-microphone/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://qwinty.github.io/plugcam/es/android-microphone/"/>
@@ -245,7 +249,7 @@
   </url>
   <url>
     <loc>https://qwinty.github.io/plugcam/de/android-microphone/</loc>
-    <lastmod>2026-12-18</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://qwinty.github.io/plugcam/android-microphone/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://qwinty.github.io/plugcam/ru/android-microphone/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://qwinty.github.io/plugcam/es/android-microphone/"/>

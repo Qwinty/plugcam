@@ -1,4 +1,4 @@
-// Strings may hold trusted inline HTML. Placeholders: {version} {win} {zip} {deb} {rpm} {appImage} {date} {langs} {linuxGuide} {micGuide}.
+// Strings may hold trusted inline HTML. Placeholders: {version} {win} {zip} {deb} {rpm} {appImage} {date} {langs} {windowsGuide} {linuxGuide} {micGuide}.
 export default {
   size: { unit: 'MB', decimal: '.', sep: ' ' },
   months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
@@ -36,7 +36,7 @@ export default {
       ['手机上什么都不用装', '传输期间，Plugcam 通过 USB 调试在手机上运行 scrcpy 的摄像头部分，停止后再将其移除。没有 APK，也不需要 root。'],
       ['USB 或 Wi-Fi', '用二维码或六位配对码配对一次手机，或者一键把已用数据线连接的手机切换到 Wi-Fi。之后会自动重连，并一直使用你选定的那部手机。'],
       ['最高 4K，30 或 60 帧/秒', '手机摄像头能拍到 4K 就支持 4K，支持的手机可达 60 帧/秒。硬件编码 H.264（在支持的 Windows 电脑上可选 H.265/HEVC）；解码在 Windows 上由显卡完成，在 Linux 上使用 OpenH264。'],
-      ['还有手机麦克风', '支持通过 USB 或 Wi-Fi 将手机麦克风与摄像头一起或单独传输，内置增益调节与柔和限幅器。Windows 使用虚拟声卡线缆（或一键安装 VB-CABLE），Linux 使用 PipeWire 或 PulseAudio——同样无需 APK、FFmpeg 或 root。'],
+      ['还有手机麦克风', '支持通过 USB 或 Wi-Fi 将<a href="{micGuide}">手机麦克风</a>与摄像头一起或单独传输，内置增益调节与柔和限幅器。Windows 使用虚拟声卡线缆（或一键安装 VB-CABLE），Linux 使用 PipeWire 或 PulseAudio——同样无需 APK、FFmpeg 或 root。'],
       ['对电脑很轻', '在 Windows 上，托盘待命仅占 5 MB 内存、推流 CPU 不到 1%，还可选按需传输（应用打开摄像头时才开始推流）。Windows 安装程序 {win}，Linux 的 <code>.deb</code> 包 {deb}，Fedora 的 <code>.rpm</code> 包 {rpm}。'],
       ['永久免费', '没有水印、广告、时长限制、账号和遥测。视频不会离开你的电脑和局域网。'],
       ['完整的摄像头控制', '前置或后置摄像头及各个镜头、暂停视频（显示中性占位画面）、变焦、裁剪、16:9 / 4:3 / 1:1 / 9:16 输出比例、手电筒、旋转、镜像和色彩调节。'],
@@ -49,9 +49,9 @@ export default {
     h2: '快速开始',
     sub: '第一次只需三步。之后插上手机，或者连上同一个 Wi-Fi，按一下按钮就行。',
     steps: [
-      ['安装 Plugcam', '从<a href="https://github.com/Qwinty/plugcam/releases/latest">最新版本</a>获取：在 Windows 上运行安装程序或便携版 zip（会请求一次管理员权限，用于添加摄像头）。在 Linux 上安装 <code>.deb</code>、<code>.rpm</code>（Fedora）或 AppImage，加上 <code>v4l2loopback</code>，然后点击“添加摄像头”（<a href="{linuxGuide}">Linux 安装说明</a>）。'],
+      ['安装 Plugcam', '从<a href="https://github.com/Qwinty/plugcam/releases/latest">最新版本</a>获取：在 Windows 上运行安装程序或便携版 zip（会请求一次管理员权限，用于添加摄像头；<a href="{windowsGuide}">Windows 安装说明</a>）。在 Linux 上安装 <code>.deb</code>、<code>.rpm</code>（Fedora）或 AppImage，加上 <code>v4l2loopback</code>，然后点击“添加摄像头”（<a href="{linuxGuide}">Linux 安装说明</a>）。'],
       ['开启 USB 调试', '在手机上：设置 → 关于手机，连续点按版本号七次，然后进入开发者选项 → USB 调试。Plugcam 的分品牌初始设置向导会针对三星、小米、Pixel 和一加提供对应步骤。'],
-      ['连接并开始传输', '在手机上点按“允许”，然后点击“打开摄像头”。在视频软件中选择 Plugcam Camera。想用 Wi-Fi，就在侧边栏打开“手机和 Wi-Fi”，通过二维码或配对码配对手机，或者点击“通过数据线”。想同时用手机麦克风？点击摄像头按钮旁边的麦克风按钮：Linux 上开箱即用，Windows 上 Plugcam 会使用你已有的虚拟线缆，或为你安装 VB-CABLE。'],
+      ['连接并开始传输', '在手机上点按“允许”，然后点击“打开摄像头”。在视频软件中选择 Plugcam Camera。想用 Wi-Fi，就在侧边栏打开“手机和 Wi-Fi”，通过二维码或配对码配对手机，或者点击“通过数据线”。想同时用<a href="{micGuide}">手机麦克风</a>？点击摄像头按钮旁边的麦克风按钮：Linux 上开箱即用，Windows 上 Plugcam 会使用你已有的虚拟线缆，或为你安装 VB-CABLE。'],
     ],
   },
 
@@ -103,6 +103,7 @@ export default {
 
   guides: {
     label: "指南",
+    windows: "Windows 安装说明",
     linux: "Linux 安装说明",
     mic: "Android 手机麦克风指南",
     alt: "DroidCam 与 WO Mic 对比",

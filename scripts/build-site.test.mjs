@@ -39,6 +39,14 @@ const plainText = html => html
 const visibleFaq = html => [.../<div class="faq">([\s\S]*?)<\/section>/u.exec(html)[1].matchAll(/<h3>([\s\S]*?)<\/h3>\s*<p>([\s\S]*?)<\/p>/gu)].map(m => [plainText(m[1]), plainText(m[2])]);
 const attrs = tag => Object.fromEntries([...tag.matchAll(/([\w:-]+)="([^"]*)"/g)].map(m => [m[1], m[2]]));
 const tags = (html, name) => [...html.matchAll(new RegExp(`<${name}\\b[^>]*>`, 'g'))].map(m => attrs(m[0]));
+const downloadFile = (key, v) => ({
+  winExe: `Plugcam_${v}_x64-setup.exe`,
+  winZip: `Plugcam_${v}_x64-portable.zip`,
+  linDeb: `Plugcam_${v}_amd64.deb`,
+  linRpm: `Plugcam-${v}-1.x86_64.rpm`,
+  linAppImage: `Plugcam_${v}_amd64.AppImage`,
+}[key]);
+const defaultGuideDownloads = ['winExe', 'linDeb', 'linRpm', 'linAppImage'];
 
 describe('site generator', () => {
   it('--check passes on the committed files', () => {
@@ -249,7 +257,7 @@ describe('guide pages', () => {
     it(`${g.slug}: links SECURITY.md next to the download`, () => {
       const html = readGuide(g);
       assert.ok(html.includes('href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md"'));
-      if (g.slug === 'troubleshooting') {
+      if (g.slug === 'troubleshooting' || g.slug === 'windows') {
         assert.doesNotMatch(html, /disable Secure Boot/iu, 'must not advise disabling Secure Boot');
         const ssIdx = html.indexOf('Windows SmartScreen');
         const secIdx = html.indexOf('SECURITY.md', ssIdx);
@@ -258,10 +266,19 @@ describe('guide pages', () => {
       }
     });
 
-    it(`${g.slug}: carries no release-coupled numbers and links to all other guides`, () => {
+    it(`${g.slug}: resolves direct package links via shared release and links to all other guides`, () => {
       const html = readGuide(g);
-      assert.ok(!html.includes(release.version), 'release version');
-      for (const mb of [release.windowsInstallerMB, release.portableZipMB, release.debMB, release.rpmMB, release.appImageMB]) assert.ok(!html.includes(`${mb} MB`), `${mb} MB`);
+      const v = release.version;
+      const primaryBtns = [...html.matchAll(/<a class="btn primary" href="([^"]+)">/gu)].map(m => m[1]);
+      assert.ok(primaryBtns.length === 2 && primaryBtns.every(h => h === `${repo}/releases/latest`), `${g.slug} primary CTA must point to releases/latest`);
+      const dlBlocks = [...html.matchAll(/<div class="dl-links">([\s\S]*?)<\/div>/gu)].map(m => m[1]);
+      assert.equal(dlBlocks.length, 2, `${g.slug} should render .dl-links in header and final CTA`);
+      for (const block of dlBlocks) {
+        for (const key of g.downloads ?? defaultGuideDownloads) {
+          assert.ok(block.includes(`${repo}/releases/download/v${v}/${downloadFile(key, v)}`), `${g.slug} missing ${key}`);
+        }
+        assert.ok(block.includes(`${repo}/releases/tag/v${v}`), `${g.slug} missing all releases link`);
+      }
       for (const other of guides) {
         if (other === g) {
           assert.ok(html.includes(`<a href="../${g.slug}/" hreflang="en" aria-current="page">`));
@@ -272,10 +289,21 @@ describe('guide pages', () => {
     });
   }
 
+  it('guide source modules hold no hardcoded release version or package sizes', () => {
+    for (const file of ['guides.mjs', 'mic-guides.mjs']) {
+      const src = readText(join(here, 'site-locales', file));
+      assert.ok(!src.includes(release.version), `${file} must not hardcode release version`);
+      for (const mb of [release.windowsInstallerMB, release.portableZipMB, release.debMB, release.rpmMB, release.appImageMB]) {
+        assert.ok(!src.includes(`${mb} MB`), `${file} must not hardcode ${mb} MB`);
+      }
+    }
+  });
+
   for (const g of localizedMicGuides) {
-    it(`${g.path}: localized Android microphone guide with 6-locale hreflang cluster and JSON-LD`, () => {
+    it(`${g.path}: localized Android microphone guide with 6-locale hreflang cluster, direct downloads and JSON-LD`, () => {
       assert.ok(existsSync(localMicFile(g)));
       const html = readLocalMic(g);
+      const v = release.version;
       assert.match(html, new RegExp(`<html lang="${g.hreflang}">`, 'u'));
       const links = tags(html, 'link');
       assert.deepEqual(links.filter(l => l.rel === 'canonical').map(l => l.href), [`${origin}${g.path}`]);
@@ -283,7 +311,16 @@ describe('guide pages', () => {
       assert.deepEqual(alternates, expectedMicAlternates);
       assert.equal(links.filter(l => l.rel === 'alternate').length, micCluster.length + 1);
       assert.ok(html.includes('href="https://github.com/Qwinty/plugcam/blob/main/SECURITY.md"'));
-      assert.ok(!html.includes(release.version), 'no release version in localized guide');
+      const primaryBtns = [...html.matchAll(/<a class="btn primary" href="([^"]+)">/gu)].map(m => m[1]);
+      assert.ok(primaryBtns.length === 2 && primaryBtns.every(h => h === `${repo}/releases/latest`), `${g.path} primary CTA must point to releases/latest`);
+      const dlBlocks = [...html.matchAll(/<div class="dl-links">([\s\S]*?)<\/div>/gu)].map(m => m[1]);
+      assert.equal(dlBlocks.length, 2, `${g.path} should render .dl-links in header and final CTA`);
+      for (const block of dlBlocks) {
+        for (const key of g.downloads ?? defaultGuideDownloads) {
+          assert.ok(block.includes(`${repo}/releases/download/v${v}/${downloadFile(key, v)}`), `${g.path} missing ${key}`);
+        }
+        assert.ok(block.includes(`${repo}/releases/tag/v${v}`), `${g.path} missing all releases link`);
+      }
 
       const blocks = jsonLdBlocks(html);
       assert.equal(blocks.length, 1);
@@ -298,6 +335,9 @@ describe('guide pages', () => {
       assert.equal(article.url, `${origin}${g.path}`);
       assert.ok(html.includes(`<span class="lang-note">${g.langNote}</span>`), `${g.path} footer shows langNote`);
       const mainBody = /<main>([\s\S]*?)<\/main>/u.exec(html)?.[1] ?? '';
+      assert.ok(mainBody.includes('href="../../windows/"'), `${g.path} <main> links to windows guide`);
+      assert.ok(mainBody.includes('href="../../linux/"'), `${g.path} <main> links to linux guide`);
+      assert.ok(mainBody.includes('href="../../droidcam-alternative/#mic-apps"'), `${g.path} <main> links to mic comparison`);
       assert.ok(mainBody.includes('href="../../troubleshooting/#no-audio-discord"'), `${g.path} <main> links to troubleshooting`);
       assert.deepEqual(crumbs.itemListElement.map(i => [i.position, i.item]), [
         [1, `${origin}${g.slug}/`],
@@ -310,18 +350,25 @@ describe('guide pages', () => {
     });
   }
 
-  it('every homepage links to all four guides inside <main> and in the footer (localized mic guide where available)', () => {
+  it('every homepage links to all five guides inside <main> and in the footer (localized mic guide where available)', () => {
     for (const loc of locales) {
       const prefix = loc.slug ? '../' : '';
       const html = read(loc);
       const mainBody = /<main>([\s\S]*?)<\/main>/u.exec(html)?.[1] ?? '';
+      const whySec = /<section id="why">([\s\S]*?)<\/section>/u.exec(html)?.[1] ?? '';
+      const startSec = /<section id="start">([\s\S]*?)<\/section>/u.exec(html)?.[1] ?? '';
       const hasLocalMic = localizedMicSlugs.has(loc.slug);
+      const expectedMicHref = hasLocalMic ? 'android-microphone/' : `${prefix}android-microphone/`;
+      assert.ok(html.includes(`<a href="${prefix}windows/" hreflang="en">`), `${loc.hreflang} -> windows`);
       assert.ok(html.includes(`<a href="${prefix}linux/" hreflang="en">`), `${loc.hreflang} -> linux`);
       assert.ok(html.includes(`<a href="${prefix}droidcam-alternative/" hreflang="en">`), `${loc.hreflang} -> droidcam-alternative`);
       assert.ok(html.includes(`<a href="${prefix}troubleshooting/" hreflang="en">`), `${loc.hreflang} -> troubleshooting`);
+      assert.ok(mainBody.includes(`href="${prefix}windows/"`), `${loc.hreflang} <main> -> windows`);
       assert.ok(mainBody.includes(`href="${prefix}linux/"`), `${loc.hreflang} <main> -> linux`);
       assert.ok(mainBody.includes(`href="${prefix}droidcam-alternative/"`), `${loc.hreflang} <main> -> droidcam-alternative`);
       assert.ok(mainBody.includes(`href="${prefix}troubleshooting/"`), `${loc.hreflang} <main> -> troubleshooting`);
+      assert.ok(whySec.includes(`href="${expectedMicHref}"`), `${loc.hreflang} #why -> mic guide`);
+      assert.ok(startSec.includes(`href="${expectedMicHref}"`), `${loc.hreflang} #start -> mic guide`);
       if (hasLocalMic) {
         assert.ok(html.includes(`<a href="android-microphone/" hreflang="${loc.hreflang}">`), `${loc.hreflang} -> localized mic`);
         assert.ok(mainBody.includes('href="android-microphone/"'), `${loc.hreflang} <main> -> localized mic`);
@@ -334,13 +381,24 @@ describe('guide pages', () => {
 
   it('EN guides cross-link inside <main>', () => {
     const mainOf = slug => /<main>([\s\S]*?)<\/main>/u.exec(readGuide(guides.find(g => g.slug === slug)))?.[1] ?? '';
+    assert.ok(mainOf('windows').includes('href="../#start"'));
+    assert.ok(mainOf('windows').includes('href="../android-microphone/"'));
+    assert.ok(mainOf('windows').includes('href="../linux/"'));
+    assert.ok(mainOf('windows').includes('href="../droidcam-alternative/"'));
+    assert.ok(mainOf('windows').includes('href="../troubleshooting/"'));
+    assert.ok(mainOf('android-microphone').includes('href="../windows/"'));
     assert.ok(mainOf('android-microphone').includes('href="../linux/"'));
+    assert.ok(mainOf('android-microphone').includes('href="../droidcam-alternative/#mic-apps"'));
     assert.ok(mainOf('android-microphone').includes('href="../troubleshooting/#no-audio-discord"'));
+    assert.ok(mainOf('linux').includes('href="../#start"'));
+    assert.ok(mainOf('linux').includes('href="../windows/"'));
     assert.ok(mainOf('linux').includes('href="../android-microphone/"'));
     assert.ok(mainOf('linux').includes('href="../troubleshooting/#linux-secure-boot"'));
+    assert.ok(mainOf('droidcam-alternative').includes('href="../windows/"'));
     assert.ok(mainOf('droidcam-alternative').includes('href="../android-microphone/"'));
     assert.ok(mainOf('droidcam-alternative').includes('href="../linux/"'));
     assert.ok(mainOf('droidcam-alternative').includes('href="../troubleshooting/"'));
+    assert.ok(mainOf('troubleshooting').includes('href="../windows/#windows-11-camera"'));
     assert.ok(mainOf('troubleshooting').includes('href="../android-microphone/"'));
     assert.ok(mainOf('troubleshooting').includes('href="../linux/"'));
   });
@@ -496,7 +554,7 @@ describe('release ratchet', () => {
     assert.doesNotMatch(result.stderr, /docs\/ru\/index\.html/u);
   });
 
-  it('one edit of shared.mjs release rewrites every homepage, direct downloads, sitemap and llms.txt', t => {
+  it('one edit of shared.mjs release rewrites every homepage, guide direct downloads, sitemap and llms.txt', t => {
     const { root, run } = sandbox(t);
     const shared = join(root, 'scripts', 'site-locales', 'shared.mjs');
     const original = readFileSync(shared, 'utf8');
@@ -510,8 +568,8 @@ describe('release ratchet', () => {
     writeFileSync(shared, mutated);
     const stale = run('--check');
     assert.equal(stale.status, 1);
-    for (const g of guides) assert.ok(!stale.stderr.includes(`docs/${g.slug}/index.html`), `${g.slug} must not drift on a release bump`);
-    for (const g of localizedMicGuides) assert.ok(!stale.stderr.includes(`docs/${g.path}index.html`), `${g.path} must not drift on a release bump`);
+    for (const g of guides) assert.ok(stale.stderr.includes(`docs/${g.slug}/index.html`), `${g.slug} direct downloads update on release bump`);
+    for (const g of localizedMicGuides) assert.ok(stale.stderr.includes(`docs/${g.path}index.html`), `${g.path} direct downloads update on release bump`);
     for (const loc of locales) assert.ok(stale.stderr.includes(`docs/${loc.slug ? `${loc.slug}/` : ''}index.html`), loc.hreflang);
     assert.ok(stale.stderr.includes('docs/sitemap.xml'), 'sitemap.xml');
     assert.ok(stale.stderr.includes('docs/llms.txt'), 'llms.txt');
@@ -523,8 +581,16 @@ describe('release ratchet', () => {
       assert.ok(html.includes(`Plugcam_${nextVersion}_x64-setup.exe`), `${loc.hreflang} direct download bumped`);
     }
     assert.equal((readFileSync(join(root, 'docs', 'sitemap.xml'), 'utf8').match(new RegExp(`<lastmod>${nextDate}</lastmod>`, 'gu')) ?? []).length, locales.length);
-    for (const g of guides) assert.equal(readFileSync(join(root, 'docs', g.slug, 'index.html'), 'utf8'), readFileSync(guideFile(g), 'utf8'), `${g.slug} is untouched by a release bump`);
-    for (const g of localizedMicGuides) assert.equal(readFileSync(join(root, 'docs', g.path, 'index.html'), 'utf8'), readFileSync(localMicFile(g), 'utf8'), `${g.path} is untouched by a release bump`);
+    for (const g of guides) {
+      const html = readFileSync(join(root, 'docs', g.slug, 'index.html'), 'utf8');
+      assert.ok(html.includes(`${repo}/releases/tag/v${nextVersion}`), `${g.slug} tag URL bumped`);
+      assert.ok(!html.includes(`${repo}/releases/download/v${release.version}/`), `${g.slug} old download URL removed`);
+    }
+    for (const g of localizedMicGuides) {
+      const html = readFileSync(join(root, 'docs', g.path, 'index.html'), 'utf8');
+      assert.ok(html.includes(`${repo}/releases/tag/v${nextVersion}`), `${g.path} tag URL bumped`);
+      assert.ok(!html.includes(`${repo}/releases/download/v${release.version}/`), `${g.path} old download URL removed`);
+    }
     assert.ok(readFileSync(join(root, 'docs', 'llms.txt'), 'utf8').includes(`Latest version: ${nextVersion} (released ${nextDate})`));
   });
 
