@@ -13,6 +13,9 @@ const strings = value => Array.isArray(value) && value.length > 0 && value.every
 // `scope.steps` may be reused from the merge-base when every changed path matches `scope.unaffectedBy`.
 const validScope = ({ scope, phases }) => scope === undefined ||
   (strings(scope?.steps) && scope.steps.every(step => phases.flat().includes(step)) && strings(scope.unaffectedBy));
+// Relative core shares for `cargo` steps that run at the same time; a step without one counts as 1.
+const validShares = ({ cargoShares, phases }) => cargoShares === undefined || (cargoShares && typeof cargoShares === 'object' && !Array.isArray(cargoShares) &&
+  Object.entries(cargoShares).every(([step, share]) => phases.flat().includes(step) && Number.isInteger(share) && share > 0));
 export function config(root) {
   const value = JSON.parse(readFileSync(join(root, 'verify.config.json'), 'utf8'));
   if (!value || typeof value.project !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/u.test(value.project) ||
@@ -22,8 +25,8 @@ export function config(root) {
       new Set(value.phases.flat()).size !== value.phases.flat().length ||
       !value.phases.flat().includes('diff:check') || !value.phases.flat().includes('skills:check') ||
       !Array.isArray(value.lockfiles) || !value.lockfiles.every(path => typeof path === 'string' && path && !path.startsWith('-') && !path.includes('..') && !/[:\\*?<>]/u.test(path) && !path.startsWith('/')) ||
-      (value.toolchains !== undefined && !strings(value.toolchains)) || !validScope(value)) {
-    throw new Error('Invalid verify.config.json; set project, unique nonempty phases including diff:check and skills:check, commands, committed lockfile paths, and optional toolchains and scope');
+      (value.toolchains !== undefined && !strings(value.toolchains)) || !validScope(value) || !validShares(value)) {
+    throw new Error('Invalid verify.config.json; set project, unique nonempty phases including diff:check and skills:check, commands, committed lockfile paths, and optional toolchains, cargoShares and scope');
   }
   return value;
 }

@@ -7,6 +7,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config, git, readVerification } from './verify-cache.mjs';
 import { matches } from './review-level.mjs';
+import { cargoJobs } from './verify-scope.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), repo = join(here, '..');
 
@@ -104,6 +105,14 @@ if (fs.existsSync('ignored/' + name + '.fail')) {
     writeFileSync(join(root, 'ignored', 'test.fail'), '');
     const result = await run('--no-fail-fast'); assert.equal(result.status, 1); assert.match(result.stdout, /ok\s+slow/u); assert.match(ran(), /slow end/u); assert.equal(receipt(), null);
   });
+});
+
+it('splits the cores between parallel cargo steps by share', () => {
+  const settings = { steps: { lint: 'cargo clippy', test: 'cargo test', gate: 'node --test' }, cargoShares: { test: 3 } };
+  assert.deepEqual(cargoJobs(['lint', 'test', 'gate'], settings, 16), { lint: 4, test: 12 });
+  assert.deepEqual(cargoJobs(['lint', 'test'], { steps: settings.steps }, 16), { lint: 8, test: 8 });
+  assert.deepEqual(cargoJobs(['lint', 'test'], settings, 2), { lint: 1, test: 1 });
+  assert.deepEqual(cargoJobs(['test', 'gate'], settings, 16), {});
 });
 
 describe('Plugcam scope', () => {

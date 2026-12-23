@@ -39,7 +39,7 @@ Read when writing, designing, or reviewing code. Judgement calls live here; anyt
 | Changed lines are free of whitespace errors and conflict markers | `diff:check` runs `git diff --check` against the merge base with `origin/main`. |
 | Vendored skill bytes agree with the lock and Claude mirror | `skills:check` runs `node scripts/skills-sync.mjs --check`. |
 | Frontend lint warnings and unused disable directives fail the gate, and TypeScript suppression comments need descriptions | `lint` runs Oxlint with `--deny-warnings --report-unused-disable-directives` over `app/src` and enables `typescript/ban-ts-comment`. |
-| Rust lint warnings fail the gate | `rust:lint` runs `cargo clippy --all-targets -- -D warnings`. |
+| Rust lint warnings fail the gate | `rust:lint` runs `cargo clippy --all-targets -- -D warnings` and builds dependencies unoptimized, since clippy never runs the app. |
 | Svelte and TypeScript diagnostics pass | `typecheck` runs `pnpm check` with `svelte-check`. |
 | All three manifest versions agree and `package.json` uses CRLF | `version:check` runs `node scripts/version-check.mjs`. |
 | Rust behavior tests pass in the release profile | `test` runs `cargo test --profile release-fast`. |

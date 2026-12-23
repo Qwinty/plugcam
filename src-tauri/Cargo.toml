@@ -93,3 +93,22 @@ inherits = "release"
 codegen-units = 16
 lto = false
 incremental = true
+
+# The slowest crates that do their work while building: macros and build scripts. None is in the
+# Windows app; on Linux `syn` is also linked through `zvariant_utils`, outside the video path.
+# Optimizing them costs more time than it saves. `package."*"` in `release` outranks `build-override`,
+# so each one is named. Shipping `release` builds are unchanged.
+[profile.release-fast.package]
+syn = { opt-level = 0 }
+darling_core = { opt-level = 0 }
+cargo_toml = { opt-level = 0 }
+serde_derive = { opt-level = 0 }
+zerofrom-derive = { opt-level = 0 }
+yoke-derive = { opt-level = 0 }
+tauri-codegen = { opt-level = 0 }
+dom_query = { opt-level = 0 }
+tracing-attributes = { opt-level = 0 }
+thiserror-impl = { opt-level = 0 }
+schemars_derive = { opt-level = 0 }
+tauri-build = { opt-level = 0 }
+cc = { opt-level = 0 }

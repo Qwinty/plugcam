@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { captureVerification, config, readVerification, recordPass } from './verify-cache.mjs';
-import { planScope } from './verify-scope.mjs';
+import { cargoJobs, planScope } from './verify-scope.mjs';
 
 const FLAGS = ['--verbose', '--force', '--all', '--no-fail-fast'];
 const root = process.cwd(), logDir = join(root, '.cache', 'verify'), flags = process.argv.slice(2);
@@ -54,13 +54,11 @@ function report({ script, code, seconds, output, log }) {
   for (const line of verbose ? lines : lines.slice(-60)) console.log(`  ${line}`);
 }
 /** Runs a phase in parallel. With fail-fast, the first failure cancels the steps still running. */
-async function runPhase(phase, steps) {
-  // Parallel cargo steps split the cores, so together they load the machine like one build.
-  const builds = phase.filter(script => steps[script].startsWith('cargo ')).length;
-  const env = builds > 1 && !process.env.CARGO_BUILD_JOBS ? { CARGO_BUILD_JOBS: String(Math.max(1, Math.floor(availableParallelism() / builds))) } : {};
+async function runPhase(phase, settings) {
+  const jobs = process.env.CARGO_BUILD_JOBS ? {} : cargoJobs(phase, settings, availableParallelism());
   let cancelled = false;
   return Promise.all(phase.map(async script => {
-    const result = await runStep(script, steps[script], env);
+    const result = await runStep(script, settings.steps[script], jobs[script] ? { CARGO_BUILD_JOBS: String(jobs[script]) } : {});
     if (cancelled) { console.log(`- ${script} cancelled`); return result; }
     report(result);
     if (result.code !== 0 && failFast) { cancelled = true; killRunning(); }
@@ -85,7 +83,7 @@ async function main() {
       console.log(`=    ${script} reused from tree ${from.tree} ${from.date}`);
       results.push({ script, code: 0, seconds: 0, from });
     }
-    const ran = await runPhase(phase.filter(name => !reused.has(name)), settings.steps);
+    const ran = await runPhase(phase.filter(name => !reused.has(name)), settings);
     results.push(...ran);
     failed = ran.some(({ code }) => code !== 0);
   }

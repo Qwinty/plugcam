@@ -8,7 +8,7 @@
     "diff:check": "git diff --check origin/main...HEAD",
     "skills:check": "node scripts/skills-sync.mjs --check",
     "lint": "pnpm exec oxlint --deny-warnings --report-unused-disable-directives app/src",
-    "rust:lint": "cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings",
+    "rust:lint": "cargo clippy --config \"profile.dev.package.'*'.opt-level=0\" --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings",
     "typecheck": "pnpm check",
     "version:check": "node scripts/version-check.mjs",
     "site:check": "node scripts/build-site.mjs --check",
@@ -18,6 +18,7 @@
     "gate:test": "node --test scripts/verify-cache.test.mjs scripts/verify-scope.test.mjs scripts/review-level.test.mjs scripts/version-check.test.mjs scripts/release-notes.test.mjs scripts/build-site.test.mjs scripts/i18n-check.test.mjs scripts/ui-visual-check.test.mjs"
   },
   "lockfiles": ["pnpm-lock.yaml", "src-tauri/Cargo.lock"],
+  "cargoShares": { "rust:lint": 1, "test": 3 },
   "toolchains": ["rustc --version"],
   "scope": {
     "steps": ["rust:lint", "test"],

@@ -1,5 +1,6 @@
-// Decides which slow steps a diff cannot affect. A step is reused only from a valid receipt of the
-// merge-base tree, so every recorded pass still covers every step. Anything uncertain runs in full.
+// Plans a run: which slow steps a diff cannot affect, and how parallel builds share the cores.
+// A step is reused only from a valid receipt of the merge-base tree, so every recorded pass still
+// covers every step. Anything uncertain runs in full.
 import { git, config, readVerification } from './verify-cache.mjs';
 import { matches } from './review-level.mjs';
 
@@ -11,6 +12,14 @@ export function changedPaths(root, base) {
     ...paths(git(root, 'diff', '--name-only', '-z', '--no-renames', base)),
     ...paths(git(root, 'ls-files', '--others', '--exclude-standard', '-z')),
   ])];
+}
+
+/** Cores per `cargo` step of a phase, so parallel builds together load the machine like one build. */
+export function cargoJobs(phase, { steps, cargoShares = {} }, cores) {
+  const builds = phase.filter(script => steps[script].startsWith('cargo ')), share = script => cargoShares[script] ?? 1;
+  if (builds.length < 2) return {};
+  const total = builds.reduce((sum, script) => sum + share(script), 0);
+  return Object.fromEntries(builds.map(script => [script, Math.max(1, Math.floor(cores * share(script) / total))]));
 }
 
 /** `{ reused: Map<step, origin>, reason }`; `reused` is empty when every step must run. */
