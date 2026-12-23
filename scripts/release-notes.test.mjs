@@ -46,11 +46,11 @@ function makeFixture(t, files, { gitTags = [] } = {}) {
 
 describe('release-notes generator', () => {
   it('generates Variant C body and SHA256SUMS for Windows + Linux assets', t => {
-    const exeBytes = Buffer.alloc(7_622_659, 0x41);
-    const zipBytes = Buffer.alloc(10_133_203, 0x42);
-    const debBytes = Buffer.alloc(6_815_744, 0x43);
-    const rpmBytes = Buffer.alloc(5_242_880, 0x45);
-    const appImageBytes = Buffer.alloc(85_144_371, 0x44);
+    const exeBytes = Buffer.alloc(1024, 0x41);
+    const zipBytes = Buffer.alloc(2048, 0x42);
+    const debBytes = Buffer.alloc(3072, 0x43);
+    const rpmBytes = Buffer.alloc(4096, 0x45);
+    const appImageBytes = Buffer.alloc(5120, 0x44);
 
     const { dir, paths } = makeFixture(t, {
       'docs/releases/v0.2.3.md': 'Previous release.\n',
@@ -109,11 +109,11 @@ describe('release-notes generator', () => {
     assert.deepEqual(tableLines, [
       '| OS | File | Size |',
       '|---|---|---|',
-      '| **Windows** | **[Installer (.exe)](https://github.com/Qwinty/plugcam/releases/download/v0.3.0/Plugcam_0.3.0_x64-setup.exe)** · recommended | 7.3 MB |',
-      '|  | [Portable ZIP](https://github.com/Qwinty/plugcam/releases/download/v0.3.0/Plugcam_0.3.0_x64-portable.zip) · no install, run `Plugcam.exe` | 9.7 MB |',
-      '| **Linux** | [.deb package](https://github.com/Qwinty/plugcam/releases/download/v0.3.0/Plugcam_0.3.0_amd64.deb) · Debian, Ubuntu, Mint | 6.5 MB |',
-      '|  | [.rpm package](https://github.com/Qwinty/plugcam/releases/download/v0.3.0/Plugcam-0.3.0-1.x86_64.rpm) · Fedora | 5 MB |',
-      '|  | [AppImage](https://github.com/Qwinty/plugcam/releases/download/v0.3.0/Plugcam_0.3.0_amd64.AppImage) · Fedora, Arch, other distros | 81.2 MB |',
+      '| **Windows** | **[Installer (.exe)](https://github.com/Qwinty/plugcam/releases/download/v0.3.0/Plugcam_0.3.0_x64-setup.exe)** · recommended | 1 KB |',
+      '|  | [Portable ZIP](https://github.com/Qwinty/plugcam/releases/download/v0.3.0/Plugcam_0.3.0_x64-portable.zip) · no install, run `Plugcam.exe` | 2 KB |',
+      '| **Linux** | [.deb package](https://github.com/Qwinty/plugcam/releases/download/v0.3.0/Plugcam_0.3.0_amd64.deb) · Debian, Ubuntu, Mint | 3 KB |',
+      '|  | [.rpm package](https://github.com/Qwinty/plugcam/releases/download/v0.3.0/Plugcam-0.3.0-1.x86_64.rpm) · Fedora | 4 KB |',
+      '|  | [AppImage](https://github.com/Qwinty/plugcam/releases/download/v0.3.0/Plugcam_0.3.0_amd64.AppImage) · Fedora, Arch, other distros | 5 KB |',
     ]);
 
     assert.ok(body.indexOf('Plugcam now runs on Linux') < body.indexOf('## Download'));
@@ -350,8 +350,12 @@ describe('release-notes generator', () => {
 
   it('formats binary MB and KB sizes cleanly', () => {
     assert.equal(formatSize(512), '1 KB');
+    assert.equal(formatSize(5_242_880), '5 MB');
+    assert.equal(formatSize(6_815_744), '6.5 MB');
     assert.equal(formatSize(7_622_659), '7.3 MB');
+    assert.equal(formatSize(10_133_203), '9.7 MB');
     assert.equal(formatSize(84_934_656), '81 MB');
+    assert.equal(formatSize(85_144_371), '81.2 MB');
     assert.equal(formatSize(110_719_920), '106 MB');
   });
 });

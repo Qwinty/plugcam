@@ -3,18 +3,24 @@
 // A local guard rail, not proof: this is neither signed nor an installed-dependency fingerprint.
 import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const git = (root, ...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const strings = value => Array.isArray(value) && value.length > 0 && value.every(item => typeof item === 'string' && item.trim());
-// `scope.steps` may be reused from the merge-base when every changed path matches `scope.unaffectedBy`.
-const validScope = ({ scope, phases }) => scope === undefined ||
-  (strings(scope?.steps) && scope.steps.every(step => phases.flat().includes(step)) && strings(scope.unaffectedBy));
+const plainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const scopedSteps = scope => (scope ?? []).flatMap(({ steps }) => steps);
+// A group's `steps` may be reused from the merge-base when every changed path matches its `unaffectedBy`.
+const validScope = ({ scope, phases }) => scope === undefined || (Array.isArray(scope) && scope.length > 0 &&
+  scope.every(group => strings(group?.steps) && group.steps.every(step => phases.flat().includes(step)) && strings(group.unaffectedBy)) &&
+  new Set(scopedSteps(scope)).size === scopedSteps(scope).length);
+// Seconds a step, or the whole run as `total`, may take before the gate prints a warning.
+const validBudgets = ({ budgets, phases }) => budgets === undefined || (plainObject(budgets) &&
+  Object.entries(budgets).every(([step, limit]) => (step === 'total' || phases.flat().includes(step)) && Number.isFinite(limit) && limit > 0));
 // Relative core shares for `cargo` steps that run at the same time; a step without one counts as 1.
-const validShares = ({ cargoShares, phases }) => cargoShares === undefined || (cargoShares && typeof cargoShares === 'object' && !Array.isArray(cargoShares) &&
+const validShares = ({ cargoShares, phases }) => cargoShares === undefined || (plainObject(cargoShares) &&
   Object.entries(cargoShares).every(([step, share]) => phases.flat().includes(step) && Number.isInteger(share) && share > 0));
 export function config(root) {
   const value = JSON.parse(readFileSync(join(root, 'verify.config.json'), 'utf8'));
@@ -25,8 +31,8 @@ export function config(root) {
       new Set(value.phases.flat()).size !== value.phases.flat().length ||
       !value.phases.flat().includes('diff:check') || !value.phases.flat().includes('skills:check') ||
       !Array.isArray(value.lockfiles) || !value.lockfiles.every(path => typeof path === 'string' && path && !path.startsWith('-') && !path.includes('..') && !/[:\\*?<>]/u.test(path) && !path.startsWith('/')) ||
-      (value.toolchains !== undefined && !strings(value.toolchains)) || !validScope(value) || !validShares(value)) {
-    throw new Error('Invalid verify.config.json; set project, unique nonempty phases including diff:check and skills:check, commands, committed lockfile paths, and optional toolchains, cargoShares and scope');
+      (value.toolchains !== undefined && !strings(value.toolchains)) || !validScope(value) || !validShares(value) || !validBudgets(value)) {
+    throw new Error('Invalid verify.config.json; set project, unique nonempty phases including diff:check and skills:check, commands, committed lockfile paths, and optional toolchains, cargoShares, budgets and scope groups');
   }
   return value;
 }
@@ -47,13 +53,13 @@ export function runtime(root) {
 }
 export function captureVerification(root) {
   if (git(root, 'status', '--porcelain=v1', '-z', '--untracked-files=all')) return null;
-  const sha = git(root, 'rev-parse', 'HEAD');
-  return { sha, tree: git(root, 'rev-parse', `${sha}^{tree}`), lockHash: lockHash(root, sha), runtime: runtime(root) };
+  const [sha, tree] = git(root, 'rev-parse', 'HEAD', 'HEAD^{tree}').split('\n');
+  return { sha, tree, lockHash: lockHash(root, sha), runtime: runtime(root) };
 }
 function successfulSteps(root, steps) {
-  const { phases, scope } = config(root), names = phases.flat();
+  const { phases, scope } = config(root), names = phases.flat(), reusable = scopedSteps(scope);
   const passed = step => step.status === 'passed' && step.from === undefined;
-  const reused = step => step.status === 'reused' && scope?.steps.includes(step.script) &&
+  const reused = step => step.status === 'reused' && reusable.includes(step.script) &&
     /^[a-f0-9]{40,64}$/u.test(step.from?.tree) && Number.isFinite(Date.parse(step.from.date));
   return Array.isArray(steps) && steps.length === names.length && names.every(name =>
     steps.filter(step => step?.script === name).length === 1) && steps.every(step =>
@@ -80,16 +86,69 @@ export function readVerification(root, ref = 'HEAD', { cacheDir = cacheDirectory
   try { record = JSON.parse(readFileSync(join(cacheDir, `${tree}.json`), 'utf8')); }
   catch (error) { if (error.code === 'ENOENT' || error instanceof SyntaxError) return null; throw error; }
   if (!record || record.version !== 2 || record.tree !== tree || !/^[a-f0-9]{40,64}$/u.test(record.sha) ||
-      record.runtime !== runtime(root) || record.lockHash !== lockHash(root, sha) ||
       typeof record.date !== 'string' || !Number.isFinite(Date.parse(record.date)) ||
-      !Number.isFinite(record.seconds) || record.seconds < 0 || !successfulSteps(root, record.steps)) return null;
+      !Number.isFinite(record.seconds) || record.seconds < 0 || !successfulSteps(root, record.steps) ||
+      record.runtime !== runtime(root) || record.lockHash !== lockHash(root, sha)) return null;
   return record;
 }
+
+const duration = value => Number.isFinite(value) && value >= 0;
+const readable = record => record?.version === 2 && typeof record.date === 'string' && Number.isFinite(Date.parse(record.date)) && duration(record.seconds) &&
+  Array.isArray(record.steps) && record.steps.length > 0 &&
+  record.steps.every(step => typeof step?.script === 'string' && duration(step.seconds) && ['passed', 'reused'].includes(step.status));
+/** Nearest-rank percentiles, `null` without samples. */
+function percentiles(values) {
+  const sorted = [...values].sort((a, b) => a - b), rank = p => sorted[Math.ceil(p * sorted.length) - 1] ?? null;
+  return { n: sorted.length, p50: rank(0.5), p95: rank(0.95) };
+}
+/** Timings and reuse over receipts; a reused step did not run, so it adds no timing sample. */
+export function summarizeReceipts(records) {
+  const all = records.flatMap(({ steps }) => steps);
+  return {
+    receipts: records.length,
+    withReuse: records.filter(({ steps }) => steps.some(({ status }) => status === 'reused')).length,
+    total: percentiles(records.map(({ seconds }) => seconds)),
+    steps: [...new Set(all.map(({ script }) => script))].map(script => {
+      const runs = all.filter(step => step.script === script), passed = runs.filter(({ status }) => status === 'passed');
+      return { script, ...percentiles(passed.map(({ seconds }) => seconds)), reused: runs.length - passed.length };
+    }),
+  };
+}
+/** Summary of the latest `limit` readable receipts, from any tree and toolchain. */
+export function readStats(root, { limit = 30, cacheDir = cacheDirectory(root) } = {}) {
+  let names;
+  try { names = readdirSync(cacheDir).filter(name => name.endsWith('.json')); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; names = []; }
+  const records = names.flatMap(name => {
+    try { return [JSON.parse(readFileSync(join(cacheDir, name), 'utf8'))]; }
+    catch (error) { if (error instanceof SyntaxError) return []; throw error; }
+  }).filter(readable);
+  return summarizeReceipts(records.sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, limit));
+}
+function formatStats({ receipts, withReuse, total, steps }) {
+  if (!receipts) return 'verify stats: no receipts yet';
+  const seconds = value => (value === null ? '-' : `${value.toFixed(1)}s`).padStart(8);
+  const row = ({ script, n, p50, p95, reused }) => `${script.padEnd(14)}${seconds(p50)}${seconds(p95)}  n=${n}${reused ? `, reused ${reused}` : ''}`;
+  return [
+    `verify stats: latest ${receipts} receipts`,
+    `${''.padEnd(14)}${'p50'.padStart(8)}${'p95'.padStart(8)}`,
+    ...[{ script: 'total', ...total }, ...steps].map(row),
+    `scope reuse: ${withReuse}/${receipts} receipts (${Math.round(100 * withReuse / receipts)}%)`,
+    'Receipts record passing runs only, the latest per tree; failures and cache hits are not counted.',
+  ].join('\n');
+}
+function main([command, value, ...rest]) {
+  if (rest.length || !['status', 'stats'].includes(command)) throw new Error('Usage: node scripts/verify-cache.mjs status [sha] | stats [count]');
+  if (command === 'stats') {
+    if (value !== undefined && !/^[1-9]\d*$/u.test(value)) throw new Error(`stats needs a positive whole number of receipts, not ${value}`);
+    console.log(formatStats(readStats(process.cwd(), value ? { limit: Number(value) } : {})));
+    return 0;
+  }
+  const record = readVerification(process.cwd(), value || 'HEAD');
+  console.log(record ? `pass ${record.tree} ${record.date}` : 'none');
+  return record ? 0 : 1;
+}
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try {
-    if (process.argv[2] !== 'status' || process.argv.length > 4) throw new Error('Usage: node scripts/verify-cache.mjs status [sha]');
-    const record = readVerification(process.cwd(), process.argv[3] || 'HEAD');
-    console.log(record ? `pass ${record.tree} ${record.date}` : 'none');
-    process.exitCode = record ? 0 : 1;
-  } catch (error) { console.error(`verify:status: ${error.message}`); process.exitCode = 1; }
+  try { process.exitCode = main(process.argv.slice(2)); }
+  catch (error) { console.error(`verify-cache: ${error.message}`); process.exitCode = 1; }
 }

@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { captureVerification, config, readVerification, recordPass } from './verify-cache.mjs';
-import { cargoJobs, planScope } from './verify-scope.mjs';
+import { cargoJobs, isCargo, planScope } from './verify-scope.mjs';
 
 const FLAGS = ['--verbose', '--force', '--all', '--no-fail-fast'];
 const root = process.cwd(), logDir = join(root, '.cache', 'verify'), flags = process.argv.slice(2);
@@ -53,6 +53,10 @@ function report({ script, code, seconds, output, log }) {
   if (!verbose && lines.length > 60) console.log(`  ... ${lines.length - 60} earlier lines in ${log}`);
   for (const line of verbose ? lines : lines.slice(-60)) console.log(`  ${line}`);
 }
+/** Budgets only warn: a slow machine must not fail a correct change. */
+function warnOverBudget(name, seconds, { budgets = {} }) {
+  if (seconds > budgets[name]) console.log(`warn ${name} ${seconds.toFixed(1)}s over budget ${budgets[name]}s`);
+}
 /** Runs a phase in parallel. With fail-fast, the first failure cancels the steps still running. */
 async function runPhase(phase, settings) {
   const jobs = process.env.CARGO_BUILD_JOBS ? {} : cargoJobs(phase, settings, availableParallelism());
@@ -72,10 +76,11 @@ async function main() {
   const receipt = snapshot && !everything ? readVerification(root, snapshot.sha) : null;
   if (receipt) { console.log(`verify cache: already passed ${receipt.tree} ${receipt.date}; --force runs every step again`); return 0; }
   mkdirSync(logDir, { recursive: true });
-  const { reused, reason } = everything ? { reused: new Map(), reason: 'requested' } : planScope(root);
-  console.log(`verify scope: ${reused.size ? `reuse ${[...reused.keys()].join(', ')}` : 'every step'} (${reason})`);
+  const { reused, groups, reason } = everything ? { reused: new Map(), groups: [], reason: 'requested' } : planScope(root);
+  if (reason) console.log(`verify scope: every step (${reason})`);
+  else for (const group of groups) console.log(`verify scope: ${group.reused ? 'reuse' : 'run'} ${group.steps.join(', ')} (${group.reason})`);
   const results = [];
-  let failed = false;
+  let failed = false, builtRust = false;
   for (const phase of settings.phases) {
     if (failed) { for (const script of phase) console.log(`- ${script} skipped`); continue; }
     for (const script of phase.filter(name => reused.has(name))) {
@@ -85,9 +90,13 @@ async function main() {
     }
     const ran = await runPhase(phase.filter(name => !reused.has(name)), settings);
     results.push(...ran);
+    // A cold Rust build saturates the CPU, so timings beside it say nothing about the other steps.
+    if (ran.some(({ script }) => isCargo(settings.steps[script]))) builtRust = true;
+    else for (const { script, seconds } of ran) warnOverBudget(script, seconds, settings);
     failed = ran.some(({ code }) => code !== 0);
   }
   const seconds = (Date.now() - started) / 1000;
+  if (!builtRust) warnOverBudget('total', seconds, settings);
   console.log(`verify ${failed ? 'FAILED' : 'passed'} in ${seconds.toFixed(1)}s; logs: ${logDir}`);
   if (failed) return 1;
   const record = recordPass({ root, snapshot, steps: results, seconds });

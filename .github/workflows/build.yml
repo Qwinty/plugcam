@@ -3,8 +3,35 @@ name: build
 on:
   push:
     branches: [main]
+    # Ordered filter, the last match wins. Not `paths-ignore`: Vite bundles docs/releases into the app.
+    paths:
+      - '**'
+      - '!docs/**'
+      - 'docs/releases/**'
+      - '!.agents/**'
+      - '!README.md'
+      - '!CONTRIBUTING.md'
+      - '!SECURITY.md'
+      - '!CODING_STANDARDS.md'
+      - '!AGENTS.md'
+      - '!CLAUDE.md'
   pull_request:
+    paths:
+      - '**'
+      - '!docs/**'
+      - 'docs/releases/**'
+      - '!.agents/**'
+      - '!README.md'
+      - '!CONTRIBUTING.md'
+      - '!SECURITY.md'
+      - '!CODING_STANDARDS.md'
+      - '!AGENTS.md'
+      - '!CLAUDE.md'
   workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   windows:
@@ -18,9 +45,15 @@ jobs:
           node-version: 24
           cache: pnpm
 
+      - name: Frontend checks
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm check
+
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Build camera DLLs (DirectShow x64/Win32, Win11 MF x64)
         run: ./scripts/vcam-build.ps1 -Test
@@ -32,11 +65,6 @@ jobs:
       - name: Rust tests
         working-directory: src-tauri
         run: cargo test --release
-
-      - name: Frontend checks
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm check
 
       # No signing key here: the updater files are only made in the release workflow.
       - name: Installer and portable zip

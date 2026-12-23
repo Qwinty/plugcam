@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { appLanguages, comparedApps, comparedProjects, locales, origin, release, repo } from './site-locales/shared.mjs';
+import { appLanguages, comparedApps, comparedProjects, locales, origin, release as committedRelease, repo } from './site-locales/shared.mjs';
 import { guides } from './site-locales/guides.mjs';
 import { localizedMicGuides } from './site-locales/mic-guides.mjs';
 import { llmsTxt } from './site-locales/llms.mjs';
@@ -12,7 +12,7 @@ import { llmsTxt } from './site-locales/llms.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 export const docsDir = join(here, '..', 'docs');
 // A Windows checkout may convert text files to CRLF; the site is always generated with LF.
-const readText = path => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
+export const readText = path => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 const css = readText(join(here, 'site-locales', 'site.css')).trimEnd();
 const googleVerification = 'JsM0jPOwlgjejLhl3chcfUR6Yp575hIL9GSVrpSKo5g';
 
@@ -54,7 +54,7 @@ const faqEntities = items => items.map(([q, a]) => ({
 }));
 const screenshot = (suffix, scheme) => `screenshots/main-${scheme}-${suffix}.png`;
 
-const releaseDownloads = () => {
+const releaseDownloads = release => {
   const v = release.version;
   const base = `${repo}/releases/download/v${v}`;
   return {
@@ -108,7 +108,7 @@ function formatSize(mb, c) {
   return `${mb.replace('.', c.size.decimal)}${c.size.sep}${c.size.unit}`;
 }
 
-async function loadContent(loc) {
+async function loadContent(loc, release) {
   const { default: raw } = await import(`./site-locales/${loc.file}.mjs`);
   const prefix = loc.slug ? '../' : '';
   const hasLocalMic = localizedMicBySlug.has(loc.slug);
@@ -135,14 +135,14 @@ const row = cells => {
 };
 const headLinks = list => list.map(([name, url]) => `<th><a href="${url}">${name}</a></th>`);
 
-function renderPage(loc, c) {
+function renderPage(loc, c, release) {
   const prefix = loc.slug ? '../' : '';
   const url = pageUrl(loc);
   const shot = pngSize(join(docsDir, screenshot(loc.shot, 'light')));
   const shotLight = `${prefix}${screenshot(loc.shot, 'light')}`;
   const shotDark = `${prefix}${screenshot(loc.shot, 'dark')}`;
   const ogImage = `${origin}${screenshot(loc.shot, 'light')}`;
-  const dl = releaseDownloads();
+  const dl = releaseDownloads(release);
   const hasLocalMic = localizedMicBySlug.has(loc.slug);
   const micHref = hasLocalMic ? 'android-microphone/' : `${prefix}android-microphone/`;
   const micHreflang = hasLocalMic ? loc.hreflang : 'en';
@@ -363,10 +363,10 @@ function renderMicSwitcher(currentKey, depthPrefix, langLabel) {
   ].join('\n');
 }
 
-function renderGuide(g, enDl) {
+function renderGuide(g, enDl, release) {
   const url = `${origin}${g.slug}/`;
   const ogImage = `${origin}${screenshot('en', 'light')}`;
-  const dl = releaseDownloads();
+  const dl = releaseDownloads(release);
   const directLinks = renderDirectLinks(dl, enDl, g.downloads ?? allDownloadKeys);
   const isMicCluster = g.slug === 'android-microphone';
   const alternates = isMicCluster
@@ -493,12 +493,12 @@ ${sections.join('\n')}
 `;
 }
 
-function renderLocalizedMicGuide(g, locDl) {
+function renderLocalizedMicGuide(g, locDl, release) {
   const url = `${origin}${g.path}`;
   const homeUrl = `${origin}${g.slug}/`;
   const locMeta = locales.find(l => l.slug === g.slug);
   const ogImage = `${origin}${screenshot(locMeta?.shot ?? 'en', 'light')}`;
-  const dl = releaseDownloads();
+  const dl = releaseDownloads(release);
   const directLinks = renderDirectLinks(dl, locDl, g.downloads ?? ['winExe', 'linDeb', 'linRpm', 'linAppImage']);
   const alternates = [
     ...micGuideLocales.map(m => `<link rel="alternate" hreflang="${m.hreflang}" href="${origin}${m.path}">`),
@@ -627,7 +627,7 @@ ${closeMenuScript}
 `;
 }
 
-function renderSitemap() {
+function renderSitemap(release) {
   const homeMesh = [
     ...locales.map(l => `    <xhtml:link rel="alternate" hreflang="${l.hreflang}" href="${pageUrl(l)}"/>`),
     `    <xhtml:link rel="alternate" hreflang="x-default" href="${origin}"/>`,
@@ -645,28 +645,28 @@ function renderSitemap() {
 }
 
 /** Returns Map<path relative to docs/, file text> for everything this script owns. */
-export async function buildSite() {
+export async function buildSite({ release = committedRelease } = {}) {
   const files = new Map();
   const dlLabelsBySlug = new Map();
   for (const loc of locales) {
-    const content = await loadContent(loc);
+    const content = await loadContent(loc, release);
     dlLabelsBySlug.set(loc.slug, content.dl);
-    files.set(loc.slug ? `${loc.slug}/index.html` : 'index.html', renderPage(loc, content));
+    files.set(loc.slug ? `${loc.slug}/index.html` : 'index.html', renderPage(loc, content, release));
   }
   const enDl = dlLabelsBySlug.get('');
-  for (const g of guides) files.set(`${g.slug}/index.html`, renderGuide(g, enDl));
-  for (const g of localizedMicGuides) files.set(`${g.path}index.html`, renderLocalizedMicGuide(g, dlLabelsBySlug.get(g.slug)));
-  files.set('sitemap.xml', renderSitemap());
+  for (const g of guides) files.set(`${g.slug}/index.html`, renderGuide(g, enDl, release));
+  for (const g of localizedMicGuides) files.set(`${g.path}index.html`, renderLocalizedMicGuide(g, dlLabelsBySlug.get(g.slug), release));
+  files.set('sitemap.xml', renderSitemap(release));
   files.set('llms.txt', llmsTxt({ release, locales, origin, pageUrl, guides, localizedGuides: localizedMicGuides }));
   return files;
 }
 
-async function main() {
-  const check = process.argv.includes('--check');
-  const files = await buildSite();
-  const drift = [];
+/** Compares the generated files with `docsDir` and, unless `check` is set, writes those that differ. */
+export async function syncSite({ docsDir: targetDocsDir = docsDir, check = false, release = committedRelease } = {}) {
+  const files = await buildSite({ release });
+  const drift = [], wrote = [];
   for (const [rel, text] of files) {
-    const path = join(docsDir, rel);
+    const path = join(targetDocsDir, rel);
     const current = existsSync(path) ? readText(path) : null;
     if (current === text) continue;
     if (check) {
@@ -674,14 +674,20 @@ async function main() {
     } else {
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, text);
-      console.log(`wrote docs/${rel}`);
+      wrote.push(rel);
     }
   }
-  if (check) {
-    if (drift.length) {
-      console.error(`site drift: ${drift.map(f => `docs/${f}`).join(', ')}\nrun: node scripts/build-site.mjs`);
-      process.exit(1);
-    }
+  return { files, drift, wrote };
+}
+
+async function main() {
+  const check = process.argv.includes('--check');
+  const { files, drift, wrote } = await syncSite({ check });
+  for (const rel of wrote) console.log(`wrote docs/${rel}`);
+  if (drift.length) {
+    console.error(`site drift: ${drift.map(f => `docs/${f}`).join(', ')}\nrun: node scripts/build-site.mjs`);
+    process.exitCode = 1;
+  } else if (check) {
     console.log(`build-site --check pass (${files.size} files)`);
   }
 }

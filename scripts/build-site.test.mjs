@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, posix } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { readText, syncSite } from './build-site.mjs';
 import { guides } from './site-locales/guides.mjs';
 import { localizedMicGuides } from './site-locales/mic-guides.mjs';
 import { comparedProjects, locales, origin, release, repo } from './site-locales/shared.mjs';
@@ -14,7 +15,6 @@ const docs = join(here, '..', 'docs');
 const builder = join(here, 'build-site.mjs');
 const pageFile = loc => join(docs, loc.slug, 'index.html');
 const pageUrl = loc => origin + (loc.slug ? `${loc.slug}/` : '');
-const readText = path => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 const read = loc => readText(pageFile(loc));
 const guideFile = g => join(docs, g.slug, 'index.html');
 const readGuide = g => readText(guideFile(g));
@@ -515,95 +515,72 @@ describe('llms.txt', () => {
 });
 
 describe('release ratchet', () => {
-  /** Copies the generator and the files it owns into a temp repo so tests can edit them. */
+  const generated = [
+    'sitemap.xml',
+    'llms.txt',
+    ...locales.map(l => `${l.slug ? `${l.slug}/` : ''}index.html`),
+    ...guides.map(g => `${g.slug}/index.html`),
+    ...localizedMicGuides.map(g => `${g.path}index.html`),
+  ];
+  /** Copies the generated files into a temp docs folder so tests can edit them. */
   function sandbox(t) {
     const root = mkdtempSync(join(tmpdir(), 'plugcam-site-'));
     t.after(() => rmSync(root, { recursive: true, force: true }));
-    cpSync(here, join(root, 'scripts'), { recursive: true, filter: src => !src.endsWith('.test.mjs') });
-    const allGenerated = [
-      'index.html',
-      'sitemap.xml',
-      'llms.txt',
-      ...locales.filter(l => l.slug).map(l => `${l.slug}/index.html`),
-      ...guides.map(g => `${g.slug}/index.html`),
-      ...localizedMicGuides.map(g => `${g.path}index.html`),
-    ];
-    for (const name of allGenerated) {
-      mkdirSync(dirname(join(root, 'docs', name)), { recursive: true });
-      cpSync(join(docs, name), join(root, 'docs', name));
+    for (const name of generated) {
+      mkdirSync(dirname(join(root, name)), { recursive: true });
+      cpSync(join(docs, name), join(root, name));
     }
-    mkdirSync(join(root, 'docs', 'screenshots'));
-    for (const file of readdirSync(join(docs, 'screenshots')).filter(f => f.startsWith('main-light-'))) {
-      cpSync(join(docs, 'screenshots', file), join(root, 'docs', 'screenshots', file));
-    }
-    const run = (...args) => spawnSync(process.execPath, [join(root, 'scripts', 'build-site.mjs'), ...args], { encoding: 'utf8' });
-    return { root, run };
+    return { root, sync: options => syncSite({ docsDir: root, ...options }) };
   }
 
-  it('--check fails when one page is edited by hand', t => {
-    const { root, run } = sandbox(t);
-    assert.equal(run('--check').status, 0);
-    const index = join(root, 'docs', 'index.html');
+  it('--check fails when one page is edited by hand', async t => {
+    const { root, sync } = sandbox(t);
+    assert.deepEqual((await sync({ check: true })).drift, []);
+    const index = join(root, 'index.html');
     const original = readFileSync(index, 'utf8');
     const mutated = original.replace('</title>', ' x</title>');
     assert.notEqual(mutated, original);
     writeFileSync(index, mutated);
-    const result = run('--check');
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, /site drift: docs\/index\.html\b/u);
-    assert.doesNotMatch(result.stderr, /docs\/ru\/index\.html/u);
+    assert.deepEqual((await sync({ check: true })).drift, ['index.html']);
   });
 
-  it('one edit of shared.mjs release rewrites every homepage, guide direct downloads, sitemap and llms.txt', t => {
-    const { root, run } = sandbox(t);
-    const shared = join(root, 'scripts', 'site-locales', 'shared.mjs');
-    const original = readFileSync(shared, 'utf8');
+  it('one edit of the shared release rewrites every homepage, guide direct downloads, sitemap and llms.txt', async t => {
+    const { root, sync } = sandbox(t);
     const nextVersion = release.version === '9.9.9' ? '9.9.8' : '9.9.9';
     const nextDate = release.updated === '2027-01-02' ? '2027-01-03' : '2027-01-02';
-    const mutated = original
-      .replace(`version: '${release.version}'`, `version: '${nextVersion}'`)
-      .replace(`updated: '${release.updated}'`, `updated: '${nextDate}'`);
-    assert.ok(mutated.includes(`version: '${nextVersion}'`) && mutated.includes(`updated: '${nextDate}'`));
-    assert.notEqual(mutated, original);
-    writeFileSync(shared, mutated);
-    const stale = run('--check');
-    assert.equal(stale.status, 1);
-    for (const g of guides) assert.ok(stale.stderr.includes(`docs/${g.slug}/index.html`), `${g.slug} direct downloads update on release bump`);
-    for (const g of localizedMicGuides) assert.ok(stale.stderr.includes(`docs/${g.path}index.html`), `${g.path} direct downloads update on release bump`);
-    for (const loc of locales) assert.ok(stale.stderr.includes(`docs/${loc.slug ? `${loc.slug}/` : ''}index.html`), loc.hreflang);
-    assert.ok(stale.stderr.includes('docs/sitemap.xml'), 'sitemap.xml');
-    assert.ok(stale.stderr.includes('docs/llms.txt'), 'llms.txt');
-    assert.equal(run().status, 0);
-    assert.equal(run('--check').status, 0);
+    const next = { ...release, version: nextVersion, updated: nextDate };
+    const { drift } = await sync({ check: true, release: next });
+    for (const g of guides) assert.ok(drift.includes(`${g.slug}/index.html`), `${g.slug} direct downloads update on release bump`);
+    for (const g of localizedMicGuides) assert.ok(drift.includes(`${g.path}index.html`), `${g.path} direct downloads update on release bump`);
+    for (const loc of locales) assert.ok(drift.includes(`${loc.slug ? `${loc.slug}/` : ''}index.html`), loc.hreflang);
+    assert.ok(drift.includes('sitemap.xml'), 'sitemap.xml');
+    assert.ok(drift.includes('llms.txt'), 'llms.txt');
+    await sync({ release: next });
+    assert.deepEqual((await sync({ check: true, release: next })).drift, []);
     for (const loc of locales) {
-      const html = readFileSync(join(root, 'docs', loc.slug, 'index.html'), 'utf8');
+      const html = readFileSync(join(root, loc.slug, 'index.html'), 'utf8');
       assert.ok(html.includes(`"softwareVersion": "${nextVersion}"`) && !html.includes(`"softwareVersion": "${release.version}"`), loc.hreflang);
       assert.ok(html.includes(`Plugcam_${nextVersion}_x64-setup.exe`), `${loc.hreflang} direct download bumped`);
     }
-    assert.equal((readFileSync(join(root, 'docs', 'sitemap.xml'), 'utf8').match(new RegExp(`<lastmod>${nextDate}</lastmod>`, 'gu')) ?? []).length, locales.length);
+    assert.equal((readFileSync(join(root, 'sitemap.xml'), 'utf8').match(new RegExp(`<lastmod>${nextDate}</lastmod>`, 'gu')) ?? []).length, locales.length);
     for (const g of guides) {
-      const html = readFileSync(join(root, 'docs', g.slug, 'index.html'), 'utf8');
+      const html = readFileSync(join(root, g.slug, 'index.html'), 'utf8');
       assert.ok(html.includes(`${repo}/releases/tag/v${nextVersion}`), `${g.slug} tag URL bumped`);
       assert.ok(!html.includes(`${repo}/releases/download/v${release.version}/`), `${g.slug} old download URL removed`);
     }
     for (const g of localizedMicGuides) {
-      const html = readFileSync(join(root, 'docs', g.path, 'index.html'), 'utf8');
+      const html = readFileSync(join(root, g.path, 'index.html'), 'utf8');
       assert.ok(html.includes(`${repo}/releases/tag/v${nextVersion}`), `${g.path} tag URL bumped`);
       assert.ok(!html.includes(`${repo}/releases/download/v${release.version}/`), `${g.path} old download URL removed`);
     }
-    assert.ok(readFileSync(join(root, 'docs', 'llms.txt'), 'utf8').includes(`Latest version: ${nextVersion} (released ${nextDate})`));
+    assert.ok(readFileSync(join(root, 'llms.txt'), 'utf8').includes(`Latest version: ${nextVersion} (released ${nextDate})`));
   });
 
-  it('a CRLF checkout has no false drift, is a no-op to regenerate, and still catches a real edit', t => {
-    const { root, run } = sandbox(t);
-    const files = [
-      'sitemap.xml',
-      'llms.txt',
-      ...locales.map(l => `${l.slug ? `${l.slug}/` : ''}index.html`),
-      ...guides.map(g => `${g.slug}/index.html`),
-      ...localizedMicGuides.map(g => `${g.path}index.html`),
-    ].map(f => join(root, 'docs', f));
-    files.push(join(root, 'scripts', 'site-locales', 'site.css'));
+  it('a CRLF checkout has no false drift, is a no-op to regenerate, and still catches a real edit', async t => {
+    const { root, sync } = sandbox(t);
+    const css = join(here, 'site-locales', 'site.css'), cssCopy = join(root, 'site.css');
+    cpSync(css, cssCopy);
+    const files = [...generated.map(f => join(root, f)), cssCopy];
     assert.equal(files.length, locales.length + guides.length + localizedMicGuides.length + 3);
     for (const file of files) {
       const lf = readText(file);
@@ -612,22 +589,17 @@ describe('release ratchet', () => {
       assert.ok(!crlf.includes('\r\r'));
       writeFileSync(file, crlf);
     }
-    const check = run('--check');
-    assert.equal(check.status, 0, check.stderr);
-    const generate = run();
-    assert.equal(generate.status, 0, generate.stderr);
-    assert.doesNotMatch(generate.stdout, /wrote/u);
-    assert.ok(readFileSync(join(root, 'docs', 'index.html'), 'utf8').includes('\r\n'), 'unchanged files are left alone');
+    assert.equal(readText(cssCopy), readText(css));
+    assert.deepEqual((await sync({ check: true })).drift, []);
+    assert.deepEqual((await sync()).wrote, []);
+    assert.ok(readFileSync(join(root, 'index.html'), 'utf8').includes('\r\n'), 'unchanged files are left alone');
 
-    const index = join(root, 'docs', 'index.html');
+    const index = join(root, 'index.html');
     const original = readFileSync(index, 'utf8');
     const mutated = original.replace('</title>', ' x</title>');
     assert.notEqual(mutated, original);
     writeFileSync(index, mutated);
-    const drift = run('--check');
-    assert.equal(drift.status, 1);
-    assert.match(drift.stderr, /site drift: docs\/index\.html\b/u);
-    assert.doesNotMatch(drift.stderr, /docs\/ru\/index\.html/u);
+    assert.deepEqual((await sync({ check: true })).drift, ['index.html']);
   });
 
   it('every homepage OSS comparison table lists all comparedProjects with aligned columns', () => {

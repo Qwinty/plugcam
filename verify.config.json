@@ -1,8 +1,8 @@
 {
   "project": "plugcam",
   "phases": [
-    ["diff:check", "skills:check", "lint", "typecheck", "version:check", "site:check", "i18n:check", "app:test"],
-    ["rust:lint", "test", "gate:test"]
+    ["diff:check", "skills:check", "lint", "version:check", "site:check", "i18n:check", "app:test"],
+    ["rust:lint", "test", "typecheck", "gate:test"]
   ],
   "steps": {
     "diff:check": "git diff --check origin/main...HEAD",
@@ -20,12 +20,25 @@
   "lockfiles": ["pnpm-lock.yaml", "src-tauri/Cargo.lock"],
   "cargoShares": { "rust:lint": 1, "test": 3 },
   "toolchains": ["rustc --version"],
-  "scope": {
-    "steps": ["rust:lint", "test"],
-    "unaffectedBy": [
-      "docs/**", "README.md", "CONTRIBUTING.md", "SECURITY.md", "CODING_STANDARDS.md", "AGENTS.md", "CLAUDE.md", ".agents/**", ".github/**",
-      "app/**", "!app/src/lib/crop-cases.json",
-      "scripts/**", "!scripts/verify*", "!scripts/review-level.mjs", "!scripts/stage-resources.ps1", "!scripts/vcam-build.ps1"
-    ]
-  }
+  "budgets": { "lint": 3, "app:test": 4, "typecheck": 15, "gate:test": 20, "total": 30 },
+  "scope": [
+    {
+      "steps": ["rust:lint", "test"],
+      "unaffectedBy": [
+        "docs/**", "README.md", "CONTRIBUTING.md", "SECURITY.md", "CODING_STANDARDS.md", "AGENTS.md", "CLAUDE.md", ".agents/**", ".github/**",
+        "app/**", "!app/src/lib/crop-cases.json",
+        "scripts/**", "!scripts/verify*", "!scripts/review-level.mjs", "!scripts/stage-resources.ps1", "!scripts/vcam-build.ps1"
+      ]
+    },
+    {
+      "steps": ["typecheck"],
+      "unaffectedBy": [
+        "docs/**", "!docs/releases/**",
+        "README.md", "CONTRIBUTING.md", "SECURITY.md", "CODING_STANDARDS.md", "AGENTS.md", "CLAUDE.md",
+        ".agents/**", ".github/**", "src-tauri/**", "vcam/**", "tests/**",
+        "app/src/**/*.test.mjs", "app/src/lib/crop-cases.json",
+        "scripts/**", "!scripts/verify*", "!scripts/review-level.mjs"
+      ]
+    }
+  ]
 }
