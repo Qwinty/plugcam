@@ -65,9 +65,10 @@ describe('pass records (ported upstream cases)', () => {
   it('treats absent, malformed and mismatched cache entries as none', () => {
     assert.equal(readVerification(root, 'HEAD', { cacheDir }), null);
     const record = save(), path = join(cacheDir, `${record.tree}.json`);
-    for (const value of ['broken', 'null', JSON.stringify({ ...record, version: 2 }), JSON.stringify({ ...record, tree: 'wrong' }),
+    for (const value of ['broken', 'null', JSON.stringify({ ...record, version: 1 }), JSON.stringify({ ...record, tree: 'wrong' }),
       JSON.stringify({ ...record, runtime: 'different' }), JSON.stringify({ ...record, lockHash: 'wrong' }),
-      JSON.stringify({ ...record, steps: [] }), JSON.stringify({ ...record, steps: [null] }), JSON.stringify({ ...record, date: 'invalid' })]) {
+      JSON.stringify({ ...record, steps: [] }), JSON.stringify({ ...record, steps: [null] }), JSON.stringify({ ...record, date: 'invalid' }),
+      JSON.stringify({ ...record, steps: record.steps.map(s => ({ ...s, status: 'reused', from: { tree: record.tree, date: record.date } })) })]) {
       writeFileSync(path, value); assert.equal(readVerification(root, 'HEAD', { cacheDir }), null);
     }
   });
@@ -81,12 +82,19 @@ describe('pass records (ported upstream cases)', () => {
 });
 
 describe('phased gate', () => {
-  const run = () => spawnSync(process.execPath, [fileURLToPath(new URL('./verify.mjs', import.meta.url))], {
+  const run = (...flags) => spawnSync(process.execPath, [fileURLToPath(new URL('./verify.mjs', import.meta.url)), ...flags], {
     cwd: root, encoding: 'utf8', env: { ...process.env, LOCALAPPDATA: cacheDir } });
-  it('always executes checks again, records clean runs and keeps logs ignored', () => {
-    assert.equal(run().status, 0); assert.equal(run().status, 0);
-    assert.match(run().stdout, /ok\s+test/u); assert.match(run().stdout, /verify cache: pass/u);
+  it('records a clean run, then answers from the receipt until forced', () => {
+    const first = run(); assert.equal(first.status, 0); assert.match(first.stdout, /ok\s+test/u); assert.match(first.stdout, /verify cache: pass/u);
+    const again = run(); assert.equal(again.status, 0); assert.match(again.stdout, /already passed/u); assert.doesNotMatch(again.stdout, /ok\s+test/u);
+    for (const flag of ['--force', '--all']) { const forced = run(flag); assert.equal(forced.status, 0); assert.match(forced.stdout, /ok\s+test/u); }
     assert.ok(existsSync(join(root, '.cache', 'verify', 'test.log'))); assert.equal(git(root, 'status', '--porcelain'), '');
+  });
+  it('runs the steps again on a dirty tree and rejects unknown options', () => {
+    assert.equal(run().status, 0);
+    writeFileSync(join(root, 'new.txt'), 'dirty');
+    const dirty = run(); assert.match(dirty.stdout, /ok\s+test/u); assert.match(dirty.stdout, /not recorded/u);
+    const typo = run('--froce'); assert.equal(typo.status, 1); assert.match(typo.stderr, /Unknown option --froce/u);
   });
   it('fails closed without origin/main and skips later phases', () => {
     git(root, 'update-ref', '-d', 'refs/remotes/origin/main');

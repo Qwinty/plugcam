@@ -23,5 +23,6 @@ For security problems, read the [security policy](SECURITY.md) first.
 
 - Keep the change focused, and extend the module that already owns the behavior (see the list in `AGENTS.md`).
 - Run `pnpm verify`. It is the local merge gate: lint, Rust clippy, typecheck, version check, site
-  check, i18n check, Rust tests and script tests.
+  check, i18n check, Rust tests and script tests. It stops at the first failure; `--no-fail-fast`
+  reports them all, and `--all` runs every step even when an earlier pass covers it.
 - Keep Plugcam light, native and one-button: no Electron, no FFmpeg, no phone APK, and video stays in Rust.

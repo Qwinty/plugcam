@@ -62,8 +62,8 @@ Plugcam turns an Android phone into a webcam on Windows and Linux without a phon
 ## Checks
 
 - In a fresh Windows worktree, copy the ignored ADB and camera resources from the main checkout as listed in the [release runbook](docs/agents/release.md). Run `pnpm install` and `pnpm skills:sync` to prepare dependencies and the Claude skill mirror.
-- While iterating, use `pnpm check` for the frontend and `cargo test --manifest-path src-tauri/Cargo.toml --release <filter>` for Rust behavior.
-- Run `pnpm verify` on a clean candidate commit, then `pnpm verify:status HEAD` to confirm its cached tree pass. GitHub Actions `build.yml` builds the Windows installers and enforces the size budget. Local `pnpm verify` is the merge gate.
+- While iterating, use `pnpm check` for the frontend and `cargo test --manifest-path src-tauri/Cargo.toml --profile release-fast <filter>` for Rust behavior. The gate uses the same profile: `release` optimization without LTO. `build.yml` and the release runbook test the shipping `release` profile.
+- Run `pnpm verify` on a clean candidate commit, then `pnpm verify:status HEAD` to confirm its cached tree pass. A tree that already passed returns at once. When every changed path matches `scope.unaffectedBy` in `verify.config.json` and the `origin/main` merge-base has a pass, clippy and `cargo test` are reused from it and the receipt names the tree where they ran. `--all` or `--force` runs every step. GitHub Actions `build.yml` builds the Windows installers and enforces the size budget. Local `pnpm verify` is the merge gate.
 
 ## Merging
 
