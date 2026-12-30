@@ -1,6 +1,24 @@
-## Release (manual flow; Actions build.yml works again since 2026-11-06, release.yml on a tag is untested)
+## Choose the Windows build path
+
+SignPath signs only binaries that `release.yml` builds on GitHub Actions, so a local build is always unsigned. Production signing needs the `release-signing` policy with the production certificate in SignPath ([#77](https://github.com/Qwinty/plugcam/issues/77)). As of 2026-12-30 SignPath is still reviewing the setup, and tag runs fail at "Sign payload binaries with SignPath" with "The selected signing policy is not valid" (v0.6.0).
+
+- Certificate not issued: use the manual flow below. The failed tag run leaves the published release unchanged.
+- Certificate issued: use the signed flow for the Windows files. The version bump, release notes, publishing checks and copy sync from the manual flow still apply.
+
+## Signed Windows release (needs the production certificate)
+
+1. Merge the version bump and `docs/releases/vX.Y.Z.md`, then push the tag `vX.Y.Z` on that `main` commit. Let the workflow create the release: if one already exists for the tag, the workflow leaves its files alone and the signed build is not attached.
+2. Tell Maxim before pushing the tag that two approvals are coming. Only Maxim approves, under Signing Requests at https://app.signpath.io. The link in the step log is broken because GitHub masks the organization ID, so match the request by the ID at its end:
+   - "Sign payload binaries with SignPath" (`plugcam-binaries`): `plugcam.exe` and the camera DLLs, 12 to 19 minutes after the start in past runs.
+   - "Sign NSIS installer with SignPath" (`plugcam-installer`): `Plugcam_X.Y.Z_x64-setup.exe`, submitted only after the first approval.
+3. Before each approval, check that the request shows `Qwinty/plugcam`, the tagged commit and the expected `release.yml` run. Deny anything else.
+4. Each step waits 2 hours. After a timeout or denial the run fails: deny the leftover request and re-run the job. It rebuilds from the start and needs both approvals again.
+5. The run ends with a draft release holding the signed installer, portable ZIP, `SHA256SUMS` and the update manifests. Download the installer and ZIP from the draft, and use those exact files as the Windows `--asset` values in `scripts/release-notes.mjs` together with the Linux packages. Then run `gh release upload vX.Y.Z <linux packages> SHA256SUMS --clobber` and `gh release edit vX.Y.Z --notes-file release-body.md`. Keep the manifests from the run, because their signatures match the signed files.
+6. Run `scripts/check-authenticode.ps1 -Policy release-signing -Paths <installer>,<Plugcam.exe from the ZIP>` on the downloaded files; it requires a `Valid` status and an RFC 3161 timestamp. Then publish the draft.
+7. With the first signed release, remove the unsigned-build caveats from `SECURITY.md`, `README.md`, `docs/readme/` and `scripts/site-locales/`, then close #77.
+
+## Release (manual flow, unsigned Windows build)
 - Bump version in package.json (CRLF: no plain `sed -i`), tauri.conf.json, Cargo.toml. Set TAURI_SIGNING_PRIVATE_KEY and _PASSWORD from `~/.tauri/plugcam.key` / `plugcam.key.password`.
-- Sign `plugcam_mf_<version>.dll` alongside `plugcam_cam.dll` and `Plugcam.exe` once SignPath issue #77 is active.
 - `stage-resources.ps1` stages the versioned `plugcam_mf_<version>.dll`; `portable.ps1` intentionally excludes it.
 - `cargo test --release`, `pnpm tauri build`, `scripts/portable.ps1`, `pwsh scripts/update-manifest.ps1 -Tag vX.Y.Z` (Windows PowerShell 5.1 serializes the notes in the manifests as an object: use pwsh 7; writes `latest.json`, `latest-windows.json`, `latest-windows-portable.json`, `latest-linux.json`). Keep `docs/releases/vX.Y.Z.md` plain changelog only (no `## Install`, tables, HTML or alerts: installed v0.2.x updaters read it via `latest.json`).
 - Generate the GitHub release body and `SHA256SUMS` from the built binaries (add Linux `--asset` flags for `.deb` and `.AppImage` when shipping Linux too):

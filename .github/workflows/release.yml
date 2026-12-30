@@ -11,6 +11,9 @@ name: release
 # and uploads the signed installer and portable zip as workflow artifacts without publishing a
 # GitHub release.
 #
+# release-signing requests need manual approval in the SignPath UI: two per run, payload first,
+# installer second. Each signing step waits up to 2 hours for it (docs/agents/release.md).
+#
 # Needs repository secrets:
 #   SIGNPATH_ORGANIZATION_ID, SIGNPATH_API_TOKEN
 #   TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD (tag releases only)
@@ -131,7 +134,7 @@ jobs:
           artifact-configuration-slug: plugcam-binaries
           github-artifact-id: ${{ steps.upload-payload.outputs.artifact-id }}
           wait-for-completion: true
-          wait-for-completion-timeout-in-seconds: 1800
+          wait-for-completion-timeout-in-seconds: 7200
           output-artifact-directory: ${{ runner.temp }}/signed-payload
 
       - name: Apply and verify signed payload binaries
@@ -207,7 +210,7 @@ jobs:
           artifact-configuration-slug: plugcam-installer
           github-artifact-id: ${{ steps.upload-installer.outputs.artifact-id }}
           wait-for-completion: true
-          wait-for-completion-timeout-in-seconds: 1800
+          wait-for-completion-timeout-in-seconds: 7200
           output-artifact-directory: ${{ runner.temp }}/signed-installer
 
       - name: Apply, verify, and check size of signed NSIS installer
