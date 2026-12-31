@@ -102,6 +102,13 @@
   const s = $derived(snap.settings);
   const streaming = $derived(snap.cameraOn && snap.status?.kind === "streaming");
   const lenses = $derived(snap.cameras.filter((c) => c.facing === s.facing));
+  const zteRearPair = $derived(
+    s.facing === "back" &&
+      (snap.device?.name === "ZTE A2023P" || snap.device?.model.replaceAll("_", " ") === "ZTE A2023P") &&
+      lenses.length === 2 &&
+      lenses.some((c) => c.id === "0") &&
+      lenses.some((c) => c.id === "2"),
+  );
   const ready = $derived(snap.device?.state === "device" && !snap.device.oldAndroid && !snap.problem);
   const torchAvailable = $derived(streaming && s.facing === "back");
 
@@ -500,7 +507,16 @@
         { value: "back", label: t("facing.back") },
         { value: "front", label: t("facing.front") },
       ]} />
-    {#if lenses.length > 1}
+    {#if zteRearPair}
+      <Segmented
+        label={t("ctl.lens")}
+        value={snap.selectedCamera ?? "0"}
+        onchange={(id) => api.updateSettings({ cameraId: id })}
+        options={[
+          { value: "0", label: t("lens.main") + " 1×" },
+          { value: "2", label: t("lens.wide") + " " + presetFormat.format(0.5) + "×" },
+        ]} />
+    {:else if lenses.length > 1}
       <Select
         label={t("ctl.lens")}
         value={snap.selectedCamera ?? ""}

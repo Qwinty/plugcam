@@ -1,0 +1,79 @@
+diff --git a/server/src/main/java/com/genymobile/scrcpy/util/LogUtils.java b/server/src/main/java/com/genymobile/scrcpy/util/LogUtils.java
+index 4f4605e..d9b6e44 100644
+--- a/server/src/main/java/com/genymobile/scrcpy/util/LogUtils.java
++++ b/server/src/main/java/com/genymobile/scrcpy/util/LogUtils.java
+@@ -137,11 +137,33 @@ public final class LogUtils {
+         return false;
+     }
+ 
++    // Local Plugcam build: this model omits its ultra-wide camera from
++    // enumeration even though Camera2 accepts direct opens on the device.
++    public static String[] cameraIds(CameraManager manager) throws CameraAccessException {
++        String[] ids = manager.getCameraIdList();
++        if (!"ZTE A2023P".equals(android.os.Build.MODEL) || java.util.Arrays.asList(ids).contains("2")) {
++            return ids;
++        }
++        try {
++            CameraCharacteristics lens = manager.getCameraCharacteristics("2");
++            android.util.Range<Float> zoom = lens.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE);
++            if (Integer.valueOf(CameraCharacteristics.LENS_FACING_BACK).equals(lens.get(CameraCharacteristics.LENS_FACING))
++                    && isCameraBackwardCompatible(lens) && zoom != null && zoom.contains(1f)) {
++                String[] extended = java.util.Arrays.copyOf(ids, ids.length + 1);
++                extended[ids.length] = "2";
++                return extended;
++            }
++        } catch (CameraAccessException | RuntimeException ignored) {
++            // Some firmware versions expose only the normal pair.
++        }
++        return ids;
++    }
++
+     public static String buildCameraListMessage(boolean includeSizes) {
+         StringBuilder builder = new StringBuilder("List of cameras:");
+         CameraManager cameraManager = ServiceManager.getCameraManager();
+         try {
+-            String[] cameraIds = cameraManager.getCameraIdList();
++            String[] cameraIds = cameraIds(cameraManager);
+             if (cameraIds.length == 0) {
+                 builder.append("\n    (none)");
+             } else {
+@@ -169,9 +191,14 @@ public final class LogUtils {
+                             String uniqueLowFps = getFormattedUniqueSet(lowFpsRanges);
+                             builder.append(", fps=").append(uniqueLowFps);
+                         }
+-                    } catch (Exception e) {
++                    } catch (Exception | AssertionError e) {
+                         // Some devices may provide invalid ranges, causing an IllegalArgumentException "lower must be less than or equal to upper"
+-                        Ln.w("Could not get available frame rates for camera " + id, e);
++                        if ("ZTE A2023P".equals(Build.MODEL) && "2".equals(id)) {
++                            // Camera2 throws AssertionError for this sensor. Verified at 1080p30.
++                            builder.append(", fps={30}");
++                        } else {
++                            Ln.w("Could not get available frame rates for camera " + id, e);
++                        }
+                     }
+ 
+                     if (Build.VERSION.SDK_INT >= AndroidVersions.API_30_ANDROID_11) {
+@@ -241,7 +268,8 @@ public final class LogUtils {
+     }
+ 
+     private static String getFormattedZoomRange(Range<Float> range) {
+-        DecimalFormat format = new DecimalFormat("#.##");
++        // Plugcam parses comma-delimited endpoints even on Turkish phones.
++        DecimalFormat format = new DecimalFormat("#.###", java.text.DecimalFormatSymbols.getInstance(java.util.Locale.ROOT));
+         return "[" + format.format(range.getLower()) + ", " + format.format(range.getUpper()) + "]";
+     }
+ 
+diff --git a/server/src/main/java/com/genymobile/scrcpy/video/CameraCapture.java b/server/src/main/java/com/genymobile/scrcpy/video/CameraCapture.java
+index 1aaeafa..03643ca 100644
+--- a/server/src/main/java/com/genymobile/scrcpy/video/CameraCapture.java
++++ b/server/src/main/java/com/genymobile/scrcpy/video/CameraCapture.java
+@@ -164,7 +164,7 @@ public class CameraCapture extends SurfaceCapture {
+     private static String selectCamera(String explicitCameraId, CameraFacing cameraFacing) throws CameraAccessException, ConfigurationException {
+         CameraManager cameraManager = ServiceManager.getCameraManager();
+ 
+-        String[] cameraIds = cameraManager.getCameraIdList();
++        String[] cameraIds = LogUtils.cameraIds(cameraManager);
+         if (explicitCameraId != null) {
+             if (!Arrays.asList(cameraIds).contains(explicitCameraId)) {
+                 Ln.e("Camera with id " + explicitCameraId + " not found\n" + LogUtils.buildCameraListMessage(false));

@@ -205,6 +205,23 @@ mod tests {
     }
 
     #[test]
+    fn zte_rear_lenses_keep_separate_ids_and_native_zoom() {
+        let cams = parse_camera_list(
+            "--camera-id=0 (back, 4624x3472, fps={15, 24, 30}, zoom-range=[1, 8])\n\
+             --camera-id=1 (front, 2304x1728, fps={10, 15, 24, 30}, zoom-range=[1, 8])\n\
+             --camera-id=2 (back, 4624x3472, fps={30}, zoom-range=[1, 8])\n\
+             - 1920x1080\n- 1280x720",
+        );
+        let rear: Vec<_> = cams.iter().filter(|c| c.facing == "back").collect();
+        assert_eq!(rear.len(), 2);
+        assert_eq!(rear[0].id, "0");
+        assert_eq!(rear[1].id, "2");
+        assert_eq!(rear[1].zoom, Some((1.0, 8.0)));
+        let mode = capture_mode(rear[1], FULL_HD, 30, false).unwrap();
+        assert_eq!((mode.size, mode.fps, mode.high_speed), (FULL_HD, 30, false));
+    }
+
+    #[test]
     fn capture_modes_on_oneplus_11r() {
         let cams = oneplus();
         let mode = |i: usize, size, fps, hs| capture_mode(&cams[i], size, fps, hs);

@@ -21,7 +21,7 @@ use crate::resources;
 /// The server refuses to run for any other client version. Bump only together with a
 /// protocol review (docs/SPEC.md 1.4).
 pub const SERVER_VERSION: &str = "4.1";
-pub const SERVER_SHA256: &str = "deacb991ed2509715160ffdc7907e47b4160eb30d1566217e9047fd5b8850cae";
+pub const SERVER_SHA256: &str = "e276a36b12c4030d17308965020ba26dd324bf246748995e3b188491e15364ac";
 /// Camera capture needs Android 12 (API 31); older phones only get `OLD_ANDROID_ERROR`.
 pub const MIN_SDK: u32 = 31;
 /// What scrcpy-server says on a phone older than `MIN_SDK`.
