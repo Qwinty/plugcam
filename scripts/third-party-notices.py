@@ -25,7 +25,7 @@ bundled programs in its `licenses` folder (Linux packages: `licenses` next to th
 | OpenH264 (H.264 decoder on Linux, built from source into plugcam by the `openh264-sys2` crate) | 2.x | BSD-2-Clause, © Cisco Systems | https://github.com/cisco/openh264 |
 | v4l2loopback (the virtual camera on Linux, a kernel module the user installs; not shipped) | n/a | GPL-2.0-or-later | https://github.com/v4l2loopback/v4l2loopback |
 
-scrcpy-server is used unmodified. The Softcam fork changes the camera name, class ID and shared
+scrcpy-server includes a [Plugcam patch](scripts/scrcpy/zte-wide.patch) for ZTE camera enumeration, FPS metadata and zoom formatting. The Softcam fork changes the camera name, class ID and shared
 memory names (see [vcam/PLUGCAM.md](vcam/PLUGCAM.md)). The Windows build bundles adb; the Linux
 packages depend on the system's `adb` package instead.
 """
